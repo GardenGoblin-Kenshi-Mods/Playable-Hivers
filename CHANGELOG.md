@@ -1,19 +1,19 @@
 # Changelog
 
-All notable changes to **kenshi-mod-template** will be documented in this file.
+All notable changes to **Playable Hivers** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.3.0](https://github.com/GardenGoblin-Kenshi-Mods/mod-template/compare/v0.2.1...v0.3.0) (2026-11-22)
+## [Unreleased]
 
 ### Added
 
-- Optional release-please scaffolding for generated mods (`include_release_please`).
-- Template docs for release-please propagation and operator flow.
+- Migrated Factory `mods/playable-hivers` sources into this independent repository.
+- Playable Hive / Southern Hive / Fogmen races with Queen birthing (Meitou API 2).
+- Copier provenance (`.copier-answers.yml`) against `gh:GardenGoblin-Kenshi-Mods/mod-template` for future template updates.
+- release-please GitHub Action + `release-please-config.json` (propagated from template `v0.3.0`).
 
-## [Unreleased]
+### Changed
 
-### Fixed
-
-- release-please workflow uses org write-capable `GITHUB_TOKEN` (optional `RELEASE_PLEASE_TOKEN` override).
+- Workshop `QueenRetexture.mod` (`Southern Hive Queen and Fog Queen`, item `1737749536`) is a **required** load-order dependency. Staging lists it ahead of `PlayableHivers.mod` without softlinking that Workshop folder. Southern/Fog Queen looks still come from Mods **Compatibility → Use alternate Queen meshes** (data-phase rebind).

@@ -4,11 +4,11 @@ set -euo pipefail
 : "${KENSHI_PATH:?Set KENSHI_PATH to the Kenshi install.}"
 
 mod_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-package="$mod_root/out/{{ assembly_name }}"
+package="$mod_root/out/PlayableHivers"
 staging="$mod_root/out/staging"
-target="$KENSHI_PATH/mods/{{ assembly_name }}"
+target="$KENSHI_PATH/mods/PlayableHivers"
 
-if [[ ! -f "$package/{{ assembly_name }}.mod" || ! -f "$package/meitou.json" || ! -f "$package/{{ assembly_name }}.dll" ]]; then
+if [[ ! -f "$package/PlayableHivers.mod" || ! -f "$package/meitou.json" || ! -f "$package/PlayableHivers.dll" ]]; then
     printf 'Package is incomplete. Run ./tools/package.sh first.\n' >&2
     exit 1
 fi
@@ -24,7 +24,10 @@ if [[ -L "$target" && "$(readlink -f "$target")" != "$package" ]]; then
 fi
 
 mkdir -p "$KENSHI_PATH/mods" "$staging"
+# Only symlink this package. Required Workshop QueenRetexture.mod stays a load-order
+# name (Steam Workshop / existing mods folder) — do not softlink it here.
 ln -sfn "$package" "$target"
-printf '{{ assembly_name }}.mod\n' > "$staging/mods.cfg"
+printf 'QueenRetexture.mod\nPlayableHivers.mod\n' > "$staging/mods.cfg"
 printf 'Staged %s\n' "$target"
 printf 'Load order: %s\n' "$staging/mods.cfg"
+printf 'Required (no softlink): QueenRetexture.mod ahead of PlayableHivers.mod\n'
