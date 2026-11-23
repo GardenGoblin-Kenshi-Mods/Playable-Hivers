@@ -12,11 +12,112 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+
     steps:
       - uses: googleapis/release-please-action@v4
+        id: release
 
         with:
           # Optional override if GITHUB_TOKEN is restricted again.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+
+  package-release:
+    needs: release-please
+
+    if: needs.release-please.outputs.release_created == 'true'
+
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - name: Resolve MeitouClient ref
+        id: meitou
+        run: |
+          ref="${{ vars.MEITOU_CLIENT_REF }}"
+          if [[ -z "$ref" && -f .github/meitou-client.ref ]]; then
+            ref="$(tr -d '[:space:]' < .github/meitou-client.ref)"
+          fi
+          if [[ -z "$ref" ]]; then
+            echo "::error::Set vars.MEITOU_CLIENT_REF or add .github/meitou-client.ref"
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout MeitouClient
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.MEITOU_CLIENT_REPOSITORY || 'VlcekM/MeitouClient' }}
+          ref: ${{ steps.meitou.outputs.ref }}
+          path: .ci/MeitouClient
+
+      - name: Checkout sibling mod dependencies
+        if: hashFiles('.github/mod-dependencies.json') != ''
+        env:
+          MOD_DEPS_TOKEN: ${{ secrets.MOD_DEPS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, shutil, subprocess
+          with open(".github/mod-dependencies.json", encoding="utf-8") as f:
+              deps = json.load(f)
+          if not isinstance(deps, list):
+              raise SystemExit(".github/mod-dependencies.json must be a JSON array")
+          token = os.environ.get("MOD_DEPS_TOKEN", "")
+          git_auth = []
+          if token:
+              basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+              git_auth = ["-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {basic}"]
+          root = os.path.join(".ci", "mods")
+          os.makedirs(root, exist_ok=True)
+          for dep in deps:
+              slug = dep["slug"]
+              repo = dep["repository"]
+              ref = dep.get("ref") or "main"
+              dest = os.path.join(root, slug)
+              if os.path.exists(dest):
+                  shutil.rmtree(dest)
+              url = f"https://github.com/{repo}.git"
+              print(f"Checking out {repo}@{ref} -> {dest}")
+              subprocess.run(["git", "init", "-q", dest], check=True)
+              subprocess.run(["git", "-C", dest, "remote", "add", "origin", url], check=True)
+              subprocess.run(["git", *git_auth, "-C", dest, "fetch", "--depth", "1", "origin", ref], check=True)
+              subprocess.run(["git", "-C", dest, "checkout", "-q", "FETCH_HEAD"], check=True)
+          PY
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Package
+        id: package
+        env:
+          MEITOU_CLIENT_ROOT: ${{ github.workspace }}/.ci/MeitouClient
+          MOD_DEPS_ROOT: ${{ github.workspace }}/.ci/mods
+        run: |
+          ./tools/package.sh
+          archive="$(./tools/archive-package.sh)"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Upload release asset and checksum notes
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          gh release upload "$TAG" "${{ steps.package.outputs.archive }}" --clobber
+          body="$(gh release view "$TAG" --json body -q .body | python3 -c 'import sys; text = sys.stdin.read(); marker = "\n### Package checksums (SHA-256)"; idx = text.find(marker); print((text[:idx] if idx != -1 else text).rstrip())')"
+          {
+            printf '%s\n\n' "$body"
+            ./tools/package-checksums.sh
+          } > "$RUNNER_TEMP/release-notes.md"
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"

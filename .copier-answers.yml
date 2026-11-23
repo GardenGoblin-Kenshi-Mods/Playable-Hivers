@@ -1,11 +1,14 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v0.3.0
+_commit: v0.3.1
 _src_path: gh:GardenGoblin-Kenshi-Mods/mod-template
 api_version: 2
 assembly_name: PlayableHivers
 author: Garden Goblin
-description: |
-  Play as Hive, Southern Hive, and Fogmen — including Queens who give birth into your squad. Hold right-click a selected Queen for Give birth actions; pair with Workshop Southern Hive Queen and Fog Queen for Southern/Fog looks.
+description: 'Play as Hive, Southern Hive, and Fogmen — including Queens who give
+    birth into your squad. Hold right-click a selected Queen for Give birth actions;
+    pair with Workshop Southern Hive Queen and Fog Queen for Southern/Fog looks.
+
+    '
 game_version: '>=0.22.2 <0.23.0'
 include_agents_md: true
 include_ci: true
@@ -13,20 +16,46 @@ include_release_please: true
 license_spdx: GPL-3.0
 mod_name: Playable Hivers
 mod_slug: playable-hivers
-readme_extra_docs: |
-  - `docs/source-behavior.md`: inspected source behavior.
-  - `docs/implementation-notes.md`: port mapping and intentional differences.
-  - [`playable-hivers-kenshi-kids-bridge`](../playable-hivers-kenshi-kids-bridge/README.md): optional Playable Hivers × Kenshi Kids Patch (ownership in `../playable-hivers-kenshi-kids-bridge/docs/ownership.md`).
-readme_features: |
-  - Makes Hive, Southern Hive, and Fogmen playable as separate groups with matching Worker/Praetorian/Prince and organic Queens.
-  - Exiled Queen and Exiled Troupe starts; Hive Buildings research unlocks commune hut, queen hut, doors, and throne.
-  - Requires Workshop `QueenRetexture.mod` (Southern Hive Queen and Fog Queen, item `1737749536`) ahead in the load order; **Compatibility → Use alternate Queen meshes** borrows Southern/Fog looks at data load.
-  - Hold right-click a selected player Queen for four `Give birth:` actions (Drone, Praetorian, Prince, Queen) into the current player squad.
-  - Hunger costs scale by form; Fogmen births cost one third. Newborns open the recruit editor; optional Queen KO after birth.
-  - Port-owned Hiver races eat Raw Meat / Foul Raw Meat and inherit Hive Worker weather/acid immunity fields.
-  - Optional Playable Hivers × Kenshi Kids Patch: child counterparts and child births when Kenshi Kids is also installed; without it, births stay adults.
-readme_requirements: |
-  - **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, item `1737749536`) ([Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder)) — **required** upstream dependency; must load ahead of Playable Hivers.
-  ### Optional Compatibility Layers
-  - **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides child Hiver counterparts and child births when Kenshi Kids is also installed.
+readme_extra_docs: '- `docs/source-behavior.md`: inspected source behavior.
+
+    - `docs/implementation-notes.md`: port mapping and intentional differences.
+
+    - [`playable-hivers-kenshi-kids-bridge`](../playable-hivers-kenshi-kids-bridge/README.md):
+    optional Playable Hivers × Kenshi Kids Patch (ownership in `../playable-hivers-kenshi-kids-bridge/docs/ownership.md`).
+
+    '
+readme_features: '- Makes Hive, Southern Hive, and Fogmen playable as separate groups
+    with matching Worker/Praetorian/Prince and organic Queens.
+
+    - Exiled Queen and Exiled Troupe starts; Hive Buildings research unlocks commune
+    hut, queen hut, doors, and throne.
+
+    - Requires Workshop `QueenRetexture.mod` (Southern Hive Queen and Fog Queen, item
+    `1737749536`) ahead in the load order; **Compatibility → Use alternate Queen meshes**
+    borrows Southern/Fog looks at data load.
+
+    - Hold right-click a selected player Queen for four `Give birth:` actions (Drone,
+    Praetorian, Prince, Queen) into the current player squad.
+
+    - Hunger costs scale by form; Fogmen births cost one third. Newborns open the
+    recruit editor; optional Queen KO after birth.
+
+    - Port-owned Hiver races eat Raw Meat / Foul Raw Meat and inherit Hive Worker
+    weather/acid immunity fields.
+
+    - Optional Playable Hivers × Kenshi Kids Patch: child counterparts and child births
+    when Kenshi Kids is also installed; without it, births stay adults.
+
+    '
+readme_requirements: '- **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)**
+    (`QueenRetexture.mod`, item `1737749536`) ([Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder))
+    — **required** upstream dependency; must load ahead of Playable Hivers.
+
+    ### Optional Compatibility Layers
+
+    - **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)**
+    — optional compatibility patch; provides child Hiver counterparts and child births
+    when Kenshi Kids is also installed.
+
+    '
 repo_url: https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers

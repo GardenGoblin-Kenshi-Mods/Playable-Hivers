@@ -1,6 +1,7 @@
 **/out/
 **/staging/
 **/artifacts/
+.ci/
 **/bin/
 **/obj/
 **/TestResults/
