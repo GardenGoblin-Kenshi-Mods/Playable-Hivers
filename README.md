@@ -1,5 +1,7 @@
 # Playable Hivers
 
+![Playable Hivers](assets/Playable Hivers_readme_banner.png)
+
 Independent Meitou mod repository, checked out in the Factory as `mods/playable-hivers` (`git@github.com:GardenGoblin-Kenshi-Mods/Playable-Hivers.git`). Migrated from the Factory-local `mods/playable-hivers` tree.
 
 A Meitou code mod that makes Hive, Southern Hive and Fogmen playable, with Queen birthing actions based on the installed RE_Kenshi mod `Queen Start with Birthing`.
