@@ -12,10 +12,15 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     public OffspringHub Offspring => _offspring;
 
     /// <summary>
-    /// While game data merges: if QueenRetexture is loaded and the Mods toggle is On (default),
-    /// rebind Southern/Fog Queen mesh/skin paths to that mod. Otherwise both keep the Western Queen look.
+    /// While game data merges: populate stub Hiver/Queen RACE records from vanilla base data, then if
+    /// QueenRetexture is loaded and the Mods toggle is On (default), rebind Southern/Fog Queen mesh/skin
+    /// paths to that mod. Otherwise both keep the Western Queen look.
     /// </summary>
-    public void EditData(ModDataContext context) => QueenRetextureAssets.EditData(context);
+    public void EditData(ModDataContext context)
+    {
+        var raceEdits = HiverRaceData.Populate(context);
+        QueenRetextureAssets.EditData(context, raceEdits);
+    }
 
     public void Initialize(ModContext context)
     {

@@ -1,5 +1,3 @@
-using Meitou.Content;
-using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Construction;
 
@@ -15,8 +13,6 @@ const int FogQueen = 41;
 const int HiveBuildings = 47;
 const int ExiledTroupeSquad = 48;
 const int ExiledTroupeStart = 49;
-const string RawMeat = "42243-rebirth.mod";
-const string FoulRawMeat = "50567-rebirth.mod";
 const string Book = "16855-nodes_otto1.mod";
 const string BlueprintItem = "BLUEPRINT_ITEM";
 const string BaseHiveWorker = "18960-gamedata.base";
@@ -64,16 +60,18 @@ mod.Records.Add(Character(20, "Southern Hive Prince", Id(SouthernPrince)));
 mod.Records.Add(Character(22, "Fog Worker Drone", Id(FogWorker)));
 mod.Records.Add(Character(23, "Fog Praetorian", Id(FogPraetorian)));
 mod.Records.Add(Character(24, "Fog Prince", Id(FogPrince)));
-mod.Records.Add(Queen(WesternQueen, "Hive Queen"));
-mod.Records.Add(PlayableRace(SouthernWorker, "57772-Newwworld.mod", "Southern Hive Worker Drone"));
-mod.Records.Add(PlayableRace(SouthernPraetorian, "57771-Newwworld.mod", "Southern Hive Praetorian"));
-mod.Records.Add(PlayableRace(SouthernPrince, "57770-Newwworld.mod", "Southern Hive Prince"));
-// Southern/Fog Queens ship as Western Hive Queen visual clones; optional QueenRetexture rebind at data load.
-mod.Records.Add(Queen(SouthernQueen, "Southern Hive Queen"));
-mod.Records.Add(PlayableRace(FogWorker, "42027-rebirth.mod", "Fog Worker Drone"));
-mod.Records.Add(PlayableRace(FogPraetorian, "42031-rebirth.mod", "Fog Praetorian"));
-mod.Records.Add(PlayableRace(FogPrince, "18915-small_changes_otto.mod", "Fog Prince"));
-mod.Records.Add(Queen(FogQueen, "Fog Queen"));
+// Stub RACE records: full vanilla race fields + Hiver traits are populated at data-phase load
+// in HiverRaceData.Populate so packaging works without a Kenshi install (CI-safe).
+mod.Records.Add(RaceStub(WesternQueen, "Hive Queen"));
+mod.Records.Add(RaceStub(SouthernWorker, "Southern Hive Worker Drone"));
+mod.Records.Add(RaceStub(SouthernPraetorian, "Southern Hive Praetorian"));
+mod.Records.Add(RaceStub(SouthernPrince, "Southern Hive Prince"));
+// Southern/Fog Queens start from Western Hive Queen; optional QueenRetexture rebind at data load.
+mod.Records.Add(RaceStub(SouthernQueen, "Southern Hive Queen"));
+mod.Records.Add(RaceStub(FogWorker, "Fog Worker Drone"));
+mod.Records.Add(RaceStub(FogPraetorian, "Fog Praetorian"));
+mod.Records.Add(RaceStub(FogPrince, "Fog Prince"));
+mod.Records.Add(RaceStub(FogQueen, "Fog Queen"));
 mod.Records.Add(Squad());
 mod.Records.Add(Start());
 mod.Records.Add(TroupeSquad());
@@ -87,13 +85,13 @@ mod.Records.Add(BuildingCost(HiveDoorB, "HIVE Door B", StormHouseBuildMaterials)
 mod.Records.Add(BuildingCost(HiveDoorC, "HIVE Door C", StormHouseBuildMaterials));
 mod.Records.Add(BuildingCost(HiveQueenThrone, "Hive Queen Throne", StormHouseBuildMaterials));
 // Rare weights: common building BPs sit at 25; adventure tents at 6–8; rare BPs at 100.
-mod.Records.Add(VendorListAddBlueprint(VendorConstructionGoods, Id(HiveBuildings), 5));
-mod.Records.Add(VendorListAddBlueprint(VendorAdventureShop, Id(HiveBuildings), 4));
-mod.Records.Add(VendorListAddBlueprint(VendorAdventureShopLowFood, Id(HiveBuildings), 4));
-mod.Records.Add(VendorListAddBlueprint(VendorRareBlueprints, Id(HiveBuildings), 20));
-mod.Records.Add(VendorListAddBlueprint(VendorHive, Id(HiveBuildings), 5));
-mod.Records.Add(VendorListAddBlueprint(VendorCaravanSurvival, Id(HiveBuildings), 3));
-mod.Records.Add(VendorListAddBlueprint(VendorCaravanMats, Id(HiveBuildings), 3));
+mod.Records.Add(VendorListAddBlueprint(VendorConstructionGoods, "construction goods", Id(HiveBuildings), 5));
+mod.Records.Add(VendorListAddBlueprint(VendorAdventureShop, "adventure shop", Id(HiveBuildings), 4));
+mod.Records.Add(VendorListAddBlueprint(VendorAdventureShopLowFood, "adventure shop low food", Id(HiveBuildings), 4));
+mod.Records.Add(VendorListAddBlueprint(VendorRareBlueprints, "rare blueprints", Id(HiveBuildings), 20));
+mod.Records.Add(VendorListAddBlueprint(VendorHive, "hive", Id(HiveBuildings), 5));
+mod.Records.Add(VendorListAddBlueprint(VendorCaravanSurvival, "caravan survival", Id(HiveBuildings), 3));
+mod.Records.Add(VendorListAddBlueprint(VendorCaravanMats, "caravan mats", Id(HiveBuildings), 3));
 // Hive = western base forms + organic Queen only. Southern / Fog live in their own groups.
 mod.Records.Add(HiveRaceGroup());
 // Keep the vanilla Southern Hive button (avoids a duplicate group name) but replace its members:
@@ -102,6 +100,13 @@ mod.Records.Add(SouthernHiveRaceGroup());
 mod.Records.Add(RaceGroup(44, "Fogmen", FogWorker, FogPraetorian, FogPrince, FogQueen));
 FcsWriter.WriteFile(mod, args[0]);
 return 0;
+
+static FcsRecord RaceStub(int id, string name)
+{
+    var record = Record(FcsRecordType.Race, id, name);
+    record.Bools["playable"] = true;
+    return record;
+}
 
 static FcsRecord Character(int id, string name, string race)
 {
@@ -312,83 +317,20 @@ static FcsRecord BuildingCost(string stringId, string name, int buildMaterials)
 }
 
 /// <summary>
-/// Merges Hive Buildings into an existing VENDOR_LIST's <c>blueprints</c> entries (Flags=1 keeps other
-/// branches). The Mods-page option strips this entry from live rolls when Off.
+/// Pure Flags=1 merge that appends Hive Buildings onto an existing VENDOR_LIST's <c>blueprints</c> list
+/// without clobbering existing entries or needing vanilla base data at package time.
+/// The Mods-page option strips this entry from live rolls when Off.
 /// </summary>
-static FcsRecord VendorListAddBlueprint(string vendorListId, string researchId, int weight)
+static FcsRecord VendorListAddBlueprint(string vendorListId, string name, string researchId, int weight)
 {
-    var install = GameInstall.Locate() ?? throw new InvalidOperationException("Kenshi installation not found.");
-    var source = GameDatabase.Load(LoadOrder.BaseGame(install)).Find(vendorListId)
-        ?? throw new InvalidOperationException($"Vendor list not found: {vendorListId}.");
     var record = new FcsRecord
     {
         RecordType = FcsRecordType.VendorList,
         StringId = vendorListId,
-        Name = source.Name,
+        Name = name,
         Flags = 1,
     };
-    var blueprints = source.GetReferences("blueprints")
-        .Select(r => new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2))
-        .ToList();
-    if (blueprints.All(r => r.TargetStringId != researchId))
-        blueprints.Add(new FcsReference(researchId, weight, 0, 0));
-    record.References.Add("blueprints", blueprints);
-    return record;
-}
-
-static FcsRecord PlayableRace(int id, string sourceId, string name)
-{
-    var record = Race(id, sourceId, name);
-    record.Bools["playable"] = true;
-    ApplyHiverTraits(record);
-    return record;
-}
-
-static FcsRecord Queen(int id, string name)
-{
-    var record = Race(id, "57335-Newwworld.mod", name);
-    record.Bools["is robot"] = false;
-    record.Ints["speed min skill"] = 60;
-    record.Ints["speed max skill"] = 90;
-    ApplyHiverTraits(record);
-    return record;
-}
-
-static void ApplyHiverTraits(FcsRecord record)
-{
-    var install = GameInstall.Locate() ?? throw new InvalidOperationException("Kenshi installation not found.");
-    var hiver = GameDatabase.Load(LoadOrder.BaseGame(install)).Find("18960-gamedata.base")
-        ?? throw new InvalidOperationException("Base Hive Worker Drone race not found.");
-
-    foreach (var field in hiver.Ints.Where(field => field.Key.StartsWith("weather immunity", StringComparison.Ordinal)))
-        record.Ints[field.Key] = field.Value;
-
-    EnsureSpecialFood(record, FoulRawMeat);
-    EnsureSpecialFood(record, RawMeat);
-}
-
-static void EnsureSpecialFood(FcsRecord record, string item)
-{
-    if (!record.References.TryGetValue("special food", out var food))
-    {
-        food = [];
-        record.References.Add("special food", food);
-    }
-
-    if (food.Any(reference => reference.TargetStringId == item)) return;
-
-    food.Add(new(item, 0, 0, 0));
-}
-
-static FcsRecord Race(int id, string sourceId, string name)
-{
-    var install = GameInstall.Locate() ?? throw new InvalidOperationException("Kenshi installation not found.");
-    var source = GameDatabase.Load(LoadOrder.BaseGame(install)).Find(sourceId)
-        ?? throw new InvalidOperationException($"Base race not found: {sourceId}.");
-    var record = Record(FcsRecordType.Race, id, name);
-
-    Copy(source, record);
-    record.Bools["playable"] = true;
+    record.References.Add("blueprints", [new FcsReference(researchId, weight, 0, 0)]);
     return record;
 }
 
@@ -447,21 +389,6 @@ static FcsRecord RaceGroup(int id, string name, params int[] races)
     var record = Record(FcsRecordType.RaceGroup, id, name);
     record.References.Add("races", [.. races.Select(race => new FcsReference(Id(race), 0, 0, 0))]);
     return record;
-}
-
-static void Copy(GameRecord source, FcsRecord target)
-{
-    foreach (var value in source.Bools) target.Bools.Add(value.Key, value.Value);
-    foreach (var value in source.Floats) target.Floats.Add(value.Key, value.Value);
-    foreach (var value in source.Ints) target.Ints.Add(value.Key, value.Value);
-    foreach (var value in source.Vector3S) target.Vector3S.Add(value.Key, value.Value);
-    foreach (var value in source.Vector4S) target.Vector4S.Add(value.Key, value.Value);
-    foreach (var value in source.Strings) target.Strings.Add(value.Key, value.Value);
-    foreach (var value in source.Filenames) target.Filenames.Add(value.Key, value.Value);
-
-    foreach (var list in source.ReferenceLists)
-        target.References.Add(list, [.. source.GetReferences(list)
-            .Select(reference => new FcsReference(reference.TargetStringId, reference.Values.Value0, reference.Values.Value1, reference.Values.Value2))]);
 }
 
 static FcsRecord Record(FcsRecordType type, int id, string name) => new()

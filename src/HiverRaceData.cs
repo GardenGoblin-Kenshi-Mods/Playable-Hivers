@@ -1,0 +1,121 @@
+using Meitou.Content;
+using Meitou.Data;
+using Meitou.Data.Fcs;
+using Meitou.Modding;
+
+namespace PlayableHivers;
+
+/// <summary>
+/// Populates Playable Hivers' stub RACE records at data-phase load from Kenshi's vanilla base game
+/// (removing any build-time <c>KENSHI_PATH</c> dependency from packaging).
+/// </summary>
+static class HiverRaceData
+{
+    const string BaseHiveWorker = "18960-gamedata.base";
+    const string BaseQueenSource = "57335-Newwworld.mod";
+    const string RawMeat = "42243-rebirth.mod";
+    const string FoulRawMeat = "50567-rebirth.mod";
+
+    static readonly (string RaceId, string SourceId, bool IsQueen)[] Specs =
+    [
+        ("33-PlayableHivers.mod", BaseQueenSource, true),
+        ("34-PlayableHivers.mod", "57772-Newwworld.mod", false),
+        ("35-PlayableHivers.mod", "57771-Newwworld.mod", false),
+        ("36-PlayableHivers.mod", "57770-Newwworld.mod", false),
+        ("37-PlayableHivers.mod", BaseQueenSource, true),
+        ("38-PlayableHivers.mod", "42027-rebirth.mod", false),
+        ("39-PlayableHivers.mod", "42031-rebirth.mod", false),
+        ("40-PlayableHivers.mod", "18915-small_changes_otto.mod", false),
+        ("41-PlayableHivers.mod", BaseQueenSource, true),
+    ];
+
+    /// <summary>
+    /// Clones each vanilla Hiver / Queen race onto the matching stub race id, applies Queen speed/organic
+    /// overrides and Hiver weather-immunity/diet traits, and returns the pending <see cref="FcsRecord"/> edits
+    /// so <see cref="QueenRetextureAssets"/> mutates the same queued Queen records.
+    /// </summary>
+    public static Dictionary<string, FcsRecord> Populate(ModDataContext context)
+    {
+        var install = GameInstall.Locate();
+        var baseDb = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
+        var sourceDb = baseDb ?? context.Data;
+
+        var hiver = sourceDb.Find(BaseHiveWorker)
+            ?? throw new InvalidOperationException($"Base Hive Worker Drone race not found: {BaseHiveWorker}.");
+
+        var edits = new Dictionary<string, FcsRecord>(Specs.Length, StringComparer.Ordinal);
+        foreach (var (raceId, sourceId, isQueen) in Specs)
+        {
+            var source = sourceDb.Find(sourceId)
+                ?? throw new InvalidOperationException($"Base race not found: {sourceId}.");
+
+            var edit = context.Edit(raceId);
+            CopyFields(source, edit);
+            edit.Bools["playable"] = true;
+
+            if (isQueen)
+            {
+                edit.Bools["is robot"] = false;
+                edit.Ints["speed min skill"] = 60;
+                edit.Ints["speed max skill"] = 90;
+            }
+
+            ApplyHiverTraits(edit, hiver);
+            edits[raceId] = edit;
+        }
+
+        context.Log(
+            $"hiver races: populated {edits.Count} race(s) from {(baseDb is not null ? "vanilla base game" : "merged data")}");
+        return edits;
+    }
+
+    static void ApplyHiverTraits(FcsRecord record, GameRecord hiver)
+    {
+        foreach (var field in hiver.Ints
+                     .Where(f => f.Key.StartsWith("weather immunity", StringComparison.Ordinal))
+                     .OrderBy(f => f.Key, StringComparer.Ordinal))
+            record.Ints[field.Key] = field.Value;
+
+        EnsureSpecialFood(record, FoulRawMeat);
+        EnsureSpecialFood(record, RawMeat);
+    }
+
+    static void EnsureSpecialFood(FcsRecord record, string item)
+    {
+        if (!record.References.TryGetValue("special food", out var food))
+        {
+            food = [];
+            record.References["special food"] = food;
+        }
+
+        if (food.Any(reference => reference.TargetStringId == item)) return;
+        food.Add(new(item, 0, 0, 0));
+    }
+
+    static void CopyFields(GameRecord source, FcsRecord target)
+    {
+        foreach (var value in source.Bools.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            target.Bools[value.Key] = value.Value;
+        foreach (var value in source.Floats.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            target.Floats[value.Key] = value.Value;
+        foreach (var value in source.Ints.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            target.Ints[value.Key] = value.Value;
+        foreach (var value in source.Vector3S.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            target.Vector3S[value.Key] = value.Value;
+        foreach (var value in source.Vector4S.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            target.Vector4S[value.Key] = value.Value;
+        foreach (var value in source.Strings.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            target.Strings[value.Key] = value.Value;
+        foreach (var value in source.Filenames.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            target.Filenames[value.Key] = value.Value;
+
+        foreach (string list in source.ReferenceLists.OrderBy(k => k, StringComparer.Ordinal))
+        {
+            target.References[list] =
+            [
+                .. source.GetReferences(list)
+                    .Select(r => new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2)),
+            ];
+        }
+    }
+}

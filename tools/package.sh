@@ -2,7 +2,6 @@
 set -euo pipefail
 
 : "${MEITOU_CLIENT_ROOT:?Set MEITOU_CLIENT_ROOT to the MeitouClient checkout.}"
-: "${KENSHI_PATH:?Set KENSHI_PATH to the Kenshi install.}"
 
 mod_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 out="$mod_root/out/PlayableHivers"

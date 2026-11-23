@@ -48,7 +48,7 @@ static class QueenRetextureAssets
     /// steal the Southern Hive / Dead Hive editor slots), then optionally borrow their mesh/skin paths.
     /// Never changes race ids.
     /// </summary>
-    public static void EditData(ModDataContext context)
+    public static void EditData(ModDataContext context, IReadOnlyDictionary<string, FcsRecord> raceEdits)
     {
         if (!IsPresent(context.Data))
         {
@@ -79,7 +79,8 @@ static class QueenRetextureAssets
                 continue;
             }
 
-            var edit = context.Edit(oursId);
+            // Reuse the pending Edit from HiverRaceData so alternate heads replace Western Queen heads cleanly.
+            var edit = raceEdits.TryGetValue(oursId, out var pending) ? pending : context.Edit(oursId);
             foreach (string field in PathFields)
             {
                 string path = theirs.GetPath(field);
