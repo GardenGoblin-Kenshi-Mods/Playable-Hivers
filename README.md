@@ -1,6 +1,6 @@
 # Playable Hivers
 
-![Playable Hivers](assets/Playable Hivers_readme_banner.png)
+![Playable Hivers](assets/Playable_Hivers_readme_banner.png)
 
 Independent Meitou mod repository, checked out in the Factory as `mods/playable-hivers` (`git@github.com:GardenGoblin-Kenshi-Mods/Playable-Hivers.git`). Migrated from the Factory-local `mods/playable-hivers` tree.
 
