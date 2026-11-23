@@ -27,7 +27,7 @@ Screenshots live under `assets/screenshots/` in this mod repository (documentati
 
 ### Optional Compatibility Layers
 
-- **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** ([Steam Workshop placeholder](https://steamcommunity.com/sharedfiles/filedetails/?id=placeholder) / [Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder)) — optional compatibility patch; provides child Hiver counterparts and child births when Kenshi Kids is also installed.
+- **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides child Hiver counterparts and child births when Kenshi Kids is also installed.
 
 ## AI disclosure
 

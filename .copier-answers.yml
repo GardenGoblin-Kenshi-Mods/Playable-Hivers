@@ -28,5 +28,5 @@ readme_features: |
 readme_requirements: |
   - **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, item `1737749536`) ([Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder)) — **required** upstream dependency; must load ahead of Playable Hivers.
   ### Optional Compatibility Layers
-  - **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** ([Steam Workshop placeholder](https://steamcommunity.com/sharedfiles/filedetails/?id=placeholder) / [Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder)) — optional compatibility patch; provides child Hiver counterparts and child births when Kenshi Kids is also installed.
+  - **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides child Hiver counterparts and child births when Kenshi Kids is also installed.
 repo_url: https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers
