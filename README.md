@@ -20,6 +20,15 @@ Screenshots live under `assets/screenshots/` in this mod repository (documentati
 
 ![Screenshot placeholder](assets/screenshots/placeholder_1080p.png)
 
+## Requirements
+
+- **[Meitou Client](https://github.com/MeitouEngine/MeitouClient)** (latest compatible build for `>=0.22.2 <0.23.0`)
+- **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, item `1737749536`) ([Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder)) — **required** upstream dependency; must load ahead of `PlayableHivers.mod` in the load order.
+
+### Optional Compatibility Layers
+
+- **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** ([Steam Workshop placeholder](https://steamcommunity.com/sharedfiles/filedetails/?id=placeholder) / [Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder)) — optional compatibility patch; provides child Hiver counterparts and child births when Kenshi Kids is also installed.
+
 ## AI disclosure
 
 This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation and supporting development tools also contain AI-generated content. <u>**This mod does not contain any AI generated art, models, prose, or audio.**</u>
