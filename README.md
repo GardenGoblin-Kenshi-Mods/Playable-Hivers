@@ -22,7 +22,7 @@ Screenshots live under `assets/screenshots/` in this mod repository (documentati
 
 ## Requirements
 
-- **[Meitou Client](https://github.com/MeitouEngine/MeitouClient)** (latest compatible build for `>=0.22.2 <0.23.0`)
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (latest compatible build for `>=0.22.2 <0.23.0`)
 - **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, item `1737749536`) ([Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder)) — **required** upstream dependency; must load ahead of `PlayableHivers.mod` in the load order.
 
 ### Optional Compatibility Layers
@@ -43,4 +43,4 @@ For me, AI is also a tool that makes creative projects like this more accessible
 - `docs/source-behavior.md`: inspected source behavior.
 - `docs/implementation-notes.md`: port mapping and intentional differences.
 - [`playable-hivers-kenshi-kids-bridge`](../playable-hivers-kenshi-kids-bridge/README.md): optional Playable Hivers × Kenshi Kids Patch (ownership in `../playable-hivers-kenshi-kids-bridge/docs/ownership.md`).
-- `AGENTS.md`: mod-local agent guidance complementary to the Factory skills.
+- `AGENTS.md`: mod-local agent guidance for AI coding assistants.

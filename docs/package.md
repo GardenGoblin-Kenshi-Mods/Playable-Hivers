@@ -22,7 +22,7 @@ Classification: Meitou-native RE_Kenshi code port.
 
 ### Requirements & dependencies
 
-1. **[Meitou Client](https://github.com/MeitouEngine/MeitouClient)**: Meitou code-mod API 2, compatible Meitou range `>=0.22.2 <0.23.0` (see `meitou.json`).
+1. **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: Meitou code-mod API 2, compatible Meitou range `>=0.22.2 <0.23.0` (see `meitou.json`).
 2. **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, item `1737749536`) ([Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder)) — **required**; listed first in the disposable load order.
 3. Optional: [Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch) when running alongside Kenshi Kids.
 
