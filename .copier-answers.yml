@@ -10,7 +10,7 @@ game_version: '>=0.22.2 <0.23.0'
 include_agents_md: true
 include_ci: true
 include_release_please: true
-license_spdx: UNLICENSED
+license_spdx: GPL-3.0
 mod_name: Playable Hivers
 mod_slug: playable-hivers
 readme_extra_docs: |

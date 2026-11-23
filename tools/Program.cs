@@ -241,6 +241,20 @@ static FcsRecord HiveExileStartUnlock()
         Name = "The Hive Exile",
         Flags = 1,
     };
+    // Vanilla lists western Worker/Soldier/Prince only. Append Queen + Southern/Fog adults so all
+    // exile starts share the same adult Hive / Southern Hive / Fogmen palette (kids come from KK/bridge).
+    record.References.Add("force race",
+    [
+        new FcsReference(Id(WesternQueen), 0, 0, 0),
+        new FcsReference(Id(SouthernWorker), 0, 0, 0),
+        new FcsReference(Id(SouthernPraetorian), 0, 0, 0),
+        new FcsReference(Id(SouthernPrince), 0, 0, 0),
+        new FcsReference(Id(SouthernQueen), 0, 0, 0),
+        new FcsReference(Id(FogWorker), 0, 0, 0),
+        new FcsReference(Id(FogPraetorian), 0, 0, 0),
+        new FcsReference(Id(FogPrince), 0, 0, 0),
+        new FcsReference(Id(FogQueen), 0, 0, 0),
+    ]);
     record.References.Add("research", HiveStartResearch());
     return record;
 }

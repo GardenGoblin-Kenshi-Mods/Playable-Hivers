@@ -3,7 +3,7 @@
 ## Acceptance brief
 
 - The base `Hive` group is western-only (Worker / Soldier / Prince) plus its organic Hive Queen. Southern Hive and Fogmen are separate selectable groups with their matching Worker Drone, Praetorian, Prince and organic Queen — no Southern/Fog duplicates inside Hive.
-- `Exiled Troupe` starts with a Worker, Praetorian and Prince; character creation may use any adult Hive, Southern Hive, or Fogmen form. With Kenshi Kids + the Patch, child forms are selectable too.
+- `Exiled Troupe` starts with a Worker, Praetorian and Prince; character creation may use any adult Hive, Southern Hive, or Fogmen form. **The Hive Exile** gets the same adult Queen + Southern/Fog palette (vanilla already lists western Worker/Soldier/Prince). With Kenshi Kids + the Patch, child forms are selectable too — under **Hive Children** / **Southern Hive Children** / **Fogmen Children**, not mixed into the adult groups.
 - `Hive Buildings` is one research that unlocks the commune hut, queen hut, doors, and throne. Exiled Queen and The Hive Exile start with `_Default Start`, `Small House` (Storm House), and Hive Buildings — normal starter buildings, Storm House, and hive options. Hive buildings cost 16 Building Materials each, matching Storm House.
 - Mods page option **Sell Hive Buildings blueprint** (Off by default): when On, a rare purchasable Hive Buildings blueprint can appear in town construction / adventure / rare-blueprint shops and on some Hiver caravans. Toggle midgame; only new or refreshed vendor rolls change.
 - Mods page option **Birth → Queen unconscious after birth** (On by default): when On, a successful birth knocks the Queen out for 10 seconds; when Off, she stays conscious. Toggle midgame; applies to the next birth.

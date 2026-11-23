@@ -33,9 +33,9 @@ Screenshots live under `assets/screenshots/` in this mod repository (documentati
 
 This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation and supporting development tools also contain AI-generated content. <u>**This mod does not contain any AI generated art, models, prose, or audio.**</u>
 
-I respect the strong feelings surrounding AI and deeply share the concerns about its impact on artists, workers, communities, and the environment. These are real problems that deserve meaningful action. I encourage those who feel strongly about these issues to push for protections and accountability through their local and national governments.
+I respect the strong feelings surrounding AI and deeply share the concerns about its impact on artists, workers, communities, and the environment. These are important issues that require meaningful action; I encourage those who feel strongly about these issues to push for protections and accountability through their communities, local, and national governments.
 
-For me, AI is also a tool that makes creative projects like this more accessible. I work a demanding job, and AI allows me to put my 14 years of software development experience and love for these games toward bringing ideas I'd like to see in the game to life. Without it, many of these ideas would likely remain just that. I'm glad to be able to share them, and I hope you enjoy them too.
+For me AI is a tool that makes creative projects like this more accessible. I work a demanding job, and AI allows me to put my 14 years of software development experience and love for these games toward bringing ideas I'd like to see in the game to life. Without it, many of these ideas would likely remain just that. I'm glad to be able to share them, and I hope you enjoy them too.
 
 ## Documentation
 
@@ -44,3 +44,7 @@ For me, AI is also a tool that makes creative projects like this more accessible
 - `docs/implementation-notes.md`: port mapping and intentional differences.
 - [`playable-hivers-kenshi-kids-bridge`](../playable-hivers-kenshi-kids-bridge/README.md): optional Playable Hivers × Kenshi Kids Patch (ownership in `../playable-hivers-kenshi-kids-bridge/docs/ownership.md`).
 - `AGENTS.md`: mod-local agent guidance for AI coding assistants.
+
+## License
+
+This mod is licensed under the GNU General Public License v3.0 (GPLv3). See [`LICENSE`](LICENSE) for the full text.
