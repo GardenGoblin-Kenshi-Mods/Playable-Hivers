@@ -1,33 +1,33 @@
 ![Playable Hivers](assets/Playable_Hivers_readme_banner.png)
 
-# Playable Hivers - A meitou client mod for Kenshi
+# Playable Hivers - A Meitou Client mod for Kenshi
 
-Play as Hive, Southern Hive, and Fogmen — including Queens who give birth into your squad. Hold right-click a selected Queen for Give birth actions; pair with Workshop Southern Hive Queen and Fog Queen for Southern/Fog looks.
+Play as Hive, Southern Hive, and Fogmen — including organic Queens who give birth directly into your squad. Hold right-click a selected Queen for Give birth actions; pair with Workshop Southern Hive Queen and Fog Queen for Southern/Fog Queen visuals.
 
 ## Features
 
-- Makes Hive, Southern Hive, and Fogmen playable as separate groups with matching Worker/Praetorian/Prince and organic Queens.
-- Exiled Queen and Exiled Troupe starts; Hive Buildings research unlocks commune hut, queen hut, doors, and throne.
-- Requires Workshop `QueenRetexture.mod` (Southern Hive Queen and Fog Queen, item `1737749536`) ahead in the load order; **Compatibility → Use alternate Queen meshes** borrows Southern/Fog looks at data load.
-- Hold right-click a selected player Queen for four `Give birth:` actions (Drone, Praetorian, Prince, Queen) into the current player squad.
-- Hunger costs scale by form; Fogmen births cost one third. Newborns open the recruit editor; optional Queen KO after birth.
-- Port-owned Hiver races eat Raw Meat / Foul Raw Meat and inherit Hive Worker weather/acid immunity fields.
-- Optional Playable Hivers × Kenshi Kids Patch: child counterparts and child births when Kenshi Kids is also installed; without it, births stay adults.
+- Makes `Hive`, `Southern Hive`, and `Fogmen` playable in separate race groups with matching Worker, Praetorian, Prince, and organic Queen races.
+- Adds `Exiled Queen` and `Exiled Troupe` starts alongside `The Hive Exile` (all starting with Hive Buildings research, Storm House, and 16-material hive structures).
+- Optionally sells the `Hive Buildings` blueprint across town and caravan vendors via a live Mods-page toggle (Off by default).
+- Hold right-click a selected player Queen for four `Give birth:` actions (`Drone`, `Praetorian`, `Prince`, `Queen`) into your current squad, with caste/Fog hunger scaling (`1/3×` for Fogmen) and failed-spawn hunger protection.
+- Opens the in-play recruit editor once newborns spawn, with timed newborn unconsciousness (`600s` / `300s` Fog) and a live toggle for the Queen's `10s` post-birth KO.
+- Recommends Workshop `QueenRetexture.mod` (Southern Hive Queen and Fog Queen, item `1737749536`) ahead in the load order for Southern/Fog Queen visuals via **Compatibility → Use alternate Queen meshes** (cleanly falls back to Western Queen visuals when absent).
+- Grants all port-owned Hiver races Raw Meat / Foul Raw Meat diets and Hive Worker weather/acid immunities, plus an `OffspringHub` hook for the optional **Playable Hivers × Kenshi Kids Patch**.
 
 ## Screenshots
 
-Screenshots live under `assets/screenshots/` in this mod repository (documentation assets; not package payload unless a packager copies them).
+Screenshots live under `assets/screenshots/`.
 
 ![Screenshot placeholder](assets/screenshots/placeholder_1080p.png)
 
 ## Requirements
 
 - **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (latest compatible build for `>=0.22.2 <0.23.0`)
-- **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, item `1737749536`) ([Nexus Mods placeholder](https://www.nexusmods.com/kenshi/mods/placeholder)) — **required** upstream dependency; must load ahead of `PlayableHivers.mod` in the load order.
+- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — load ahead of `PlayableHivers.mod` for Southern/Fog Queen visuals (optional at runtime; falls back to Western Queen visuals if absent).
 
 ### Optional Compatibility Layers
 
-- **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides child Hiver counterparts and child births when Kenshi Kids is also installed.
+- **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides Southern/Fog/Queen child counterparts and child births when Kenshi Kids is also installed.
 
 ## AI disclosure
 
@@ -39,10 +39,11 @@ For me AI is a tool that makes creative projects like this more accessible. I wo
 
 ## Documentation
 
-- `docs/package.md`: acceptance brief, package/stage instructions, and debug trace.
+- `docs/behaviors.md`: authoritative behavior & feature specification (testing North Star).
+- `docs/package.md`: packaging, staging, load order, and debug trace.
 - `docs/source-behavior.md`: inspected source behavior.
-- `docs/implementation-notes.md`: port mapping and intentional differences.
-- [`playable-hivers-kenshi-kids-bridge`](../playable-hivers-kenshi-kids-bridge/README.md): optional Playable Hivers × Kenshi Kids Patch (ownership in `../playable-hivers-kenshi-kids-bridge/docs/ownership.md`).
+- `docs/implementation-notes.md`: port mapping, design decisions, and runtime invariants.
+- [Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch) ([ownership contract](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch/blob/main/docs/ownership.md)): optional Kenshi Kids integration.
 - `AGENTS.md`: mod-local agent guidance for AI coding assistants.
 
 ## License
