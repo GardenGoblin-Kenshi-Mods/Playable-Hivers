@@ -20,6 +20,19 @@ Screenshots live under `assets/screenshots/`.
 
 ![Screenshot placeholder](assets/screenshots/placeholder_1080p.png)
 
+## Installation
+
+1. Download the latest `PlayableHivers-<version>.zip` archive from [GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases/latest).
+2. Extract the archive to get the `PlayableHivers/` folder (containing `PlayableHivers.mod`, `meitou.json`, and `PlayableHivers.dll`).
+3. Verify the SHA-256 checksums of `PlayableHivers.dll` and `PlayableHivers.mod` against the **Package checksums (SHA-256)** table in the release notes:
+   - **Linux:** `sha256sum PlayableHivers/PlayableHivers.dll PlayableHivers/PlayableHivers.mod`
+   - **macOS:** `shasum -a 256 PlayableHivers/PlayableHivers.dll PlayableHivers/PlayableHivers.mod`
+   - **Windows (PowerShell):** `Get-FileHash PlayableHivers\PlayableHivers.dll, PlayableHivers\PlayableHivers.mod -Algorithm SHA256`
+4. Move or symlink the `PlayableHivers/` folder into your Kenshi `mods/` directory (used by Meitou Client) so the final path is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod`:
+   - **Linux / macOS symlink:** `ln -s /path/to/PlayableHivers "<Kenshi>/mods/PlayableHivers"`
+   - **Windows symlink (PowerShell):** `New-Item -ItemType SymbolicLink -Path "<Kenshi>\mods\PlayableHivers" -Target "C:\path\to\PlayableHivers"`
+5. Enable `PlayableHivers.mod` in the Meitou Launcher (or add `PlayableHivers.mod` to `<Kenshi>/data/mods.cfg`) and launch Meitou Client.
+
 ## Requirements
 
 - **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (latest compatible build for `>=0.22.2 <0.23.0`)

@@ -17,6 +17,7 @@ include_release_please: true
 license_spdx: GPL-3.0
 mod_name: Playable Hivers
 mod_slug: playable-hivers
+nexus_url: ''
 readme_extra_docs: '- `docs/source-behavior.md`: inspected source behavior.
 
     - `docs/implementation-notes.md`: port mapping, design decisions, and runtime
@@ -66,3 +67,4 @@ readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https
 
     '
 repo_url: https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers
+steam_url: ''
