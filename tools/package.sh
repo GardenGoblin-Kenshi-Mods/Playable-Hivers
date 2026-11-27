@@ -1,19 +1,37 @@
 #!/usr/bin/env bash
+# Build and package PlayableHivers using the pinned, sandboxed Nix flake.
 set -euo pipefail
 
-: "${MEITOU_CLIENT_ROOT:?Set MEITOU_CLIENT_ROOT to the MeitouClient checkout.}"
-
 mod_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-out="$mod_root/out/PlayableHivers"
-source_project="$mod_root/src/PlayableHivers.csproj"
-package_project="$mod_root/tools/PlayableHiversPackage.csproj"
+out="$mod_root/out"
+package_name="PlayableHivers"
 
-rm -rf "$out"
+if ! command -v nix >/dev/null 2>&1; then
+    printf 'nix is required to run tools/package.sh (on Windows, use WSL2 with Nix).\n' >&2
+    exit 1
+fi
+
+use_local_meitou="${USE_LOCAL_MEITOU:-0}"
+if [[ "${1:-}" == "--local-meitou" ]]; then
+    use_local_meitou=1
+    shift
+fi
+
+nix_args=(--extra-experimental-features 'nix-command flakes' build --no-link --print-out-paths)
+if [[ "$use_local_meitou" == "1" ]]; then
+    : "${MEITOU_CLIENT_ROOT:?Set MEITOU_CLIENT_ROOT when using --local-meitou / USE_LOCAL_MEITOU=1.}"
+    nix_args+=(--override-input meitou-client "path:$MEITOU_CLIENT_ROOT")
+fi
+nix_args+=(--out-link "$mod_root/out/.nix-result" "$mod_root#release-with-binlog")
+nix_out=$(nix "${nix_args[@]}")
+rm -f "$mod_root/out/.nix-result"
+
+rm -rf "$out/$package_name" "$out/${package_name}-"*.zip "$out/${package_name}-"*.sha256 "$out/${package_name}.binlog"
 mkdir -p "$out"
+cp -R "$nix_out/$package_name" "$out/$package_name"
+cp "$nix_out/${package_name}-"*.zip "$out/"
+cp "$nix_out/${package_name}-"*.sha256 "$out/"
+cp "$nix_out/${package_name}.binlog" "$out/"
+chmod -R u+w "$out"
 
-dotnet build -c Release "$source_project" -p:MeitouClientRoot="$MEITOU_CLIENT_ROOT"
-dotnet run -c Release --project "$package_project" -p:MeitouClientRoot="$MEITOU_CLIENT_ROOT" -- "$out/PlayableHivers.mod"
-cp "$mod_root/meitou.json" "$out/meitou.json"
-cp "$mod_root/src/bin/Release/net11.0/PlayableHivers.dll" "$out/PlayableHivers.dll"
-
-printf 'Built %s\n' "$out"
+printf 'Built %s\n' "$out/$package_name"

@@ -44,7 +44,7 @@ if (args.Length != 1)
 
 var mod = new FcsFile
 {
-    Author = "Kenshi Mods Factory",
+    Author = "Garden Goblin",
     Description = "Meitou-native clean-room port for Queen Start with Birthing.",
     NextId = 50,
 };

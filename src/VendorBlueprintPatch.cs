@@ -20,7 +20,7 @@ static class VendorBlueprintPatch
 
     static bool Prepare() => TargetMethod() is not null;
 
-    static MethodBase? TargetMethod() =>
+    static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(typeof(VendorTables), nameof(VendorTables.Fetch));
 
     static void Postfix(VendorList list, VendorTable __result)

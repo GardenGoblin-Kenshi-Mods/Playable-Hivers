@@ -1,16 +1,16 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v0.3.1
+_commit: v0.4.1
 _src_path: gh:GardenGoblin-Kenshi-Mods/mod-template
-api_version: 2
+api_version: 3
 assembly_name: PlayableHivers
 author: Garden Goblin
-description: 'Play as Hive, Southern Hive, and Fogmen — including organic Queens
-    who give birth directly into your squad. Hold right-click a selected Queen for
-    Give birth actions; pair with Workshop Southern Hive Queen and Fog Queen for Southern/Fog
+description: 'Play as Hive, Southern Hive, and Fogmen — including organic Queens who
+    give birth directly into your squad. Hold right-click a selected Queen for Give
+    birth actions; pair with Workshop Southern Hive Queen and Fog Queen for Southern/Fog
     Queen visuals.
 
     '
-game_version: '>=0.22.2 <0.23.0'
+game_version: '>=0.24.0'
 include_agents_md: true
 include_ci: true
 include_release_please: true
@@ -64,6 +64,9 @@ readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https
     - **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)**
     — optional compatibility patch; provides Southern/Fog/Queen child counterparts
     and child births when Kenshi Kids is also installed.
+
+    '
+readme_screenshots: '![Screenshot placeholder](assets/screenshots/placeholder_1080p.png)
 
     '
 repo_url: https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers

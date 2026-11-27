@@ -2,18 +2,19 @@
 
 ## Acceptance brief
 
-Authoritative player-visible behaviors, exact balance numbers, settings, and the verification matrix live in [`docs/behaviors.md`](behaviors.md). Port mapping and runtime contract details live in [`docs/implementation-notes.md`](implementation-notes.md).
+Authoritative player-visible behaviors, edge cases, and the verification matrix live in [`docs/behaviors.md`](behaviors.md). Mod-specific implementation invariants live in [`docs/implementation-notes.md`](implementation-notes.md).
 
 ## Package
 
-- **Classification:** Meitou `apiVersion: 2` data + C# code mod (clean-room port of `Queen Start with Birthing`; does not load or require `QueenBirth.mod` or RE_Kenshi DLLs).
-- **Compatible range:** `>=0.22.2 <0.23.0` (`meitou.json`).
+- **Classification:** Meitou C# code mod (`apiVersion` 3).
+- **Meitou `gameVersion`:** `>=0.24.0` (`meitou.json`; minimum version, no routine upper bound).
 
 ### Requirements & dependencies
 
-1. **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: matching `gameVersion` `>=0.22.2 <0.23.0`.
-2. Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop item `1737749536`) ahead of `PlayableHivers.mod` for distinct Southern/Fog Queen visuals (gracefully falls back to Western Hive Queen visuals when absent).
-3. Optional: **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** when running alongside `Kenshi Kids`.
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: requires `gameVersion` `>=0.24.0`.
+- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — load ahead of `PlayableHivers.mod` for Southern/Fog Queen visuals (optional at runtime; falls back to Western Queen visuals if absent).
+### Optional Compatibility Layers
+- **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides Southern/Fog/Queen child counterparts and child births when Kenshi Kids is also installed.
 
 Staging load order (`tools/stage.sh` writes `out/staging/mods.cfg` and symlinks only `PlayableHivers`, never `QueenRetexture`):
 
@@ -22,24 +23,64 @@ QueenRetexture.mod
 PlayableHivers.mod
 ```
 
-### Build and stage
+### Build and stage (pinned Nix build)
 
-Uses a disposable symlink and `out/staging/mods.cfg` only; never edits a player's live `data/mods.cfg` or Workshop folders:
+The canonical Linux and GitHub Actions build path uses the pinned offline Nix flake (`flake.nix`, `flake.lock`, `nix/deps.json`). On Windows, run Nix inside **WSL2** (`experimental-features = nix-command flakes`, `sandbox = true`).
+
+Uses a disposable symlink and `out/staging/mods.cfg` only; never edits a player's live `data/mods.cfg`:
 
 ```bash
 export MEITOU_CLIENT_ROOT=/path/to/MeitouClient
 export KENSHI_PATH=/path/to/Kenshi
-./tools/package.sh
+./tools/package.sh            # builds via pinned Nix flake (or --local-meitou for local MeitouClient)
+./tools/verify-reproducibility.sh
+./tools/test.sh
 ./tools/stage.sh
 ```
 
-Package folder `out/PlayableHivers/` contains `PlayableHivers.mod`, `meitou.json`, and `PlayableHivers.dll`. Release zips and SHA-256 checksums are produced by `./tools/archive-package.sh` and `./tools/package-checksums.sh` against `.github/meitou-client.ref`.
+- `out/PlayableHivers/` contains `PlayableHivers.mod`, `meitou.json`, and `PlayableHivers.dll` (compiled in `Release` with `Optimize=true`, `Deterministic=true`, `DebugType=embedded`, `EmbedAllSources=true`, and Source Link).
+- `out/PlayableHivers-<version>.zip` is built deterministically by `tools/archive-package.sh`, alongside non-circular `PlayableHivers-<version>.contents.sha256` and `PlayableHivers-<version>.zip.sha256` manifests and `out/PlayableHivers.binlog` (scanned by `tools/check-binlog-secrets.sh`).
+- If NuGet dependencies or `.github/meitou-client.ref` change, refresh `nix/deps.json` with `./tools/update-nix-deps.sh`.
+- Unit, save/reload integration, and headless behavioral tests (`tests/PlayableHivers.Tests/`) run locally via `./tools/test.sh` (not executed in GitHub Actions CI; set `CI=true` locally to enforce strict warnings-as-errors).
 
-Run a data load check:
+## Release provenance, Nexus Mods & Steam Workshop publishing
+
+- `.github/workflows/release-please.yml` builds with the pinned Nix flake, verifies `PlayableHivers.binlog` is free of secrets/host paths, attests both `out/PlayableHivers/PlayableHivers.dll` and `out/PlayableHivers-<version>.zip` via `actions/attest-build-provenance@v2`, uploads the ZIP, `.sha256` manifests, and `.binlog` to the GitHub Release, injects `**Requires Meitou Client:** \`<gameVersion>\`` under the release title, and links the originating CI run, commit, tag, and `README.md#build-transparency--verification`.
+- Both `.github/workflows/publish-nexus.yml` and `.github/workflows/publish-steam.yml` consume the exact same already-published, immutable GitHub Release ZIP without rebuilding or altering it. Automatic calls from `release-please.yml` check for required environment vars and secrets first and skip cleanly when a store target is not yet configured; live manual dispatches fail closed on missing credentials or mismatched checksums.
+
+### Nexus Mods publishing (`publish-nexus.yml`)
+
+Nexus Mods v3 file uploads update an existing file chain on an already-created mod page, so create the mod page and upload the initial file once on Nexus Mods first, then configure:
+
+- **Repository secret:** `NEXUSMODS_API_KEY` (personal API key from Nexus Mods *Settings → API Keys*).
+- **GitHub Actions environment (`nexus_deploy`) variables:** `NEXUSMODS_MOD_ID` and `NEXUSMODS_FILE_ID` (v3 IDs from *Files → Advanced* / *Manage Files → ⋮ → Advanced*).
+
+**Duplicate-version preflight:** Before any live Nexus upload, `.github/scripts/nexus_preflight.py` queries Nexus Mods v3 `GET /v3/mod-files/<NEXUSMODS_FILE_ID>/versions` and fails closed if the target version already exists or if the API cannot be checked reliably.
 
 ```bash
-dotnet run -c Release --project "$MEITOU_CLIENT_ROOT/src/Meitou.Game" -- \
-  --mods-cfg "$(pwd)/out/staging/mods.cfg" --data-check
+# Safe dry-run against the latest published GitHub Release
+gh workflow run publish-nexus.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers
+
+# Live upload for a specific verified release tag
+gh workflow run publish-nexus.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
+  -f release_tag=v0.1.0 -f dry_run=false
+```
+
+### Steam Workshop publishing (`publish-steam.yml`)
+
+Steam Workshop publishing uses a repository-owned SteamCMD wrapper (`.github/scripts/steam-ci.sh`, no third-party publishing action) and a dedicated Steam publishing account authenticated via a cached `config.vdf` session stored in GitHub Actions secrets:
+
+- **Repository secrets:** `STEAM_USERNAME` and `STEAM_CONFIG_VDF` (raw contents of `config.vdf`, no Base64 needed; create/upload via `./tools/steam-login.sh --username <user>` and validate twice on fresh runners via `validate-steam-session.yml`).
+- **GitHub Actions environment (`steam_deploy`) variable:** `STEAM_WORKSHOP_ITEM_ID` (nonzero numeric Workshop item ID; blank/`0` rejected on live uploads).
+- Routine uploads render `docs/store/steam.md.jinja` from `.copier-answers.yml` into Steam BBCode and auto-diff (`update_description=auto`) against the live Workshop page (falling back to the previous git release tag when private/hidden), omitting `"description"` when unchanged. `title`, `visibility`, and `previewfile` remain omitted by default so manually curated artwork and visibility are never overwritten.
+
+```bash
+# Safe dry-run against the latest published GitHub Release (requires no Steam credentials)
+gh workflow run publish-steam.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers
+
+# Live Steam upload (or rollback) for a specific verified release tag
+gh workflow run publish-steam.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
+  -f release_tag=v0.1.0 -f dry_run=false
 ```
 
 ## Debug trace

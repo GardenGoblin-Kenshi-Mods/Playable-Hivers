@@ -40,7 +40,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         var birthUi = new QueenBirthUi(log);
         context.AddSystem("birth",
-            build => new BirthSystem(build.Find<PopulationSystem>(), birthUi.OpenCharacterEditor, log, _offspring, bridge),
+            build => new BirthSystem(build.Find<PopulationSystem>(), QueenBirthUi.OpenCharacterEditor, log, _offspring, bridge),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddUi(birthUi);
         context.Harmony.PatchAll(typeof(PlayableHiversMod).Assembly);

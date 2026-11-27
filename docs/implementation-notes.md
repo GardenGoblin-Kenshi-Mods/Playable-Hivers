@@ -4,7 +4,7 @@ Mod-specific architectural decisions, clean-room port mapping, and internal inva
 
 ## Classification & clean-room design
 
-- **Classification:** Meitou `apiVersion: 2` data + C# code mod (`PlayableHivers.mod` + `PlayableHivers.dll`). Does not load or call the original RE_Kenshi `QueenBirth.dll` or `QueenBirth.mod` (`docs/source-behavior.md`).
+- **Classification:** Meitou `apiVersion: 3` data + C# code mod (`PlayableHivers.mod` + `PlayableHivers.dll`). Does not load or call the original RE_Kenshi `QueenBirth.dll` or `QueenBirth.mod` (`docs/source-behavior.md`).
 - **CI-safe two-stage `.mod` + `IModDataPhase` cloning:** `tools/Program.cs` emits 9 `playable = true` stub `RACE` records (`33`–`41-PlayableHivers.mod`), pure `Flags = 1` merges (`Hive`, `Southern Hive`, `The Hive Exile`, 6 building cost overrides, 7 vendor blueprint lists), and wholly mod-owned characters/squads/starts/research (`10`–`49-PlayableHivers.mod`) with **zero `KENSHI_PATH` dependency**. At runtime, `HiverRaceData.Populate` clones full fields from clean `LoadOrder.BaseGame(install)` in `StringComparer.Ordinal` order, applies Hive weather immunities + Raw/Foul Raw Meat diets, and marks all three Queens organic (`is robot = false`, speed `60–90`).
 - **Debug env:** `MEITOU_PLAYABLE_HIVERS_DEBUG=1`.
 
@@ -30,3 +30,9 @@ Mod-specific architectural decisions, clean-room port mapping, and internal inva
 ## Validation
 
 See [`docs/behaviors.md`](behaviors.md#verification-matrix) and Factory `docs/testing.md` (`--data-check`, `--list-starts`, `meitou-tools mod-check`, and scripted playtests under `MEITOU_PLAYABLE_HIVERS_DEBUG=1`).
+
+## Build provenance & reproducibility
+
+- **Deterministic Release + embedded PDB:** `src/PlayableHivers.csproj` builds `Release` (`Optimize=true`) with `Deterministic=true`, `ContinuousIntegrationBuild=true`, `DebugType=embedded`, `EmbedAllSources=true`, and .NET 11 SDK Source Link (`PublishRepositoryUrl=true`, `RepositoryUrl=https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers`, plus offline `SourceRoot` fallback when `EnableSourceControlManagerQueries=false`).
+- **Offline Nix build:** `flake.nix` + `flake.lock` + `nix/deps.json` pin `nixpkgs`, `dotnetCorePackages.sdk_11_0`, `MeitouClient` (`>=0.24.0`), and every NuGet package so CI and local Linux/WSL2 builds run offline inside Nix's sandbox (`sandbox = true`). Keep packaging free of `KENSHI_PATH` dependencies so CI succeeds on Linux runners.
+- **Non-circular manifests & attestations:** `tools/archive-package.sh` builds a deterministic ZIP (fixed `1980-01-01` timestamps, sorted POSIX paths, normalized permissions) and emits `.contents.sha256` and `.zip.sha256`. Release CI scans `PlayableHivers.binlog` via `tools/check-binlog-secrets.sh` and attests both `PlayableHivers.dll` and `PlayableHivers-<version>.zip` with `actions/attest-build-provenance@v2` without modifying either file afterward.

@@ -10,7 +10,7 @@ public sealed class HiveSettings
 {
     /// <summary>
     /// Whether Southern Hive Queen and Fog Queen (QueenRetexture) races are in the merged load order.
-    /// Drives <see cref="VisibleWhen"/>; not itself a setting row.
+    /// Drives <see cref="SettingAttribute.VisibleWhen"/>; not itself a setting row.
     /// </summary>
     public bool QueenRetextureAvailable { get; set; }
 

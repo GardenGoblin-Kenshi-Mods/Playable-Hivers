@@ -74,7 +74,9 @@ static class HiverRaceData
         foreach (var field in hiver.Ints
                      .Where(f => f.Key.StartsWith("weather immunity", StringComparison.Ordinal))
                      .OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
             record.Ints[field.Key] = field.Value;
+        }
 
         EnsureSpecialFood(record, FoulRawMeat);
         EnsureSpecialFood(record, RawMeat);

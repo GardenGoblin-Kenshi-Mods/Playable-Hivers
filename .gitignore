@@ -1,9 +1,12 @@
 **/out/
 **/staging/
+workshop-staging/
 **/artifacts/
 .ci/
 **/bin/
 **/obj/
+**/__pycache__/
+*.pyc
 **/TestResults/
 **/reports/
 **/.vs/
@@ -15,8 +18,10 @@
 !.env.example
 meitou.local.json
 meitou.user.json
+/docs/store/*.md
 *.log
 .DS_Store
 Thumbs.db
 *~
 *.swp
+*.webm

@@ -4,6 +4,23 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing release tag to recover (blank runs Release Please)"
+        type: string
+        required: false
+      publish_nexus:
+        description: "Also publish recovered release to Nexus"
+        type: boolean
+        default: false
+      publish_steam:
+        description: "Also publish recovered release to Steam Workshop"
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-please-${{ github.repository }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -13,111 +30,153 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     outputs:
-
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
-
     steps:
       - uses: googleapis/release-please-action@v4
+        if: inputs.release_tag == ''
         id: release
-
         with:
           # Optional override if GITHUB_TOKEN is restricted again.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  resolve-release:
+    needs: release-please
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.resolve.outputs.tag_name }}
+    steps:
+      - name: Resolve release to package
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          MANUAL_TAG: ${{ inputs.release_tag }}
+          CREATED_TAG: ${{ needs.release-please.outputs.tag_name }}
+          RELEASE_CREATED: ${{ needs.release-please.outputs.release_created }}
+        run: |
+          tag="$MANUAL_TAG"
+          if [[ -z "$tag" && "$RELEASE_CREATED" == "true" ]]; then
+            tag="$CREATED_TAG"
+          fi
+          if [[ -z "$tag" ]]; then
+            exit 0
+          fi
+          if [[ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft --jq 'select(.isDraft == false) | .tagName')" != "$tag" ]]; then
+            echo "::error::Expected an existing published release for $tag"
+            exit 1
+          fi
+          echo "tag_name=$tag" >> "$GITHUB_OUTPUT"
 
   package-release:
-    needs: release-please
-
-    if: needs.release-please.outputs.release_created == 'true'
-
+    needs: resolve-release
+    if: needs.resolve-release.outputs.tag_name != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          ref: ${{ needs.resolve-release.outputs.tag_name }}
 
-      - name: Resolve MeitouClient ref
-        id: meitou
-        run: |
-          ref="${{ vars.MEITOU_CLIENT_REF }}"
-          if [[ -z "$ref" && -f .github/meitou-client.ref ]]; then
-            ref="$(tr -d '[:space:]' < .github/meitou-client.ref)"
-          fi
-          if [[ -z "$ref" ]]; then
-            echo "::error::Set vars.MEITOU_CLIENT_REF or add .github/meitou-client.ref"
-            exit 1
-          fi
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout MeitouClient
-        uses: actions/checkout@v4
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
         with:
-          repository: ${{ vars.MEITOU_CLIENT_REPOSITORY || 'VlcekM/MeitouClient' }}
-          ref: ${{ steps.meitou.outputs.ref }}
-          path: .ci/MeitouClient
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            sandbox = true
 
-      - name: Checkout sibling mod dependencies
-        if: hashFiles('.github/mod-dependencies.json') != ''
-        env:
-          MOD_DEPS_TOKEN: ${{ secrets.MOD_DEPS_TOKEN }}
-        run: |
-          python3 - <<'PY'
-          import base64, json, os, shutil, subprocess
-          with open(".github/mod-dependencies.json", encoding="utf-8") as f:
-              deps = json.load(f)
-          if not isinstance(deps, list):
-              raise SystemExit(".github/mod-dependencies.json must be a JSON array")
-          token = os.environ.get("MOD_DEPS_TOKEN", "")
-          git_auth = []
-          if token:
-              basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-              git_auth = ["-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {basic}"]
-          root = os.path.join(".ci", "mods")
-          os.makedirs(root, exist_ok=True)
-          for dep in deps:
-              slug = dep["slug"]
-              repo = dep["repository"]
-              ref = dep.get("ref") or "main"
-              dest = os.path.join(root, slug)
-              if os.path.exists(dest):
-                  shutil.rmtree(dest)
-              url = f"https://github.com/{repo}.git"
-              print(f"Checking out {repo}@{ref} -> {dest}")
-              subprocess.run(["git", "init", "-q", dest], check=True)
-              subprocess.run(["git", "-C", dest, "remote", "add", "origin", url], check=True)
-              subprocess.run(["git", *git_auth, "-C", dest, "fetch", "--depth", "1", "origin", ref], check=True)
-              subprocess.run(["git", "-C", dest, "checkout", "-q", "FETCH_HEAD"], check=True)
-          PY
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "11.0.x"
-
-      - name: Package
+      - name: Package (sandboxed Nix build)
         id: package
-        env:
-          MEITOU_CLIENT_ROOT: ${{ github.workspace }}/.ci/MeitouClient
-          MOD_DEPS_ROOT: ${{ github.workspace }}/.ci/mods
         run: |
           ./tools/package.sh
-          archive="$(./tools/archive-package.sh)"
+          ./tools/check-binlog-secrets.sh out/PlayableHivers.binlog
+          version="$(tr -d '[:space:]' < version.txt)"
+          archive="out/PlayableHivers-${version}.zip"
+          dll="out/PlayableHivers/PlayableHivers.dll"
+          python3 - "$archive" "$dll" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(sys.argv[1], "r") as zf:
+              zip_dll = zf.read("PlayableHivers/PlayableHivers.dll")
+          assert zip_dll == Path(sys.argv[2]).read_bytes(), "DLL inside ZIP differs from standalone DLL!"
+          PY
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "dll=$dll" >> "$GITHUB_OUTPUT"
 
-      - name: Upload release asset and checksum notes
+      # Public repositories support attestations on free plans; private
+      # repositories require an eligible plan and explicit opt-in.
+      - name: Attest compiled DLL
+        id: attest_dll
+        if: github.event.repository.private == false || vars.ENABLE_PRIVATE_ATTESTATIONS == 'true'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ steps.package.outputs.dll }}
+
+      - name: Attest distribution ZIP
+        id: attest_zip
+        if: github.event.repository.private == false || vars.ENABLE_PRIVATE_ATTESTATIONS == 'true'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ steps.package.outputs.archive }}
+
+      - name: Upload release assets and provenance notes
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.release-please.outputs.tag_name }}
+          TAG: ${{ needs.resolve-release.outputs.tag_name }}
+          VERSION: ${{ steps.package.outputs.version }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ATTESTED: ${{ steps.attest_dll.outcome == 'success' && steps.attest_zip.outcome == 'success' }}
         run: |
-          gh release upload "$TAG" "${{ steps.package.outputs.archive }}" --clobber
-          body="$(gh release view "$TAG" --json body -q .body | python3 -c 'import sys; text = sys.stdin.read(); marker = "\n### Package checksums (SHA-256)"; idx = text.find(marker); print((text[:idx] if idx != -1 else text).rstrip())')"
+          COMMIT_SHA="$(git rev-parse HEAD)"
+          [[ "v$VERSION" == "$TAG" ]] || { echo "::error::Version does not match tag"; exit 1; }
+          gh release upload "$TAG" \
+            "out/PlayableHivers-${VERSION}.zip" \
+            "out/PlayableHivers-${VERSION}.zip.sha256" \
+            "out/PlayableHivers-${VERSION}.contents.sha256" \
+            "out/PlayableHivers.binlog" \
+            --clobber
+
+          body="$(gh release view "$TAG" --json body -q .body | python3 .github/scripts/release_artifact.py prepare-release-body --meitou-json out/PlayableHivers/meitou.json)"
+
           {
             printf '%s\n\n' "$body"
+            printf '### Build provenance & checksums\n\n'
+            printf -- '- **Originating CI run:** https://github.com/%s/actions/runs/%s\n' "$REPO" "$RUN_ID"
+            printf -- '- **Source commit:** https://github.com/%s/commit/%s (`%s`)\n' "$REPO" "$COMMIT_SHA" "$COMMIT_SHA"
+            printf -- '- **Release tag:** https://github.com/%s/releases/tag/%s\n' "$REPO" "$TAG"
+            printf -- '- **Verification instructions:** https://github.com/%s/blob/%s/README.md#build-transparency--verification\n' "$REPO" "$TAG"
+            if [[ "$ATTESTED" == "true" ]]; then
+            printf -- '- **Attestations & build log:** Both `PlayableHivers-%s.zip` and the extracted `PlayableHivers/PlayableHivers.dll` have GitHub build-provenance attestations; `PlayableHivers.binlog`, `PlayableHivers-%s.zip.sha256`, and `PlayableHivers-%s.contents.sha256` are attached.\n\n' "$VERSION" "$VERSION" "$VERSION"
+            else
+              printf -- '- **Attestations:** Not generated (repository visibility or plan configuration).\n'
+              printf -- '- **Build log & checksums:** `PlayableHivers.binlog`, `PlayableHivers-%s.zip.sha256`, and `PlayableHivers-%s.contents.sha256` are attached.\n\n' "$VERSION" "$VERSION"
+            fi
             ./tools/package-checksums.sh
           } > "$RUNNER_TEMP/release-notes.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+
+  publish-nexus:
+    needs: [resolve-release, package-release]
+    if: needs.package-release.result == 'success' && (inputs.release_tag == '' || inputs.publish_nexus == true)
+    uses: ./.github/workflows/publish-nexus.yml
+    with:
+      release_tag: ${{ needs.resolve-release.outputs.tag_name }}
+      dry_run: false
+      skip_if_unconfigured: ${{ inputs.release_tag == '' }}
+    secrets: inherit
+
+  publish-steam:
+    needs: [resolve-release, package-release]
+    if: needs.package-release.result == 'success' && (inputs.release_tag == '' || inputs.publish_steam == true)
+    uses: ./.github/workflows/publish-steam.yml
+    with:
+      release_tag: ${{ needs.resolve-release.outputs.tag_name }}
+      dry_run: false
+      skip_if_unconfigured: ${{ inputs.release_tag == '' }}
+    secrets: inherit

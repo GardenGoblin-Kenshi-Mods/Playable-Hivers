@@ -43,8 +43,7 @@ static class BirthEditorGate
         // Session is a field on PlayerInterface (not a property).
         var session = Member(player, "Session");
         var snapshot = Member(session, "CurrentSnapshot");
-        var characters = Member(snapshot, "Characters") as System.Collections.IEnumerable;
-        if (characters is null) return;
+        if (Member(snapshot, "Characters") is not System.Collections.IEnumerable characters) return;
 
         bool present = false;
         foreach (var c in characters)
@@ -110,8 +109,10 @@ static class BirthEditorGate
         var type = panel.GetType();
         if (AccessTools.Field(type, "player")?.GetValue(panel) is { } named) return named;
         foreach (var field in type.GetFields(flags))
+        {
             if (field.FieldType.Name == "PlayerInterface" && field.GetValue(panel) is { } value)
                 return value;
+        }
         return null;
     }
 }
@@ -121,7 +122,7 @@ static class BirthEditorOpenPatch
 {
     static bool Prepare() => TargetMethod() is not null;
 
-    static MethodBase? TargetMethod()
+    static MethodInfo? TargetMethod()
     {
         var type = AccessTools.TypeByName("Meitou.Game.PlayerInterface");
         return type is null ? null : AccessTools.DeclaredMethod(type, "DrawGameUi");
@@ -135,7 +136,7 @@ static class BirthEditorClosePatch
 {
     static bool Prepare() => TargetMethod() is not null;
 
-    static MethodBase? TargetMethod()
+    static MethodInfo? TargetMethod()
     {
         var type = AccessTools.TypeByName("Meitou.Game.Editor.CharacterEditorPanel");
         return type is null ? null : AccessTools.DeclaredMethod(type, "CloseEditor");

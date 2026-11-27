@@ -11,7 +11,7 @@ public sealed class QueenBirthUi : IUiExtension
 
     public void Register(UiRegistration registration) => registration.AddCharacterMenuVerbs(Verbs);
 
-    public void OpenCharacterEditor(CharacterId character, float knockOutSeconds) =>
+    public static void OpenCharacterEditor(CharacterId character, float knockOutSeconds) =>
         BirthEditorGate.Queue(character, knockOutSeconds);
 
     static IEnumerable<UiMenuVerb> Verbs(UiMenuContext context)
@@ -19,7 +19,9 @@ public sealed class QueenBirthUi : IUiExtension
         if (!context.Target.IsPlayer
             || !context.Selected.Contains(context.Target.Id)
             || QueenProfile.Of(context.Target.Appearance?.Race?.StringId ?? "") is not { } queen)
+        {
             return [];
+        }
 
         return
         [

@@ -91,7 +91,9 @@ public sealed class BirthSystem : ITickSystem
 
         if (!world.Characters.TryResolveNext(newborn, out int newbornSlot)
             || world.Characters.Cold(newbornSlot)?.Medical is not { } newbornMedical)
+        {
             return;
+        }
 
         newbornMedical.Hunger = NewbornHunger;
         // Default: original QueenBirth timed KO (600s / Fog 300s), re-applied when the recruit editor closes.

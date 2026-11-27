@@ -4,7 +4,7 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 
 ## Overview & scope
 
-`Playable Hivers` is a clean-room Meitou `apiVersion: 2` data + C# code mod (`PlayableHivers.mod` + `PlayableHivers.dll`) making Hive, Southern Hive, and Fogmen playable across separate race groups with organic Queens capable of giving birth into the player squad, Hive Buildings research, optional vendor blueprint rolls, optional `QueenRetexture.mod` visual borrowing, and the `OffspringHub` extension contract.
+`Playable Hivers` is a clean-room Meitou `apiVersion: 3` data + C# code mod (`PlayableHivers.mod` + `PlayableHivers.dll`) making Hive, Southern Hive, and Fogmen playable across separate race groups with organic Queens capable of giving birth into the player squad, Hive Buildings research, optional vendor blueprint rolls, optional `QueenRetexture.mod` visual borrowing, and the `OffspringHub` extension contract.
 
 - **Explicit non-goals:** No bundling or loading of the original RE_Kenshi `QueenBirth.dll` / `QueenBirth.mod` or Workshop `QueenRetexture` files; no softlinking Workshop directories into `$KENSHI_PATH/mods`; no hard dependency on `Kenshi Kids` (child counterparts live in [Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)).
 

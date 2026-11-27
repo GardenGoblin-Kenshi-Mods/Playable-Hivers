@@ -31,3 +31,4 @@ printf 'QueenRetexture.mod\nPlayableHivers.mod\n' > "$staging/mods.cfg"
 printf 'Staged %s\n' "$target"
 printf 'Load order: %s\n' "$staging/mods.cfg"
 printf 'Required (no softlink): QueenRetexture.mod ahead of PlayableHivers.mod\n'
+cat "$staging/mods.cfg"

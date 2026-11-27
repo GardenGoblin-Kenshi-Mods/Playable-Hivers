@@ -1,4 +1,3 @@
-
 name: ci
 
 on:
@@ -15,11 +14,22 @@ jobs:
         run: |
           test -f meitou.json
           test -f src/PlayableHivers.csproj
+          test -f flake.nix
+          test -f flake.lock
+          test -f nix/deps.json
           test -x tools/package.sh
           test -x tools/stage.sh
           test -x tools/archive-package.sh
           test -x tools/package-checksums.sh
+          test -x tools/check-binlog-secrets.sh
+          test -x tools/verify-reproducibility.sh
+          test -x tools/update-nix-deps.sh
+          test -x tools/steam-login.sh
+          test -x .github/scripts/steam-ci.sh
+          bash -n tools/steam-login.sh .github/scripts/steam-ci.sh
+          python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
           python3 -m json.tool meitou.json >/dev/null
+          python3 -m json.tool nix/deps.json >/dev/null
           if [[ -f .github/mod-dependencies.json ]]; then
             python3 -m json.tool .github/mod-dependencies.json >/dev/null
           fi
@@ -30,77 +40,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Resolve MeitouClient ref
-        id: meitou
-        run: |
-          ref="${{ vars.MEITOU_CLIENT_REF }}"
-          if [[ -z "$ref" && -f .github/meitou-client.ref ]]; then
-            ref="$(tr -d '[:space:]' < .github/meitou-client.ref)"
-          fi
-          if [[ -z "$ref" ]]; then
-            echo "::error::Set vars.MEITOU_CLIENT_REF or add .github/meitou-client.ref"
-            exit 1
-          fi
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout MeitouClient
-        uses: actions/checkout@v4
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
         with:
-          repository: ${{ vars.MEITOU_CLIENT_REPOSITORY || 'VlcekM/MeitouClient' }}
-          ref: ${{ steps.meitou.outputs.ref }}
-          path: .ci/MeitouClient
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            sandbox = true
 
-      - name: Checkout sibling mod dependencies
-        if: hashFiles('.github/mod-dependencies.json') != ''
-        env:
-          MOD_DEPS_TOKEN: ${{ secrets.MOD_DEPS_TOKEN }}
-        run: |
-          python3 - <<'PY'
-          import base64, json, os, shutil, subprocess
-          with open(".github/mod-dependencies.json", encoding="utf-8") as f:
-              deps = json.load(f)
-          if not isinstance(deps, list):
-              raise SystemExit(".github/mod-dependencies.json must be a JSON array")
-          token = os.environ.get("MOD_DEPS_TOKEN", "")
-          git_auth = []
-          if token:
-              basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-              git_auth = ["-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {basic}"]
-          root = os.path.join(".ci", "mods")
-          os.makedirs(root, exist_ok=True)
-          for dep in deps:
-              slug = dep["slug"]
-              repo = dep["repository"]
-              ref = dep.get("ref") or "main"
-              dest = os.path.join(root, slug)
-              if os.path.exists(dest):
-                  shutil.rmtree(dest)
-              url = f"https://github.com/{repo}.git"
-              print(f"Checking out {repo}@{ref} -> {dest}")
-              subprocess.run(["git", "init", "-q", dest], check=True)
-              subprocess.run(["git", "-C", dest, "remote", "add", "origin", url], check=True)
-              subprocess.run(["git", *git_auth, "-C", dest, "fetch", "--depth", "1", "origin", ref], check=True)
-              subprocess.run(["git", "-C", dest, "checkout", "-q", "FETCH_HEAD"], check=True)
-          PY
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "11.0.x"
-
-      - name: Package
-        env:
-          MEITOU_CLIENT_ROOT: ${{ github.workspace }}/.ci/MeitouClient
-          MOD_DEPS_ROOT: ${{ github.workspace }}/.ci/mods
+      - name: Package (sandboxed Nix build)
         run: |
           ./tools/package.sh
-          archive="$(./tools/archive-package.sh)"
-          echo "archive=$archive" >> "$GITHUB_ENV"
+          ./tools/check-binlog-secrets.sh out/PlayableHivers.binlog
+          ./tools/verify-reproducibility.sh
+          version="$(tr -d '[:space:]' < version.txt)"
+          echo "version=$version" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         with:
           name: PlayableHivers-package
-
-          path: ${{ env.archive }}
+          path: |
+            out/PlayableHivers-${{ env.version }}.zip
+            out/PlayableHivers-${{ env.version }}.contents.sha256
+            out/PlayableHivers-${{ env.version }}.zip.sha256
+            out/PlayableHivers.binlog
           if-no-files-found: error
-
-

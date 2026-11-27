@@ -115,9 +115,11 @@ static class QueenRetextureAssets
 
         int stripped = StripFromRaceGroups(context, SouthernQueen, FogQueen);
         if (hidden > 0 || stripped > 0)
+        {
             context.Log(
                 $"Queen retexture: hid {hidden} QueenRetexture playable Queen(s); " +
                 $"stripped {stripped} race-group ref(s) from character creation");
+        }
     }
 
     static int StripFromRaceGroups(ModDataContext context, params string[] raceIds)
