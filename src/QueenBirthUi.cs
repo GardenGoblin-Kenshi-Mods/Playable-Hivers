@@ -23,20 +23,25 @@ public sealed class QueenBirthUi : IUiExtension
 
     internal IEnumerable<UiMenuVerb> Verbs(UiMenuContext context)
     {
-        if (!context.Target.IsPlayer
+        if (!_settings.LiveAllowQueenBirths()
+            || !context.Target.IsPlayer
             || !context.Selected.Contains(context.Target.Id)
             || QueenProfile.Of(context.Target.Appearance?.Race?.StringId ?? "") is not { } queen)
         {
             return [];
         }
 
-        return
+        List<UiMenuVerb> verbs =
         [
             Verb(queen.MenuCaption(BirthKind.Worker, _settings), BirthKind.Worker, context),
             Verb(queen.MenuCaption(BirthKind.Praetorian, _settings), BirthKind.Praetorian, context),
             Verb(queen.MenuCaption(BirthKind.Prince, _settings), BirthKind.Prince, context),
-            Verb(queen.MenuCaption(BirthKind.Queen, _settings), BirthKind.Queen, context),
         ];
+
+        if (_settings.LiveAllowQueenOffspring())
+            verbs.Add(Verb(queen.MenuCaption(BirthKind.Queen, _settings), BirthKind.Queen, context));
+
+        return verbs;
     }
 
     static UiMenuVerb Verb(string caption, BirthKind kind, UiMenuContext context) => new(caption, () =>

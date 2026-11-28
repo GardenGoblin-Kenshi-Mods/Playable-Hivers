@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
@@ -149,27 +148,8 @@ static class QueenRetextureAssets
     /// <summary>
     /// Saved <c>UseAlternateQueenMeshes</c> from <c>meitou.user.json</c>, or true when unset (default On while QueenRetexture is present).
     /// </summary>
-    public static bool SavedUseAlternateOrDefault(string modId)
-    {
-        foreach (string path in UserConfigPaths())
-        {
-            if (!File.Exists(path)) continue;
-            try
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("modSettings", out var mods)) continue;
-                if (!mods.TryGetProperty(modId, out var ours)) continue;
-                if (!ours.TryGetProperty(nameof(HiveSettings.UseAlternateQueenMeshes), out var value)) continue;
-                return ParseBool(value);
-            }
-            catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
-            {
-                // Fall through to default.
-            }
-        }
-
-        return true;
-    }
+    public static bool SavedUseAlternateOrDefault(string modId) =>
+        UserSettingsFile.ReadBoolOrDefault(modId, nameof(HiveSettings.UseAlternateQueenMeshes), defaultValue: true);
 
     static void ReplaceHeadLists(FcsRecord edit, GameRecord from, GameRecord to)
     {
@@ -184,21 +164,5 @@ static class QueenRetextureAssets
         foreach (var r in add)
             refs.Add(new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2));
         return refs;
-    }
-
-    static bool ParseBool(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.True => true,
-        JsonValueKind.False => false,
-        JsonValueKind.String => bool.TryParse(value.GetString(), out bool b) && b,
-        _ => true,
-    };
-
-    static IEnumerable<string> UserConfigPaths()
-    {
-        yield return Path.Combine(Directory.GetCurrentDirectory(), "meitou.user.json");
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (local.Length > 0)
-            yield return Path.Combine(local, "Meitou", "meitou.user.json");
     }
 }

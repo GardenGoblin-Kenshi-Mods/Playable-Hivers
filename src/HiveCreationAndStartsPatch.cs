@@ -1,0 +1,203 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using Meitou.Data;
+using Meitou.Data.Characters;
+using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Construction;
+
+namespace PlayableHivers;
+
+/// <summary>
+/// Shared runtime binding and start/race constants for live character-creation Queen filtering,
+/// custom Hive start visibility, and starter Hive Buildings research gating.
+/// </summary>
+static class HiveCreationAndStartsRuntime
+{
+    public const string ExiledQueenStartId = "15-PlayableHivers.mod";
+    public const string ExiledTroupeStartId = "49-PlayableHivers.mod";
+    public const string FogmenQueenStartId = "67-PlayableHivers.mod";
+
+    static readonly HashSet<string> s_customStartIds = new(StringComparer.Ordinal)
+    {
+        ExiledQueenStartId,
+        ExiledTroupeStartId,
+        FogmenQueenStartId,
+    };
+
+    static readonly HashSet<string> s_queenStartIds = new(StringComparer.Ordinal)
+    {
+        ExiledQueenStartId,
+        FogmenQueenStartId,
+    };
+
+    static SettingsBridge? _bridge;
+
+    internal static SettingsBridge? Bridge => _bridge;
+
+    internal static void Bind(SettingsBridge bridge) => _bridge = bridge;
+
+    internal static bool ShouldHideStart(string startId)
+    {
+        var bridge = _bridge;
+        if (bridge is null)
+            return false;
+
+        if (!bridge.LiveEnableCustomStarts() && s_customStartIds.Contains(startId))
+            return true;
+
+        if (!bridge.LivePlayableQueens() && s_queenStartIds.Contains(startId))
+            return true;
+
+        return false;
+    }
+
+    internal static int CurrentStartFilterKey()
+    {
+        var bridge = _bridge;
+        if (bridge is null)
+            return 3;
+
+        return (bridge.LivePlayableQueens() ? 1 : 0) | (bridge.LiveEnableCustomStarts() ? 2 : 0);
+    }
+}
+
+/// <summary>
+/// Filters Western, Southern, and Fog Queens out of character creation race selection when
+/// <see cref="HiveSettings.PlayableQueens"/> is Off (live, without mutating cached database lists
+/// or breaking existing Queens in saves).
+/// </summary>
+[HarmonyPatch]
+static class PlayableQueensRaceFilterPatch
+{
+    internal static MethodInfo? TargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(PlayableRaces), nameof(PlayableRaces.Of), [typeof(GameDatabase)]);
+
+    static bool Prepare() => TargetMethod() is not null;
+
+    static void Postfix(ref IReadOnlyList<EditorRaceGroup> __result)
+    {
+        var bridge = HiveCreationAndStartsRuntime.Bridge;
+        if (bridge is null || bridge.LivePlayableQueens())
+            return;
+
+        var filtered = new List<EditorRaceGroup>(__result.Count);
+        foreach (var group in __result)
+        {
+            var races = group.Races.Where(race => !QueenProfile.IsQueen(race)).ToList();
+            if (races.Count > 0)
+                filtered.Add(new EditorRaceGroup(group.Group, races));
+        }
+
+        __result = filtered;
+    }
+}
+
+/// <summary>
+/// Filters Playable Hivers' custom starts (and Queen-specific starts when <see cref="HiveSettings.PlayableQueens"/>
+/// is Off) out of <see cref="NewGameStart.LoadAll"/> while preserving vanilla <c>The Hive Exile</c>.
+/// </summary>
+[HarmonyPatch]
+static class HiveStartsFilterPatch
+{
+    internal static MethodInfo? TargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(NewGameStart), nameof(NewGameStart.LoadAll), [typeof(GameDatabase)]);
+
+    static bool Prepare() => TargetMethod() is not null;
+
+    static void Postfix(ref List<NewGameStart> __result)
+    {
+        if (HiveCreationAndStartsRuntime.Bridge is null)
+            return;
+
+        __result.RemoveAll(start => HiveCreationAndStartsRuntime.ShouldHideStart(start.Id));
+    }
+}
+
+/// <summary>
+/// Refreshes <c>FrontendScreens._starts</c> live whenever <see cref="HiveSettings.PlayableQueens"/> or
+/// <see cref="HiveSettings.EnableCustomStarts"/> changes before binding the New Game screen.
+/// </summary>
+[HarmonyPatch]
+static class FrontendScreensRefreshStartsPatch
+{
+    sealed class CachedKey
+    {
+        public int Value = int.MinValue;
+    }
+
+    static readonly Type? s_frontendType = AccessTools.TypeByName("Meitou.Game.Title.FrontendScreens");
+    static readonly FieldInfo? s_gameDataField = s_frontendType is null ? null : AccessTools.Field(s_frontendType, "GameData");
+    static readonly FieldInfo? s_startsField = s_frontendType is null ? null : AccessTools.Field(s_frontendType, "_starts");
+    static readonly FieldInfo? s_startIndexField = s_frontendType is null ? null : AccessTools.Field(s_frontendType, "_startIndex");
+    static readonly ConditionalWeakTable<object, CachedKey> s_lastKeys = new();
+
+    internal static MethodInfo? TargetMethod() =>
+        s_frontendType is null ? null : AccessTools.DeclaredMethod(s_frontendType, "BindNewGame");
+
+    static bool Prepare() =>
+        TargetMethod() is not null
+        && s_gameDataField is not null
+        && s_startsField is not null
+        && s_startIndexField is not null;
+
+    static void Prefix(object __instance)
+    {
+        if (HiveCreationAndStartsRuntime.Bridge is null)
+            return;
+
+        int key = HiveCreationAndStartsRuntime.CurrentStartFilterKey();
+        var cached = s_lastKeys.GetOrCreateValue(__instance);
+        if (cached.Value == key)
+            return;
+
+        cached.Value = key;
+        if (s_gameDataField?.GetValue(__instance) is not GameDatabase db)
+            return;
+
+        string? previousStartId = null;
+        if (s_startsField?.GetValue(__instance) is IReadOnlyList<NewGameStart> existing
+            && s_startIndexField?.GetValue(__instance) is int previousIndex
+            && previousIndex >= 0
+            && previousIndex < existing.Count)
+        {
+            previousStartId = existing[previousIndex].Id;
+        }
+
+        var refreshed = NewGameStart.LoadAll(db);
+        int nextIndex = previousStartId is null
+            ? -1
+            : refreshed.FindIndex(start => string.Equals(start.Id, previousStartId, StringComparison.Ordinal));
+        if (nextIndex < 0)
+            nextIndex = Math.Max(0, refreshed.FindIndex(start => start.Name == NewGameStart.DefaultName));
+
+        s_startsField?.SetValue(__instance, refreshed);
+        s_startIndexField?.SetValue(__instance, nextIndex);
+    }
+}
+
+/// <summary>
+/// Removes starter <c>Hive Buildings</c> research from new-game starts when
+/// <see cref="HiveSettings.StarterHiveBuildingsResearch"/> is Off (live, without altering
+/// <c>_Default Start</c> or <c>Small House</c>).
+/// </summary>
+[HarmonyPatch]
+static class StarterHiveResearchPatch
+{
+    internal static MethodInfo? TargetMethod() =>
+        AccessTools.DeclaredMethod(
+            typeof(ResearchGate),
+            nameof(ResearchGate.StartResearch),
+            [typeof(GameDatabase), typeof(NewGameStart)]);
+
+    static bool Prepare() => TargetMethod() is not null;
+
+    static void Postfix(ref List<string> __result)
+    {
+        var bridge = HiveCreationAndStartsRuntime.Bridge;
+        if (bridge is null || bridge.LiveStarterHiveBuildingsResearch())
+            return;
+
+        __result.RemoveAll(id => string.Equals(id, HiveBlueprintIds.ResearchId, StringComparison.Ordinal));
+    }
+}

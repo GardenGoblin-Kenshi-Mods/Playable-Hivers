@@ -44,15 +44,17 @@ public static class FogmenFeedTypes
     public const float ExhaustedEpsilon = 0.01f;
 
     /// <summary>
-    /// Computes the calibrated tissue degradation rate (HP/second) for a target with <paramref name="toughness"/>.
+    /// Computes the calibrated tissue degradation rate (HP/second) for a target with <paramref name="toughness"/>
+    /// scaled by <paramref name="speedMultiplier"/> (1.0× preserves baseline rate).
     /// </summary>
-    public static float EatRateForToughness(float toughness, float statScale = 1f)
+    public static float EatRateForToughness(float toughness, float statScale = 1f, float speedMultiplier = 1f)
     {
         float scaled = float.IsFinite(toughness) && float.IsFinite(statScale)
             ? Math.Clamp(toughness * statScale * 0.01f, 0f, 1f)
             : 0f;
+        float speed = float.IsFinite(speedMultiplier) && speedMultiplier > 0f ? speedMultiplier : 1f;
         float factor = 1f - (1f - MinToughnessRateScale) * scaled;
-        return BaseEatRateHpPerSecond * factor;
+        return BaseEatRateHpPerSecond * factor * speed;
     }
 
     /// <summary>

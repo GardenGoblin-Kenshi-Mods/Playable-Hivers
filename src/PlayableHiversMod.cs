@@ -39,10 +39,12 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         var bridge = new SettingsBridge(settings);
         VendorBlueprintPatch.Bind(bridge);
+        HiveCreationAndStartsRuntime.Bind(bridge);
         FogmenAcidImmunityPatch.Bind(bridge);
         FogmenAggroRuntime.Bind(bridge);
         FogmenCaptiveSpareRuntime.Bind(bridge);
         FogmenTalkRuntime.Bind(bridge, log);
+        FogmenFeedBloodRuntime.Bind(bridge, log);
         BirthEditorGate.Bind(context.Enqueue, log);
 
         context.AddDialogueCondition(
@@ -74,12 +76,14 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         VerifyHarmonyPatches(context);
 
         string costSummary = FormattableString.Invariant(
-            $"Costs(Drone={bridge.LiveBirthHungerCost(BirthKind.Worker)}, Praetorian={bridge.LiveBirthHungerCost(BirthKind.Praetorian)}, Prince={bridge.LiveBirthHungerCost(BirthKind.Prince)}, Queen={bridge.LiveBirthHungerCost(BirthKind.Queen)}, Fogmen={bridge.LiveFogmenBirthCostPercent()}%)");
+            $"Birth(Allow={bridge.LiveAllowQueenBirths()}, AllowQueen={bridge.LiveAllowQueenOffspring()}, QueenKO={bridge.LiveQueenUnconsciousAfterBirth()}:{bridge.LiveQueenKnockOutSeconds()}s, NewbornKO={bridge.LiveNewbornUnconsciousAfterBirth()}:{bridge.LiveNewbornKnockOutSeconds(false)}s/{bridge.LiveNewbornKnockOutSeconds(true)}s, NewbornHunger={bridge.LiveNewbornStartingHunger()}, Cooldown={bridge.LiveBirthCooldownHours()}h, Costs=D{bridge.LiveBirthHungerCost(BirthKind.Worker)}/P{bridge.LiveBirthHungerCost(BirthKind.Praetorian)}/Pr{bridge.LiveBirthHungerCost(BirthKind.Prince)}/Q{bridge.LiveBirthHungerCost(BirthKind.Queen)}/{bridge.LiveFogmenBirthCostPercent()}%)");
         string fogmenSummary = FormattableString.Invariant(
-            $"Fogmen(AttackedOnSight={bridge.LiveFogmenAttackedOnSight()}, ConsumeCorpses={bridge.LiveFogmenConsumeCorpses()}, FeedOnIncapacitated={bridge.LiveFogmenFeedOnIncapacitated()}, FeedingEfficiency={bridge.LiveFogmenFeedingEfficiency():0.00}x, AcidImmunity={bridge.LiveFogmenAcidImmunity()}, Recognition={bridge.LiveNpcFogmenRecognizePlayerFogmen()}, Recruitment={bridge.LiveAllowFogmanRecruitment()}, AnyCasteRecruit={bridge.LiveAnyFogmanCanRecruit()})");
+            $"Fogmen(AttackedOnSight={bridge.LiveFogmenAttackedOnSight()}, ConsumeCorpses={bridge.LiveFogmenConsumeCorpses()}, FeedOnIncapacitated={bridge.LiveFogmenFeedOnIncapacitated()}, FeedingEfficiency={bridge.LiveFogmenFeedingEfficiency():0.00}x, FeedingSpeed={bridge.LiveFogmenFeedingSpeed():0.00}x, FeedingBloodspatter={bridge.LiveFogmenFeedingBloodspatter()}({bridge.LiveFogmenFeedingBloodspatterBuildupRate():0.00}x/{bridge.LiveFogmenFeedingBloodspatterDecayRate():0.00}x), AcidImmunity={bridge.LiveFogmenAcidImmunity()}, Recognition={bridge.LiveNpcFogmenRecognizePlayerFogmen()}, Recruitment={bridge.LiveAllowFogmanRecruitment()}, AnyCasteRecruit={bridge.LiveAnyFogmanCanRecruit()})");
+        string racesAndStartsSummary = FormattableString.Invariant(
+            $"RacesStarts(PlayableQueens={bridge.LivePlayableQueens()}, RawMeatDiet={settings.PlayableHiversRawMeatDiet}, CustomStarts={bridge.LiveEnableCustomStarts()}, StarterResearch={bridge.LiveStarterHiveBuildingsResearch()}, BlueprintWeight={bridge.LiveHiveBlueprintWeightMultiplier():0.00}x)");
         log(settings.QueenRetextureAvailable
-            ? $"initialized: SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; QueenUnconsciousAfterBirth={settings.QueenUnconsciousAfterBirth}; WesternHiversTradeWithOtherHives={settings.WesternHiversTradeWithOtherHives}; {costSummary}; {fogmenSummary}; QueenRetexture present; UseAlternateQueenMeshes={settings.UseAlternateQueenMeshes} (restart to apply mesh toggle)"
-            : $"initialized: SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; QueenUnconsciousAfterBirth={settings.QueenUnconsciousAfterBirth}; WesternHiversTradeWithOtherHives={settings.WesternHiversTradeWithOtherHives}; {costSummary}; {fogmenSummary}; QueenRetexture absent; alternate Queen mesh option hidden");
+            ? $"initialized: SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; WesternHiversTradeWithOtherHives={settings.WesternHiversTradeWithOtherHives}; {racesAndStartsSummary}; {costSummary}; {fogmenSummary}; QueenRetexture present; UseAlternateQueenMeshes={settings.UseAlternateQueenMeshes} (restart to apply mesh toggle)"
+            : $"initialized: SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; WesternHiversTradeWithOtherHives={settings.WesternHiversTradeWithOtherHives}; {racesAndStartsSummary}; {costSummary}; {fogmenSummary}; QueenRetexture absent; alternate Queen mesh option hidden");
     }
 
     public void DependentFailed(string modId)
@@ -92,6 +96,11 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     {
         (string Name, MethodInfo? Method)[] targets =
         [
+            ("VendorTables.Fetch", VendorBlueprintPatch.TargetMethod()),
+            ("PlayableRaces.Of", PlayableQueensRaceFilterPatch.TargetMethod()),
+            ("NewGameStart.LoadAll", HiveStartsFilterPatch.TargetMethod()),
+            ("FrontendScreens.BindNewGame", FrontendScreensRefreshStartsPatch.TargetMethod()),
+            ("ResearchGate.StartResearch", StarterHiveResearchPatch.TargetMethod()),
             ("RaceData.ImmuneTo", FogmenAcidImmunityPatch.TargetMethod()),
             ("LookCensus.Begin", FogmenCensusBeginPatch.TargetMethod()),
             ("LookCensus.Add", FogmenCensusAddPatch.TargetMethod()),
@@ -104,6 +113,8 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("DialogueSystem.Offer", FogmenOfferScreamMirrorPatch.TargetMethod()),
             ("DialogueSystem.Join", FogmenRecruitRaceSwapPatch.TargetMethod()),
             ("PointerView.Hostile", FogmenPointerHostilePatch.TargetMethod()),
+            ("GameHost.Drawn", FogmenFeedBloodDrawnPatch.TargetMethod()),
+            ("CharacterRenderer.WriteMaterials", FogmenFeedBloodMaterialsPatch.TargetMethod()),
         ];
 
         foreach (var (name, method) in targets)

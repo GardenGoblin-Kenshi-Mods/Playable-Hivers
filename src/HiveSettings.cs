@@ -3,8 +3,8 @@ using Meitou.Modding;
 namespace PlayableHivers;
 
 /// <summary>
-/// Mods-page options for Playable Hivers. Values can change midgame; vendor rolls and birth KO read the live value.
-/// Queen retexture rebinding applies at data load (restart after changing that toggle).
+/// Mods-page options for Playable Hivers. Almost every setting applies live midgame; data-phase
+/// options (alternate Queen meshes and raw-meat diet) note when a game restart is required.
 /// </summary>
 public sealed class HiveSettings
 {
@@ -14,22 +14,124 @@ public sealed class HiveSettings
     /// </summary>
     public bool QueenRetextureAvailable { get; set; }
 
+    /// <summary>Visibility helper for Queen offspring hunger cost slider.</summary>
+    public bool ShowQueenOffspringCost => AllowQueenBirths && AllowQueenOffspring;
+
+    /// <summary>Visibility helper for Queen recovery duration slider.</summary>
+    public bool ShowQueenRecoveryDuration => AllowQueenBirths && QueenUnconsciousAfterBirth;
+
+    /// <summary>Visibility helper for newborn recovery duration sliders.</summary>
+    public bool ShowNewbornRecoveryDuration => AllowQueenBirths && NewbornUnconsciousAfterBirth;
+
+    [Setting("Playable Queens",
+        Hint = "When On (default), Western, Southern, and Fog Queens are selectable in character creation and Queen starts (Exiled Queen, Fogmen Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live.",
+        SubGroup = "Races")]
+    public bool PlayableQueens { get; set; } = true;
+
+    [Setting("Playable Hiver raw meat diet",
+        Hint = "When On (default), all nine Playable Hivers races (Western Queen, Southern Hive, and Fogmen) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing.",
+        SubGroup = "Races")]
+    public bool PlayableHiversRawMeatDiet { get; set; } = true;
+
+    [Setting("Enable custom Hive starts",
+        Hint = "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Fogmen Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live.",
+        SubGroup = "Starts")]
+    public bool EnableCustomStarts { get; set; } = true;
+
+    [Setting("Starter Hive Buildings research",
+        Hint = "When On (default), Exiled Queen, Exiled Troupe, Fogmen Queen, and The Hive Exile start with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games.",
+        SubGroup = "Starts")]
+    public bool StarterHiveBuildingsResearch { get; set; } = true;
+
     [Setting("Sell Hive Buildings blueprint",
         Hint = "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale.",
         SubGroup = "Blueprints")]
     public bool SellHiveBuildingBlueprints { get; set; }
 
-    [Setting("Queen unconscious after birth",
-        Hint = "When On (default), a successful birth knocks the Queen out for 10 seconds. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth.",
+    [Setting("Hive Buildings blueprint weight",
+        Hint = "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live.",
+        Min = 0.25,
+        Max = 5.0,
+        Step = 0.25,
+        SubGroup = "Blueprints",
+        VisibleWhen = nameof(SellHiveBuildingBlueprints))]
+    public float HiveBlueprintWeightMultiplier { get; set; } = 1.0f;
+
+    [Setting("Allow Queen births",
+        Hint = "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame.",
         SubGroup = "Birth")]
+    public bool AllowQueenBirths { get; set; } = true;
+
+    [Setting("Allow Queen offspring",
+        Hint = "When On (default), Queens can give birth to new Queens in addition to Drones, Praetorians, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame.",
+        SubGroup = "Birth",
+        VisibleWhen = nameof(AllowQueenBirths))]
+    public bool AllowQueenOffspring { get; set; } = true;
+
+    [Setting("Queen unconscious after birth",
+        Hint = "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth.",
+        SubGroup = "Birth",
+        VisibleWhen = nameof(AllowQueenBirths))]
     public bool QueenUnconsciousAfterBirth { get; set; } = true;
+
+    [Setting("Queen recovery duration (s)",
+        Hint = "Seconds a Queen remains unconscious after giving birth when Queen unconscious after birth is On (1–300 s, default 10 s). Applies live to the next birth.",
+        Min = 1,
+        Max = 300,
+        Step = 1,
+        SubGroup = "Birth",
+        VisibleWhen = nameof(ShowQueenRecoveryDuration))]
+    public int QueenKnockOutSeconds { get; set; } = 10;
+
+    [Setting("Newborn unconscious after birth",
+        Hint = "When On (default), newborns start unconscious for the configured recovery duration (re-applied after closing the recruit editor unless suppressed by a child-birth patch). When Off, newborns stay conscious. Applies live to the next birth.",
+        SubGroup = "Birth",
+        VisibleWhen = nameof(AllowQueenBirths))]
+    public bool NewbornUnconsciousAfterBirth { get; set; } = true;
+
+    [Setting("Newborn recovery duration (s)",
+        Hint = "Seconds Western and Southern Hive newborns remain unconscious after birth (0–1800 s, default 600 s). Applies live to the next birth.",
+        Min = 0,
+        Max = 1800,
+        Step = 30,
+        SubGroup = "Birth",
+        VisibleWhen = nameof(ShowNewbornRecoveryDuration))]
+    public int NewbornKnockOutSeconds { get; set; } = 600;
+
+    [Setting("Fogmen newborn recovery duration (s)",
+        Hint = "Seconds Fogmen newborns remain unconscious after birth (0–1800 s, default 300 s). Applies live to the next birth.",
+        Min = 0,
+        Max = 1800,
+        Step = 30,
+        SubGroup = "Birth",
+        VisibleWhen = nameof(ShowNewbornRecoveryDuration))]
+    public int FogmenNewbornKnockOutSeconds { get; set; } = 300;
+
+    [Setting("Newborn starting hunger",
+        Hint = "Starting hunger level of newly birthed Hivers (50–300, default 175). Applies live to the next birth.",
+        Min = 50,
+        Max = 300,
+        Step = 5,
+        SubGroup = "Birth",
+        VisibleWhen = nameof(AllowQueenBirths))]
+    public int NewbornStartingHunger { get; set; } = 175;
+
+    [Setting("Birth cooldown (hours)",
+        Hint = "Minimum in-game hours a Queen must wait between births (0–72 hours, default 0 = no cooldown). Persists across saves and applies live midgame.",
+        Min = 0,
+        Max = 72,
+        Step = 1,
+        SubGroup = "Birth",
+        VisibleWhen = nameof(AllowQueenBirths))]
+    public int BirthCooldownHours { get; set; }
 
     [Setting("Drone birth hunger cost",
         Hint = "Base hunger cost to birth a Worker Drone (0–300, default 100). Updates the Queen's Give birth menu and next birth live; Fog Queens scale this by the Fogmen birth cost percentage.",
         Min = 0,
         Max = 300,
         Step = 5,
-        SubGroup = "Birth")]
+        SubGroup = "Birth",
+        VisibleWhen = nameof(AllowQueenBirths))]
     public int DroneBirthHungerCost { get; set; } = 100;
 
     [Setting("Praetorian birth hunger cost",
@@ -37,7 +139,8 @@ public sealed class HiveSettings
         Min = 0,
         Max = 300,
         Step = 5,
-        SubGroup = "Birth")]
+        SubGroup = "Birth",
+        VisibleWhen = nameof(AllowQueenBirths))]
     public int PraetorianBirthHungerCost { get; set; } = 180;
 
     [Setting("Prince birth hunger cost",
@@ -45,7 +148,8 @@ public sealed class HiveSettings
         Min = 0,
         Max = 300,
         Step = 5,
-        SubGroup = "Birth")]
+        SubGroup = "Birth",
+        VisibleWhen = nameof(AllowQueenBirths))]
     public int PrinceBirthHungerCost { get; set; } = 230;
 
     [Setting("Queen birth hunger cost",
@@ -53,7 +157,8 @@ public sealed class HiveSettings
         Min = 0,
         Max = 300,
         Step = 5,
-        SubGroup = "Birth")]
+        SubGroup = "Birth",
+        VisibleWhen = nameof(ShowQueenOffspringCost))]
     public int QueenBirthHungerCost { get; set; } = 230;
 
     [Setting("Fogmen birth cost (%)",
@@ -80,12 +185,43 @@ public sealed class HiveSettings
     public bool FogmenFeedOnIncapacitated { get; set; } = true;
 
     [Setting("Feeding efficiency",
-        Hint = "Multiplier for hunger restored per unit of consumed flesh (0.25–3.0×, default 1.0×). Applies live midgame.",
+        Hint = "Multiplier for hunger restored per unit of consumed flesh (0.25–3.0×, default 1.0×). Independent of feeding speed. Applies live midgame.",
         Min = 0.25,
         Max = 3.0,
         Step = 0.25,
         SubGroup = "Fogmen")]
     public float FogmenFeedingEfficiency { get; set; } = 1.0f;
+
+    [Setting("Feeding speed",
+        Hint = "Multiplier for how quickly playable Fogmen consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions.",
+        Min = 0.05,
+        Max = 3.0,
+        Step = 0.05,
+        SubGroup = "Fogmen")]
+    public float FogmenFeedingSpeed { get; set; } = 1.0f;
+
+    [Setting("Feeding bloodspatter",
+        Hint = "When On (default), playable Fogmen accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame.",
+        SubGroup = "Fogmen")]
+    public bool FogmenFeedingBloodspatter { get; set; } = true;
+
+    [Setting("Feeding bloodspatter buildup",
+        Hint = "Multiplier for how quickly victim bloodspatter builds up on a feeding Fogman (0.25–5.0×, default 1.0×). Higher values coat the Fogman faster per bite. Applies live midgame.",
+        Min = 0.25,
+        Max = 5.0,
+        Step = 0.25,
+        SubGroup = "Fogmen",
+        VisibleWhen = nameof(FogmenFeedingBloodspatter))]
+    public float FogmenFeedingBloodspatterBuildupRate { get; set; } = 1.0f;
+
+    [Setting("Feeding bloodspatter decay",
+        Hint = "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame.",
+        Min = 0.25,
+        Max = 5.0,
+        Step = 0.25,
+        SubGroup = "Fogmen",
+        VisibleWhen = nameof(FogmenFeedingBloodspatter))]
+    public float FogmenFeedingBloodspatterDecayRate { get; set; } = 1.0f;
 
     [Setting("Fogmen acid immunity",
         Hint = "When On (default), playable Fogmen keep Hive acid immunity (acid rain, acid water, acid ground). When Off, playable Fogmen take vanilla acid damage while Western and Southern Hivers remain immune. Applies live midgame.",

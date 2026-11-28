@@ -29,31 +29,37 @@ readme_extra_docs: '- `docs/source-behavior.md`: inspected source behavior.
 
     '
 readme_features: '- Makes `Hive`, `Southern Hive`, and `Fogmen` playable in separate
-    race groups with matching Worker, Praetorian, Prince, and organic Queen races.
+    race groups with matching Worker, Praetorian, Prince, and organic Queen races
+    (with a live **Races → Playable Queens** toggle to exclude Queens and Queen starts
+    from character creation without affecting existing saves).
 
     - Adds `Exiled Queen`, `Exiled Troupe`, and `Fogmen Queen` (Fog Islands) starts
-    alongside `The Hive Exile` (all starting with Hive Buildings research, Storm House,
-    and 16-material hive structures).
+    alongside `The Hive Exile` (with live **Starts** toggles for custom start visibility
+    and automatic `Hive Buildings` starter research, plus 16-material hive structures).
 
     - Optionally sells the `Hive Buildings` blueprint across town and caravan vendors
-    via a live Mods-page toggle (Off by default).
+    via a live Mods-page toggle (Off by default) with a configurable vendor roll weight
+    multiplier (`0.25`–`5.0×`).
 
-    - Hold right-click a selected player Queen for four `Give birth:` actions (`Drone`,
+    - Hold right-click a selected player Queen for `Give birth:` actions (`Drone`,
     `Praetorian`, `Prince`, `Queen`) into your current squad, with live Mods-page
-    sliders for each caste''s hunger cost (`0`–`300`), a Fogmen racial cost scaling
-    slider (`10`–`100%`, default `33%`), and failed-spawn hunger protection.
+    controls for enabling births/Queen offspring, caste & Fogmen hunger costs, per-Queen
+    birth cooldown (`0`–`72` h, save-persisted), newborn starting hunger (`50`–`300`),
+    and failed-spawn hunger protection.
 
-    - Opens the in-play recruit editor once newborns spawn, with timed newborn unconsciousness
-    (`600s` / `300s` Fog) and a live toggle for the Queen''s `10s` post-birth KO.
+    - Opens the in-play recruit editor once newborns spawn, with configurable Queen
+    recovery KO (`1`–`300 s`) and newborn recovery KO (`0`–`1800 s`, separate Western/Southern
+    and Fogmen defaults `600 s` / `300 s`, plus on/off toggles).
 
     - Recommends Workshop `QueenRetexture.mod` (Southern Hive Queen and Fog Queen,
     item `1737749536`) ahead in the load order for Southern/Fog Queen visuals via
     **Compatibility → Use alternate Queen meshes** (cleanly falls back to Western
     Queen visuals when absent).
 
-    - Grants all port-owned Hiver races Raw Meat / Foul Raw Meat diets and Hive Worker
-    weather/acid immunities (with a live **Fogmen → Fogmen acid immunity** toggle),
-    plus an `OffspringHub` hook for the optional **Playable Hivers × Kenshi Kids Patch**.
+    - Grants all port-owned Hiver races Raw Meat / Foul Raw Meat diets (configurable
+    via **Races → Playable Hiver raw meat diet**) and Hive Worker weather/acid immunities
+    (with a live **Fogmen → Fogmen acid immunity** toggle), plus an `OffspringHub`
+    hook for the optional **Playable Hivers × Kenshi Kids Patch**.
 
     - Fixes racial dialogue recognition so Southern Hivers and Fogmen (including Queens)
     are addressed as `Hive` rather than `Human`, with a live Mods-page toggle (**Dialogue
@@ -62,10 +68,13 @@ readme_features: '- Makes `Hive`, `Southern Hive`, and `Fogmen` playable in sepa
 
     - Adds independent live-toggleable **Fogmen** gameplay options: predatory feeding
     on eligible corpses and incapacitated/restrained victims (with native eating animation,
-    overhead progress bar, real body-part degradation, and an efficiency slider),
-    optional race-specific Fogmen attack-on-sight (per-individual in mixed squads without
-    changing faction relations), optional NPC Deadhive recognition, and Fogman-speaker-only
-    dialogue recruitment using vanilla Fogman screams.
+    overhead progress bar, victim-coloured feeding bloodspatter shader with live buildup
+    and decay rate sliders that dries and washes off in rain/water, real body-part
+    degradation, independent feeding efficiency and feeding speed sliders, multi-Fogmen
+    feeding, sneak break/resume, and civilian corpse crime rules), optional race-specific
+    Fogmen attack-on-sight (per-individual in mixed squads without changing faction
+    relations), optional NPC Deadhive recognition, and Fogman-speaker-only dialogue
+    recruitment using vanilla Fogman screams.
 
     '
 readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)**

@@ -29,7 +29,7 @@ namespace PlayableHivers;
 public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
 {
     const uint SaveMagic = 0x50484631; // "PHF1"
-    const int SaveFormatVersion = 2;
+    const int SaveFormatVersion = 3;
     const int MaxSavedAssignments = 512;
     const long RecentExposureWindowTicks = 30;
 
@@ -70,18 +70,25 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
     readonly SettingsBridge _settings;
     readonly Action<string> _log;
     readonly Dictionary<LastingId, FeedAssignment> _assignments = [];
+    readonly HashSet<LastingId> _activelyFeeding = [];
     readonly List<MedicalEvent> _medicalEvents = [];
+    readonly FogmenFeedBloodTracker _bloodTracker = new();
 
     /// <summary>Initializes the Fogmen predatory feeding system.</summary>
-    public FogmenFeedSystem(PopulationData? data, SettingsBridge settings, Action<string> log)
+    public FogmenFeedSystem(PopulationData? data, SettingsBridge settings, Action<string> log, bool bindBloodRuntime = true)
     {
         _data = data;
         _settings = settings;
         _log = log;
+        if (bindBloodRuntime)
+            FogmenFeedBloodRuntime.AttachTracker(_bloodTracker);
     }
 
     /// <summary>Number of active feeding assignments (for diagnostics and tests).</summary>
     internal int ActiveCount => _assignments.Count;
+
+    /// <summary>Display-only feeding bloodspatter tracker (for diagnostics and tests).</summary>
+    internal FogmenFeedBloodTracker BloodTracker => _bloodTracker;
 
     /// <summary>Implements <see cref="ITickSystem.Inputs"/>.</summary>
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
@@ -93,17 +100,22 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
     /// <summary>Implements <see cref="ITickSystem.SlowWorld"/>.</summary>
     public void SlowWorld(World world)
     {
-        if (_assignments.Count == 0)
-            return;
-
-        var keys = _assignments.Keys.OrderBy(id => id.Value).ToList();
-        foreach (var feederLastingId in keys)
+        _activelyFeeding.Clear();
+        if (_assignments.Count > 0)
         {
-            if (!_assignments.TryGetValue(feederLastingId, out var assignment))
-                continue;
+            var keys = _assignments.Keys.OrderBy(id => id.Value).ToList();
+            foreach (var feederLastingId in keys)
+            {
+                if (!_assignments.TryGetValue(feederLastingId, out var assignment))
+                    continue;
 
-            TickFeed(world, feederLastingId, assignment);
+                TickFeed(world, feederLastingId, assignment);
+                if (assignment.IsWorking && _assignments.ContainsKey(feederLastingId))
+                    _activelyFeeding.Add(feederLastingId);
+            }
         }
+
+        _bloodTracker.Tick(world, _activelyFeeding, _settings.LiveFogmenFeedingBloodspatterDecayRate());
     }
 
     /// <summary>Implements <see cref="IStateHashed.Hash"/>.</summary>
@@ -151,12 +163,15 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
             writer.Write(assignment.HasReportedCrime);
             writer.Write(assignment.ResumeSneakAfterFeed);
         }
+
+        _bloodTracker.Write(writer);
     }
 
     /// <summary>Implements <see cref="IModSaveData.Read"/>.</summary>
     public void Read(Stream stream)
     {
         _assignments.Clear();
+        _bloodTracker.Clear();
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         if (stream.Length - stream.Position < sizeof(uint) + sizeof(int) * 2)
             return;
@@ -202,6 +217,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
                 ResumeSneakAfterFeed = resumeSneakAfterFeed,
             };
         }
+
+        if (version >= 3)
+            _bloodTracker.Read(reader);
     }
 
     void StartFeed(World world, FogmenFeedCommand command)
@@ -382,7 +400,10 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         bool wasUnconscious = !wasDead && targetMedical.Unconscious;
         float previousKoTimer = targetMedical.KoTimer;
         float beforeHp = FogmenFeedTypes.ComputeConsumableHp(targetMedical);
-        float rate = FogmenFeedTypes.EatRateForToughness(targetCold.Stats?.Toughness ?? 0f, targetCold.Stats?.Scale ?? 1f);
+        float rate = FogmenFeedTypes.EatRateForToughness(
+            targetCold.Stats?.Toughness ?? 0f,
+            targetCold.Stats?.Scale ?? 1f,
+            _settings.LiveFogmenFeedingSpeed());
         var context = BuildMedicalContext(world, targetId, targetCold);
 
         _medicalEvents.Clear();
@@ -402,6 +423,14 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         {
             float hungerGain = FogmenFeedTypes.HungerGainForFlesh(fleshRemoved, _settings.LiveFogmenFeedingEfficiency());
             feederMedical.Hunger = MathF.Min(MedicalState.MaxHunger, feederMedical.Hunger + hungerGain);
+            if (targetCold.Race is { BleedRate: > 0f } targetRace)
+            {
+                _bloodTracker.RecordBite(
+                    feederLastingId,
+                    fleshRemoved,
+                    targetRace.BloodColour,
+                    _settings.LiveFogmenFeedingBloodspatterBuildupRate());
+            }
         }
 
         float progress = ComputeProgress(assignment, feederMedical, afterHp);

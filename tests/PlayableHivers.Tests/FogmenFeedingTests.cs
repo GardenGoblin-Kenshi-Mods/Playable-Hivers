@@ -509,6 +509,108 @@ public sealed class FogmenFeedingTests
     }
 
     [Fact]
+    public void FeedingSpeedSliderControlsDepletionDurationWithoutInflatingTotalNutrition()
+    {
+        var speedProp = typeof(HiveSettings).GetProperty(nameof(HiveSettings.FogmenFeedingSpeed));
+        Assert.NotNull(speedProp);
+        var attr = (Meitou.Modding.SettingAttribute?)Attribute.GetCustomAttribute(speedProp, typeof(Meitou.Modding.SettingAttribute));
+        Assert.NotNull(attr);
+        Assert.Equal("Fogmen", attr.SubGroup);
+        Assert.Equal(0.05, attr.Min);
+        Assert.Equal(3.0, attr.Max);
+        Assert.Equal(0.05, attr.Step);
+        Assert.Equal(1.0f, new HiveSettings().FogmenFeedingSpeed);
+
+        var (ticksAtHalf, hungerAtHalf) = RunUntilDepleted(speed: 0.5f, efficiency: 0.25f);
+        var (ticksAtBase, hungerAtBase) = RunUntilDepleted(speed: 1.0f, efficiency: 0.25f);
+        var (ticksAtDouble, hungerAtDouble) = RunUntilDepleted(speed: 2.0f, efficiency: 0.25f);
+        var (ticksAtMax, hungerAtMax) = RunUntilDepleted(speed: 3.0f, efficiency: 0.25f);
+
+        Assert.InRange((float)ticksAtHalf / ticksAtBase, 1.8f, 2.2f);
+        Assert.InRange((float)ticksAtDouble / ticksAtBase, 0.4f, 0.6f);
+        Assert.True(ticksAtMax < ticksAtDouble);
+
+        // Total hunger restored across full corpse depletion must stay identical across all speeds (no overshoot/free hunger).
+        Assert.Equal(hungerAtBase, hungerAtHalf, tolerance: 0.001f);
+        Assert.Equal(hungerAtBase, hungerAtDouble, tolerance: 0.001f);
+        Assert.Equal(hungerAtBase, hungerAtMax, tolerance: 0.001f);
+    }
+
+    [Fact]
+    public void FeedingSpeedChangesApplyLiveMidSessionAndClampOutOfRangeValues()
+    {
+        var settings = new HiveSettings
+        {
+            FogmenConsumeCorpses = true,
+            FogmenFeedingEfficiency = 0.25f,
+            FogmenFeedingSpeed = 0.01f, // clamps to 0.05x
+        };
+        var bridge = new SettingsBridge(settings);
+        Assert.Equal(0.05f, bridge.LiveFogmenFeedingSpeed());
+        settings.FogmenFeedingSpeed = 10f;
+        Assert.Equal(3.0f, bridge.LiveFogmenFeedingSpeed());
+        settings.FogmenFeedingSpeed = float.NaN;
+        Assert.Equal(1.0f, bridge.LiveFogmenFeedingSpeed());
+
+        settings.FogmenFeedingSpeed = 0.5f;
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
+        using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
+        var feeder = testWorld.SpawnPlayer("Foggy", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
+        feeder.Cold.Medical!.Hunger = 0.1f;
+
+        var corpse = testWorld.SpawnNpc("Bandit", new Vector3(2f, 0f, 0f), isDead: true);
+        corpse.Cold.Race = HumanRace();
+        corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+        float startHp = FogmenFeedTypes.ComputeConsumableHp(corpse.Cold.Medical);
+
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(20);
+        float hpAfterSlow = FogmenFeedTypes.ComputeConsumableHp(corpse.Cold.Medical);
+
+        // Increase speed live mid-session -> next 20 ticks consume noticeably more flesh.
+        settings.FogmenFeedingSpeed = 2.5f;
+        testWorld.RunTicks(20);
+        float hpAfterFast = FogmenFeedTypes.ComputeConsumableHp(corpse.Cold.Medical);
+
+        float slowDelta = startHp - hpAfterSlow;
+        float fastDelta = hpAfterSlow - hpAfterFast;
+        Assert.True(fastDelta > slowDelta * 4.0f, $"Expected live speed bump to accelerate consumption (slow={slowDelta}, fast={fastDelta}).");
+    }
+
+    static (int Ticks, float HungerGain) RunUntilDepleted(float speed, float efficiency)
+    {
+        var settings = new HiveSettings
+        {
+            FogmenConsumeCorpses = true,
+            FogmenFeedingSpeed = speed,
+            FogmenFeedingEfficiency = efficiency,
+        };
+        var bridge = new SettingsBridge(settings);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
+
+        using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
+        var feeder = testWorld.SpawnPlayer("Foggy", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
+        feeder.Cold.Medical!.Hunger = 0.1f;
+
+        var corpse = testWorld.SpawnNpc("Bandit", new Vector3(2f, 0f, 0f), isDead: true);
+        corpse.Cold.Race = HumanRace();
+        corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        int ticks = 0;
+        while (ticks < 4000)
+        {
+            testWorld.RunTicks(1);
+            ticks++;
+            if (feedSystem.ActiveCount == 0)
+                break;
+        }
+
+        Assert.Equal(0, feedSystem.ActiveCount);
+        return (ticks, feeder.Cold.Medical.Hunger - 0.1f);
+    }
+
+    [Fact]
     public void FeedSimulationIsDeterministicAcrossEqualSeeds()
     {
         ulong first = RunFeedHash(seed: 123);

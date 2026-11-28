@@ -42,6 +42,10 @@ static class HiverRaceData
 
         var hiver = sourceDb.Find(BaseHiveWorker)
             ?? throw new InvalidOperationException($"Base Hive Worker Drone race not found: {BaseHiveWorker}.");
+        bool allowRawMeatDiet = UserSettingsFile.ReadBoolOrDefault(
+            context.Id,
+            nameof(HiveSettings.PlayableHiversRawMeatDiet),
+            defaultValue: true);
 
         var edits = new Dictionary<string, FcsRecord>(Specs.Length, StringComparer.Ordinal);
         foreach (var (raceId, sourceId, isQueen) in Specs)
@@ -60,16 +64,16 @@ static class HiverRaceData
                 edit.Ints["speed max skill"] = 90;
             }
 
-            ApplyHiverTraits(edit, hiver);
+            ApplyHiverTraits(edit, hiver, allowRawMeatDiet);
             edits[raceId] = edit;
         }
 
         context.Log(
-            $"hiver races: populated {edits.Count} race(s) from {(baseDb is not null ? "vanilla base game" : "merged data")}");
+            $"hiver races: populated {edits.Count} race(s) from {(baseDb is not null ? "vanilla base game" : "merged data")} (rawMeatDiet={allowRawMeatDiet})");
         return edits;
     }
 
-    static void ApplyHiverTraits(FcsRecord record, GameRecord hiver)
+    internal static void ApplyHiverTraits(FcsRecord record, GameRecord hiver, bool allowRawMeatDiet = true)
     {
         foreach (var field in hiver.Ints
                      .Where(f => f.Key.StartsWith("weather immunity", StringComparison.Ordinal))
@@ -78,8 +82,24 @@ static class HiverRaceData
             record.Ints[field.Key] = field.Value;
         }
 
-        EnsureSpecialFood(record, FoulRawMeat);
-        EnsureSpecialFood(record, RawMeat);
+        if (allowRawMeatDiet)
+        {
+            EnsureSpecialFood(record, FoulRawMeat);
+            EnsureSpecialFood(record, RawMeat);
+        }
+        else
+        {
+            RemoveSpecialFood(record, FoulRawMeat);
+            RemoveSpecialFood(record, RawMeat);
+        }
+    }
+
+    static void RemoveSpecialFood(FcsRecord record, string item)
+    {
+        if (!record.References.TryGetValue("special food", out var food))
+            return;
+
+        food.RemoveAll(reference => string.Equals(reference.TargetStringId, item, StringComparison.Ordinal));
     }
 
     static void EnsureSpecialFood(FcsRecord record, string item)

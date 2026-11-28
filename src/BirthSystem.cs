@@ -1,19 +1,24 @@
 using System.Numerics;
+using System.Text;
+using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Population;
 
 namespace PlayableHivers;
 
-public sealed class BirthSystem : ITickSystem
+public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
 {
-    const float NewbornHunger = 1.75f;
-    const float QueenKnockOutSeconds = 10;
+    const uint SaveMagic = 0x50484231; // "PHB1"
+    const int SaveFormatVersion = 1;
+    const int MaxSavedCooldowns = 512;
+
     readonly Func<World, int, string, Vector2, CharacterId>? _spawnIntoPlayerSquad;
     readonly Action<CharacterId, float> _openCharacterEditor;
     readonly Action<string> _log;
     readonly OffspringHub _offspring;
     readonly SettingsBridge _settings;
+    readonly Dictionary<LastingId, double> _lastBirthGameHours = [];
 
     public BirthSystem(
         PopulationSystem? population,
@@ -44,6 +49,9 @@ public sealed class BirthSystem : ITickSystem
         _settings = settings;
     }
 
+    /// <summary>Number of Queens with recorded last-birth timestamps (for diagnostics and tests).</summary>
+    internal int TrackedCooldownCount => _lastBirthGameHours.Count;
+
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
         foreach (var command in commands.OfType<QueenBirthCommand>())
@@ -53,9 +61,78 @@ public sealed class BirthSystem : ITickSystem
             KnockOutNewborn(world, command);
     }
 
+    public void Hash(ref StateHasher hasher)
+    {
+        if (_lastBirthGameHours.Count == 0)
+            return;
+
+        hasher.Add(SaveMagic);
+        hasher.Add(_lastBirthGameHours.Count);
+        foreach (var queenLastingId in _lastBirthGameHours.Keys.OrderBy(id => id.Value))
+        {
+            hasher.Add(queenLastingId.Value);
+            hasher.Add(_lastBirthGameHours[queenLastingId]);
+        }
+    }
+
+    public void Write(Stream stream)
+    {
+        using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+        writer.Write(SaveMagic);
+        writer.Write(SaveFormatVersion);
+        writer.Write(_lastBirthGameHours.Count);
+        foreach (var queenLastingId in _lastBirthGameHours.Keys.OrderBy(id => id.Value))
+        {
+            writer.Write(queenLastingId.Value);
+            writer.Write(_lastBirthGameHours[queenLastingId]);
+        }
+    }
+
+    public void Read(Stream stream)
+    {
+        _lastBirthGameHours.Clear();
+        using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        if (stream.Length - stream.Position < sizeof(uint) + sizeof(int) * 2)
+            return;
+
+        uint magic = reader.ReadUInt32();
+        if (magic != SaveMagic)
+            return;
+
+        int version = reader.ReadInt32();
+        if (version != SaveFormatVersion)
+            return;
+
+        int count = reader.ReadInt32();
+        if (count < 0 || count > MaxSavedCooldowns)
+            return;
+
+        for (int i = 0; i < count; i++)
+        {
+            ulong queenIdValue = reader.ReadUInt64();
+            double lastBirthHours = reader.ReadDouble();
+            if (queenIdValue == 0 || !double.IsFinite(lastBirthHours) || lastBirthHours < 0d)
+                continue;
+
+            _lastBirthGameHours[new LastingId(queenIdValue)] = lastBirthHours;
+        }
+    }
+
     void GiveBirth(World world, QueenBirthCommand command)
     {
         _log($"birth requested: queen {command.Queen}, kind {command.Kind}, tick {command.Tick}");
+        if (!_settings.LiveAllowQueenBirths())
+        {
+            world.Post("Queen births are disabled in Playable Hivers settings.");
+            return;
+        }
+
+        if (command.Kind == BirthKind.Queen && !_settings.LiveAllowQueenOffspring())
+        {
+            world.Post("Queen offspring births are disabled in Playable Hivers settings.");
+            return;
+        }
+
         if (!world.Characters.TryResolveNext(command.Queen, out int queenSlot)
             || world.Characters.Cold(queenSlot) is not { IsPlayer: true, Medical: { Dead: false } medical } queen
             || !QueenProfile.IsQueen(queen.Race))
@@ -76,6 +153,20 @@ public sealed class BirthSystem : ITickSystem
         {
             world.Post("Unknown Queen birth type.");
             return;
+        }
+
+        var queenLastingId = world.LastingIds.GetOrGive(command.Queen);
+        int cooldownHours = _settings.LiveBirthCooldownHours();
+        if (cooldownHours > 0 && _lastBirthGameHours.TryGetValue(queenLastingId, out double lastBirthHours))
+        {
+            double elapsedHours = world.GameHours - lastBirthHours;
+            if (elapsedHours >= 0d && elapsedHours < cooldownHours)
+            {
+                double remainingHours = cooldownHours - elapsedHours;
+                world.Post(FormattableString.Invariant(
+                    $"The Queen must wait {remainingHours:0.0} more hour(s) before giving birth again."));
+                return;
+            }
         }
 
         // Hunger stays on QueenProfile; providers may replace the CHARACTER spawn id and suppress timed KO.
@@ -100,9 +191,12 @@ public sealed class BirthSystem : ITickSystem
         }
 
         medical.Hunger -= birth.HungerCost;
+        _lastBirthGameHours[queenLastingId] = world.GameHours;
+
         bool queenKo = _settings.LiveQueenUnconsciousAfterBirth();
-        if (queenKo)
-            KnockOut(world, queenSlot, QueenKnockOutSeconds);
+        float queenKoSeconds = queenKo ? _settings.LiveQueenKnockOutSeconds() : 0f;
+        if (queenKo && queenKoSeconds > 0f)
+            KnockOut(world, queenSlot, queenKoSeconds);
 
         if (!world.Characters.TryResolveNext(newborn, out int newbornSlot)
             || world.Characters.Cold(newbornSlot)?.Medical is not { } newbornMedical)
@@ -110,11 +204,11 @@ public sealed class BirthSystem : ITickSystem
             return;
         }
 
-        newbornMedical.Hunger = NewbornHunger;
-        // Default: original QueenBirth timed KO (600s / Fog 300s), re-applied when the recruit editor closes.
+        newbornMedical.Hunger = _settings.LiveNewbornStartingHunger() / 100f;
+        // Default: configurable timed KO (600s / Fog 300s), re-applied when the recruit editor closes.
         // Bridge suppresses this so Kenshi Kids' Infant stage owns unconsciousness for child births.
         float editorKo = 0f;
-        if (!suppressKo)
+        if (!suppressKo && _settings.LiveNewbornUnconsciousAfterBirth() && birth.NewbornKnockOutSeconds > 0f)
         {
             KnockOut(world, newbornSlot, birth.NewbornKnockOutSeconds);
             editorKo = birth.NewbornKnockOutSeconds;
@@ -123,8 +217,8 @@ public sealed class BirthSystem : ITickSystem
         _offspring.NotifySpawned(world, newborn, queenRaceId, command.Kind);
         _openCharacterEditor(newborn, editorKo);
         _log(suppressKo
-            ? $"birth spawned: newborn {newborn}, record {recordId}, queen KO {(queenKo ? $"{QueenKnockOutSeconds:0} s" : "off")}, timed newborn KO suppressed (child stage owns unconsciousness)"
-            : $"birth spawned: newborn {newborn}, record {recordId}, queen KO {(queenKo ? $"{QueenKnockOutSeconds:0} s" : "off")}, newborn KO {birth.NewbornKnockOutSeconds:0} s (editor re-applies on close)");
+            ? $"birth spawned: newborn {newborn}, record {recordId}, queen KO {(queenKo ? $"{queenKoSeconds:0} s" : "off")}, timed newborn KO suppressed (child stage owns unconsciousness)"
+            : $"birth spawned: newborn {newborn}, record {recordId}, queen KO {(queenKo ? $"{queenKoSeconds:0} s" : "off")}, newborn KO {(editorKo > 0f ? $"{editorKo:0} s (editor re-applies on close)" : "off")}");
     }
 
     void KnockOutNewborn(World world, NewbornKnockOutCommand command)
@@ -155,13 +249,20 @@ public sealed class BirthSystem : ITickSystem
 
     sealed record Birth(string RecordId, float HungerCost, float NewbornKnockOutSeconds)
     {
-        public static Birth? Of(BirthKind kind, string queenRace, SettingsBridge settings) => QueenProfile.Of(queenRace) is { } queen ? kind switch
+        public static Birth? Of(BirthKind kind, string queenRace, SettingsBridge settings)
         {
-            BirthKind.Worker => new(queen.Worker, queen.HungerCost(kind, settings), queen.NewbornKnockOutSeconds),
-            BirthKind.Praetorian => new(queen.Praetorian, queen.HungerCost(kind, settings), queen.NewbornKnockOutSeconds),
-            BirthKind.Prince => new(queen.Prince, queen.HungerCost(kind, settings), queen.NewbornKnockOutSeconds),
-            BirthKind.Queen => new(queen.Queen, queen.HungerCost(kind, settings), queen.NewbornKnockOutSeconds),
-            _ => null,
-        } : null;
+            if (QueenProfile.Of(queenRace) is not { } queen)
+                return null;
+
+            float newbornKo = settings.LiveNewbornKnockOutSeconds(queen.IsFogmen);
+            return kind switch
+            {
+                BirthKind.Worker => new(queen.Worker, queen.HungerCost(kind, settings), newbornKo),
+                BirthKind.Praetorian => new(queen.Praetorian, queen.HungerCost(kind, settings), newbornKo),
+                BirthKind.Prince => new(queen.Prince, queen.HungerCost(kind, settings), newbornKo),
+                BirthKind.Queen => new(queen.Queen, queen.HungerCost(kind, settings), newbornKo),
+                _ => null,
+            };
+        }
     }
 }
