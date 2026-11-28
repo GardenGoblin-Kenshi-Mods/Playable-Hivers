@@ -5,7 +5,14 @@ namespace PlayableHivers;
 
 public sealed class QueenBirthUi : IUiExtension
 {
-    public QueenBirthUi(Action<string> _) { }
+    readonly SettingsBridge _settings;
+
+    public QueenBirthUi(Action<string> _)
+        : this(new SettingsBridge(new HiveSettings()))
+    {
+    }
+
+    public QueenBirthUi(SettingsBridge settings) => _settings = settings;
 
     public string Id => "playable-hivers";
 
@@ -14,7 +21,7 @@ public sealed class QueenBirthUi : IUiExtension
     public static void OpenCharacterEditor(CharacterId character, float knockOutSeconds) =>
         BirthEditorGate.Queue(character, knockOutSeconds);
 
-    static IEnumerable<UiMenuVerb> Verbs(UiMenuContext context)
+    internal IEnumerable<UiMenuVerb> Verbs(UiMenuContext context)
     {
         if (!context.Target.IsPlayer
             || !context.Selected.Contains(context.Target.Id)
@@ -25,10 +32,10 @@ public sealed class QueenBirthUi : IUiExtension
 
         return
         [
-            Verb(queen.MenuCaption(BirthKind.Worker), BirthKind.Worker, context),
-            Verb(queen.MenuCaption(BirthKind.Praetorian), BirthKind.Praetorian, context),
-            Verb(queen.MenuCaption(BirthKind.Prince), BirthKind.Prince, context),
-            Verb(queen.MenuCaption(BirthKind.Queen), BirthKind.Queen, context),
+            Verb(queen.MenuCaption(BirthKind.Worker, _settings), BirthKind.Worker, context),
+            Verb(queen.MenuCaption(BirthKind.Praetorian, _settings), BirthKind.Praetorian, context),
+            Verb(queen.MenuCaption(BirthKind.Prince, _settings), BirthKind.Prince, context),
+            Verb(queen.MenuCaption(BirthKind.Queen, _settings), BirthKind.Queen, context),
         ];
     }
 

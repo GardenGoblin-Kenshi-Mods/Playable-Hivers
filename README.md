@@ -9,10 +9,11 @@ Play as Hive, Southern Hive, and Fogmen — including organic Queens who give bi
 - Makes `Hive`, `Southern Hive`, and `Fogmen` playable in separate race groups with matching Worker, Praetorian, Prince, and organic Queen races.
 - Adds `Exiled Queen` and `Exiled Troupe` starts alongside `The Hive Exile` (all starting with Hive Buildings research, Storm House, and 16-material hive structures).
 - Optionally sells the `Hive Buildings` blueprint across town and caravan vendors via a live Mods-page toggle (Off by default).
-- Hold right-click a selected player Queen for four `Give birth:` actions (`Drone`, `Praetorian`, `Prince`, `Queen`) into your current squad, with caste/Fog hunger scaling (`1/3×` for Fogmen) and failed-spawn hunger protection.
+- Hold right-click a selected player Queen for four `Give birth:` actions (`Drone`, `Praetorian`, `Prince`, `Queen`) into your current squad, with live Mods-page sliders for each caste's hunger cost (`0`–`300`), a Fogmen racial cost scaling slider (`10`–`100%`, default `33%`), and failed-spawn hunger protection.
 - Opens the in-play recruit editor once newborns spawn, with timed newborn unconsciousness (`600s` / `300s` Fog) and a live toggle for the Queen's `10s` post-birth KO.
 - Recommends Workshop `QueenRetexture.mod` (Southern Hive Queen and Fog Queen, item `1737749536`) ahead in the load order for Southern/Fog Queen visuals via **Compatibility → Use alternate Queen meshes** (cleanly falls back to Western Queen visuals when absent).
 - Grants all port-owned Hiver races Raw Meat / Foul Raw Meat diets and Hive Worker weather/acid immunities, plus an `OffspringHub` hook for the optional **Playable Hivers × Kenshi Kids Patch**.
+- Fixes racial dialogue recognition so Southern Hivers and Fogmen (including Queens) are addressed as `Hive` rather than `Human`, with a live Mods-page toggle (**Dialogue → Western Hivers trade with Southern Hivers & Fogmen**, Off by default) controlling whether Western Hive shops trade with them.
 
 ## Screenshots
 

@@ -9,6 +9,8 @@ public sealed record QueenProfile(string RaceId, string Worker, string Praetoria
     public const float WorkerCost = 1;
     public const float PraetorianCost = 1.80f;
     public const float PrinceCost = 2.30f;
+    public const float QueenCost = 2.30f;
+    public const string FogQueenRaceId = "41-PlayableHivers.mod";
 
     static readonly QueenProfile[] s_profiles =
     [
@@ -16,9 +18,12 @@ public sealed record QueenProfile(string RaceId, string Worker, string Praetoria
             1, 600),
         new("37-PlayableHivers.mod", "18-PlayableHivers.mod", "19-PlayableHivers.mod", "20-PlayableHivers.mod", "16-PlayableHivers.mod",
             1, 600),
-        new("41-PlayableHivers.mod", "22-PlayableHivers.mod", "23-PlayableHivers.mod", "24-PlayableHivers.mod", "17-PlayableHivers.mod",
-            1f / 3, 300),
+        new(FogQueenRaceId, "22-PlayableHivers.mod", "23-PlayableHivers.mod", "24-PlayableHivers.mod", "17-PlayableHivers.mod",
+            0.33f, 300),
     ];
+
+    /// <summary>True when this profile represents the Fog Queen, whose costs scale by the Fogmen percentage slider.</summary>
+    public bool IsFogmen => RaceId == FogQueenRaceId;
 
     public static bool IsQueen(GameRecord? race) => race is not null && Of(race.StringId) is not null;
 
@@ -26,20 +31,44 @@ public sealed record QueenProfile(string RaceId, string Worker, string Praetoria
 
     public static QueenProfile? Of(string raceId) => s_profiles.FirstOrDefault(profile => profile.RaceId == raceId);
 
-    public float HungerCost(BirthKind kind) => kind switch
-    {
-        BirthKind.Worker => WorkerCost * HungerCostMultiplier,
-        BirthKind.Praetorian => PraetorianCost * HungerCostMultiplier,
-        BirthKind.Prince or BirthKind.Queen => PrinceCost * HungerCostMultiplier,
-        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
-    };
+    /// <summary>Returns the default hunger cost (0–3 scale) for <paramref name="kind"/>.</summary>
+    public float HungerCost(BirthKind kind) => HungerCost(kind, settings: null);
 
-    public string MenuCaption(BirthKind kind) => kind switch
+    /// <summary>Returns the live hunger cost (0–3 scale) for <paramref name="kind"/> using <paramref name="settings"/> when provided.</summary>
+    public float HungerCost(BirthKind kind, SettingsBridge? settings)
     {
-        BirthKind.Worker => $"Give birth: Drone ({HungerCost(kind) * 100:0})",
-        BirthKind.Praetorian => $"Give birth: Praetorian ({HungerCost(kind) * 100:0})",
-        BirthKind.Prince => $"Give birth: Prince ({HungerCost(kind) * 100:0})",
-        BirthKind.Queen => $"Give birth: Queen ({HungerCost(kind) * 100:0})",
-        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
-    };
+        float baseCost = settings is not null
+            ? settings.LiveBirthHungerCost(kind) / 100f
+            : kind switch
+            {
+                BirthKind.Worker => WorkerCost,
+                BirthKind.Praetorian => PraetorianCost,
+                BirthKind.Prince => PrinceCost,
+                BirthKind.Queen => QueenCost,
+                _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+            };
+
+        float multiplier = IsFogmen && settings is not null
+            ? settings.LiveFogmenBirthCostPercent() / 100f
+            : HungerCostMultiplier;
+
+        return baseCost * multiplier;
+    }
+
+    /// <summary>Returns the default right-click menu caption for <paramref name="kind"/>.</summary>
+    public string MenuCaption(BirthKind kind) => MenuCaption(kind, settings: null);
+
+    /// <summary>Returns the live right-click menu caption for <paramref name="kind"/> using <paramref name="settings"/> when provided.</summary>
+    public string MenuCaption(BirthKind kind, SettingsBridge? settings)
+    {
+        float displayCost = HungerCost(kind, settings) * 100f;
+        return kind switch
+        {
+            BirthKind.Worker => FormattableString.Invariant($"Give birth: Drone ({displayCost:0})"),
+            BirthKind.Praetorian => FormattableString.Invariant($"Give birth: Praetorian ({displayCost:0})"),
+            BirthKind.Prince => FormattableString.Invariant($"Give birth: Prince ({displayCost:0})"),
+            BirthKind.Queen => FormattableString.Invariant($"Give birth: Queen ({displayCost:0})"),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+    }
 }

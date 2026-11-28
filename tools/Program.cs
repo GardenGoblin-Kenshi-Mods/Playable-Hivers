@@ -13,6 +13,21 @@ const int FogQueen = 41;
 const int HiveBuildings = 47;
 const int ExiledTroupeSquad = 48;
 const int ExiledTroupeStart = 49;
+const int RejectOtherHivesCondition = 50;
+const int HiveShopSeeRejectOtherHives = 51;
+const int HiveShopTalkRejectOtherHives = 52;
+const int HiveRoboShopSeeRejectOtherHives = 53;
+const int HiveRoboShopTalkRejectOtherHives = 54;
+const int RejectOtherHivesConditionCode = 400000;
+const string PlayerFaction = "204-gamedata.base";
+const string RaceNameHiveLine = "43342-rebirth.mod";
+const string RaceNameHiveHivelessLine = "47135-Dialogue.mod";
+const string HiveShopkeepSees = "43329-rebirth.mod";
+const string HiveShopkeepSeesFollowUp = "43347-rebirth.mod";
+const string HiveShopTalk = "43349-rebirth.mod";
+const string HiveRoboShopkeepSees = "96223-__Southern hive.mod";
+const string HiveRoboShopkeepSeesFollowUp = "96258-__Southern hive.mod";
+const string HiveRoboShopTalk = "96266-__Southern hive.mod";
 const string Book = "16855-nodes_otto1.mod";
 const string BlueprintItem = "BLUEPRINT_ITEM";
 const string BaseHiveWorker = "18960-gamedata.base";
@@ -46,7 +61,7 @@ var mod = new FcsFile
 {
     Author = "Garden Goblin",
     Description = "Meitou-native clean-room port for Queen Start with Birthing.",
-    NextId = 50,
+    NextId = 55,
 };
 mod.Records.Add(Character(10, "Praetorian", BaseHiveSoldier));
 mod.Records.Add(Character(11, "Hive Prince", BaseHivePrince));
@@ -98,6 +113,21 @@ mod.Records.Add(HiveRaceGroup());
 // strip the NPC "Hive * South Hive" races and list only Playable Hivers' playable Southern clones.
 mod.Records.Add(SouthernHiveRaceGroup());
 mod.Records.Add(RaceGroup(44, "Fogmen", FogWorker, FogPraetorian, FogPrince, FogQueen));
+// Word-swap racial recognition: include Southern Hive and Fogmen in /RACENAME/ ("Hive") and
+// /RACENAMEHIVE/ ("Hiveless" / "no-hive") so NPCs never fall through to the "Human" default.
+mod.Records.Add(WordSwapAddOtherHives(RaceNameHiveLine, "DIALOGUE_LINE"));
+mod.Records.Add(WordSwapAddOtherHives(RaceNameHiveHivelessLine, "DIALOGUE_LINE"));
+// Western Hive shopkeeper rejection lines for Southern Hive and Fogmen, gated on the live
+// Mods-page setting via custom DialogueCondition 400000 (default: reject trade like Western Hivers).
+mod.Records.Add(RejectOtherHivesConditionRecord());
+mod.Records.Add(HiveShopSeeRejectLine(HiveShopSeeRejectOtherHives, ["....Hive!", "Gaah!"], HiveShopkeepSeesFollowUp));
+mod.Records.Add(HiveShopTalkRejectLine(HiveShopTalkRejectOtherHives));
+mod.Records.Add(HiveShopSeeRejectLine(HiveRoboShopSeeRejectOtherHives, ["....You are Hive...?"], HiveRoboShopkeepSeesFollowUp));
+mod.Records.Add(HiveShopTalkRejectLine(HiveRoboShopTalkRejectOtherHives));
+mod.Records.Add(DialogueAddLine(HiveShopkeepSees, "hive shopkeep sees", Id(HiveShopSeeRejectOtherHives)));
+mod.Records.Add(DialogueAddLine(HiveShopTalk, "hive shop talk", Id(HiveShopTalkRejectOtherHives)));
+mod.Records.Add(DialogueAddLine(HiveRoboShopkeepSees, "Robotics hive i see neutral", Id(HiveRoboShopSeeRejectOtherHives)));
+mod.Records.Add(DialogueAddLine(HiveRoboShopTalk, "Hive robo shopkeep talk to", Id(HiveRoboShopTalkRejectOtherHives)));
 FcsWriter.WriteFile(mod, args[0]);
 return 0;
 
@@ -388,6 +418,82 @@ static FcsRecord RaceGroup(int id, string name, params int[] races)
 {
     var record = Record(FcsRecordType.RaceGroup, id, name);
     record.References.Add("races", [.. races.Select(race => new FcsReference(Id(race), 0, 0, 0))]);
+    return record;
+}
+
+static FcsRecord WordSwapAddOtherHives(string lineId, string name)
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.DialogueLine,
+        StringId = lineId,
+        Name = name,
+        Flags = 1,
+    };
+    record.References.Add("target race",
+    [
+        new FcsReference(Id(SouthernWorker), 0, 0, 0),
+        new FcsReference(Id(FogWorker), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord RejectOtherHivesConditionRecord()
+{
+    var record = Record(FcsRecordType.DialogAction, RejectOtherHivesCondition, "Western Hive rejects other Hives");
+    record.Ints.Add("condition name", RejectOtherHivesConditionCode);
+    record.Ints.Add("compare by", 0);
+    record.Ints.Add("who", 1);
+    return record;
+}
+
+static FcsRecord HiveShopSeeRejectLine(int id, string[] texts, string followUpLineId)
+{
+    var record = HiveShopRejectLineBase(id, texts);
+    References(record, "lines", followUpLineId);
+    return record;
+}
+
+static FcsRecord HiveShopTalkRejectLine(int id) => HiveShopRejectLineBase(id,
+[
+    "You are lost! No trade for lost ones!!",
+    "Go away, Hiveless!",
+    "Get out!",
+    "Lost ones breed madness!",
+    "Madness!",
+]);
+
+static FcsRecord HiveShopRejectLineBase(int id, string[] texts)
+{
+    var record = Record(FcsRecordType.DialogueLine, id, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    for (int i = 0; i < texts.Length; i++)
+        record.Strings.Add($"text{i}", texts[i]);
+    References(record, "conditions", Id(RejectOtherHivesCondition), 1);
+    References(record, "target faction", PlayerFaction);
+    record.References.Add("target race",
+    [
+        new FcsReference(Id(SouthernWorker), 0, 0, 0),
+        new FcsReference(Id(FogWorker), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord DialogueAddLine(string dialogueId, string name, string lineId)
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.Dialogue,
+        StringId = dialogueId,
+        Name = name,
+        Flags = 1,
+    };
+    References(record, "lines", lineId);
     return record;
 }
 

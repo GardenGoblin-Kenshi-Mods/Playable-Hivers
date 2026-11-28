@@ -9,7 +9,7 @@ public sealed class BirthSystem : ITickSystem
 {
     const float NewbornHunger = 1.75f;
     const float QueenKnockOutSeconds = 10;
-    readonly PopulationSystem? _population;
+    readonly Func<World, int, string, Vector2, CharacterId>? _spawnIntoPlayerSquad;
     readonly Action<CharacterId, float> _openCharacterEditor;
     readonly Action<string> _log;
     readonly OffspringHub _offspring;
@@ -21,8 +21,23 @@ public sealed class BirthSystem : ITickSystem
         Action<string> log,
         OffspringHub offspring,
         SettingsBridge settings)
+        : this(
+            population is not null ? population.SpawnIntoPlayerSquad : null,
+            openCharacterEditor,
+            log,
+            offspring,
+            settings)
     {
-        _population = population;
+    }
+
+    internal BirthSystem(
+        Func<World, int, string, Vector2, CharacterId>? spawnIntoPlayerSquad,
+        Action<CharacterId, float> openCharacterEditor,
+        Action<string> log,
+        OffspringHub offspring,
+        SettingsBridge settings)
+    {
+        _spawnIntoPlayerSquad = spawnIntoPlayerSquad;
         _openCharacterEditor = openCharacterEditor;
         _log = log;
         _offspring = offspring;
@@ -49,14 +64,14 @@ public sealed class BirthSystem : ITickSystem
             return;
         }
 
-        if (queen.SquadId < 0 || _population is null)
+        if (queen.SquadId < 0 || _spawnIntoPlayerSquad is null)
         {
             world.Post("The Queen must belong to a player squad.");
             return;
         }
 
         string queenRaceId = queen.Race!.StringId;
-        var birth = Birth.Of(command.Kind, queenRaceId);
+        var birth = Birth.Of(command.Kind, queenRaceId, _settings);
         if (birth is null)
         {
             world.Post("Unknown Queen birth type.");
@@ -72,12 +87,12 @@ public sealed class BirthSystem : ITickSystem
 
         if (medical.Hunger < birth.HungerCost)
         {
-            world.Post($"The Queen needs {birth.HungerCost * 100:0} hunger to give birth.");
+            world.Post(FormattableString.Invariant($"The Queen needs {birth.HungerCost * 100:0} hunger to give birth."));
             return;
         }
 
         var position = world.Characters.Next[queenSlot].Position;
-        var newborn = _population.SpawnIntoPlayerSquad(world, queen.SquadId, recordId, new(position.X + 2, position.Z));
+        var newborn = _spawnIntoPlayerSquad(world, queen.SquadId, recordId, new(position.X + 2, position.Z));
         if (newborn.IsNone)
         {
             world.Post("Birth failed: the squad, faction, terrain or character record cannot accept the newborn.");
@@ -140,12 +155,12 @@ public sealed class BirthSystem : ITickSystem
 
     sealed record Birth(string RecordId, float HungerCost, float NewbornKnockOutSeconds)
     {
-        public static Birth? Of(BirthKind kind, string queenRace) => QueenProfile.Of(queenRace) is { } queen ? kind switch
+        public static Birth? Of(BirthKind kind, string queenRace, SettingsBridge settings) => QueenProfile.Of(queenRace) is { } queen ? kind switch
         {
-            BirthKind.Worker => new(queen.Worker, queen.HungerCost(kind), queen.NewbornKnockOutSeconds),
-            BirthKind.Praetorian => new(queen.Praetorian, queen.HungerCost(kind), queen.NewbornKnockOutSeconds),
-            BirthKind.Prince => new(queen.Prince, queen.HungerCost(kind), queen.NewbornKnockOutSeconds),
-            BirthKind.Queen => new(queen.Queen, queen.HungerCost(kind), queen.NewbornKnockOutSeconds),
+            BirthKind.Worker => new(queen.Worker, queen.HungerCost(kind, settings), queen.NewbornKnockOutSeconds),
+            BirthKind.Praetorian => new(queen.Praetorian, queen.HungerCost(kind, settings), queen.NewbornKnockOutSeconds),
+            BirthKind.Prince => new(queen.Prince, queen.HungerCost(kind, settings), queen.NewbornKnockOutSeconds),
+            BirthKind.Queen => new(queen.Queen, queen.HungerCost(kind, settings), queen.NewbornKnockOutSeconds),
             _ => null,
         } : null;
     }

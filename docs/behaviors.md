@@ -54,12 +54,12 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 
 - **Given** a player holds right-click on a character,
 - **When** `QueenBirthUi.Verbs` evaluates `ContextTarget` and `Selected`,
-- **Then** the four birth verbs appear **only** if `Target.IsPlayer`, `Selected.Contains(Target.Id)`, and `Target.Appearance?.Race?.StringId` is one of `33`, `37`, or `41-PlayableHivers.mod`:
-  - `Give birth: Drone (N)` — Western/Southern `100` (`1.00` hunger); Fog `33` (`1/3×`)
-  - `Give birth: Praetorian (N)` — Western/Southern `180` (`1.80` hunger); Fog `60` (`1/3×`)
-  - `Give birth: Prince (N)` — Western/Southern `230` (`2.30` hunger); Fog `77` (`1/3×`)
-  - `Give birth: Queen (N)` — Western/Southern `230` (`2.30` hunger); Fog `77` (`1/3×`)
-- **Design rule:** Verbs always queue `QueenBirthCommand`; affordability checks happen in simulation (`BirthSystem`) rather than disabling menu rows.
+- **Then** the four birth verbs appear **only** if `Target.IsPlayer`, `Selected.Contains(Target.Id)`, and `Target.Appearance?.Race?.StringId` is one of `33`, `37`, or `41-PlayableHivers.mod`, displaying the live hunger costs from `HiveSettings` (clamped `0`–`300` for caste sliders and `10`–`100%` for Fogmen):
+  - `Give birth: Drone (N)` — default Western/Southern `100` (`1.00` hunger); default Fog `33` (`33%`)
+  - `Give birth: Praetorian (N)` — default Western/Southern `180` (`1.80` hunger); default Fog `59` (`33%`)
+  - `Give birth: Prince (N)` — default Western/Southern `230` (`2.30` hunger); default Fog `76` (`33%`)
+  - `Give birth: Queen (N)` — default Western/Southern `230` (`2.30` hunger); default Fog `76` (`33%`)
+- **Design rule:** Verbs read `SettingsBridge` live on every right-click and always queue `QueenBirthCommand`; affordability checks happen in simulation (`BirthSystem`) rather than disabling menu rows.
 
 ### `B-06` Birth execution, hunger/squad guards & knockout timers
 
@@ -94,6 +94,16 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 - **When** resolving birth spawns or handling `IModDependents.DependentFailed(modId)`,
 - **Then** the first non-null `IOffspringProvider.TryOverrideCharacterId` overrides the spawned `CHARACTER` record and optionally suppresses timed KO (`SuppressTimedNewbornKnockOut`), all registered `INewbornBirthObserver.OnNewbornSpawned` listeners fire before editor queueing, and `DependentFailed` cleanly unregisters that `ownerModId` so PH reverts to adult births.
 
+### `B-10` Hiver racial dialogue recognition & Western Hive trade toggle
+
+- **Given** a player character belongs to `Southern Hive` (`34`–`37-PlayableHivers.mod`) or `Fogmen` (`38`–`41-PlayableHivers.mod`), including their Queens (`37`, `41`),
+- **When** NPC dialogues expand `/RACENAME/` (`43338-rebirth.mod`) or `/RACENAMEHIVE/` (`47132-Dialogue.mod`), or when talking to Western Hive shopkeepers (`43329`/`43349-rebirth.mod`) and Western Hive robotics shopkeepers (`96223`/`96266-__Southern hive.mod`),
+- **Then**
+  - `/RACENAME/` (`43342-rebirth.mod`) resolves to `Hive` (never falling through to `63151-rebirth.mod` `Human`), and `/RACENAMEHIVE/` (`47135-Dialogue.mod`) resolves to `Hiveless` / `no-hive`.
+  - **When `Western Hivers trade with Southern Hivers & Fogmen` is Off (default):** Custom `DialogueCondition` `400000` (`HiveDialogueConditions.WesternHiveRejectsOtherHivesCode`) passes on `51`–`54-PlayableHivers.mod`, so Western Hive shopkeepers and robotics shopkeepers reject Southern Hivers and Fogmen (including Queens) as Hiveless without opening trade.
+  - **When `Western Hivers trade with Southern Hivers & Fogmen` is On (live midgame):** Condition `400000` fails on `51`–`54-PlayableHivers.mod`, so Western Hive shopkeepers and robotics shopkeepers trade normally with Southern Hivers and Fogmen while addressing them as `Hive`.
+  - **Western Hive invariance:** Western Hive characters (including `33-PlayableHivers.mod` Western Hive Queen) remain in `42901-rebirth.mod` (`Hive`) and continue to be rejected by Western Hive shopkeepers regardless of this toggle.
+
 ---
 
 ## Settings & defaults
@@ -102,6 +112,12 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | --- | --- | --- | --- | --- | --- |
 | `Blueprints` | `Sell Hive Buildings blueprint` | `SellHiveBuildingBlueprints` | `bool` | `false` | Always visible; live midgame (`VendorTables.Fetch`) |
 | `Birth` | `Queen unconscious after birth` | `QueenUnconsciousAfterBirth` | `bool` | `true` | Always visible; live midgame |
+| `Birth` | `Drone birth hunger cost` | `DroneBirthHungerCost` | `int` (`0`–`300`, step `5`) | `100` | Always visible; live midgame (menu + next birth) |
+| `Birth` | `Praetorian birth hunger cost` | `PraetorianBirthHungerCost` | `int` (`0`–`300`, step `5`) | `180` | Always visible; live midgame (menu + next birth) |
+| `Birth` | `Prince birth hunger cost` | `PrinceBirthHungerCost` | `int` (`0`–`300`, step `5`) | `230` | Always visible; live midgame (menu + next birth) |
+| `Birth` | `Queen birth hunger cost` | `QueenBirthHungerCost` | `int` (`0`–`300`, step `5`) | `230` | Always visible; live midgame (menu + next birth) |
+| `Fogmen` | `Fogmen birth cost (%)` | `FogmenBirthCostPercent` | `int` (`10`–`100`, step `1`) | `33` | Always visible; live midgame (menu + next birth) |
+| `Dialogue` | `Western Hivers trade with Southern Hivers & Fogmen` | `WesternHiversTradeWithOtherHives` | `bool` | `false` | Always visible; live midgame (`DialogueCondition` `400000`) |
 | `Compatibility` | `Use alternate Queen meshes` | `UseAlternateQueenMeshes` | `bool` | `true` (`false` if absent) | Visible when `QueenRetexture.mod` loaded; requires restart |
 
 ---
@@ -115,6 +131,7 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | `B-05`–`B-07` | — | `mod-check` | Queen birth menu on selected PH Queen only; all 4 castes + Fog `1/3×` cost; failed hunger/squad safety; Queen `10s` KO toggle; `600s`/`300s` newborn KO + recruit editor open/close |
 | `B-08` | `--data-check`, `--list-starts` | — | With `QueenRetexture.mod`: alternate meshes On vs Western fallback Off & hidden competing races; without `QueenRetexture.mod`: clean Western fallback |
 | `B-09` | — | `mod-check` | `MEITOU_PLAYABLE_HIVERS_DEBUG=1` trace check; optional Patch integration via `OffspringHub` |
+| `B-10` | `--data-check`, `HiveDialogueRecognitionTests` | `mod-check` | Southern/Fog Hivers (including Queens) addressed as `Hive` (never `Human`); Western Hive general & robotics shopkeepers reject when Off and trade live when On |
 
 ---
 
@@ -128,3 +145,4 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | `B-05`, `B-06`, `B-07` | Hold right-click Queen births (Drone, Praetorian, Prince, Queen) with caste/Fog hunger scaling, recruit editor, and optional Queen KO. |
 | `B-01` | Meat diets (`Raw Meat` / `Foul Raw Meat`) and Hive Worker weather/acid immunities across all port-owned Hiver races. |
 | `B-09` | `OffspringHub` extension hook supporting optional [Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch). |
+| `B-10` | Fixes `/RACENAME/` & `/RACENAMEHIVE/` recognition so Southern Hivers and Fogmen (including Queens) are recognized as `Hive` instead of `Human`, with a live Mods-page toggle controlling whether Western Hive shops trade with them. |

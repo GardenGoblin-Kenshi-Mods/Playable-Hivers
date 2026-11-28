@@ -37,17 +37,22 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         var bridge = new SettingsBridge(settings);
         VendorBlueprintPatch.Bind(bridge);
         BirthEditorGate.Bind(context.Enqueue, log);
+        context.AddDialogueCondition(
+            HiveDialogueConditions.WesternHiveRejectsOtherHivesCode,
+            check => HiveDialogueConditions.EvaluateWesternHiveRejectsOtherHives(bridge, check));
 
-        var birthUi = new QueenBirthUi(log);
+        var birthUi = new QueenBirthUi(bridge);
         context.AddSystem("birth",
             build => new BirthSystem(build.Find<PopulationSystem>(), QueenBirthUi.OpenCharacterEditor, log, _offspring, bridge),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddUi(birthUi);
         context.Harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
 
+        string costSummary = FormattableString.Invariant(
+            $"Costs(Drone={bridge.LiveBirthHungerCost(BirthKind.Worker)}, Praetorian={bridge.LiveBirthHungerCost(BirthKind.Praetorian)}, Prince={bridge.LiveBirthHungerCost(BirthKind.Prince)}, Queen={bridge.LiveBirthHungerCost(BirthKind.Queen)}, Fogmen={bridge.LiveFogmenBirthCostPercent()}%)");
         log(settings.QueenRetextureAvailable
-            ? $"initialized: SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; QueenUnconsciousAfterBirth={settings.QueenUnconsciousAfterBirth}; QueenRetexture present; UseAlternateQueenMeshes={settings.UseAlternateQueenMeshes} (restart to apply mesh toggle)"
-            : $"initialized: SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; QueenUnconsciousAfterBirth={settings.QueenUnconsciousAfterBirth}; QueenRetexture absent; alternate Queen mesh option hidden");
+            ? $"initialized: SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; QueenUnconsciousAfterBirth={settings.QueenUnconsciousAfterBirth}; WesternHiversTradeWithOtherHives={settings.WesternHiversTradeWithOtherHives}; {costSummary}; QueenRetexture present; UseAlternateQueenMeshes={settings.UseAlternateQueenMeshes} (restart to apply mesh toggle)"
+            : $"initialized: SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; QueenUnconsciousAfterBirth={settings.QueenUnconsciousAfterBirth}; WesternHiversTradeWithOtherHives={settings.WesternHiversTradeWithOtherHives}; {costSummary}; QueenRetexture absent; alternate Queen mesh option hidden");
     }
 
     public void DependentFailed(string modId) => _offspring.Unregister(modId);

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Meitou.Data.Characters;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
@@ -38,7 +39,8 @@ public sealed class MeitouTestWorld : IDisposable
         Action<SimulationExtensions>? configureExtensions = null,
         IEnumerable<ITickSystem>? modSystems = null,
         int capacity = 32,
-        ulong seed = 1)
+        ulong seed = 1,
+        bool publishSnapshots = false)
     {
         var walkability = new FlatWalkability();
         _paths = new PathService(walkability, synchronous: true);
@@ -56,7 +58,7 @@ public sealed class MeitouTestWorld : IDisposable
         {
             Seed = seed,
             Threads = 1,
-            PublishSnapshots = false,
+            PublishSnapshots = publishSnapshots,
         };
         World = new World(settings, walkability, systems, new CharacterTable(capacity));
         World.Squads.Add(new Squad { Id = 1, TemplateId = "test-player-squad", Faction = 0, Name = "Player Squad" });
@@ -67,15 +69,17 @@ public sealed class MeitouTestWorld : IDisposable
     /// <summary>Underlying headless Meitou simulation world.</summary>
     public World World { get; }
 
-    /// <summary>Spawns a player-faction character with an active table slot and optional health/animal flags.</summary>
+    /// <summary>Spawns a player-faction character with an active table slot and optional health/animal/race flags.</summary>
     public SpawnedCharacter SpawnPlayer(
         string name,
         Vector3 position,
         bool isIncapacitated = false,
         bool isDead = false,
         bool isAnimal = false,
-        CharacterOrders orders = Orders.PlayerDefaults) =>
-        Spawn(name, position, isPlayer: true, faction: 0, squadId: 1, isIncapacitated, isDead, isAnimal, orders);
+        CharacterOrders orders = Orders.PlayerDefaults,
+        RaceData? race = null,
+        CharacterAppearance? appearance = null) =>
+        Spawn(name, position, isPlayer: true, faction: 0, squadId: 1, isIncapacitated, isDead, isAnimal, orders, race, appearance);
 
     /// <summary>Spawns a non-player character in faction 1.</summary>
     public SpawnedCharacter SpawnNpc(
@@ -83,7 +87,7 @@ public sealed class MeitouTestWorld : IDisposable
         Vector3 position,
         bool isIncapacitated = false,
         bool isDead = false) =>
-        Spawn(name, position, isPlayer: false, faction: 1, squadId: 2, isIncapacitated, isDead, isAnimal: false, CharacterOrders.None);
+        Spawn(name, position, isPlayer: false, faction: 1, squadId: 2, isIncapacitated, isDead, isAnimal: false, CharacterOrders.None, race: null, appearance: null);
 
     /// <summary>Halts any active walk, moves an existing character to <paramref name="position"/>, and requests AI re-evaluation.</summary>
     public void Teleport(CharacterId characterId, Vector3 position)
@@ -138,7 +142,9 @@ public sealed class MeitouTestWorld : IDisposable
         bool isIncapacitated,
         bool isDead,
         bool isAnimal,
-        CharacterOrders orders)
+        CharacterOrders orders,
+        RaceData? race,
+        CharacterAppearance? appearance)
     {
         var chest = new HealthPart(new BodyPartTemplate { StringId = "chest", Name = "Chest" }, 100, 100f);
         var medical = new MedicalState([chest]);
@@ -156,6 +162,8 @@ public sealed class MeitouTestWorld : IDisposable
             Medical = medical,
             Orders = orders,
             RunSpeed = SpeedMode.Free,
+            Race = race,
+            Appearance = appearance,
             Fighter = isAnimal ? new Fighter(null) { IsAnimal = true } : null,
         };
         var hot = new CharacterHot
