@@ -1,4 +1,5 @@
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Construction;
 
 const int WesternQueen = 33;
@@ -18,7 +19,28 @@ const int HiveShopSeeRejectOtherHives = 51;
 const int HiveShopTalkRejectOtherHives = 52;
 const int HiveRoboShopSeeRejectOtherHives = 53;
 const int HiveRoboShopTalkRejectOtherHives = 54;
+const int FogmanRecruitCondition = 55;
+const int FogmanRecruitJoinEffect = 56;
+const int FogmanRecruitRootLine = 57;
+const int FogmanRecruitReplyLine = 58;
+const int FogmanRecruitAcceptLine = 59;
+const int FogmanRecruitLeaveLine = 60;
+const int FogmanRecruitDialogue = 61;
+const int FogmenStartQueenStats = 62;
+const int FogmenStartPraetorianStats = 63;
+const int FogmenStartQueen = 64;
+const int FogmenStartPraetorian = 65;
+const int FogmenQueenSquadId = 66;
+const int FogmenQueenStartId = 67;
+const int FogIslandsStartX = -71560;
+const int FogIslandsStartZ = -40153;
+const float FogmenQueenStartStatLevel = 14f;
+const float FogmenPraetorianStartStatLevel = 33f;
 const int RejectOtherHivesConditionCode = 400000;
+const int FogmanSpeakerRecruitmentConditionCode = 400001;
+const int DialogueActionJoinSquadWithEdit = 3;
+const int DialogueEventPlayerTalkToMe = 1;
+const string FogmanDialoguePackage = "42043-rebirth.mod";
 const string PlayerFaction = "204-gamedata.base";
 const string RaceNameHiveLine = "43342-rebirth.mod";
 const string RaceNameHiveHivelessLine = "47135-Dialogue.mod";
@@ -61,7 +83,7 @@ var mod = new FcsFile
 {
     Author = "Garden Goblin",
     Description = "Meitou-native clean-room port for Queen Start with Birthing.",
-    NextId = 55,
+    NextId = 68,
 };
 mod.Records.Add(Character(10, "Praetorian", BaseHiveSoldier));
 mod.Records.Add(Character(11, "Hive Prince", BaseHivePrince));
@@ -91,6 +113,12 @@ mod.Records.Add(Squad());
 mod.Records.Add(Start());
 mod.Records.Add(TroupeSquad());
 mod.Records.Add(TroupeStart());
+mod.Records.Add(StartStats(FogmenStartQueenStats, "Fog Queen start stats", FogmenQueenStartStatLevel));
+mod.Records.Add(StartStats(FogmenStartPraetorianStats, "Fog Praetorian start stats", FogmenPraetorianStartStatLevel));
+mod.Records.Add(FogmenQueenStartCharacter());
+mod.Records.Add(FogmenPraetorianStartCharacter());
+mod.Records.Add(FogmenQueenSquad());
+mod.Records.Add(FogmenQueenStart());
 mod.Records.Add(HiveExileStartUnlock());
 mod.Records.Add(HiveBuildingsResearch());
 mod.Records.Add(BuildingCost(HiveCommuneHut, "Hive Commune Hut", StormHouseBuildMaterials));
@@ -128,6 +156,17 @@ mod.Records.Add(DialogueAddLine(HiveShopkeepSees, "hive shopkeep sees", Id(HiveS
 mod.Records.Add(DialogueAddLine(HiveShopTalk, "hive shop talk", Id(HiveShopTalkRejectOtherHives)));
 mod.Records.Add(DialogueAddLine(HiveRoboShopkeepSees, "Robotics hive i see neutral", Id(HiveRoboShopSeeRejectOtherHives)));
 mod.Records.Add(DialogueAddLine(HiveRoboShopTalk, "Hive robo shopkeep talk to", Id(HiveRoboShopTalkRejectOtherHives)));
+// Optional Fogman-speaker-only recruitment dialogue on vanilla fogman package (42043-rebirth.mod).
+// Uses vanilla /WREE/! word swap (42048-rebirth.mod) verbatim with zero invented prose; FogmenTalkPatch
+// mirrors the exact rolled NPC scream onto line 58 as "<scream> (recruit)".
+mod.Records.Add(FogmanRecruitConditionRecord());
+mod.Records.Add(FogmanRecruitJoinEffectRecord());
+mod.Records.Add(FogmanRecruitAcceptLineRecord());
+mod.Records.Add(FogmanRecruitReplyLineRecord());
+mod.Records.Add(FogmanRecruitLeaveLineRecord());
+mod.Records.Add(FogmanRecruitRootLineRecord());
+mod.Records.Add(FogmanRecruitDialogueRecord());
+mod.Records.Add(DialoguePackageAddTalk(FogmanDialoguePackage, "fogman", Id(FogmanRecruitDialogue)));
 FcsWriter.WriteFile(mod, args[0]);
 return 0;
 
@@ -249,6 +288,92 @@ static FcsRecord TroupeStart()
     References(record, "town", "40631-Newwworld.mod");
     return record;
 }
+
+static FcsRecord StartStats(int id, string name, float level)
+{
+    var record = Record(FcsRecordType.Stats, id, name);
+    foreach (var stat in StatsInfo.RecordStats)
+    {
+        if (StatsInfo.FieldName(stat) is { } field)
+            record.Floats.Add(field, level);
+    }
+
+    return record;
+}
+
+static FcsRecord FogmenQueenStartCharacter()
+{
+    var record = Record(FcsRecordType.Character, FogmenStartQueen, "Fog Queen");
+    record.Bools.Add("assigns bounties", false);
+    record.Bools.Add("dumb", false);
+    record.Bools.Add("is trader", false);
+    record.Bools.Add("named", false);
+    record.Bools.Add("shaved", false);
+    record.Bools.Add("unique", false);
+    record.Bools.Add("wears uniform", false);
+    record.Floats.Add("faction importance", 1);
+    record.Ints.Add("armour grade", 1);
+    record.Ints.Add("female chance", 100);
+    record.Ints.Add("NPC class", 9);
+    record.Ints.Add("stats randomise", 1);
+    record.Ints.Add("wages", 2500);
+    References(record, "dialogue package", "96109-Dialogue.mod");
+    References(record, "dialogue package player", "96109-Dialogue.mod");
+    References(record, "personality", "17196-Dialogue.mod");
+    References(record, "race", Id(FogQueen), 100);
+    record.References.Add("stats", [new FcsReference(Id(FogmenStartQueenStats), 0, 100, 0)]);
+    return record;
+}
+
+static FcsRecord FogmenPraetorianStartCharacter()
+{
+    var record = Character(FogmenStartPraetorian, "Fog Praetorian", Id(FogPraetorian));
+    record.Ints.Add("stats randomise", 1);
+    record.References.Add("stats", [new FcsReference(Id(FogmenStartPraetorianStats), 0, 100, 0)]);
+    return record;
+}
+
+static FcsRecord FogmenQueenSquad()
+{
+    var record = Record(FcsRecordType.SquadTemplate, FogmenQueenSquadId, "startoff- Fogmen Queen squad");
+    record.Bools.Add("dont multiply", true);
+    record.Bools.Add("regenerates", false);
+    record.Ints.Add("num random chars", 0);
+    record.Ints.Add("num random chars max", 0);
+    References(record, "leader", Id(FogmenStartQueen), 1);
+    record.References.Add("squad",
+    [
+        new FcsReference(Id(FogmenStartPraetorian), 1, 0, 0),
+        new FcsReference(Id(22), 3, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord FogmenQueenStart()
+{
+    var record = Record(FcsRecordType.NewGameStartoff, FogmenQueenStartId, "Fogmen Queen");
+    record.Bools.Add("force start pos", true);
+    record.Ints.Add("money", 0);
+    record.Ints.Add("start pos X", FogIslandsStartX);
+    record.Ints.Add("start pos Z", FogIslandsStartZ);
+    record.Strings.Add("description",
+        "Fog Queen, Fog Praetorian, and three Fog Worker Drones starting in the Fog Islands.");
+    record.Strings.Add("difficulty", "Default");
+    record.Strings.Add("style", "RPG");
+    record.References.Add("force race", FogmenForceRaces());
+    record.References.Add("research", HiveStartResearch());
+    References(record, "squad", Id(FogmenQueenSquadId));
+    return record;
+}
+
+/// <summary>Playable Fogmen forms offered on the Fogmen Queen start.</summary>
+static List<FcsReference> FogmenForceRaces() =>
+[
+    new FcsReference(Id(FogWorker), 0, 0, 0),
+    new FcsReference(Id(FogPraetorian), 0, 0, 0),
+    new FcsReference(Id(FogPrince), 0, 0, 0),
+    new FcsReference(Id(FogQueen), 0, 0, 0),
+];
 
 /// <summary>Adult western / Southern / Fog forms offered on Exiled Queen and Exiled Troupe.</summary>
 static List<FcsReference> AdultHiveForceRaces() =>
@@ -494,6 +619,111 @@ static FcsRecord DialogueAddLine(string dialogueId, string name, string lineId)
         Flags = 1,
     };
     References(record, "lines", lineId);
+    return record;
+}
+
+static FcsRecord FogmanRecruitConditionRecord()
+{
+    var record = Record(FcsRecordType.DialogAction, FogmanRecruitCondition, "Fogman speaker can recruit");
+    record.Ints.Add("condition name", FogmanSpeakerRecruitmentConditionCode);
+    record.Ints.Add("compare by", 0);
+    record.Ints.Add("who", 1);
+    return record;
+}
+
+static FcsRecord FogmanRecruitJoinEffectRecord()
+{
+    var record = Record(FcsRecordType.DialogAction, FogmanRecruitJoinEffect, "Join squad with edit");
+    record.Ints.Add("action name", DialogueActionJoinSquadWithEdit);
+    return record;
+}
+
+static FcsRecord FogmanRecruitAcceptLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, FogmanRecruitAcceptLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "/WREE/!");
+    References(record, "effects", Id(FogmanRecruitJoinEffect));
+    return record;
+}
+
+static FcsRecord FogmanRecruitReplyLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, FogmanRecruitReplyLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 1);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "/WREE/! (recruit)");
+    References(record, "lines", Id(FogmanRecruitAcceptLine));
+    return record;
+}
+
+static FcsRecord FogmanRecruitLeaveLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, FogmanRecruitLeaveLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 1);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "...");
+    return record;
+}
+
+static FcsRecord FogmanRecruitRootLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, FogmanRecruitRootLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "/WREE/!");
+    References(record, "conditions", Id(FogmanRecruitCondition), 1);
+    record.References.Add("lines",
+    [
+        new FcsReference(Id(FogmanRecruitReplyLine), 0, 0, 0),
+        new FcsReference(Id(FogmanRecruitLeaveLine), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord FogmanRecruitDialogueRecord()
+{
+    var record = Record(FcsRecordType.Dialogue, FogmanRecruitDialogue, "Fogman recruit talk");
+    record.Bools.Add("for enemies", true);
+    record.Bools.Add("locked", false);
+    record.Bools.Add("monologue", false);
+    record.Bools.Add("one at a time", false);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("target is type", 0);
+    References(record, "lines", Id(FogmanRecruitRootLine));
+    return record;
+}
+
+static FcsRecord DialoguePackageAddTalk(string packageId, string name, string dialogueId)
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.DialoguePackage,
+        StringId = packageId,
+        Name = name,
+        Flags = 1,
+    };
+    References(record, "dialogs", dialogueId, DialogueEventPlayerTalkToMe);
     return record;
 }
 

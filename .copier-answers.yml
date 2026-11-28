@@ -31,8 +31,9 @@ readme_extra_docs: '- `docs/source-behavior.md`: inspected source behavior.
 readme_features: '- Makes `Hive`, `Southern Hive`, and `Fogmen` playable in separate
     race groups with matching Worker, Praetorian, Prince, and organic Queen races.
 
-    - Adds `Exiled Queen` and `Exiled Troupe` starts alongside `The Hive Exile` (all
-    starting with Hive Buildings research, Storm House, and 16-material hive structures).
+    - Adds `Exiled Queen`, `Exiled Troupe`, and `Fogmen Queen` (Fog Islands) starts
+    alongside `The Hive Exile` (all starting with Hive Buildings research, Storm House,
+    and 16-material hive structures).
 
     - Optionally sells the `Hive Buildings` blueprint across town and caravan vendors
     via a live Mods-page toggle (Off by default).
@@ -51,13 +52,20 @@ readme_features: '- Makes `Hive`, `Southern Hive`, and `Fogmen` playable in sepa
     Queen visuals when absent).
 
     - Grants all port-owned Hiver races Raw Meat / Foul Raw Meat diets and Hive Worker
-    weather/acid immunities, plus an `OffspringHub` hook for the optional **Playable
-    Hivers × Kenshi Kids Patch**.
+    weather/acid immunities (with a live **Fogmen → Fogmen acid immunity** toggle),
+    plus an `OffspringHub` hook for the optional **Playable Hivers × Kenshi Kids Patch**.
 
     - Fixes racial dialogue recognition so Southern Hivers and Fogmen (including Queens)
     are addressed as `Hive` rather than `Human`, with a live Mods-page toggle (**Dialogue
     → Western Hivers trade with Southern Hivers & Fogmen**, Off by default) controlling
     whether Western Hive shops trade with them.
+
+    - Adds independent live-toggleable **Fogmen** gameplay options: predatory feeding
+    on eligible corpses and incapacitated/restrained victims (with native eating animation,
+    overhead progress bar, real body-part degradation, and an efficiency slider),
+    optional race-specific Fogmen attack-on-sight (per-individual in mixed squads without
+    changing faction relations), optional NPC Deadhive recognition, and Fogman-speaker-only
+    dialogue recruitment using vanilla Fogman screams.
 
     '
 readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)**
