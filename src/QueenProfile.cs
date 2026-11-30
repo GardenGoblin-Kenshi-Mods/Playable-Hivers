@@ -66,20 +66,26 @@ public sealed record QueenProfile(
     }
 
     /// <summary>Returns the default right-click menu caption for <paramref name="kind"/>.</summary>
-    public string MenuCaption(BirthKind kind) => MenuCaption(kind, settings: null);
+    public string MenuCaption(BirthKind kind) => MenuCaption(kind, settings: null, translator: null);
 
     /// <summary>Returns the live right-click menu caption for <paramref name="kind"/> using <paramref name="settings"/> when provided.</summary>
-    public string MenuCaption(BirthKind kind, SettingsBridge? settings)
+    public string MenuCaption(BirthKind kind, SettingsBridge? settings) =>
+        MenuCaption(kind, settings, translator: null);
+
+    /// <summary>Returns the localized live right-click menu caption for <paramref name="kind"/> using <paramref name="settings"/> and <paramref name="translator"/>.</summary>
+    public string MenuCaption(BirthKind kind, SettingsBridge? settings, PlayableHiversTranslator? translator)
     {
-        float displayCost = HungerCost(kind, settings) * 100f;
-        return kind switch
+        string displayCostText = FormattableString.Invariant($"{HungerCost(kind, settings) * 100f:0}");
+        string template = kind switch
         {
-            BirthKind.Worker => FormattableString.Invariant($"Give birth: Drone ({displayCost:0})"),
-            BirthKind.Soldier => FormattableString.Invariant($"Give birth: Soldier Drone ({displayCost:0})"),
-            BirthKind.Prince => FormattableString.Invariant($"Give birth: Prince ({displayCost:0})"),
-            BirthKind.Queen => FormattableString.Invariant($"Give birth: Queen ({displayCost:0})"),
-            BirthKind.GiantPraetorian => FormattableString.Invariant($"Give birth: Praetorian ({displayCost:0})"),
+            BirthKind.Worker => "Give birth: Drone ({1})",
+            BirthKind.Soldier => "Give birth: Soldier Drone ({1})",
+            BirthKind.Prince => "Give birth: Prince ({1})",
+            BirthKind.Queen => "Give birth: Queen ({1})",
+            BirthKind.GiantPraetorian => "Give birth: Praetorian ({1})",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
+
+        return (translator ?? PlayableHiversTranslator.English).TrFormat(template, displayCostText);
     }
 }

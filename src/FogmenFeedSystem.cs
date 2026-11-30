@@ -71,6 +71,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
     readonly PopulationData? _data;
     readonly SettingsBridge _settings;
     readonly Action<string> _log;
+    readonly PlayableHiversTranslator _translator;
     readonly Dictionary<LastingId, FeedAssignment> _assignments = [];
     readonly List<LastingId> _tickKeys = [];
     readonly HashSet<LastingId> _activelyFeeding = [];
@@ -78,11 +79,17 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
     readonly FogmenFeedBloodTracker _bloodTracker = new();
 
     /// <summary>Initializes the Fogmen predatory feeding system.</summary>
-    public FogmenFeedSystem(PopulationData? data, SettingsBridge settings, Action<string> log, bool bindBloodRuntime = true)
+    public FogmenFeedSystem(
+        PopulationData? data,
+        SettingsBridge settings,
+        Action<string> log,
+        bool bindBloodRuntime = true,
+        PlayableHiversTranslator? translator = null)
     {
         _data = data;
         _settings = settings;
         _log = log;
+        _translator = translator ?? PlayableHiversTranslator.English;
         if (bindBloodRuntime)
             FogmenFeedBloodRuntime.AttachTracker(_bloodTracker);
     }
@@ -250,7 +257,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
 
         if (FogmenFeedTypes.IsAlreadyFullToStart(feederMedical.Hunger, feederMedical.Fed))
         {
-            world.Post("Already full.");
+            world.Post(_translator.Tr("Already full."));
             return;
         }
 
@@ -262,7 +269,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         float consumableHp = FogmenFeedTypes.ComputeConsumableHp(targetMedical);
         if (consumableHp <= FogmenFeedTypes.ExhaustedEpsilon)
         {
-            world.Post("Nothing edible remains on this body.");
+            world.Post(_translator.Tr("Nothing edible remains on this body."));
             return;
         }
 
@@ -457,7 +464,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         }
 
         float progress = ComputeProgress(assignment, feederMedical, afterHp);
-        var taskBar = new TaskBar(FogmenFeedTypes.TaskBarCaption, progress);
+        var taskBar = new TaskBar(_translator.Tr(FogmenFeedTypes.TaskBarCaption), progress);
         feederCold.ModTaskBar = taskBar;
         assignment.ActiveBar = taskBar;
 

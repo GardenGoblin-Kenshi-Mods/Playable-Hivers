@@ -1,0 +1,409 @@
+# Playable Hivers — Brazilian Portuguese localization.
+# Machine-translated strings; native-speaker corrections are welcome.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+
+# Settings — SubGroups & Labels & Hints
+
+msgid "Races"
+msgstr "Raças"
+
+msgid "Playable Queens"
+msgstr "Rainhas jogáveis"
+
+msgid "When On (default), Western, Southern, and Deadhive Queens are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
+msgstr "Quando ativado (padrão), as Rainhas da Colmeia Ocidental, Colmeia do Sul e Colmeia Morta podem ser escolhidas na criação de personagem e os inícios de Rainha (Rainha Exilada, Rainha da Colmeia Morta) aparecem na lista. Quando desativado, ficam ocultas sem afetar Rainhas existentes ou partos em saves ativos. Aplica-se ao vivo."
+
+msgid "Playable Hiver raw meat diet"
+msgstr "Dieta de carne crua para Colmeeiros jogáveis"
+
+msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, and cloned Hives Expanded Praetorians) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
+msgstr "Quando ativado (padrão), todas as raças do Playable Hivers (Rainha Ocidental, Colmeia do Sul, Colmeia Morta e Pretorianos clonados do Hives Expanded) podem comer Carne Crua e Carne Crua Podre. Quando desativado, ambas são removidas da lista de alimentos especiais. Requer reiniciar o jogo após alterar."
+
+msgid "Starts"
+msgstr "Inícios"
+
+msgid "Enable custom Hive starts"
+msgstr "Ativar inícios personalizados da Colmeia"
+
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Quando ativado (padrão), os inícios personalizados do Playable Hivers (Rainha Exilada, Trupe Exilada e Rainha da Colmeia Morta) aparecem em Novo Jogo. Quando desativado, ficam ocultos enquanto o início original O Exilado da Colmeia permanece disponível. Aplica-se ao vivo."
+
+msgid "Starter Hive Buildings research"
+msgstr "Pesquisa inicial Construções da Colmeia"
+
+msgid "When On (default), Exiled Queen, Exiled Troupe, Deadhive Queen, and The Hive Exile start with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
+msgstr "Quando ativado (padrão), Rainha Exilada, Trupe Exilada, Rainha da Colmeia Morta e O Exilado da Colmeia começam com a pesquisa Construções da Colmeia desbloqueada. Quando desativado, começam sem ela para progressão normal por projetos. Aplica-se ao vivo em novos jogos."
+
+msgid "Blueprints"
+msgstr "Projetos"
+
+msgid "Sell Hive Buildings blueprint"
+msgstr "Vender projeto Construções da Colmeia"
+
+msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Quando ativado, um projeto raro de Construções da Colmeia (todas as habitações e estruturas da colmeia) pode aparecer em lojas urbanas de tecnologia, aventura e construção e em algumas caravanas da Colmeia. Desativado por padrão. Afeta apenas estoques novos ou atualizados."
+
+msgid "Hive Buildings blueprint weight"
+msgstr "Peso do projeto Construções da Colmeia"
+
+msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
+msgstr "Multiplicador do peso de aparição do projeto Construções da Colmeia em lojas urbanas e caravanas (0,25–5,0×, padrão 1,0×). Aplica-se ao vivo a estoques novos ou atualizados."
+
+msgid "Birth"
+msgstr "Parto"
+
+msgid "Allow Queen births"
+msgstr "Permitir partos da Rainha"
+
+msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Quando ativado (padrão), Rainhas selecionadas do jogador exibem ações de Dar à luz ao segurar o botão direito. Quando desativado, menus e comandos de parto ficam desativados sem remover Rainhas existentes. Aplica-se ao vivo."
+
+msgid "Allow Queen offspring"
+msgstr "Permitir crias Rainha"
+
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
+msgstr "Quando ativado (padrão), Rainhas podem gerar novas Rainhas além de Zangões, Zangões Soldados e Príncipes. Quando desativado, a opção Dar à luz: Rainha fica oculta e bloqueada. Aplica-se ao vivo."
+
+msgid "Queen unconscious after birth"
+msgstr "Rainha inconsciente após o parto"
+
+msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
+msgstr "Quando ativado (padrão), um parto bem-sucedido deixa a Rainha inconsciente pela duração de recuperação configurada. Quando desativado, ela permanece consciente. Aplica-se ao próximo parto."
+
+msgid "Queen recovery duration (s)"
+msgstr "Duração de recuperação da Rainha (s)"
+
+msgid "Seconds a Queen remains unconscious after giving birth when Queen unconscious after birth is On (1–300 s, default 10 s). Applies live to the next birth."
+msgstr "Segundos em que a Rainha permanece inconsciente após dar à luz quando «Rainha inconsciente após o parto» está ativado (1–300 s, padrão 10 s). Aplica-se ao próximo parto."
+
+msgid "Newborn unconscious after birth"
+msgstr "Recém-nascido inconsciente após o parto"
+
+msgid "When On (default), newborns start unconscious for the configured recovery duration (re-applied after closing the recruit editor unless suppressed by a child-birth patch). When Off, newborns stay conscious. Applies live to the next birth."
+msgstr "Quando ativado (padrão), recém-nascidos começam inconscientes pela duração de recuperação configurada (reaplicada ao fechar o editor de recruta, salvo supressão por patch infantil). Quando desativado, nascem conscientes. Aplica-se ao próximo parto."
+
+msgid "Newborn recovery duration (s)"
+msgstr "Duração de recuperação do recém-nascido (s)"
+
+msgid "Seconds Western and Southern Hive newborns remain unconscious after birth (0–1800 s, default 600 s). Applies live to the next birth."
+msgstr "Segundos em que recém-nascidos da Colmeia Ocidental e do Sul permanecem inconscientes após nascer (0–1800 s, padrão 600 s). Aplica-se ao próximo parto."
+
+msgid "Deadhive newborn recovery duration (s)"
+msgstr "Duração de recuperação do recém-nascido da Colmeia Morta (s)"
+
+msgid "Seconds Deadhive newborns remain unconscious after birth (0–1800 s, default 300 s). Applies live to the next birth."
+msgstr "Segundos em que recém-nascidos da Colmeia Morta permanecem inconscientes após nascer (0–1800 s, padrão 300 s). Aplica-se ao próximo parto."
+
+msgid "Newborn starting hunger"
+msgstr "Fome inicial do recém-nascido"
+
+msgid "Starting hunger level of newly birthed Hivers (50–300, default 175). Applies live to the next birth."
+msgstr "Nível inicial de fome de Colmeeiros recém-nascidos (50–300, padrão 175). Aplica-se ao próximo parto."
+
+msgid "Birth cooldown (hours)"
+msgstr "Tempo de recarga do parto (horas)"
+
+msgid "Minimum in-game hours a Queen must wait between births (0–72 hours, default 0 = no cooldown). Persists across saves and applies live midgame."
+msgstr "Horas mínimas no jogo que uma Rainha deve aguardar entre partos (0–72 horas, padrão 0 = sem recarga). Persiste nos saves e aplica-se ao vivo."
+
+msgid "Drone birth hunger cost"
+msgstr "Custo de fome para parto de Zangão"
+
+msgid "Base hunger cost to birth a Worker Drone (0–300, default 100). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Custo base de fome para gerar um Zangão Operário (0–300, padrão 100). Atualiza o menu da Rainha e o próximo parto ao vivo; Rainhas da Colmeia Morta aplicam sua porcentagem."
+
+msgid "Soldier Drone birth hunger cost"
+msgstr "Custo de fome para parto de Zangão Soldado"
+
+msgid "Base hunger cost to birth a Soldier Drone (0–300, default 180). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Custo base de fome para gerar um Zangão Soldado (0–300, padrão 180). Atualiza o menu da Rainha e o próximo parto ao vivo; Rainhas da Colmeia Morta aplicam sua porcentagem."
+
+msgid "Prince birth hunger cost"
+msgstr "Custo de fome para parto de Príncipe"
+
+msgid "Base hunger cost to birth a Prince (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Custo base de fome para gerar um Príncipe (0–300, padrão 230). Atualiza o menu da Rainha e o próximo parto ao vivo; Rainhas da Colmeia Morta aplicam sua porcentagem."
+
+msgid "Queen birth hunger cost"
+msgstr "Custo de fome para parto de Rainha"
+
+msgid "Base hunger cost to birth a Queen (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Custo base de fome para gerar uma Rainha (0–300, padrão 230). Atualiza o menu da Rainha e o próximo parto ao vivo; Rainhas da Colmeia Morta aplicam sua porcentagem."
+
+msgid "Deadhive"
+msgstr "Colmeia Morta"
+
+msgid "Deadhive birth cost (%)"
+msgstr "Custo de parto da Colmeia Morta (%)"
+
+msgid "Percentage of base caste hunger costs paid by Deadhive Queens (10–100%, default 33%). Updates the Deadhive Queen's Give birth menu and next birth live."
+msgstr "Porcentagem do custo base de fome por casta paga por Rainhas da Colmeia Morta (10–100%, padrão 33%). Atualiza o menu e o próximo parto ao vivo."
+
+msgid "Deadhive attacked on sight"
+msgstr "Colmeia Morta atacada ao ser avistada"
+
+msgid "When On, NPC factions attack individual player Deadhive characters on sight regardless of faction alliance (exempting NPC Deadhive, animals, and hired contracts), without changing player-faction relations or marking non-Deadhive squadmates hostile. Off by default. Applies live midgame."
+msgstr "Quando ativado, facções NPC atacam ao avistar personagens individuais da Colmeia Morta do jogador independentemente de alianças (exceto NPCs da Colmeia Morta, animais e mercenários contratados), sem alterar relações de facção nem tornar hostis outros membros do esquadrão. Desativado por padrão. Aplica-se ao vivo."
+
+msgid "Consume corpses"
+msgstr "Consumir cadáveres"
+
+msgid "When On (default), player Deadhive characters can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
+msgstr "Quando ativado (padrão), personagens da Colmeia Morta do jogador podem segurar o botão direito em um cadáver não robótico elegível para se alimentar, degradando partes do corpo para recuperar fome. Aplica-se ao vivo."
+
+msgid "Feed on incapacitated"
+msgstr "Alimentar-se de incapacitados"
+
+msgid "When On (default), player Deadhive characters can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
+msgstr "Quando ativado (padrão), personagens da Colmeia Morta do jogador podem segurar o botão direito em uma vítima não robótica inconsciente ou contida para se alimentar, causando dano real aos membros e recuperando fome. Aplica-se ao vivo."
+
+msgid "Feeding efficiency"
+msgstr "Eficiência de alimentação"
+
+msgid "Multiplier for hunger restored per unit of consumed flesh (0.25–3.0×, default 1.0×). Independent of feeding speed. Applies live midgame."
+msgstr "Multiplicador da fome recuperada por unidade de carne consumida (0,25–3,0×, padrão 1,0×). Independente da velocidade de alimentação. Aplica-se ao vivo."
+
+msgid "Feeding speed"
+msgstr "Velocidade de alimentação"
+
+msgid "Multiplier for how quickly playable Deadhive characters consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
+msgstr "Multiplicador da rapidez com que personagens da Colmeia Morta consomem carne e membros (0,05–3,0×, padrão 1,0×; ~0,15× equivale à velocidade do poste original). Independente da eficiência. Aplica-se ao vivo, inclusive a refeições em andamento."
+
+msgid "Feeding bloodspatter"
+msgstr "Respingos de sangue ao se alimentar"
+
+msgid "When On (default), playable Deadhive characters accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
+msgstr "Quando ativado (padrão), personagens da Colmeia Morta acumulam o sangue da vítima na cabeça, tronco e braços via shader de sangue ao se alimentar, secando e desbotando com o tempo ou lavando-se mais rápido na chuva e na água. Aplica-se ao vivo."
+
+msgid "Feeding bloodspatter buildup"
+msgstr "Acúmulo de respingos de sangue"
+
+msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Deadhive character (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
+msgstr "Multiplicador da rapidez com que respingos de sangue da vítima se acumulam durante a alimentação (0,25–5,0×, padrão 1,0×). Valores maiores cobrem mais rápido a cada mordida. Aplica-se ao vivo."
+
+msgid "Feeding bloodspatter decay"
+msgstr "Dissipação de respingos de sangue"
+
+msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
+msgstr "Multiplicador da rapidez com que respingos de sangue secam, desbotam e saem na chuva ou na água (0,25–5,0×, padrão 1,0×). Valores menores fazem durar mais; valores maiores limpam mais rápido. Aplica-se ao vivo."
+
+msgid "Deadhive acid immunity"
+msgstr "Imunidade a ácido da Colmeia Morta"
+
+msgid "When On (default), playable Deadhive characters keep Hive acid immunity (acid rain, acid water, acid ground). When Off, playable Deadhive characters take vanilla acid damage while Western and Southern Hivers remain immune. Applies live midgame."
+msgstr "Quando ativado (padrão), personagens jogáveis da Colmeia Morta mantêm a imunidade a ácido da Colmeia (chuva, água e solo ácidos). Quando desativado, sofrem dano ácido normal enquanto as Colmeias Ocidental e do Sul permanecem imunes. Aplica-se ao vivo."
+
+msgid "NPC Deadhive recognize player Deadhive"
+msgstr "NPCs da Colmeia Morta reconhecem os do jogador"
+
+msgid "When On, NPC Deadhive (Fogmen) do not attack, kidnap, or eat player Deadhive characters unless provoked, without altering Deadhive-to-player faction standing or sparing non-Deadhive squadmates. Off by default. Applies live midgame."
+msgstr "Quando ativado, NPCs da Colmeia Morta (Homens da Névoa) não atacam, sequestram ou devoram personagens da Colmeia Morta do jogador salvo provocação, sem alterar relações de facção nem poupar outros membros do esquadrão. Desativado por padrão. Aplica-se ao vivo."
+
+msgid "Allow Deadhive recruitment"
+msgstr "Permitir recrutamento da Colmeia Morta"
+
+msgid "When On, playable Deadhive Princes and Deadhive Queens who initiate dialogue with eligible NPC Deadhive can recruit them into the player squad (opens recruit editor). Non-Deadhive speakers never receive recruitment lines. Off by default. Applies live midgame."
+msgstr "Quando ativado, Príncipes e Rainhas jogáveis da Colmeia Morta que iniciarem diálogo com NPCs elegíveis da Colmeia Morta podem recrutá-los para o esquadrão (abre o editor de recruta). Outros personagens nunca recebem opções de recrutamento. Desativado por padrão. Aplica-se ao vivo."
+
+msgid "Any Deadhive caste can recruit"
+msgstr "Qualquer casta da Colmeia Morta pode recrutar"
+
+msgid "When On, any playable Deadhive caste (Worker, Soldier, Prince, Queen, or Praetorian) can recruit NPC Deadhive through dialogue instead of only Deadhive Princes and Deadhive Queens. Off by default. Applies live midgame."
+msgstr "Quando ativado, qualquer casta jogável da Colmeia Morta (Operário, Soldado, Príncipe, Rainha ou Pretoriano) pode recrutar NPCs da Colmeia Morta por diálogo, em vez de apenas Príncipes e Rainhas. Desativado por padrão. Aplica-se ao vivo."
+
+msgid "Dialogue"
+msgstr "Diálogo"
+
+msgid "Western Hivers trade with Southern Hivers & Deadhive"
+msgstr "Colmeia Ocidental negocia com Colmeia do Sul e Morta"
+
+msgid "When Off (default), Western Hive shopkeepers and robotics shops treat Southern Hivers and Deadhive (including Queens) as Hiveless and refuse trade. When On, they trade normally while still recognizing them as Hive. Applies live midgame."
+msgstr "Quando desativado (padrão), mercadores e lojas de robótica da Colmeia Ocidental tratam a Colmeia do Sul e a Colmeia Morta (incluindo Rainhas) como Sem-Colmeia e recusam comércio. Quando ativado, negociam normalmente reconhecendo-os como Colmeia. Aplica-se ao vivo."
+
+msgid "Compatibility — Queen Retexture"
+msgstr "Compatibilidade — Queen Retexture"
+
+msgid "Use alternate Queen meshes"
+msgstr "Usar modelos alternativos de Rainha"
+
+msgid "When On (default), copy Southern Hive Queen and Fog Queen body textures/heads onto Playable Hivers' matching Queens. Off keeps every Queen on the Western Hive Queen mesh. Requires QueenRetexture.mod in the load order and a game restart after changing."
+msgstr "Quando ativado (padrão), copia as texturas corporais e cabeças da Rainha da Colmeia do Sul e da Rainha da Névoa para as Rainhas correspondentes do Playable Hivers. Quando desativado, todas usam o modelo da Rainha Ocidental. Requer QueenRetexture.mod na ordem de carga e reiniciar o jogo."
+
+msgid "Compatibility — Unlocked Subraces"
+msgstr "Compatibilidade — Unlocked Subraces"
+
+msgid "Southern & Deadhive eat Human Teeth"
+msgstr "Colmeia do Sul e Morta comem dentes humanos"
+
+msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
+msgstr "Recurso adicional do Unlocked Subraces: quando ativado (padrão), Operários e Soldados jogáveis da Colmeia do Sul e da Colmeia Morta podem comer dentes humanos (como no Unlocked Subraces) sem modificar registros NPC externos. Requer reiniciar o jogo."
+
+msgid "Use Unlocked Subraces robotic Queen"
+msgstr "Usar Rainha robótica do Unlocked Subraces"
+
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
+msgstr "Comportamento conflitante do Unlocked Subraces (desativado por padrão para manter a Rainha orgânica do Playable Hivers): quando ativado, aplica às Rainhas a fisiologia robótica sem fome do Unlocked Subraces (é robô = verdadeiro, taxa de fome = 0, velocidade 50–100). Rainhas robóticas não podem comer para repor custos de fome dos partos. Requer reiniciar o jogo."
+
+msgid "Compatibility — Hives Expanded"
+msgstr "Compatibilidade — Hives Expanded"
+
+msgid "Playable Praetorians"
+msgstr "Pretorianos jogáveis"
+
+msgid "When On (default), cloned Hives Expanded Western, Southern, and Deadhive Praetorians appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians or recruited Deadhive Praetorians in active saves. Applies live."
+msgstr "Quando ativado (padrão), Pretorianos clonados do Hives Expanded (Ocidental, do Sul e Colmeia Morta) aparecem na criação de personagem e nos inícios da Colmeia. Quando desativado, ficam ocultos da criação sem afetar Pretorianos existentes ou recrutados em saves ativos. Aplica-se ao vivo."
+
+msgid "Queen Praetorian births"
+msgstr "Partos de Pretoriano pela Rainha"
+
+msgid "When On (default), player Queens gain a Give birth: Praetorian action spawning cloned Hives Expanded giant Praetorians. Applies live midgame."
+msgstr "Quando ativado (padrão), Rainhas do jogador ganham a ação Dar à luz: Pretoriano para gerar Pretorianos gigantes clonados do Hives Expanded. Aplica-se ao vivo."
+
+msgid "Praetorian birth hunger cost"
+msgstr "Custo de fome para parto de Pretoriano"
+
+msgid "Base hunger cost to birth a Hives Expanded giant Praetorian (0–300, default 230, aligned with Queen and Prince costs). Deadhive Queens scale this by the Deadhive birth cost percentage. Applies live midgame."
+msgstr "Custo base de fome para gerar um Pretoriano gigante do Hives Expanded (0–300, padrão 230, alinhado a Rainha e Príncipe). Rainhas da Colmeia Morta aplicam sua porcentagem. Aplica-se ao vivo."
+
+# Right-click menu verbs, task bar & recruitment choice
+
+msgid "Feed"
+msgstr "Alimentar-se"
+
+msgid "Feeding"
+msgstr "Alimentando-se"
+
+msgid "Give birth: Drone ({1})"
+msgstr "Dar à luz: Zangão ({1})"
+
+msgid "Give birth: Soldier Drone ({1})"
+msgstr "Dar à luz: Zangão Soldado ({1})"
+
+msgid "Give birth: Prince ({1})"
+msgstr "Dar à luz: Príncipe ({1})"
+
+msgid "Give birth: Queen ({1})"
+msgstr "Dar à luz: Rainha ({1})"
+
+msgid "Give birth: Praetorian ({1})"
+msgstr "Dar à luz: Pretoriano ({1})"
+
+msgid "{1} (recruit)"
+msgstr "{1} (recrutar)"
+
+msgid "/WREE/! (recruit)"
+msgstr "/WREE/! (recrutar)"
+
+# Simulation notices
+
+msgid "Queen births are disabled in Playable Hivers settings."
+msgstr "Os partos da Rainha estão desativados nas configurações do Playable Hivers."
+
+msgid "Queen offspring births are disabled in Playable Hivers settings."
+msgstr "Os partos de crias Rainha estão desativados nas configurações do Playable Hivers."
+
+msgid "Hives Expanded Praetorian births are disabled in Playable Hivers settings."
+msgstr "Os partos de Pretoriano do Hives Expanded estão desativados nas configurações do Playable Hivers."
+
+msgid "Give birth requires a Playable Hivers player Queen."
+msgstr "Dar à luz requer uma Rainha do jogador do Playable Hivers."
+
+msgid "The Queen must belong to a player squad."
+msgstr "A Rainha deve pertencer a um esquadrão do jogador."
+
+msgid "Unknown Queen birth type."
+msgstr "Tipo de parto da Rainha desconhecido."
+
+msgid "The Queen must wait {1,num=fix,p=1} more hour(s) before giving birth again."
+msgstr "A Rainha precisa aguardar mais {1,num=fix,p=1} hora(s) antes de dar à luz novamente."
+
+msgid "The Queen needs {1} hunger to give birth."
+msgstr "A Rainha precisa de {1} de fome para dar à luz."
+
+msgid "Birth failed: the squad, faction, terrain or character record cannot accept the newborn."
+msgstr "Falha no parto: o esquadrão, facção, terreno ou registro de personagem não pode aceitar o recém-nascido."
+
+msgid "Already full."
+msgstr "Já está satisfeito."
+
+msgid "Nothing edible remains on this body."
+msgstr "Não resta nada comestível neste corpo."
+
+# FCS Races, Characters, Starts & Research (ShownText)
+
+msgid "Hive Queen"
+msgstr "Rainha da Colmeia"
+
+msgid "Southern Hive Worker Drone"
+msgstr "Zangão Operário da Colmeia do Sul"
+
+msgid "Southern Hive Soldier Drone"
+msgstr "Zangão Soldado da Colmeia do Sul"
+
+msgid "Southern Hive Prince"
+msgstr "Príncipe da Colmeia do Sul"
+
+msgid "Southern Hive Queen"
+msgstr "Rainha da Colmeia do Sul"
+
+msgid "Deadhive Worker"
+msgstr "Operário da Colmeia Morta"
+
+msgid "Deadhive Soldier"
+msgstr "Soldado da Colmeia Morta"
+
+msgid "Deadhive Prince"
+msgstr "Príncipe da Colmeia Morta"
+
+msgid "Deadhive Queen"
+msgstr "Rainha da Colmeia Morta"
+
+msgid "Hive Praetorian"
+msgstr "Pretoriano da Colmeia"
+
+msgid "Southern Hive Praetorian"
+msgstr "Pretoriano da Colmeia do Sul"
+
+msgid "Deadhive Praetorian"
+msgstr "Pretoriano da Colmeia Morta"
+
+msgid "Worker Drone"
+msgstr "Zangão Operário"
+
+msgid "Hive Soldier Drone"
+msgstr "Zangão Soldado da Colmeia"
+
+msgid "Hive Prince"
+msgstr "Príncipe da Colmeia"
+
+msgid "Exiled Queen"
+msgstr "Rainha Exilada"
+
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
+msgstr "Expulsa de sua ninhada com apenas um zangão acompanhante e abandonada nos ermos. Construa um novo império ou pereça."
+
+msgid "Exiled Troupe"
+msgstr "Trupe Exilada"
+
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
+msgstr "Três exilados da Colmeia — Operário, Zangão Soldado e Príncipe — abandonados para erguer uma nova ninhada nos ermos. Qualquer forma da Colmeia, Colmeia do Sul ou Colmeia Morta pode ser escolhida (incluindo crianças com Kenshi Kids e a ponte carregados)."
+
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
+msgstr "Rainha da Colmeia Morta, Soldado da Colmeia Morta e três Operários da Colmeia Morta começando nas Ilhas da Névoa."
+
+msgctxt "start difficulty"
+msgid "Default"
+msgstr "Padrão"
+
+msgctxt "start style"
+msgid "RPG"
+msgstr "Jogo de RPG"
+
+msgid "Hive Buildings"
+msgstr "Construções da Colmeia"
+
+msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
+msgstr "Habitações e estruturas orgânicas da colmeia: cabana comunal, cabana da rainha, portas e trono."

@@ -6,13 +6,23 @@ namespace PlayableHivers;
 public sealed class QueenBirthUi : IUiExtension
 {
     readonly SettingsBridge _settings;
+    readonly PlayableHiversTranslator _translator;
 
     public QueenBirthUi(Action<string> _)
-        : this(new SettingsBridge(new HiveSettings()))
+        : this(new SettingsBridge(new HiveSettings()), PlayableHiversTranslator.English)
     {
     }
 
-    public QueenBirthUi(SettingsBridge settings) => _settings = settings;
+    public QueenBirthUi(SettingsBridge settings)
+        : this(settings, PlayableHiversTranslator.English)
+    {
+    }
+
+    public QueenBirthUi(SettingsBridge settings, PlayableHiversTranslator translator)
+    {
+        _settings = settings;
+        _translator = translator ?? PlayableHiversTranslator.English;
+    }
 
     public string Id => "playable-hivers";
 
@@ -33,16 +43,16 @@ public sealed class QueenBirthUi : IUiExtension
 
         List<UiMenuVerb> verbs =
         [
-            Verb(queen.MenuCaption(BirthKind.Worker, _settings), BirthKind.Worker, context),
-            Verb(queen.MenuCaption(BirthKind.Soldier, _settings), BirthKind.Soldier, context),
-            Verb(queen.MenuCaption(BirthKind.Prince, _settings), BirthKind.Prince, context),
+            Verb(queen.MenuCaption(BirthKind.Worker, _settings, _translator), BirthKind.Worker, context),
+            Verb(queen.MenuCaption(BirthKind.Soldier, _settings, _translator), BirthKind.Soldier, context),
+            Verb(queen.MenuCaption(BirthKind.Prince, _settings, _translator), BirthKind.Prince, context),
         ];
 
         if (_settings.LiveAllowHivesExpandedPraetorianBirths())
-            verbs.Add(Verb(queen.MenuCaption(BirthKind.GiantPraetorian, _settings), BirthKind.GiantPraetorian, context));
+            verbs.Add(Verb(queen.MenuCaption(BirthKind.GiantPraetorian, _settings, _translator), BirthKind.GiantPraetorian, context));
 
         if (_settings.LiveAllowQueenOffspring())
-            verbs.Add(Verb(queen.MenuCaption(BirthKind.Queen, _settings), BirthKind.Queen, context));
+            verbs.Add(Verb(queen.MenuCaption(BirthKind.Queen, _settings, _translator), BirthKind.Queen, context));
 
         return verbs;
     }

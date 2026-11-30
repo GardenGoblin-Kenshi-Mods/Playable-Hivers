@@ -6,15 +6,15 @@ Play as Hive, Southern Hive, and Deadhive — including organic Queens who give 
 
 ## Features
 
-- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and organic Queen races (with a live **Races → Playable Queens** toggle for character creation).
-- Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts alongside `The Hive Exile` (with live **Starts** toggles for custom starts and `Hive Buildings` starter research, plus 16-material hive structures).
-- Optionally sells the `Hive Buildings` blueprint across town and caravan vendors via a live toggle (Off by default) with a configurable roll weight multiplier (`0.25`–`5.0×`).
-- Hold right-click a selected Queen for `Give birth:` actions (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` with `Hives Expanded`), with live controls for caste & Deadhive hunger costs, per-Queen cooldown (`0`–`72` h, save-persisted), newborn starting hunger (`50`–`300`), and failed-spawn protection.
-- Opens the in-play recruit editor for newborns, with configurable Queen recovery KO (`1`–`300 s`) and newborn recovery KO (`0`–`1800 s`, separate Western/Southern `600 s` and Deadhive `300 s` defaults).
-- Built-in, load-order-independent compatibility for `QueenRetexture.mod` (Southern/Deadhive Queen visuals), `Playable Races Unlocked`, `Unlocked Subraces` (Human Teeth diet & optional robotic Queen), `Hives Expanded` (playable & birthable giant Praetorians + armor rules), and `Hive Prosthetics`, with per-mod Compatibility settings shown only when installed.
+- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and organic Queen races (live **Races → Playable Queens** toggle).
+- Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles for custom starts and `Hive Buildings` starter research, plus 16-material hive structures).
+- Optionally sells the `Hive Buildings` blueprint across town and caravan vendors via a live toggle (Off by default) with a configurable roll weight (`0.25`–`5.0×`).
+- Hold right-click a selected Queen for `Give birth:` actions (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` with `Hives Expanded`), with live controls for caste & Deadhive hunger costs, save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), recruit editor, and Queen/newborn recovery KO durations.
+- Built-in, load-order-independent compatibility for `QueenRetexture.mod`, `Playable Races Unlocked`, `Unlocked Subraces` (Human Teeth diet & optional robotic Queen), `Hives Expanded` (playable & birthable giant Praetorians + armor rules), and `Hive Prosthetics`, with per-mod settings shown only when installed.
 - Grants Raw Meat / Foul Raw Meat diets (**Races → Playable Hiver raw meat diet**) and Hive weather/acid immunities (live **Deadhive → Deadhive acid immunity** toggle), plus an `OffspringHub` hook for **Playable Hivers × Kenshi Kids Patch**.
 - Fixes racial dialogue recognition, vanilla Deadhive lines, and vanilla Hive shirt wearability for Southern Hivers and Deadhive (including Queens), with a live **Dialogue → Western Hivers trade with Southern Hivers & Deadhive** toggle (Off by default).
-- Live-toggleable **Deadhive** gameplay: predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, real limb degradation, efficiency/speed sliders, multi-Deadhive feeding, sneak break/resume, civilian crime rules), per-individual attack-on-sight, NPC Deadhive recognition, and Deadhive-speaker-only scream recruitment.
+- Live-toggleable **Deadhive** gameplay: predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, real limb degradation, efficiency/speed sliders, sneak break/resume, crime rules), attack-on-sight, NPC Deadhive recognition, and Deadhive-speaker-only scream recruitment.
+- Full localization across all 9 non-English Kenshi languages (settings, menus, notices, races, starts, and research).
 
 ## Screenshots
 
@@ -33,7 +33,7 @@ Play as Hive, Southern Hive, and Deadhive — including organic Queens who give 
 ## Installation
 
 1. Download the latest `PlayableHivers-<version>.zip` archive from [GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases/latest).
-2. Extract the archive to get the `PlayableHivers/` folder (containing `PlayableHivers.mod`, `meitou.json`, and `PlayableHivers.dll`).
+2. Extract the archive to get the `PlayableHivers/` folder (containing `PlayableHivers.mod`, `meitou.json`, `PlayableHivers.dll`, and `locale/`).
 3. Verify the SHA-256 checksums and provenance attestations of the downloaded `PlayableHivers-<version>.zip` and extracted `PlayableHivers/PlayableHivers.dll`, `PlayableHivers/PlayableHivers.mod`, and `PlayableHivers/meitou.json` against the **Build provenance & checksums** section in the release notes (see [Build Transparency & Verification](#build-transparency--verification) below).
 4. Move or symlink the `PlayableHivers/` folder into your Kenshi `mods/` directory (used by Meitou Client) so the final path is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod`:
    - **Linux / macOS symlink:** `ln -s /path/to/PlayableHivers "<Kenshi>/mods/PlayableHivers"`
@@ -43,6 +43,20 @@ Play as Hive, Southern Hive, and Deadhive — including organic Queens who give 
 ## Issues/Incompatibility
 
 Please report bugs, incompatibilities, or other issues on the [GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues) page. Issues posted on Nexus Mods or Steam Workshop may be overlooked.
+
+## Languages
+
+Initial non-English language support is AI-generated to prioritize accessibility. If you spot a mistranslation or want to improve a locale, please open a [GitHub Issue](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues) or [Pull Request](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/pulls) so we can replace machine translations with community translations (contributors are credited with their GitHub `@handle` below):
+
+- Chinese (Simplified)/简体中文 (AI)
+- French/Français (AI)
+- German/Deutsch (AI)
+- Italian/Italiano (AI)
+- Japanese/日本語 (AI)
+- Korean/한국어 (AI)
+- Portuguese (Brazil)/Português (Brasil) (AI)
+- Russian/Русский (AI)
+- Spanish/Español (AI)
 
 ## Build Transparency & Verification
 

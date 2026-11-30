@@ -30,15 +30,21 @@ static class FogmenTalkRuntime
 
     static SettingsBridge? _bridge;
     static Action<string>? _log;
+    static PlayableHiversTranslator _translator = PlayableHiversTranslator.English;
 
     internal static SettingsBridge? Bridge => _bridge;
     internal static Action<string>? Log => _log;
 
-    internal static void Bind(SettingsBridge bridge, Action<string>? log = null)
+    internal static void Bind(SettingsBridge bridge, Action<string>? log = null, PlayableHiversTranslator? translator = null)
     {
         _bridge = bridge;
         _log = log;
+        _translator = translator ?? PlayableHiversTranslator.English;
     }
+
+    /// <summary>Formats the mirrored recruitment reply (<c>&lt;scream&gt; (recruit)</c>) through the active mod translator.</summary>
+    internal static string TranslateRecruitChoice(string npcScream) =>
+        _translator.TrFormat("{1} (recruit)", npcScream);
 
     internal static readonly FieldInfo? s_dialogueDataField = AccessTools.Field(typeof(DialogueSystem), "_data");
     internal static readonly FieldInfo? s_dialogueOrdersField = AccessTools.Field(typeof(DialogueSystem), "_orders");
@@ -309,13 +315,14 @@ static class FogmenOfferScreamMirrorPatch
         if (FogmenTalkRuntime.s_conversationChoicesField?.GetValue(c) is not List<(DialogueNode? Reply, string Text, string? Shown)> choices)
             return;
 
-        string mirrored = $"{npcScream} (recruit)";
+        string internalMirrored = $"{npcScream} (recruit)";
+        string shownMirrored = FogmenTalkRuntime.TranslateRecruitChoice(npcScream);
         for (int i = 0; i < choices.Count; i++)
         {
             if (choices[i].Reply is { } reply
                 && string.Equals(reply.StringId, FogmenTalkRuntime.RecruitReplyLineId, StringComparison.Ordinal))
             {
-                choices[i] = (reply, mirrored, mirrored);
+                choices[i] = (reply, internalMirrored, shownMirrored);
             }
         }
     }

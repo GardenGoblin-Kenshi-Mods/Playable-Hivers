@@ -1,0 +1,409 @@
+# Playable Hivers — Russian localization.
+# Machine-translated strings; native-speaker corrections are welcome.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+
+# Settings — SubGroups & Labels & Hints
+
+msgid "Races"
+msgstr "Расы"
+
+msgid "Playable Queens"
+msgstr "Играбельные Королевы"
+
+msgid "When On (default), Western, Southern, and Deadhive Queens are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
+msgstr "Если Вкл (по умолчанию), Королевы Западного, Южного и Мёртвого Улья доступны при создании персонажа, а старты с Королевой (Изгнанная Королева, Королева Мёртвого Улья) отображаются в списке. Если Выкл, Королевы скрываются из создания персонажа и стартов без влияния на существующих Королев и роды в сохранениях. Применяется сразу."
+
+msgid "Playable Hiver raw meat diet"
+msgstr "Питание сырым мясом для играбельных ройцев"
+
+msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, and cloned Hives Expanded Praetorians) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
+msgstr "Если Вкл (по умолчанию), все расы Playable Hivers (Западная Королева, Южный Улей, Мёртвый Улей и клонированные преторианцы Hives Expanded) могут есть сырое мясо и тухлое сырое мясо. Если Выкл, они удаляются из списка особой пищи. Требует перезапуска игры."
+
+msgid "Starts"
+msgstr "Старты"
+
+msgid "Enable custom Hive starts"
+msgstr "Включить особые старты Улья"
+
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Если Вкл (по умолчанию), особые старты Playable Hivers (Изгнанная Королева, Изгнанная труппа и Королева Мёртвого Улья) отображаются в Новой игре. Если Выкл, они скрываются, а базовый старт Изгнанник Улья остаётся доступным. Применяется сразу."
+
+msgid "Starter Hive Buildings research"
+msgstr "Стартовое исследование «Постройки Улья»"
+
+msgid "When On (default), Exiled Queen, Exiled Troupe, Deadhive Queen, and The Hive Exile start with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
+msgstr "Если Вкл (по умолчанию), Изгнанная Королева, Изгнанная труппа, Королева Мёртвого Улья и Изгнанник Улья начинают с открытым исследованием «Постройки Улья». Если Выкл, старты начинаются без него для обычного поиска чертежей. Применяется к новым играм."
+
+msgid "Blueprints"
+msgstr "Чертежи"
+
+msgid "Sell Hive Buildings blueprint"
+msgstr "Продажа чертежа «Постройки Улья»"
+
+msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Если Вкл, редкий чертёж «Постройки Улья» (все жилища и элементы Улья) может появляться в городских магазинах технологий, приключений и стройматериалов, а также у караванов Улья. По умолчанию Выкл. Влияет только на новый или обновлённый ассортимент торговцев."
+
+msgid "Hive Buildings blueprint weight"
+msgstr "Шанс появления чертежа «Постройки Улья»"
+
+msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
+msgstr "Множитель веса выпадения чертежа «Постройки Улья» у городских торговцев и караванов (0,25–5,0×, по умолчанию 1,0×). Применяется сразу к новым поставкам."
+
+msgid "Birth"
+msgstr "Рождение"
+
+msgid "Allow Queen births"
+msgstr "Разрешить роды Королевы"
+
+msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Если Вкл (по умолчанию), при удержании ПКМ на выбранной Королеве игрока доступны действия рождения. Если Выкл, меню и команды рождения отключаются без удаления существующих Королев. Применяется сразу."
+
+msgid "Allow Queen offspring"
+msgstr "Разрешить рождение Королев"
+
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
+msgstr "Если Вкл (по умолчанию), Королевы могут рожать новых Королев помимо трутней, солдат и принцев. Если Выкл, пункт «Родить: Королева» скрыт и заблокирован. Применяется сразу."
+
+msgid "Queen unconscious after birth"
+msgstr "Королева теряет сознание после родов"
+
+msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
+msgstr "Если Вкл (по умолчанию), после успешных родов Королева теряет сознание на заданное время восстановления. Если Выкл, остаётся в сознании. Применяется к следующим родам."
+
+msgid "Queen recovery duration (s)"
+msgstr "Время восстановления Королевы (с)"
+
+msgid "Seconds a Queen remains unconscious after giving birth when Queen unconscious after birth is On (1–300 s, default 10 s). Applies live to the next birth."
+msgstr "Секунды, в течение которых Королева без сознания после родов при включённой опции «Королева теряет сознание после родов» (1–300 с, по умолчанию 10 с). Применяется к следующим родам."
+
+msgid "Newborn unconscious after birth"
+msgstr "Новорождённый без сознания после родов"
+
+msgid "When On (default), newborns start unconscious for the configured recovery duration (re-applied after closing the recruit editor unless suppressed by a child-birth patch). When Off, newborns stay conscious. Applies live to the next birth."
+msgstr "Если Вкл (по умолчанию), новорождённые появляются без сознания на заданное время восстановления (повторно применяется после закрытия редактора персонажа, если не подавлено патчем детей). Если Выкл, появляются в сознании. Применяется к следующим родам."
+
+msgid "Newborn recovery duration (s)"
+msgstr "Время восстановления новорождённого (с)"
+
+msgid "Seconds Western and Southern Hive newborns remain unconscious after birth (0–1800 s, default 600 s). Applies live to the next birth."
+msgstr "Секунды, в течение которых новорождённые Западного и Южного Улья без сознания после рождения (0–1800 с, по умолчанию 600 с). Применяется к следующим родам."
+
+msgid "Deadhive newborn recovery duration (s)"
+msgstr "Время восстановления новорождённого Мёртвого Улья (с)"
+
+msgid "Seconds Deadhive newborns remain unconscious after birth (0–1800 s, default 300 s). Applies live to the next birth."
+msgstr "Секунды, в течение которых новорождённые Мёртвого Улья без сознания после рождения (0–1800 с, по умолчанию 300 с). Применяется к следующим родам."
+
+msgid "Newborn starting hunger"
+msgstr "Начальный голод новорождённого"
+
+msgid "Starting hunger level of newly birthed Hivers (50–300, default 175). Applies live to the next birth."
+msgstr "Начальный уровень сытости новорождённых ройцев (50–300, по умолчанию 175). Применяется к следующим родам."
+
+msgid "Birth cooldown (hours)"
+msgstr "Перезарядка родов (часы)"
+
+msgid "Minimum in-game hours a Queen must wait between births (0–72 hours, default 0 = no cooldown). Persists across saves and applies live midgame."
+msgstr "Минимальное число игровых часов между родами одной Королевы (0–72 ч, по умолчанию 0 = без задержки). Сохраняется между загрузками и применяется сразу."
+
+msgid "Drone birth hunger cost"
+msgstr "Затраты голода на рождение трутня"
+
+msgid "Base hunger cost to birth a Worker Drone (0–300, default 100). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Базовая стоимость голода для рождения рабочего трутня (0–300, по умолчанию 100). Обновляет меню и следующие роды сразу; Королевы Мёртвого Улья масштабируют её по своему проценту."
+
+msgid "Soldier Drone birth hunger cost"
+msgstr "Затраты голода на рождение солдата"
+
+msgid "Base hunger cost to birth a Soldier Drone (0–300, default 180). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Базовая стоимость голода для рождения солдата-трутня (0–300, по умолчанию 180). Обновляет меню и следующие роды сразу; Королевы Мёртвого Улья масштабируют её по своему проценту."
+
+msgid "Prince birth hunger cost"
+msgstr "Затраты голода на рождение принца"
+
+msgid "Base hunger cost to birth a Prince (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Базовая стоимость голода для рождения принца (0–300, по умолчанию 230). Обновляет меню и следующие роды сразу; Королевы Мёртвого Улья масштабируют её по своему проценту."
+
+msgid "Queen birth hunger cost"
+msgstr "Затраты голода на рождение Королевы"
+
+msgid "Base hunger cost to birth a Queen (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Базовая стоимость голода для рождения Королевы (0–300, по умолчанию 230). Обновляет меню и следующие роды сразу; Королевы Мёртвого Улья масштабируют её по своему проценту."
+
+msgid "Deadhive"
+msgstr "Мёртвый Улей"
+
+msgid "Deadhive birth cost (%)"
+msgstr "Стоимость родов Мёртвого Улья (%)"
+
+msgid "Percentage of base caste hunger costs paid by Deadhive Queens (10–100%, default 33%). Updates the Deadhive Queen's Give birth menu and next birth live."
+msgstr "Процент от базовой стоимости голода касты, который платят Королевы Мёртвого Улья (10–100%, по умолчанию 33%). Обновляет меню и следующие роды сразу."
+
+msgid "Deadhive attacked on sight"
+msgstr "Нападение на Мёртвый Улей при встрече"
+
+msgid "When On, NPC factions attack individual player Deadhive characters on sight regardless of faction alliance (exempting NPC Deadhive, animals, and hired contracts), without changing player-faction relations or marking non-Deadhive squadmates hostile. Off by default. Applies live midgame."
+msgstr "Если Вкл, фракции НИП атакуют отдельных персонажей Мёртвого Улья игрока при виде независимо от союза (кроме НИП Мёртвого Улья, животных и нанятой охраны), не меняя отношения фракций и не делая врагами остальных членов отряда. По умолчанию Выкл. Применяется сразу."
+
+msgid "Consume corpses"
+msgstr "Поедание трупов"
+
+msgid "When On (default), player Deadhive characters can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
+msgstr "Если Вкл (по умолчанию), персонажи Мёртвого Улья игрока могут удерживать ПКМ на подходящем нероботическом трупе, чтобы питаться им, разрушая части тела и восстанавливая голод. Применяется сразу."
+
+msgid "Feed on incapacitated"
+msgstr "Питание обездвиженными"
+
+msgid "When On (default), player Deadhive characters can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
+msgstr "Если Вкл (по умолчанию), персонажи Мёртвого Улья игрока могут удерживать ПКМ на нероботической жертве без сознания или в плену, нанося реальный урон конечностям и восстанавливая голод. Применяется сразу."
+
+msgid "Feeding efficiency"
+msgstr "Эффективность питания"
+
+msgid "Multiplier for hunger restored per unit of consumed flesh (0.25–3.0×, default 1.0×). Independent of feeding speed. Applies live midgame."
+msgstr "Множитель восстановления голода за единицу съеденной плоти (0,25–3,0×, по умолчанию 1,0×). Не зависит от скорости питания. Применяется сразу."
+
+msgid "Feeding speed"
+msgstr "Скорость питания"
+
+msgid "Multiplier for how quickly playable Deadhive characters consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
+msgstr "Множитель скорости, с которой играбельные персонажи Мёртвого Улья поедают плоть и конечности (0,05–3,0×, по умолчанию 1,0×; ~0,15× соответствует скорости у столба). Не зависит от эффективности. Применяется сразу, включая текущую трапезу."
+
+msgid "Feeding bloodspatter"
+msgstr "Брызги крови при питании"
+
+msgid "When On (default), playable Deadhive characters accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
+msgstr "Если Вкл (по умолчанию), во время питания на голове, груди и руках персонажа Мёртвого Улья через шейдер накапливается кровь жертвы; со временем она подсыхает и исчезает, а под дождём и в воде смывается быстрее. Применяется сразу."
+
+msgid "Feeding bloodspatter buildup"
+msgstr "Накопление брызг крови"
+
+msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Deadhive character (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
+msgstr "Множитель скорости накопления брызг крови жертвы на питающемся персонаже Мёртвого Улья (0,25–5,0×, по умолчанию 1,0×). Чем выше значение, тем быстрее он пачкается с каждым укусом. Применяется сразу."
+
+msgid "Feeding bloodspatter decay"
+msgstr "Исчезновение брызг крови"
+
+msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
+msgstr "Множитель скорости высыхания, выцветания и смывания брызг крови под дождём или в воде (0,25–5,0×, по умолчанию 1,0×). Меньшие значения сохраняют следы дольше; большие очищают быстрее. Применяется сразу."
+
+msgid "Deadhive acid immunity"
+msgstr "Иммунитет Мёртвого Улья к кислоте"
+
+msgid "When On (default), playable Deadhive characters keep Hive acid immunity (acid rain, acid water, acid ground). When Off, playable Deadhive characters take vanilla acid damage while Western and Southern Hivers remain immune. Applies live midgame."
+msgstr "Если Вкл (по умолчанию), играбельные персонажи Мёртвого Улья сохраняют иммунитет Улья к кислоте (кислотный дождь, вода и почва). Если Выкл, они получают базовый урон от кислоты, а Западный и Южный Улей остаются невосприимчивы. Применяется сразу."
+
+msgid "NPC Deadhive recognize player Deadhive"
+msgstr "НИП Мёртвого Улья признают ройцев игрока"
+
+msgid "When On, NPC Deadhive (Fogmen) do not attack, kidnap, or eat player Deadhive characters unless provoked, without altering Deadhive-to-player faction standing or sparing non-Deadhive squadmates. Off by default. Applies live midgame."
+msgstr "Если Вкл, НИП Мёртвого Улья (туманники) не атакуют, не похищают и не едят персонажей Мёртвого Улья игрока без провокации, не меняя отношения фракций и не щадя союзников других рас. По умолчанию Выкл. Применяется сразу."
+
+msgid "Allow Deadhive recruitment"
+msgstr "Разрешить вербовку Мёртвого Улья"
+
+msgid "When On, playable Deadhive Princes and Deadhive Queens who initiate dialogue with eligible NPC Deadhive can recruit them into the player squad (opens recruit editor). Non-Deadhive speakers never receive recruitment lines. Off by default. Applies live midgame."
+msgstr "Если Вкл, играбельные Принцы и Королевы Мёртвого Улья, начав диалог с подходящим НИП Мёртвого Улья, могут завербовать его в отряд (откроется редактор персонажа). Другие расы никогда не получают строк вербовки. По умолчанию Выкл. Применяется сразу."
+
+msgid "Any Deadhive caste can recruit"
+msgstr "Любая каста Мёртвого Улья может вербовать"
+
+msgid "When On, any playable Deadhive caste (Worker, Soldier, Prince, Queen, or Praetorian) can recruit NPC Deadhive through dialogue instead of only Deadhive Princes and Deadhive Queens. Off by default. Applies live midgame."
+msgstr "Если Вкл, любая играбельная каста Мёртвого Улья (Рабочий, Солдат, Принц, Королева или Преторианец) может вербовать НИП Мёртвого Улья через диалог, а не только Принцы и Королевы. По умолчанию Выкл. Применяется сразу."
+
+msgid "Dialogue"
+msgstr "Диалоги"
+
+msgid "Western Hivers trade with Southern Hivers & Deadhive"
+msgstr "Западный Улей торгует с Южным и Мёртвым Ульем"
+
+msgid "When Off (default), Western Hive shopkeepers and robotics shops treat Southern Hivers and Deadhive (including Queens) as Hiveless and refuse trade. When On, they trade normally while still recognizing them as Hive. Applies live midgame."
+msgstr "Если Выкл (по умолчанию), торговцы и лавки роботехники Западного Улья считают Южный и Мёртвый Улей (включая Королев) безройными и отказывают в торговле. Если Вкл, они торгуют нормально, по-прежнему распознавая их как Улей. Применяется сразу."
+
+msgid "Compatibility — Queen Retexture"
+msgstr "Совместимость — Queen Retexture"
+
+msgid "Use alternate Queen meshes"
+msgstr "Использовать альтернативные модели Королев"
+
+msgid "When On (default), copy Southern Hive Queen and Fog Queen body textures/heads onto Playable Hivers' matching Queens. Off keeps every Queen on the Western Hive Queen mesh. Requires QueenRetexture.mod in the load order and a game restart after changing."
+msgstr "Если Вкл (по умолчанию), копирует текстуры тела и головы Королевы Южного Улья и Туманной Королевы на соответствующих Королев Playable Hivers. Если Выкл, все Королевы используют модель Западной Королевы. Требует QueenRetexture.mod в порядке загрузки и перезапуска игры."
+
+msgid "Compatibility — Unlocked Subraces"
+msgstr "Совместимость — Unlocked Subraces"
+
+msgid "Southern & Deadhive eat Human Teeth"
+msgstr "Южный и Мёртвый Улей едят человеческие зубы"
+
+msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
+msgstr "Дополнительная функция Unlocked Subraces: если Вкл (по умолчанию), играбельные рабочие и солдаты Южного и Мёртвого Улья могут есть человеческие зубы (как в Unlocked Subraces) без изменения внешних записей НИП. Требует перезапуска игры."
+
+msgid "Use Unlocked Subraces robotic Queen"
+msgstr "Использовать роботизированную Королеву Unlocked Subraces"
+
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
+msgstr "Конфликтующее поведение Unlocked Subraces (по умолчанию Выкл, чтобы сохранить органическую Королеву Playable Hivers): если Вкл, применяет физиологию робота без голода из Unlocked Subraces (робот = да, расход голода = 0, скорость 50–100). Роботизированные Королевы не могут есть для восполнения затрат голода на роды. Требует перезапуска игры."
+
+msgid "Compatibility — Hives Expanded"
+msgstr "Совместимость — Hives Expanded"
+
+msgid "Playable Praetorians"
+msgstr "Играбельные преторианцы"
+
+msgid "When On (default), cloned Hives Expanded Western, Southern, and Deadhive Praetorians appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians or recruited Deadhive Praetorians in active saves. Applies live."
+msgstr "Если Вкл (по умолчанию), клонированные преторианцы Hives Expanded (Западный, Южный и Мёртвый Улей) доступны в создании персонажа и стартах Улья. Если Выкл, они скрыты в создании персонажа без влияния на существующих и завербованных преторианцев в сохранениях. Применяется сразу."
+
+msgid "Queen Praetorian births"
+msgstr "Рождение преторианцев Королевой"
+
+msgid "When On (default), player Queens gain a Give birth: Praetorian action spawning cloned Hives Expanded giant Praetorians. Applies live midgame."
+msgstr "Если Вкл (по умолчанию), у Королев игрока появляется действие «Родить: Преторианец», создающее клонированных гигантских преторианцев из Hives Expanded. Применяется сразу."
+
+msgid "Praetorian birth hunger cost"
+msgstr "Затраты голода на рождение преторианца"
+
+msgid "Base hunger cost to birth a Hives Expanded giant Praetorian (0–300, default 230, aligned with Queen and Prince costs). Deadhive Queens scale this by the Deadhive birth cost percentage. Applies live midgame."
+msgstr "Базовая стоимость голода для рождения гигантского преторианца Hives Expanded (0–300, по умолчанию 230, как для Королевы и Принца). Королевы Мёртвого Улья масштабируют её по своему проценту. Применяется сразу."
+
+# Right-click menu verbs, task bar & recruitment choice
+
+msgid "Feed"
+msgstr "Питаться"
+
+msgid "Feeding"
+msgstr "Питается"
+
+msgid "Give birth: Drone ({1})"
+msgstr "Родить: Трутень ({1})"
+
+msgid "Give birth: Soldier Drone ({1})"
+msgstr "Родить: Солдат-трутень ({1})"
+
+msgid "Give birth: Prince ({1})"
+msgstr "Родить: Принц ({1})"
+
+msgid "Give birth: Queen ({1})"
+msgstr "Родить: Королева ({1})"
+
+msgid "Give birth: Praetorian ({1})"
+msgstr "Родить: Преторианец ({1})"
+
+msgid "{1} (recruit)"
+msgstr "{1} (завербовать)"
+
+msgid "/WREE/! (recruit)"
+msgstr "/WREE/! (завербовать)"
+
+# Simulation notices
+
+msgid "Queen births are disabled in Playable Hivers settings."
+msgstr "Роды Королевы отключены в настройках Playable Hivers."
+
+msgid "Queen offspring births are disabled in Playable Hivers settings."
+msgstr "Рождение Королев отключено в настройках Playable Hivers."
+
+msgid "Hives Expanded Praetorian births are disabled in Playable Hivers settings."
+msgstr "Рождение преторианцев Hives Expanded отключено в настройках Playable Hivers."
+
+msgid "Give birth requires a Playable Hivers player Queen."
+msgstr "Для родов требуется Королева игрока из Playable Hivers."
+
+msgid "The Queen must belong to a player squad."
+msgstr "Королева должна принадлежать отряду игрока."
+
+msgid "Unknown Queen birth type."
+msgstr "Неизвестный тип родов Королевы."
+
+msgid "The Queen must wait {1,num=fix,p=1} more hour(s) before giving birth again."
+msgstr "Королева должна подождать ещё {1,num=fix,p=1} ч. перед следующими родами."
+
+msgid "The Queen needs {1} hunger to give birth."
+msgstr "Королеве требуется {1} сытости для родов."
+
+msgid "Birth failed: the squad, faction, terrain or character record cannot accept the newborn."
+msgstr "Роды не удались: отряд, фракция, местность или запись персонажа не могут принять новорождённого."
+
+msgid "Already full."
+msgstr "Уже сыт."
+
+msgid "Nothing edible remains on this body."
+msgstr "На этом теле не осталось ничего съедобного."
+
+# FCS Races, Characters, Starts & Research (ShownText)
+
+msgid "Hive Queen"
+msgstr "Королева Улья"
+
+msgid "Southern Hive Worker Drone"
+msgstr "Рабочий трутень Южного Улья"
+
+msgid "Southern Hive Soldier Drone"
+msgstr "Солдат-трутень Южного Улья"
+
+msgid "Southern Hive Prince"
+msgstr "Принц Южного Улья"
+
+msgid "Southern Hive Queen"
+msgstr "Королева Южного Улья"
+
+msgid "Deadhive Worker"
+msgstr "Рабочий Мёртвого Улья"
+
+msgid "Deadhive Soldier"
+msgstr "Солдат Мёртвого Улья"
+
+msgid "Deadhive Prince"
+msgstr "Принц Мёртвого Улья"
+
+msgid "Deadhive Queen"
+msgstr "Королева Мёртвого Улья"
+
+msgid "Hive Praetorian"
+msgstr "Преторианец Улья"
+
+msgid "Southern Hive Praetorian"
+msgstr "Преторианец Южного Улья"
+
+msgid "Deadhive Praetorian"
+msgstr "Преторианец Мёртвого Улья"
+
+msgid "Worker Drone"
+msgstr "Рабочий трутень"
+
+msgid "Hive Soldier Drone"
+msgstr "Солдат-трутень Улья"
+
+msgid "Hive Prince"
+msgstr "Принц Улья"
+
+msgid "Exiled Queen"
+msgstr "Изгнанная Королева"
+
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
+msgstr "Изгнанная из выводка с единственным трутнем-сопровождающим и брошенная в пустоши. Постройте новую империю или погибните."
+
+msgid "Exiled Troupe"
+msgstr "Изгнанная труппа"
+
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
+msgstr "Трое изгнанников Улья — Рабочий, Солдат-трутень и Принц — брошены в пустошах, чтобы создать новый выводок. Доступна любая форма Улья, Южного или Мёртвого Улья (включая детей при установленных Kenshi Kids и мосте)."
+
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
+msgstr "Королева Мёртвого Улья, Солдат Мёртвого Улья и три Рабочих Мёртвого Улья начинают в Островах Тумана."
+
+msgctxt "start difficulty"
+msgid "Default"
+msgstr "По умолчанию"
+
+msgctxt "start style"
+msgid "RPG"
+msgstr "Ролевая игра"
+
+msgid "Hive Buildings"
+msgstr "Постройки Улья"
+
+msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
+msgstr "Органические постройки и убранство Улья: общая хижина, хижина королевы, двери и трон."

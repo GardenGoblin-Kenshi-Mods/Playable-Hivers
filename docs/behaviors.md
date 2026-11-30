@@ -215,6 +215,16 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
   - Deadhive feeding (`B-13`) skips replaced robotic limbs without corrupting or detaching fitted prosthetics.
   - Western Hive robotics shops (`96265-__Southern hive.mod`) respect the live `Western Hivers trade with Southern Hivers & Deadhive` toggle (`B-10`).
 
+### `B-22` Full mod & settings localization (gettext catalogs & `ShownText`)
+
+- **Given** `PlayableHivers` ships UTF-8 gettext catalogs under `locale/<lang>/LC_MESSAGES/playable-hivers.po` for all 9 non-English Kenshi Steam languages (`de`, `es`, `fr`, `it`, `ja`, `ko`, `pt_BR`, `ru`, `zh_CN`) — never shipping `main.mo` or `<lang>.translation`,
+- **When** `PlayableHiversMod.Initialize` calls `context.AddTranslations("playable-hivers")` before `AddSettings`, `AddJobType`, `AddSystem`, and `AddUi` (including `PlayableHiversTextUi` registering `ShownText` display overrides),
+- **Then**
+  - **Mods-page settings (`HiveSettings`):** All 9 SubGroups, 39 Labels, and 39 Hints localize automatically via `ModSettingsRows` for every supported Kenshi locale without altering saved setting keys or values.
+  - **Dynamic & static UI surfaces:** `QueenBirthUi` localizes live-cost `Give birth: ... ({1})` captions, `FogmenFeedUi` localizes `Feed`, `FogmenFeedSystem` localizes the overhead `Feeding` `ModTaskBar` caption and registered job type, `BirthSystem` / `FogmenFeedSystem` localize all 11 player-facing notices, and `FogmenOfferScreamMirrorPatch` localizes the mirrored `{1} (recruit)` choice display (`Shown`) while preserving internal text.
+  - **Display-only FCS records & vanilla passthrough (`PlayableHiversTextUi`):** `ShownTextKind.Record` translates mod-owned race group (`44`), races (`33`–`41`, `68`–`70`), character templates (`10`–`24`, `64`–`65`, `71`–`73`), starts (`15`, `49`, `67` names & descriptions), and `Hive Buildings` research (`47` name & description). Core/community translations from `context.Data` are reused directly for Western Hive shopkeeper rejection lines (`51`–`54` via `ShownTextKind.DialogueLine` from sibling lines on `43329`, `43349`/`43366`, `96223`, `96266`/`96271`), cloned source race descriptions (`33`–`41`), `Wanderer` start `difficulty`/`style` (falling back to `.po` if untranslated), and the `"Core"` research category (so Research tabs never split).
+  - **Fallback & determinism:** `en_GB` and unsupported locales fall back cleanly to English; `GameLanguage.Detect` is never hijacked; `GameDatabase`, save payloads, and `IStateHashed` remain completely invariant across languages. *(Translating the `.mod` header description shown in Meitou's Mods detail pane is tracked upstream in `GardenGoblin-Kenshi-Mods/MeitouClient#7`.)*
+
 ---
 
 ## Settings & defaults
@@ -282,6 +292,7 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | `B-19` | `UnlockedSubracesCompatTests`, multi-mod `--data-check` | `mod-check` | Duplicate unlocks/acid/diet/AI goals ignored; Human Teeth additive toggle On/Off; robotic Queen defaults Off and opt-in applies `1535114` physiology; hidden when absent |
 | `B-20` | `HivesExpandedCompatTests`, multi-mod `--data-check` | `mod-check` | Cloned Western/Southern/Deadhive Praetorians (`68`–`70`) playable with giant stats, Soldier Plate armor, Queen Praetorian births (`230` cost), Deadhive Praetorian recognition/feeding/recruitment/acid-toggle; zero stubs when absent |
 | `B-21` | `HiveProstheticsCompatTests`, multi-mod `--data-check` | `mod-check` | All 22 prosthetics equipable on playable Hivers/Queens/Praetorians; fitted prosthetics survive `HiverRaceSwap` & Deadhive feeding; Western Hive robotics shop honors trade toggle |
+| `B-22` | `PlayableHiversLocalizationTests`, `release_artifact.py verify`, `audit-mods.sh` | `StateHasher` language invariance (`PlayableHiversLocalizationTests`) | All 9 non-English Kenshi locales translate Mods-page settings, dynamic birth verbs, `Feed`/`Feeding`, notices, recruit mirror, mod-owned FCS records, and vanilla shopkeeper/core passthroughs; `en_GB` & unsupported locales fall back cleanly to English |
 
 ---
 
@@ -297,3 +308,4 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | `B-09` | `OffspringHub` extension hook supporting optional [Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch). |
 | `B-10`, `B-18` | Fixes `/RACENAME/`, `/RACENAMEHIVE/`, and vanilla Deadhive dialogue recognition plus vanilla Hive shirt wearability for Southern Hivers, with a live Mods-page toggle controlling whether Western Hive shops trade with Southern Hivers & Deadhive. |
 | `B-12`, `B-13`, `B-14`, `B-15`, `B-16` | Configurable live **Deadhive** gameplay options: predatory feeding on corpses and incapacitated/restrained victims (with native eating animation, overhead progress bar, victim-coloured feeding bloodspatter shader, real body degradation, and efficiency/speed scaling), optional race-specific Deadhive attack-on-sight, optional NPC Deadhive recognition, and Deadhive-speaker-only dialogue recruitment using vanilla Fogman screams. |
+| `B-22` | Full localization across all 9 non-English Kenshi Steam languages (`## Languages`) covering Mods-page settings, menus, notices, races, starts, research, and vanilla shopkeeper dialogue passthrough. |

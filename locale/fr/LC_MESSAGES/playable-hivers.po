@@ -1,0 +1,409 @@
+# Playable Hivers — French localization.
+# Machine-translated strings; native-speaker corrections are welcome.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+
+# Settings — SubGroups & Labels & Hints
+
+msgid "Races"
+msgstr "Races"
+
+msgid "Playable Queens"
+msgstr "Reines jouables"
+
+msgid "When On (default), Western, Southern, and Deadhive Queens are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
+msgstr "Activé (par défaut) : les Reines de la Ruche occidentale, de la Ruche du Sud et de la Ruche morte sont sélectionnables à la création de personnage et les départs Reine (Reine exilée, Reine de la Ruche morte) sont affichés. Désactivé : les Reines sont retirées de la création et leurs départs sont masqués sans affecter les Reines existantes ni les naissances dans les sauvegardes en cours. S'applique en direct."
+
+msgid "Playable Hiver raw meat diet"
+msgstr "Régime de viande crue pour Rucheurs jouables"
+
+msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, and cloned Hives Expanded Praetorians) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
+msgstr "Activé (par défaut) : toutes les races de Playable Hivers (Reine occidentale, Ruche du Sud, Ruche morte et Prétoriens clonés de Hives Expanded) peuvent manger de la viande crue et de la viande crue avariée. Désactivé : ces aliments sont retirés de leur liste spéciale. Nécessite un redémarrage du jeu après modification."
+
+msgid "Starts"
+msgstr "Départs"
+
+msgid "Enable custom Hive starts"
+msgstr "Activer les départs personnalisés de la Ruche"
+
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Activé (par défaut) : les départs personnalisés de Playable Hivers (Reine exilée, Troupe exilée et Reine de la Ruche morte) apparaissent dans Nouvelle partie. Désactivé : ils sont masqués tandis que le départ d'origine L'Exilé de la Ruche reste disponible. S'applique en direct."
+
+msgid "Starter Hive Buildings research"
+msgstr "Recherche initiale Bâtiments de la Ruche"
+
+msgid "When On (default), Exiled Queen, Exiled Troupe, Deadhive Queen, and The Hive Exile start with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
+msgstr "Activé (par défaut) : Reine exilée, Troupe exilée, Reine de la Ruche morte et L'Exilé de la Ruche débutent avec la recherche Bâtiments de la Ruche débloquée. Désactivé : ces départs commencent sans cette recherche pour une progression par plans. S'applique en direct aux nouvelles parties."
+
+msgid "Blueprints"
+msgstr "Plans"
+
+msgid "Sell Hive Buildings blueprint"
+msgstr "Vendre le plan Bâtiments de la Ruche"
+
+msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Activé : un plan rare Bâtiments de la Ruche (toutes les habitations et équipements de ruche) peut apparaître dans les boutiques urbaines de technologie, d'aventure ou de construction et chez certaines caravanes rucheuses. Désactivé par défaut. N'affecte que les stocks marchands nouveaux ou renouvelés."
+
+msgid "Hive Buildings blueprint weight"
+msgstr "Poids d'apparition du plan Bâtiments de la Ruche"
+
+msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
+msgstr "Multiplicateur du poids de tirage du plan Bâtiments de la Ruche chez les marchands de ville et de caravane (0,25–5,0×, défaut 1,0×). S'applique en direct aux stocks nouveaux ou renouvelés."
+
+msgid "Birth"
+msgstr "Naissance"
+
+msgid "Allow Queen births"
+msgstr "Autoriser les naissances par la Reine"
+
+msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Activé (par défaut) : les Reines sélectionnées du joueur affichent les actions Donner naissance par clic droit maintenu. Désactivé : les menus et ordres de naissance sont désactivés sans supprimer les Reines existantes. S'applique en direct."
+
+msgid "Allow Queen offspring"
+msgstr "Autoriser la naissance de Reines"
+
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
+msgstr "Activé (par défaut) : les Reines peuvent engendrer de nouvelles Reines en plus des Ouvriers, Soldats et Princes. Désactivé : l'option Donner naissance : Reine est masquée et bloquée. S'applique en direct."
+
+msgid "Queen unconscious after birth"
+msgstr "Reine inconsciente après la naissance"
+
+msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
+msgstr "Activé (par défaut) : une naissance réussie rend la Reine inconsciente pendant la durée de récupération configurée. Désactivé : la Reine reste consciente. S'applique dès la prochaine naissance."
+
+msgid "Queen recovery duration (s)"
+msgstr "Durée de récupération de la Reine (s)"
+
+msgid "Seconds a Queen remains unconscious after giving birth when Queen unconscious after birth is On (1–300 s, default 10 s). Applies live to the next birth."
+msgstr "Secondes pendant lesquelles une Reine reste inconsciente après une naissance lorsque « Reine inconsciente après la naissance » est activé (1–300 s, défaut 10 s). S'applique dès la prochaine naissance."
+
+msgid "Newborn unconscious after birth"
+msgstr "Nouveau-né inconscient après la naissance"
+
+msgid "When On (default), newborns start unconscious for the configured recovery duration (re-applied after closing the recruit editor unless suppressed by a child-birth patch). When Off, newborns stay conscious. Applies live to the next birth."
+msgstr "Activé (par défaut) : les nouveau-nés commencent inconscients pendant la durée de récupération configurée (réappliquée après fermeture de l'éditeur de recrue sauf suppression par un patch d'enfantement). Désactivé : ils restent conscients. S'applique dès la prochaine naissance."
+
+msgid "Newborn recovery duration (s)"
+msgstr "Durée de récupération du nouveau-né (s)"
+
+msgid "Seconds Western and Southern Hive newborns remain unconscious after birth (0–1800 s, default 600 s). Applies live to the next birth."
+msgstr "Secondes pendant lesquelles les nouveau-nés de la Ruche occidentale et du Sud restent inconscients après la naissance (0–1800 s, défaut 600 s). S'applique dès la prochaine naissance."
+
+msgid "Deadhive newborn recovery duration (s)"
+msgstr "Durée de récupération du nouveau-né de Ruche morte (s)"
+
+msgid "Seconds Deadhive newborns remain unconscious after birth (0–1800 s, default 300 s). Applies live to the next birth."
+msgstr "Secondes pendant lesquelles les nouveau-nés de la Ruche morte restent inconscients après la naissance (0–1800 s, défaut 300 s). S'applique dès la prochaine naissance."
+
+msgid "Newborn starting hunger"
+msgstr "Faim initiale du nouveau-né"
+
+msgid "Starting hunger level of newly birthed Hivers (50–300, default 175). Applies live to the next birth."
+msgstr "Niveau de faim initial des Rucheurs nouvellement nés (50–300, défaut 175). S'applique dès la prochaine naissance."
+
+msgid "Birth cooldown (hours)"
+msgstr "Temps de recharge des naissances (heures)"
+
+msgid "Minimum in-game hours a Queen must wait between births (0–72 hours, default 0 = no cooldown). Persists across saves and applies live midgame."
+msgstr "Heures de jeu minimales qu'une Reine doit attendre entre deux naissances (0–72 heures, défaut 0 = aucun délai). Conservé dans les sauvegardes et appliqué en direct."
+
+msgid "Drone birth hunger cost"
+msgstr "Coût en faim d'une naissance d'Ouvrier"
+
+msgid "Base hunger cost to birth a Worker Drone (0–300, default 100). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Coût de faim de base pour engendrer un Ouvrier (0–300, défaut 100). Met à jour en direct le menu de naissance et la prochaine naissance ; les Reines de la Ruche morte appliquent leur pourcentage de coût."
+
+msgid "Soldier Drone birth hunger cost"
+msgstr "Coût en faim d'une naissance de Soldat"
+
+msgid "Base hunger cost to birth a Soldier Drone (0–300, default 180). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Coût de faim de base pour engendrer un Soldat (0–300, défaut 180). Met à jour en direct le menu de naissance et la prochaine naissance ; les Reines de la Ruche morte appliquent leur pourcentage de coût."
+
+msgid "Prince birth hunger cost"
+msgstr "Coût en faim d'une naissance de Prince"
+
+msgid "Base hunger cost to birth a Prince (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Coût de faim de base pour engendrer un Prince (0–300, défaut 230). Met à jour en direct le menu de naissance et la prochaine naissance ; les Reines de la Ruche morte appliquent leur pourcentage de coût."
+
+msgid "Queen birth hunger cost"
+msgstr "Coût en faim d'une naissance de Reine"
+
+msgid "Base hunger cost to birth a Queen (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Coût de faim de base pour engendrer une Reine (0–300, défaut 230). Met à jour en direct le menu de naissance et la prochaine naissance ; les Reines de la Ruche morte appliquent leur pourcentage de coût."
+
+msgid "Deadhive"
+msgstr "Ruche morte"
+
+msgid "Deadhive birth cost (%)"
+msgstr "Coût de naissance de la Ruche morte (%)"
+
+msgid "Percentage of base caste hunger costs paid by Deadhive Queens (10–100%, default 33%). Updates the Deadhive Queen's Give birth menu and next birth live."
+msgstr "Pourcentage du coût de faim de base par caste payé par les Reines de la Ruche morte (10–100 %, défaut 33 %). Met à jour en direct le menu et la prochaine naissance."
+
+msgid "Deadhive attacked on sight"
+msgstr "Ruche morte attaquée à vue"
+
+msgid "When On, NPC factions attack individual player Deadhive characters on sight regardless of faction alliance (exempting NPC Deadhive, animals, and hired contracts), without changing player-faction relations or marking non-Deadhive squadmates hostile. Off by default. Applies live midgame."
+msgstr "Activé : les factions PNJ attaquent à vue les personnages individuels de la Ruche morte du joueur quelle que soit l'alliance (hors PNJ de la Ruche morte, animaux et mercenaires engagés), sans modifier les relations de faction ni rendre hostiles les autres membres de l'escouade. Désactivé par défaut. S'applique en direct."
+
+msgid "Consume corpses"
+msgstr "Dévorer les cadavres"
+
+msgid "When On (default), player Deadhive characters can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
+msgstr "Activé (par défaut) : les personnages de la Ruche morte du joueur peuvent maintenir le clic droit sur un cadavre non robotique éligible pour le dévorer, dégradant les membres afin de restaurer la faim. S'applique en direct."
+
+msgid "Feed on incapacitated"
+msgstr "Se nourrir sur les victimes neutralisées"
+
+msgid "When On (default), player Deadhive characters can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
+msgstr "Activé (par défaut) : les personnages de la Ruche morte du joueur peuvent maintenir le clic droit sur une victime non robotique inconsciente ou entravée pour s'en nourrir, infligeant de vrais dégâts aux membres et restaurant la faim. S'applique en direct."
+
+msgid "Feeding efficiency"
+msgstr "Efficacité de nutrition"
+
+msgid "Multiplier for hunger restored per unit of consumed flesh (0.25–3.0×, default 1.0×). Independent of feeding speed. Applies live midgame."
+msgstr "Multiplicateur de la faim restaurée par unité de chair consommée (0,25–3,0×, défaut 1,0×). Indépendant de la vitesse de nutrition. S'applique en direct."
+
+msgid "Feeding speed"
+msgstr "Vitesse de nutrition"
+
+msgid "Multiplier for how quickly playable Deadhive characters consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
+msgstr "Multiplicateur de la vitesse à laquelle les personnages de la Ruche morte consomment la chair et les membres (0,05–3,0×, défaut 1,0× ; ~0,15× correspond à la vitesse du poteau d'origine). Indépendant de l'efficacité. S'applique en direct, y compris aux repas en cours."
+
+msgid "Feeding bloodspatter"
+msgstr "Éclaboussures de sang en se nourrissant"
+
+msgid "When On (default), playable Deadhive characters accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
+msgstr "Activé (par défaut) : les personnages de la Ruche morte accumulent le sang de la victime sur la tête, le torse et les bras via le shader de sang en se nourrissant ; il sèche et s'estompe avec le temps ou se lave plus vite sous la pluie et dans l'eau. S'applique en direct."
+
+msgid "Feeding bloodspatter buildup"
+msgstr "Accumulation des éclaboussures de sang"
+
+msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Deadhive character (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
+msgstr "Multiplicateur de la vitesse d'accumulation des éclaboussures de sang sur un personnage de la Ruche morte en train de se nourrir (0,25–5,0×, défaut 1,0×). Des valeurs élevées le couvrent plus vite à chaque morsure. S'applique en direct."
+
+msgid "Feeding bloodspatter decay"
+msgstr "Dissipation des éclaboussures de sang"
+
+msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
+msgstr "Multiplicateur de la vitesse à laquelle les éclaboussures sèchent, s'estompent et se lavent sous la pluie ou dans l'eau (0,25–5,0×, défaut 1,0×). Des valeurs faibles les font durer plus longtemps ; des valeurs élevées les effacent plus vite. S'applique en direct."
+
+msgid "Deadhive acid immunity"
+msgstr "Immunité à l'acide de la Ruche morte"
+
+msgid "When On (default), playable Deadhive characters keep Hive acid immunity (acid rain, acid water, acid ground). When Off, playable Deadhive characters take vanilla acid damage while Western and Southern Hivers remain immune. Applies live midgame."
+msgstr "Activé (par défaut) : les personnages de la Ruche morte conservent l'immunité à l'acide de la Ruche (pluie, eau et sol acides). Désactivé : ils subissent les dégâts d'acide d'origine tandis que les Ruches occidentale et du Sud restent immunisées. S'applique en direct."
+
+msgid "NPC Deadhive recognize player Deadhive"
+msgstr "La Ruche morte PNJ reconnaît celle du joueur"
+
+msgid "When On, NPC Deadhive (Fogmen) do not attack, kidnap, or eat player Deadhive characters unless provoked, without altering Deadhive-to-player faction standing or sparing non-Deadhive squadmates. Off by default. Applies live midgame."
+msgstr "Activé : les PNJ de la Ruche morte (Hommes-brumes) n'attaquent, n'enlèvent et ne dévorent pas les personnages de la Ruche morte du joueur sans provocation, sans modifier les relations de faction ni épargner les autres membres de l'escouade. Désactivé par défaut. S'applique en direct."
+
+msgid "Allow Deadhive recruitment"
+msgstr "Autoriser le recrutement de la Ruche morte"
+
+msgid "When On, playable Deadhive Princes and Deadhive Queens who initiate dialogue with eligible NPC Deadhive can recruit them into the player squad (opens recruit editor). Non-Deadhive speakers never receive recruitment lines. Off by default. Applies live midgame."
+msgstr "Activé : les Princes et Reines de la Ruche morte jouables qui engagent le dialogue avec des PNJ éligibles de la Ruche morte peuvent les recruter dans l'escouade (ouvre l'éditeur de recrue). Les autres interlocuteurs ne reçoivent jamais d'option de recrutement. Désactivé par défaut. S'applique en direct."
+
+msgid "Any Deadhive caste can recruit"
+msgstr "Toute caste de la Ruche morte peut recruter"
+
+msgid "When On, any playable Deadhive caste (Worker, Soldier, Prince, Queen, or Praetorian) can recruit NPC Deadhive through dialogue instead of only Deadhive Princes and Deadhive Queens. Off by default. Applies live midgame."
+msgstr "Activé : n'importe quelle caste jouable de la Ruche morte (Ouvrier, Soldat, Prince, Reine ou Prétorien) peut recruter des PNJ de la Ruche morte par dialogue au lieu des seuls Princes et Reines. Désactivé par défaut. S'applique en direct."
+
+msgid "Dialogue"
+msgstr "Dialogue"
+
+msgid "Western Hivers trade with Southern Hivers & Deadhive"
+msgstr "La Ruche occidentale commerce avec le Sud et la Ruche morte"
+
+msgid "When Off (default), Western Hive shopkeepers and robotics shops treat Southern Hivers and Deadhive (including Queens) as Hiveless and refuse trade. When On, they trade normally while still recognizing them as Hive. Applies live midgame."
+msgstr "Désactivé (par défaut) : les marchands et boutiques de robotique de la Ruche occidentale traitent la Ruche du Sud et la Ruche morte (y compris les Reines) comme Sans-ruche et refusent le commerce. Activé : ils commercent normalement tout en les reconnaissant comme Rucheurs. S'applique en direct."
+
+msgid "Compatibility — Queen Retexture"
+msgstr "Compatibilité — Queen Retexture"
+
+msgid "Use alternate Queen meshes"
+msgstr "Utiliser les modèles alternatifs de Reine"
+
+msgid "When On (default), copy Southern Hive Queen and Fog Queen body textures/heads onto Playable Hivers' matching Queens. Off keeps every Queen on the Western Hive Queen mesh. Requires QueenRetexture.mod in the load order and a game restart after changing."
+msgstr "Activé (par défaut) : copie les textures corporelles et têtes de la Reine du Sud et de la Reine des brumes sur les Reines correspondantes de Playable Hivers. Désactivé : toutes les Reines conservent le modèle de la Reine occidentale. Nécessite QueenRetexture.mod dans l'ordre de chargement et un redémarrage du jeu."
+
+msgid "Compatibility — Unlocked Subraces"
+msgstr "Compatibilité — Unlocked Subraces"
+
+msgid "Southern & Deadhive eat Human Teeth"
+msgstr "Ruche du Sud et Ruche morte mangent les dents humaines"
+
+msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
+msgstr "Fonction ajoutée d'Unlocked Subraces : activé (par défaut), les Ouvriers et Soldats jouables de la Ruche du Sud et de la Ruche morte peuvent manger des dents humaines (comme dans Unlocked Subraces) sans modifier les fiches PNJ externes. Nécessite un redémarrage du jeu."
+
+msgid "Use Unlocked Subraces robotic Queen"
+msgstr "Utiliser la Reine robotique d'Unlocked Subraces"
+
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
+msgstr "Comportement conflictuel d'Unlocked Subraces (désactivé par défaut pour préserver la Reine organique de Playable Hivers) : activé, applique aux Reines la physiologie robotique sans faim d'Unlocked Subraces (robot = vrai, taux de faim = 0, vitesse 50–100). Les Reines robotiques ne peuvent pas manger pour compenser les coûts de faim des naissances. Nécessite un redémarrage du jeu."
+
+msgid "Compatibility — Hives Expanded"
+msgstr "Compatibilité — Hives Expanded"
+
+msgid "Playable Praetorians"
+msgstr "Prétoriens jouables"
+
+msgid "When On (default), cloned Hives Expanded Western, Southern, and Deadhive Praetorians appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians or recruited Deadhive Praetorians in active saves. Applies live."
+msgstr "Activé (par défaut) : les Prétoriens clonés de Hives Expanded (occidentaux, du Sud et de la Ruche morte) apparaissent à la création de personnage et dans les départs de la Ruche. Désactivé : ils sont masqués de la création sans affecter les Prétoriens existants ou recrutés dans les sauvegardes en cours. S'applique en direct."
+
+msgid "Queen Praetorian births"
+msgstr "Naissances de Prétoriens par la Reine"
+
+msgid "When On (default), player Queens gain a Give birth: Praetorian action spawning cloned Hives Expanded giant Praetorians. Applies live midgame."
+msgstr "Activé (par défaut) : les Reines du joueur disposent de l'action Donner naissance : Prétorien faisant apparaître des Prétoriens géants clonés de Hives Expanded. S'applique en direct."
+
+msgid "Praetorian birth hunger cost"
+msgstr "Coût en faim d'une naissance de Prétorien"
+
+msgid "Base hunger cost to birth a Hives Expanded giant Praetorian (0–300, default 230, aligned with Queen and Prince costs). Deadhive Queens scale this by the Deadhive birth cost percentage. Applies live midgame."
+msgstr "Coût de faim de base pour engendrer un Prétorien géant de Hives Expanded (0–300, défaut 230, aligné sur Reine et Prince). Les Reines de la Ruche morte appliquent leur pourcentage de coût. S'applique en direct."
+
+# Right-click menu verbs, task bar & recruitment choice
+
+msgid "Feed"
+msgstr "Se nourrir"
+
+msgid "Feeding"
+msgstr "Se nourrit"
+
+msgid "Give birth: Drone ({1})"
+msgstr "Donner naissance : Ouvrier ({1})"
+
+msgid "Give birth: Soldier Drone ({1})"
+msgstr "Donner naissance : Soldat ({1})"
+
+msgid "Give birth: Prince ({1})"
+msgstr "Donner naissance : Prince ({1})"
+
+msgid "Give birth: Queen ({1})"
+msgstr "Donner naissance : Reine ({1})"
+
+msgid "Give birth: Praetorian ({1})"
+msgstr "Donner naissance : Prétorien ({1})"
+
+msgid "{1} (recruit)"
+msgstr "{1} (recruter)"
+
+msgid "/WREE/! (recruit)"
+msgstr "/WREE/! (recruter)"
+
+# Simulation notices
+
+msgid "Queen births are disabled in Playable Hivers settings."
+msgstr "Les naissances par la Reine sont désactivées dans les paramètres de Playable Hivers."
+
+msgid "Queen offspring births are disabled in Playable Hivers settings."
+msgstr "La naissance de nouvelles Reines est désactivée dans les paramètres de Playable Hivers."
+
+msgid "Hives Expanded Praetorian births are disabled in Playable Hivers settings."
+msgstr "Les naissances de Prétoriens de Hives Expanded sont désactivées dans les paramètres de Playable Hivers."
+
+msgid "Give birth requires a Playable Hivers player Queen."
+msgstr "Donner naissance requiert une Reine du joueur issue de Playable Hivers."
+
+msgid "The Queen must belong to a player squad."
+msgstr "La Reine doit appartenir à une escouade du joueur."
+
+msgid "Unknown Queen birth type."
+msgstr "Type de naissance de Reine inconnu."
+
+msgid "The Queen must wait {1,num=fix,p=1} more hour(s) before giving birth again."
+msgstr "La Reine doit encore attendre {1,num=fix,p=1} heure(s) avant de pouvoir donner naissance à nouveau."
+
+msgid "The Queen needs {1} hunger to give birth."
+msgstr "La Reine a besoin de {1} de faim pour donner naissance."
+
+msgid "Birth failed: the squad, faction, terrain or character record cannot accept the newborn."
+msgstr "Échec de la naissance : l'escouade, la faction, le terrain ou la fiche de personnage ne peuvent pas accueillir le nouveau-né."
+
+msgid "Already full."
+msgstr "Déjà rassasié."
+
+msgid "Nothing edible remains on this body."
+msgstr "Il ne reste plus rien de comestible sur ce corps."
+
+# FCS Races, Characters, Starts & Research (ShownText)
+
+msgid "Hive Queen"
+msgstr "Reine de la Ruche"
+
+msgid "Southern Hive Worker Drone"
+msgstr "Ouvrier de la Ruche du Sud"
+
+msgid "Southern Hive Soldier Drone"
+msgstr "Soldat de la Ruche du Sud"
+
+msgid "Southern Hive Prince"
+msgstr "Prince de la Ruche du Sud"
+
+msgid "Southern Hive Queen"
+msgstr "Reine de la Ruche du Sud"
+
+msgid "Deadhive Worker"
+msgstr "Ouvrier de la Ruche morte"
+
+msgid "Deadhive Soldier"
+msgstr "Soldat de la Ruche morte"
+
+msgid "Deadhive Prince"
+msgstr "Prince de la Ruche morte"
+
+msgid "Deadhive Queen"
+msgstr "Reine de la Ruche morte"
+
+msgid "Hive Praetorian"
+msgstr "Prétorien de la Ruche"
+
+msgid "Southern Hive Praetorian"
+msgstr "Prétorien de la Ruche du Sud"
+
+msgid "Deadhive Praetorian"
+msgstr "Prétorien de la Ruche morte"
+
+msgid "Worker Drone"
+msgstr "Ouvrier"
+
+msgid "Hive Soldier Drone"
+msgstr "Soldat de la Ruche"
+
+msgid "Hive Prince"
+msgstr "Prince de la Ruche"
+
+msgid "Exiled Queen"
+msgstr "Reine exilée"
+
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
+msgstr "Chassée de votre couvée avec un unique ouvrier pour escorte et abandonnée dans les terres désolées. Bâtissez un nouvel empire ou périssez."
+
+msgid "Exiled Troupe"
+msgstr "Troupe exilée"
+
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
+msgstr "Trois parias de la Ruche — Ouvrier, Soldat et Prince — livrés à eux-mêmes pour rebâtir une couvée dans les terres désolées. Toute forme de Ruche, Ruche du Sud ou Ruche morte est sélectionnable (y compris les enfants lorsque Kenshi Kids et le pont sont chargés)."
+
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
+msgstr "Reine de la Ruche morte, Soldat de la Ruche morte et trois Ouvriers de la Ruche morte débutant dans les Îles de Brume."
+
+msgctxt "start difficulty"
+msgid "Default"
+msgstr "Par défaut"
+
+msgctxt "start style"
+msgid "RPG"
+msgstr "Jeu de rôle"
+
+msgid "Hive Buildings"
+msgstr "Bâtiments de la Ruche"
+
+msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
+msgstr "Habitations et aménagements organiques de la Ruche : hutte commune, hutte de la reine, portes et trône."

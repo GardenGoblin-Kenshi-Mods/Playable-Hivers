@@ -19,6 +19,7 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
     readonly Action<string> _log;
     readonly OffspringHub _offspring;
     readonly SettingsBridge _settings;
+    readonly PlayableHiversTranslator _translator;
     readonly Dictionary<LastingId, double> _lastBirthGameHours = [];
 
     public BirthSystem(
@@ -26,13 +27,15 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         Action<CharacterId, float> openCharacterEditor,
         Action<string> log,
         OffspringHub offspring,
-        SettingsBridge settings)
+        SettingsBridge settings,
+        PlayableHiversTranslator? translator = null)
         : this(
             population is not null ? population.SpawnIntoPlayerSquad : null,
             openCharacterEditor,
             log,
             offspring,
-            settings)
+            settings,
+            translator)
     {
     }
 
@@ -41,13 +44,15 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         Action<CharacterId, float> openCharacterEditor,
         Action<string> log,
         OffspringHub offspring,
-        SettingsBridge settings)
+        SettingsBridge settings,
+        PlayableHiversTranslator? translator = null)
     {
         _spawnIntoPlayerSquad = spawnIntoPlayerSquad;
         _openCharacterEditor = openCharacterEditor;
         _log = log;
         _offspring = offspring;
         _settings = settings;
+        _translator = translator ?? PlayableHiversTranslator.English;
     }
 
     /// <summary>Number of Queens with recorded last-birth timestamps (for diagnostics and tests).</summary>
@@ -128,19 +133,19 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         _log(FormattableString.Invariant($"birth requested: queen {command.Queen}, kind {command.Kind}, tick {command.Tick}"));
         if (!_settings.LiveAllowQueenBirths())
         {
-            world.Post("Queen births are disabled in Playable Hivers settings.");
+            world.Post(_translator.Tr("Queen births are disabled in Playable Hivers settings."));
             return;
         }
 
         if (command.Kind == BirthKind.Queen && !_settings.LiveAllowQueenOffspring())
         {
-            world.Post("Queen offspring births are disabled in Playable Hivers settings.");
+            world.Post(_translator.Tr("Queen offspring births are disabled in Playable Hivers settings."));
             return;
         }
 
         if (command.Kind == BirthKind.GiantPraetorian && !_settings.LiveAllowHivesExpandedPraetorianBirths())
         {
-            world.Post("Hives Expanded Praetorian births are disabled in Playable Hivers settings.");
+            world.Post(_translator.Tr("Hives Expanded Praetorian births are disabled in Playable Hivers settings."));
             return;
         }
 
@@ -151,13 +156,13 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
             || queenCold is not { IsPlayer: true, Medical: { Dead: false } medical, Race: { } queenRace }
             || !QueenProfile.IsQueen(queenRace))
         {
-            world.Post("Give birth requires the Queen Start with Birthing player Queen.");
+            world.Post(_translator.Tr("Give birth requires a Playable Hivers player Queen."));
             return;
         }
 
         if (queenCold.SquadId < 0 || _spawnIntoPlayerSquad is null)
         {
-            world.Post("The Queen must belong to a player squad.");
+            world.Post(_translator.Tr("The Queen must belong to a player squad."));
             return;
         }
 
@@ -165,7 +170,7 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         var birth = Birth.Of(command.Kind, queenRaceId, _settings);
         if (birth is null)
         {
-            world.Post("Unknown Queen birth type.");
+            world.Post(_translator.Tr("Unknown Queen birth type."));
             return;
         }
 
@@ -177,8 +182,9 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
             if (elapsedHours >= 0d && elapsedHours < cooldownHours)
             {
                 double remainingHours = cooldownHours - elapsedHours;
-                world.Post(FormattableString.Invariant(
-                    $"The Queen must wait {remainingHours:0.0} more hour(s) before giving birth again."));
+                world.Post(_translator.TrFormat(
+                    "The Queen must wait {1,num=fix,p=1} more hour(s) before giving birth again.",
+                    remainingHours));
                 return;
             }
         }
@@ -192,7 +198,8 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
 
         if (medical.Hunger < birth.HungerCost)
         {
-            world.Post(FormattableString.Invariant($"The Queen needs {birth.HungerCost * 100:0} hunger to give birth."));
+            string requiredHungerText = FormattableString.Invariant($"{birth.HungerCost * 100:0}");
+            world.Post(_translator.TrFormat("The Queen needs {1} hunger to give birth.", requiredHungerText));
             return;
         }
 
@@ -200,7 +207,7 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         var newborn = _spawnIntoPlayerSquad(world, queenCold.SquadId, recordId, new(queenPosition.X + 2, queenPosition.Z));
         if (newborn.IsNone)
         {
-            world.Post("Birth failed: the squad, faction, terrain or character record cannot accept the newborn.");
+            world.Post(_translator.Tr("Birth failed: the squad, faction, terrain or character record cannot accept the newborn."));
             return;
         }
 

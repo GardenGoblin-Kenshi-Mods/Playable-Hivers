@@ -38,7 +38,7 @@ export KENSHI_PATH=/path/to/Kenshi
 ./tools/stage.sh
 ```
 
-- `out/PlayableHivers/` contains `PlayableHivers.mod`, `meitou.json`, and `PlayableHivers.dll` (compiled in `Release` with `Optimize=true`, `Deterministic=true`, `DebugType=embedded`, `EmbedAllSources=true`, and Source Link).
+- `out/PlayableHivers/` contains `PlayableHivers.mod`, `meitou.json`, `PlayableHivers.dll`, and `locale/` (compiled in `Release` with `Optimize=true`, `Deterministic=true`, `DebugType=embedded`, `EmbedAllSources=true`, and Source Link).
 - `out/PlayableHivers-<version>.zip` is built deterministically by `tools/archive-package.sh`, alongside non-circular `PlayableHivers-<version>.contents.sha256` and `PlayableHivers-<version>.zip.sha256` manifests and `out/PlayableHivers.binlog` (scanned by `tools/check-binlog-secrets.sh`).
 - If NuGet dependencies or `.github/meitou-client.ref` change, refresh `nix/deps.json` with `./tools/update-nix-deps.sh`.
 - Unit, save/reload integration, and headless behavioral tests (`tests/PlayableHivers.Tests/`) run locally via `./tools/test.sh` (not executed in GitHub Actions CI; set `CI=true` locally to enforce strict warnings-as-errors).
@@ -85,4 +85,4 @@ gh workflow run publish-steam.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
 
 ## Debug trace
 
-Set `MEITOU_PLAYABLE_HIVERS_DEBUG=1` before launching Meitou to log birth requests, spawn IDs, editor queue/open/close, and post-editor KO commands as `mod       playable-hivers:` lines in Meitou's `log.txt`. Never posts player-facing diagnostic messages.
+Set `MEITOU_PLAYABLE_HIVERS_DEBUG=1` before launching Meitou to log initialization (`language=<code >; translationsLoaded=<bool>`), birth requests, spawn IDs, editor queue/open/close, and post-editor KO commands as `mod       playable-hivers:` lines in Meitou's `log.txt`. Never posts player-facing diagnostic messages.

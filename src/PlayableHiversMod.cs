@@ -1,5 +1,6 @@
 using System.Reflection;
 using HarmonyLib;
+using Meitou.Localisation;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Dialogue;
@@ -37,6 +38,12 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     public void Initialize(ModContext context)
     {
         var log = DebugLog.Of(context);
+        bool hasTranslations = context.AddTranslations(PlayableHiversLocalisation.TranslationDomain);
+        var ownCatalog = new ModTranslations();
+        if (hasTranslations)
+            ownCatalog.Add(context.Folder, PlayableHiversLocalisation.TranslationDomain, context.Language);
+        var translator = PlayableHiversTranslator.FromContext(context, ownCatalog);
+
         var settings = new HiveSettings
         {
             QueenRetextureAvailable = QueenRetexture.IsPresent(context.Data),
@@ -54,7 +61,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         FogmenAcidImmunityPatch.Bind(bridge);
         FogmenAggroRuntime.Bind(bridge);
         FogmenCaptiveSpareRuntime.Bind(bridge);
-        FogmenTalkRuntime.Bind(bridge, log);
+        FogmenTalkRuntime.Bind(bridge, log, translator);
         FogmenFeedBloodRuntime.Bind(bridge, log);
         BirthEditorGate.Bind(context.Enqueue, log);
 
@@ -68,27 +75,29 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             HiveDialogueConditions.FogmanSpeakerRecruitmentCode,
             check => HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(bridge, context.Data, check));
 
-        context.AddJobType(FogmenFeedTypes.FeedTaskType, FogmenFeedTypes.TaskBarCaption);
+        context.AddJobType(FogmenFeedTypes.FeedTaskType, translator.Tr(FogmenFeedTypes.TaskBarCaption));
 
         var snapshotCache = new FogmenSnapshotCache();
         context.AddFrame(frame => snapshotCache.Update(frame.Snapshot));
 
-        var birthUi = new QueenBirthUi(bridge);
+        var birthUi = new QueenBirthUi(bridge, translator);
         var feedUi = new FogmenFeedUi(bridge, snapshotCache, log);
+        var textUi = new PlayableHiversTextUi(context.Data, translator);
         context.AddSystem("compat-normalize",
             build => new HiverCompatNormalizationSystem(build.Data, log),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("birth",
-            build => new BirthSystem(build.Find<PopulationSystem>(), QueenBirthUi.OpenCharacterEditor, log, _offspring, bridge),
+            build => new BirthSystem(build.Find<PopulationSystem>(), QueenBirthUi.OpenCharacterEditor, log, _offspring, bridge, translator),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("fogmen-feed",
-            build => new FogmenFeedSystem(build.Data, bridge, log),
+            build => new FogmenFeedSystem(build.Data, bridge, log, translator: translator),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("fogmen-recognition",
             build => new FogmenRecognitionSystem(build.Data?.Relations, build.Find<DialogueSystem>(), bridge),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddUi(birthUi);
         context.AddUi(feedUi);
+        context.AddUi(textUi);
         context.Harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
         VerifyHarmonyPatches(context);
 
@@ -101,7 +110,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         string compatSummary = FormattableString.Invariant(
             $"Compat(QueenRetexture={settings.QueenRetextureAvailable}:{settings.UseAlternateQueenMeshes}, PRU={PlayableRacesUnlocked.IsPresent(context.Data)}, UnlockedSubraces={settings.UnlockedSubracesAvailable}(HumanTeeth={settings.UnlockedSubracesHumanTeethDiet},RoboticQueen={settings.UseUnlockedSubracesRoboticQueen}), HivesExpanded={settings.HivesExpandedAvailable}(Playable={settings.PlayableHivesExpandedPraetorians},Births={settings.AllowHivesExpandedPraetorianBirths}))");
         log(FormattableString.Invariant(
-            $"initialized: SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; WesternHiversTradeWithOtherHives={settings.WesternHiversTradeWithOtherHives}; {racesAndStartsSummary}; {costSummary}; {deadhiveSummary}; {compatSummary}"));
+            $"initialized: language={context.Language}; translationsLoaded={hasTranslations}; SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; WesternHiversTradeWithOtherHives={settings.WesternHiversTradeWithOtherHives}; {racesAndStartsSummary}; {costSummary}; {deadhiveSummary}; {compatSummary}"));
     }
 
     public void DependentFailed(string modId)

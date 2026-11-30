@@ -28,31 +28,26 @@ readme_extra_docs: '- `docs/source-behavior.md`: inspected source behavior.
 
     '
 readme_features: '- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate
-    race groups with Worker, Soldier Drone, Prince, and organic Queen races (with
-    a live **Races → Playable Queens** toggle for character creation).
+    race groups with Worker, Soldier Drone, Prince, and organic Queen races (live **Races
+    → Playable Queens** toggle).
 
     - Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts
-    alongside `The Hive Exile` (with live **Starts** toggles for custom starts and
-    `Hive Buildings` starter research, plus 16-material hive structures).
+    alongside `The Hive Exile` (live **Starts** toggles for custom starts and `Hive
+    Buildings` starter research, plus 16-material hive structures).
 
     - Optionally sells the `Hive Buildings` blueprint across town and caravan vendors
-    via a live toggle (Off by default) with a configurable roll weight multiplier
-    (`0.25`–`5.0×`).
+    via a live toggle (Off by default) with a configurable roll weight (`0.25`–`5.0×`).
 
     - Hold right-click a selected Queen for `Give birth:` actions (`Drone`, `Soldier
     Drone`, `Prince`, `Queen`, plus giant `Praetorian` with `Hives Expanded`), with
-    live controls for caste & Deadhive hunger costs, per-Queen cooldown (`0`–`72`
-    h, save-persisted), newborn starting hunger (`50`–`300`), and failed-spawn protection.
+    live controls for caste & Deadhive hunger costs, save-persisted cooldown (`0`–`72`
+    h), newborn hunger (`50`–`300`), recruit editor, and Queen/newborn recovery KO
+    durations.
 
-    - Opens the in-play recruit editor for newborns, with configurable Queen recovery
-    KO (`1`–`300 s`) and newborn recovery KO (`0`–`1800 s`, separate Western/Southern
-    `600 s` and Deadhive `300 s` defaults).
-
-    - Built-in, load-order-independent compatibility for `QueenRetexture.mod` (Southern/Deadhive
-    Queen visuals), `Playable Races Unlocked`, `Unlocked Subraces` (Human Teeth diet
-    & optional robotic Queen), `Hives Expanded` (playable & birthable giant Praetorians
-    + armor rules), and `Hive Prosthetics`, with per-mod Compatibility settings shown
-    only when installed.
+    - Built-in, load-order-independent compatibility for `QueenRetexture.mod`, `Playable
+    Races Unlocked`, `Unlocked Subraces` (Human Teeth diet & optional robotic Queen),
+    `Hives Expanded` (playable & birthable giant Praetorians + armor rules), and `Hive
+    Prosthetics`, with per-mod settings shown only when installed.
 
     - Grants Raw Meat / Foul Raw Meat diets (**Races → Playable Hiver raw meat diet**)
     and Hive weather/acid immunities (live **Deadhive → Deadhive acid immunity** toggle),
@@ -66,10 +61,23 @@ readme_features: '- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in se
     - Live-toggleable **Deadhive** gameplay: predatory feeding on corpses and incapacitated/restrained
     victims (eating animation, overhead bar, victim-coloured bloodspatter shader with
     buildup/decay sliders and rain/water wash-off, real limb degradation, efficiency/speed
-    sliders, multi-Deadhive feeding, sneak break/resume, civilian crime rules), per-individual
-    attack-on-sight, NPC Deadhive recognition, and Deadhive-speaker-only scream recruitment.
+    sliders, sneak break/resume, crime rules), attack-on-sight, NPC Deadhive recognition,
+    and Deadhive-speaker-only scream recruitment.
+
+    - Full localization across all 9 non-English Kenshi languages (settings, menus,
+    notices, races, starts, and research).
 
     '
+readme_languages: |-
+    - Chinese (Simplified)/简体中文 (AI)
+    - French/Français (AI)
+    - German/Deutsch (AI)
+    - Italian/Italiano (AI)
+    - Japanese/日本語 (AI)
+    - Korean/한국어 (AI)
+    - Portuguese (Brazil)/Português (Brasil) (AI)
+    - Russian/Русский (AI)
+    - Spanish/Español (AI)
 readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)**
     (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive
     Queen visuals (load-order-independent; falls back to Western Queen visuals if

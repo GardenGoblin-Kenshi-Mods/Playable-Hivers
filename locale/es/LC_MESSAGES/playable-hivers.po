@@ -1,0 +1,409 @@
+# Playable Hivers — Spanish localization.
+# Machine-translated strings; native-speaker corrections are welcome.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+# Settings — SubGroups & Labels & Hints
+
+msgid "Races"
+msgstr "Razas"
+
+msgid "Playable Queens"
+msgstr "Reinas jugables"
+
+msgid "When On (default), Western, Southern, and Deadhive Queens are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
+msgstr "Si está activado (predeterminado), las Reinas de la Colmena Occidental, Colmena del Sur y Colmena Muerta son seleccionables al crear personajes y aparecen los inicios de Reina (Reina exiliada, Reina de la Colmena Muerta). Si está desactivado, se ocultan de la creación y los inicios sin afectar a Reinas existentes ni a partos en partidas guardadas. Se aplica en vivo."
+
+msgid "Playable Hiver raw meat diet"
+msgstr "Dieta de carne cruda para colmeneros jugables"
+
+msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, and cloned Hives Expanded Praetorians) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
+msgstr "Si está activado (predeterminado), todas las razas de Playable Hivers (Reina Occidental, Colmena del Sur, Colmena Muerta y Pretorianos clonados de Hives Expanded) pueden comer carne cruda y carne cruda podrida. Si está desactivado, se eliminan de su lista de alimentos especiales. Requiere reiniciar el juego tras el cambio."
+
+msgid "Starts"
+msgstr "Inicios"
+
+msgid "Enable custom Hive starts"
+msgstr "Activar inicios personalizados de Colmena"
+
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Si está activado (predeterminado), los inicios personalizados de Playable Hivers (Reina exiliada, Compañía exiliada y Reina de la Colmena Muerta) aparecen en Nueva partida. Si está desactivado, se ocultan mientras el inicio base El exiliado de la Colmena sigue disponible. Se aplica en vivo."
+
+msgid "Starter Hive Buildings research"
+msgstr "Investigación inicial de Edificios de la Colmena"
+
+msgid "When On (default), Exiled Queen, Exiled Troupe, Deadhive Queen, and The Hive Exile start with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
+msgstr "Si está activado (predeterminado), Reina exiliada, Compañía exiliada, Reina de la Colmena Muerta y El exiliado de la Colmena empiezan con la investigación Edificios de la Colmena desbloqueada. Si está desactivado, comienzan sin ella para progresar mediante planos. Se aplica en vivo a partidas nuevas."
+
+msgid "Blueprints"
+msgstr "Planos"
+
+msgid "Sell Hive Buildings blueprint"
+msgstr "Vender plano de Edificios de la Colmena"
+
+msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Si está activado, un raro plano de Edificios de la Colmena (todas las viviendas y accesorios de colmena) puede aparecer en tiendas urbanas de tecnología, aventura y construcción, y en algunas caravanas colmeneras. Desactivado por defecto. Solo afecta a inventarios nuevos o renovados, no al stock existente."
+
+msgid "Hive Buildings blueprint weight"
+msgstr "Peso del plano de Edificios de la Colmena"
+
+msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
+msgstr "Multiplicador del peso de aparición del plano de Edificios de la Colmena en tiendas urbanas y caravanas (0,25–5,0×, predeterminado 1,0×). Afecta en vivo a inventarios nuevos o renovados."
+
+msgid "Birth"
+msgstr "Parto"
+
+msgid "Allow Queen births"
+msgstr "Permitir partos de Reina"
+
+msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Si está activado (predeterminado), las Reinas del jugador seleccionadas muestran acciones de Dar a luz al mantener clic derecho. Si está desactivado, los menús y órdenes de parto se deshabilitan sin eliminar a las Reinas existentes. Se aplica en vivo."
+
+msgid "Allow Queen offspring"
+msgstr "Permitir crías Reina"
+
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
+msgstr "Si está activado (predeterminado), las Reinas pueden dar a luz nuevas Reinas además de Zánganos, Zánganos soldados y Príncipes. Si está desactivado, la opción Dar a luz: Reina queda oculta y bloqueada. Se aplica en vivo."
+
+msgid "Queen unconscious after birth"
+msgstr "Reina inconsciente tras el parto"
+
+msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
+msgstr "Si está activado (predeterminado), un parto exitoso deja inconsciente a la Reina durante el tiempo de recuperación configurado. Si está desactivado, permanece consciente. Se aplica en vivo al siguiente parto."
+
+msgid "Queen recovery duration (s)"
+msgstr "Duración de recuperación de la Reina (s)"
+
+msgid "Seconds a Queen remains unconscious after giving birth when Queen unconscious after birth is On (1–300 s, default 10 s). Applies live to the next birth."
+msgstr "Segundos que una Reina permanece inconsciente tras dar a luz cuando «Reina inconsciente tras el parto» está activado (1–300 s, predeterminado 10 s). Se aplica al siguiente parto."
+
+msgid "Newborn unconscious after birth"
+msgstr "Recién nacido inconsciente tras el parto"
+
+msgid "When On (default), newborns start unconscious for the configured recovery duration (re-applied after closing the recruit editor unless suppressed by a child-birth patch). When Off, newborns stay conscious. Applies live to the next birth."
+msgstr "Si está activado (predeterminado), los recién nacidos empiezan inconscientes durante el tiempo de recuperación configurado (se vuelve a aplicar al cerrar el editor de reclutas salvo que un parche de partos infantiles lo suprima). Si está desactivado, permanecen conscientes. Se aplica al siguiente parto."
+
+msgid "Newborn recovery duration (s)"
+msgstr "Duración de recuperación del recién nacido (s)"
+
+msgid "Seconds Western and Southern Hive newborns remain unconscious after birth (0–1800 s, default 600 s). Applies live to the next birth."
+msgstr "Segundos que los recién nacidos de la Colmena Occidental y del Sur permanecen inconscientes tras nacer (0–1800 s, predeterminado 600 s). Se aplica al siguiente parto."
+
+msgid "Deadhive newborn recovery duration (s)"
+msgstr "Duración de recuperación del recién nacido de Colmena Muerta (s)"
+
+msgid "Seconds Deadhive newborns remain unconscious after birth (0–1800 s, default 300 s). Applies live to the next birth."
+msgstr "Segundos que los recién nacidos de la Colmena Muerta permanecen inconscientes tras nacer (0–1800 s, predeterminado 300 s). Se aplica al siguiente parto."
+
+msgid "Newborn starting hunger"
+msgstr "Hambre inicial del recién nacido"
+
+msgid "Starting hunger level of newly birthed Hivers (50–300, default 175). Applies live to the next birth."
+msgstr "Nivel inicial de hambre de los colmeneros recién nacidos (50–300, predeterminado 175). Se aplica al siguiente parto."
+
+msgid "Birth cooldown (hours)"
+msgstr "Enfriamiento de parto (horas)"
+
+msgid "Minimum in-game hours a Queen must wait between births (0–72 hours, default 0 = no cooldown). Persists across saves and applies live midgame."
+msgstr "Horas mínimas de juego que una Reina debe esperar entre partos (0–72 horas, predeterminado 0 = sin enfriamiento). Persiste entre guardados y se aplica en vivo."
+
+msgid "Drone birth hunger cost"
+msgstr "Coste de hambre por parto de Zángano"
+
+msgid "Base hunger cost to birth a Worker Drone (0–300, default 100). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Coste base de hambre para dar a luz a un Zángano obrero (0–300, predeterminado 100). Actualiza en vivo el menú de parto y el siguiente parto; las Reinas de Colmena Muerta lo escalan según su porcentaje."
+
+msgid "Soldier Drone birth hunger cost"
+msgstr "Coste de hambre por parto de Zángano soldado"
+
+msgid "Base hunger cost to birth a Soldier Drone (0–300, default 180). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Coste base de hambre para dar a luz a un Zángano soldado (0–300, predeterminado 180). Actualiza en vivo el menú de parto y el siguiente parto; las Reinas de Colmena Muerta lo escalan según su porcentaje."
+
+msgid "Prince birth hunger cost"
+msgstr "Coste de hambre por parto de Príncipe"
+
+msgid "Base hunger cost to birth a Prince (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Coste base de hambre para dar a luz a un Príncipe (0–300, predeterminado 230). Actualiza en vivo el menú de parto y el siguiente parto; las Reinas de Colmena Muerta lo escalan según su porcentaje."
+
+msgid "Queen birth hunger cost"
+msgstr "Coste de hambre por parto de Reina"
+
+msgid "Base hunger cost to birth a Queen (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
+msgstr "Coste base de hambre para dar a luz a una Reina (0–300, predeterminado 230). Actualiza en vivo el menú de parto y el siguiente parto; las Reinas de Colmena Muerta lo escalan según su porcentaje."
+
+msgid "Deadhive"
+msgstr "Colmena Muerta"
+
+msgid "Deadhive birth cost (%)"
+msgstr "Coste de parto de Colmena Muerta (%)"
+
+msgid "Percentage of base caste hunger costs paid by Deadhive Queens (10–100%, default 33%). Updates the Deadhive Queen's Give birth menu and next birth live."
+msgstr "Porcentaje del coste base de hambre por casta que pagan las Reinas de Colmena Muerta (10–100 %, predeterminado 33 %). Actualiza en vivo el menú y el siguiente parto."
+
+msgid "Deadhive attacked on sight"
+msgstr "Atacar a la Colmena Muerta al verla"
+
+msgid "When On, NPC factions attack individual player Deadhive characters on sight regardless of faction alliance (exempting NPC Deadhive, animals, and hired contracts), without changing player-faction relations or marking non-Deadhive squadmates hostile. Off by default. Applies live midgame."
+msgstr "Si está activado, las facciones PNJ atacan al ver a personajes individuales de Colmena Muerta del jugador sin importar las alianzas (excepto PNJ de Colmena Muerta, animales y mercenarios contratados), sin alterar las relaciones de facción ni volver hostiles a otros compañeros. Desactivado por defecto. Se aplica en vivo."
+
+msgid "Consume corpses"
+msgstr "Devorar cadáveres"
+
+msgid "When On (default), player Deadhive characters can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
+msgstr "Si está activado (predeterminado), los personajes de Colmena Muerta del jugador pueden mantener clic derecho sobre un cadáver no robótico apto para alimentarse, degradando partes del cuerpo para recuperar hambre. Se aplica en vivo."
+
+msgid "Feed on incapacitated"
+msgstr "Alimentarse de incapacitados"
+
+msgid "When On (default), player Deadhive characters can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
+msgstr "Si está activado (predeterminado), los personajes de Colmena Muerta del jugador pueden mantener clic derecho sobre una víctima no robótica inconsciente o inmovilizada para alimentarse, infligiendo daño real en extremidades y recuperando hambre. Se aplica en vivo."
+
+msgid "Feeding efficiency"
+msgstr "Eficiencia de alimentación"
+
+msgid "Multiplier for hunger restored per unit of consumed flesh (0.25–3.0×, default 1.0×). Independent of feeding speed. Applies live midgame."
+msgstr "Multiplicador del hambre recuperada por unidad de carne consumida (0,25–3,0×, predeterminado 1,0×). Independiente de la velocidad de alimentación. Se aplica en vivo."
+
+msgid "Feeding speed"
+msgstr "Velocidad de alimentación"
+
+msgid "Multiplier for how quickly playable Deadhive characters consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
+msgstr "Multiplicador de la rapidez con que los personajes de Colmena Muerta consumen carne y extremidades (0,05–3,0×, predeterminado 1,0×; ~0,15× iguala la velocidad base del poste). Independiente de la eficiencia. Se aplica en vivo, incluso en sesiones activas."
+
+msgid "Feeding bloodspatter"
+msgstr "Salpicaduras de sangre al alimentarse"
+
+msgid "When On (default), playable Deadhive characters accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
+msgstr "Si está activado (predeterminado), los personajes de Colmena Muerta acumulan la sangre de la víctima en cabeza, pecho y brazos mediante el shader de sangre al alimentarse, secándose y desvaneciéndose con el tiempo o lavándose más rápido con lluvia y agua. Se aplica en vivo."
+
+msgid "Feeding bloodspatter buildup"
+msgstr "Acumulación de salpicaduras de sangre"
+
+msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Deadhive character (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
+msgstr "Multiplicador de la rapidez con que se acumulan las salpicaduras de sangre sobre un personaje de Colmena Muerta al alimentarse (0,25–5,0×, predeterminado 1,0×). Valores mayores lo cubren más rápido en cada mordisco. Se aplica en vivo."
+
+msgid "Feeding bloodspatter decay"
+msgstr "Desvanecimiento de salpicaduras de sangre"
+
+msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
+msgstr "Multiplicador de la rapidez con que se secan, desvanecen y lavan las salpicaduras en lluvia o agua (0,25–5,0×, predeterminado 1,0×). Valores menores las hacen durar más; valores mayores las limpian antes. Se aplica en vivo."
+
+msgid "Deadhive acid immunity"
+msgstr "Inmunidad al ácido de Colmena Muerta"
+
+msgid "When On (default), playable Deadhive characters keep Hive acid immunity (acid rain, acid water, acid ground). When Off, playable Deadhive characters take vanilla acid damage while Western and Southern Hivers remain immune. Applies live midgame."
+msgstr "Si está activado (predeterminado), los personajes de Colmena Muerta mantienen la inmunidad al ácido de la Colmena (lluvia, agua y suelo ácidos). Si está desactivado, reciben daño por ácido base mientras la Colmena Occidental y del Sur siguen inmunes. Se aplica en vivo."
+
+msgid "NPC Deadhive recognize player Deadhive"
+msgstr "Los PNJ de Colmena Muerta reconocen a los del jugador"
+
+msgid "When On, NPC Deadhive (Fogmen) do not attack, kidnap, or eat player Deadhive characters unless provoked, without altering Deadhive-to-player faction standing or sparing non-Deadhive squadmates. Off by default. Applies live midgame."
+msgstr "Si está activado, los PNJ de Colmena Muerta (Hombres de la Niebla) no atacan, secuestran ni devoran a los personajes de Colmena Muerta del jugador salvo provocación, sin cambiar las relaciones de facción ni perdonar a compañeros que no sean de Colmena Muerta. Desactivado por defecto. Se aplica en vivo."
+
+msgid "Allow Deadhive recruitment"
+msgstr "Permitir reclutamiento de Colmena Muerta"
+
+msgid "When On, playable Deadhive Princes and Deadhive Queens who initiate dialogue with eligible NPC Deadhive can recruit them into the player squad (opens recruit editor). Non-Deadhive speakers never receive recruitment lines. Off by default. Applies live midgame."
+msgstr "Si está activado, los Príncipes y Reinas de Colmena Muerta del jugador que hablen con PNJ aptos de Colmena Muerta pueden reclutarlos en el escuadrón (abre el editor de reclutas). Otros hablantes nunca ven opciones de reclutamiento. Desactivado por defecto. Se aplica en vivo."
+
+msgid "Any Deadhive caste can recruit"
+msgstr "Cualquier casta de Colmena Muerta puede reclutar"
+
+msgid "When On, any playable Deadhive caste (Worker, Soldier, Prince, Queen, or Praetorian) can recruit NPC Deadhive through dialogue instead of only Deadhive Princes and Deadhive Queens. Off by default. Applies live midgame."
+msgstr "Si está activado, cualquier casta jugable de Colmena Muerta (Obrero, Soldado, Príncipe, Reina o Pretoriano) puede reclutar PNJ de Colmena Muerta por diálogo en lugar de solo Príncipes y Reinas. Desactivado por defecto. Se aplica en vivo."
+
+msgid "Dialogue"
+msgstr "Diálogo"
+
+msgid "Western Hivers trade with Southern Hivers & Deadhive"
+msgstr "Colmena Occidental comercia con Colmena del Sur y Muerta"
+
+msgid "When Off (default), Western Hive shopkeepers and robotics shops treat Southern Hivers and Deadhive (including Queens) as Hiveless and refuse trade. When On, they trade normally while still recognizing them as Hive. Applies live midgame."
+msgstr "Si está desactivado (predeterminado), los tenderos y tiendas de robótica de la Colmena Occidental tratan a la Colmena del Sur y la Colmena Muerta (incluidas las Reinas) como Sin Colmena y rechazan comerciar. Si está activado, comercian normalmente reconociéndolos como Colmena. Se aplica en vivo."
+
+msgid "Compatibility — Queen Retexture"
+msgstr "Compatibilidad — Queen Retexture"
+
+msgid "Use alternate Queen meshes"
+msgstr "Usar modelos alternativos de Reina"
+
+msgid "When On (default), copy Southern Hive Queen and Fog Queen body textures/heads onto Playable Hivers' matching Queens. Off keeps every Queen on the Western Hive Queen mesh. Requires QueenRetexture.mod in the load order and a game restart after changing."
+msgstr "Si está activado (predeterminado), copia las texturas corporales y cabezas de la Reina del Sur y la Reina de la Niebla a las Reinas correspondientes de Playable Hivers. Si está desactivado, todas usan el modelo de la Reina Occidental. Requiere QueenRetexture.mod en el orden de carga y reiniciar el juego."
+
+msgid "Compatibility — Unlocked Subraces"
+msgstr "Compatibilidad — Unlocked Subraces"
+
+msgid "Southern & Deadhive eat Human Teeth"
+msgstr "Colmena del Sur y Muerta comen dientes humanos"
+
+msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
+msgstr "Función adicional de Unlocked Subraces: si está activado (predeterminado), los Obreros y Soldados jugables de Colmena del Sur y Colmena Muerta pueden comer dientes humanos (como en Unlocked Subraces) sin modificar registros PNJ externos. Requiere reiniciar el juego."
+
+msgid "Use Unlocked Subraces robotic Queen"
+msgstr "Usar Reina robótica de Unlocked Subraces"
+
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
+msgstr "Comportamiento en conflicto de Unlocked Subraces (desactivado por defecto para conservar la Reina orgánica de Playable Hivers): si está activado, aplica a las Reinas la fisiología robótica sin hambre de Unlocked Subraces (es robot = sí, tasa de hambre = 0, velocidad 50–100). Las Reinas robóticas no pueden comer para reponer costes de hambre por parto. Requiere reiniciar el juego."
+
+msgid "Compatibility — Hives Expanded"
+msgstr "Compatibilidad — Hives Expanded"
+
+msgid "Playable Praetorians"
+msgstr "Pretorianos jugables"
+
+msgid "When On (default), cloned Hives Expanded Western, Southern, and Deadhive Praetorians appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians or recruited Deadhive Praetorians in active saves. Applies live."
+msgstr "Si está activado (predeterminado), los Pretorianos clonados de Hives Expanded (Occidental, del Sur y Colmena Muerta) aparecen en la creación de personajes y en los inicios de Colmena. Si está desactivado, se ocultan de la creación sin afectar a los existentes o reclutados en partidas guardadas. Se aplica en vivo."
+
+msgid "Queen Praetorian births"
+msgstr "Partos de Pretoriano de la Reina"
+
+msgid "When On (default), player Queens gain a Give birth: Praetorian action spawning cloned Hives Expanded giant Praetorians. Applies live midgame."
+msgstr "Si está activado (predeterminado), las Reinas del jugador obtienen la acción Dar a luz: Pretoriano para engendrar Pretorianos gigantes clonados de Hives Expanded. Se aplica en vivo."
+
+msgid "Praetorian birth hunger cost"
+msgstr "Coste de hambre por parto de Pretoriano"
+
+msgid "Base hunger cost to birth a Hives Expanded giant Praetorian (0–300, default 230, aligned with Queen and Prince costs). Deadhive Queens scale this by the Deadhive birth cost percentage. Applies live midgame."
+msgstr "Coste base de hambre para dar a luz a un Pretoriano gigante de Hives Expanded (0–300, predeterminado 230, igual que Reina y Príncipe). Las Reinas de Colmena Muerta lo escalan según su porcentaje. Se aplica en vivo."
+
+# Right-click menu verbs, task bar & recruitment choice
+
+msgid "Feed"
+msgstr "Alimentarse"
+
+msgid "Feeding"
+msgstr "Alimentándose"
+
+msgid "Give birth: Drone ({1})"
+msgstr "Dar a luz: Zángano ({1})"
+
+msgid "Give birth: Soldier Drone ({1})"
+msgstr "Dar a luz: Zángano soldado ({1})"
+
+msgid "Give birth: Prince ({1})"
+msgstr "Dar a luz: Príncipe ({1})"
+
+msgid "Give birth: Queen ({1})"
+msgstr "Dar a luz: Reina ({1})"
+
+msgid "Give birth: Praetorian ({1})"
+msgstr "Dar a luz: Pretoriano ({1})"
+
+msgid "{1} (recruit)"
+msgstr "{1} (reclutar)"
+
+msgid "/WREE/! (recruit)"
+msgstr "/WREE/! (reclutar)"
+
+# Simulation notices
+
+msgid "Queen births are disabled in Playable Hivers settings."
+msgstr "Los partos de Reina están desactivados en los ajustes de Playable Hivers."
+
+msgid "Queen offspring births are disabled in Playable Hivers settings."
+msgstr "Los partos de crías Reina están desactivados en los ajustes de Playable Hivers."
+
+msgid "Hives Expanded Praetorian births are disabled in Playable Hivers settings."
+msgstr "Los partos de Pretoriano de Hives Expanded están desactivados en los ajustes de Playable Hivers."
+
+msgid "Give birth requires a Playable Hivers player Queen."
+msgstr "Dar a luz requiere una Reina del jugador de Playable Hivers."
+
+msgid "The Queen must belong to a player squad."
+msgstr "La Reina debe pertenecer a un escuadrón del jugador."
+
+msgid "Unknown Queen birth type."
+msgstr "Tipo de parto de Reina desconocido."
+
+msgid "The Queen must wait {1,num=fix,p=1} more hour(s) before giving birth again."
+msgstr "La Reina debe esperar {1,num=fix,p=1} hora(s) más antes de volver a dar a luz."
+
+msgid "The Queen needs {1} hunger to give birth."
+msgstr "La Reina necesita {1} de hambre para dar a luz."
+
+msgid "Birth failed: the squad, faction, terrain or character record cannot accept the newborn."
+msgstr "Parto fallido: el escuadrón, la facción, el terreno o el registro del personaje no admiten al recién nacido."
+
+msgid "Already full."
+msgstr "Ya está saciado."
+
+msgid "Nothing edible remains on this body."
+msgstr "No queda nada comestible en este cuerpo."
+
+# FCS Races, Characters, Starts & Research (ShownText)
+
+msgid "Hive Queen"
+msgstr "Reina de la Colmena"
+
+msgid "Southern Hive Worker Drone"
+msgstr "Zángano obrero de la Colmena del Sur"
+
+msgid "Southern Hive Soldier Drone"
+msgstr "Zángano soldado de la Colmena del Sur"
+
+msgid "Southern Hive Prince"
+msgstr "Príncipe de la Colmena del Sur"
+
+msgid "Southern Hive Queen"
+msgstr "Reina de la Colmena del Sur"
+
+msgid "Deadhive Worker"
+msgstr "Obrero de la Colmena Muerta"
+
+msgid "Deadhive Soldier"
+msgstr "Soldado de la Colmena Muerta"
+
+msgid "Deadhive Prince"
+msgstr "Príncipe de la Colmena Muerta"
+
+msgid "Deadhive Queen"
+msgstr "Reina de la Colmena Muerta"
+
+msgid "Hive Praetorian"
+msgstr "Pretoriano de la Colmena"
+
+msgid "Southern Hive Praetorian"
+msgstr "Pretoriano de la Colmena del Sur"
+
+msgid "Deadhive Praetorian"
+msgstr "Pretoriano de la Colmena Muerta"
+
+msgid "Worker Drone"
+msgstr "Zángano obrero"
+
+msgid "Hive Soldier Drone"
+msgstr "Zángano soldado de la Colmena"
+
+msgid "Hive Prince"
+msgstr "Príncipe de la Colmena"
+
+msgid "Exiled Queen"
+msgstr "Reina exiliada"
+
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
+msgstr "Expulsada de tu prole con un único zángano acompañante y abandonada en el yermo. Levanta un nuevo imperio o perece."
+
+msgid "Exiled Troupe"
+msgstr "Compañía exiliada"
+
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
+msgstr "Tres parias de la Colmena — Obrero, Zángano soldado y Príncipe — abandonados a levantar una nueva prole en el yermo. Se puede elegir cualquier forma de Colmena, Colmena del Sur o Colmena Muerta (también niños con Kenshi Kids y el puente cargados)."
+
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
+msgstr "Reina de la Colmena Muerta, Soldado de la Colmena Muerta y tres Obreros de la Colmena Muerta empezando en las Islas de la Niebla."
+
+msgctxt "start difficulty"
+msgid "Default"
+msgstr "Predeterminada"
+
+msgctxt "start style"
+msgid "RPG"
+msgstr "Rol"
+
+msgid "Hive Buildings"
+msgstr "Edificios de la Colmena"
+
+msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
+msgstr "Viviendas y accesorios orgánicos de colmena: choza comunal, choza de la reina, puertas y trono."
