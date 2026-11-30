@@ -64,7 +64,7 @@ public sealed class FogmenFeedBloodTests
     [Fact]
     public void FeedingAccumulatesVictimColouredSpatterWithoutMutatingFeederMedicalState()
     {
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedingBloodspatter = true };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingBloodspatter = true };
         var bridge = new SettingsBridge(settings);
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
 
@@ -107,9 +107,9 @@ public sealed class FogmenFeedBloodTests
     {
         var settings = new HiveSettings
         {
-            FogmenConsumeCorpses = true,
-            FogmenFeedingSpeed = 0.05f,
-            FogmenFeedingBloodspatter = true,
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedingSpeed = 0.05f,
+            DeadhiveFeedingBloodspatter = true,
         };
         var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { }, bindBloodRuntime: false);
 
@@ -131,7 +131,7 @@ public sealed class FogmenFeedBloodTests
     [Fact]
     public void BloodlessVictimDoesNotProduceFeedingBloodspatter()
     {
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedingBloodspatter = true };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingBloodspatter = true };
         var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { }, bindBloodRuntime: false);
 
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
@@ -274,7 +274,7 @@ public sealed class FogmenFeedBloodTests
     [Fact]
     public void DrawnBloodHookRespectsLiveSettingToggle()
     {
-        var settings = new HiveSettings { FogmenFeedingBloodspatter = true };
+        var settings = new HiveSettings { DeadhiveFeedingBloodspatter = true };
         var bridge = new SettingsBridge(settings);
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: true);
         FogmenFeedBloodRuntime.Bind(bridge);
@@ -293,7 +293,7 @@ public sealed class FogmenFeedBloodTests
         Assert.NotEqual(0UL, instance.Blood);
 
         // Toggle Off live -> Drawn hook stops injecting spatter immediately.
-        settings.FogmenFeedingBloodspatter = false;
+        settings.DeadhiveFeedingBloodspatter = false;
         var cleanInstance = new CharacterInstance(42L, null!, Vector3.Zero, 0f, []) { Blood = 0UL };
         Assert.False(FogmenFeedBloodRuntime.TryApplyDrawnBlood(snapshot, ref cleanInstance));
         Assert.Equal(0UL, cleanInstance.Blood);
@@ -305,7 +305,7 @@ public sealed class FogmenFeedBloodTests
     [Fact]
     public void SaveLoadPersistsFeedingBloodspatterAndReadsLegacyV2Safely()
     {
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedingBloodspatter = true };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingBloodspatter = true };
         var bridge = new SettingsBridge(settings);
         var savedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
 
@@ -344,13 +344,13 @@ public sealed class FogmenFeedBloodTests
     [Fact]
     public void FeedingBloodspatterBuildupSliderScalesAccumulationAndClampsOutOfRangeValues()
     {
-        var clampSettings = new HiveSettings { FogmenFeedingBloodspatterBuildupRate = 0.01f };
+        var clampSettings = new HiveSettings { DeadhiveFeedingBloodspatterBuildupRate = 0.01f };
         var clampBridge = new SettingsBridge(clampSettings);
-        Assert.Equal(SettingsBridge.MinFogmenBloodspatterRate, clampBridge.LiveFogmenFeedingBloodspatterBuildupRate());
-        clampSettings.FogmenFeedingBloodspatterBuildupRate = 25f;
-        Assert.Equal(SettingsBridge.MaxFogmenBloodspatterRate, clampBridge.LiveFogmenFeedingBloodspatterBuildupRate());
-        clampSettings.FogmenFeedingBloodspatterBuildupRate = float.NaN;
-        Assert.Equal(SettingsBridge.DefaultFogmenBloodspatterRate, clampBridge.LiveFogmenFeedingBloodspatterBuildupRate());
+        Assert.Equal(SettingsBridge.MinDeadhiveBloodspatterRate, clampBridge.LiveDeadhiveFeedingBloodspatterBuildupRate());
+        clampSettings.DeadhiveFeedingBloodspatterBuildupRate = 25f;
+        Assert.Equal(SettingsBridge.MaxDeadhiveBloodspatterRate, clampBridge.LiveDeadhiveFeedingBloodspatterBuildupRate());
+        clampSettings.DeadhiveFeedingBloodspatterBuildupRate = float.NaN;
+        Assert.Equal(SettingsBridge.DefaultDeadhiveBloodspatterRate, clampBridge.LiveDeadhiveFeedingBloodspatterBuildupRate());
 
         float slowIntensity = RunFixedTicksForSpatterIntensity(buildupRate: 0.5f, ticks: 30);
         float fastIntensity = RunFixedTicksForSpatterIntensity(buildupRate: 2.0f, ticks: 30);
@@ -362,15 +362,15 @@ public sealed class FogmenFeedBloodTests
     [Fact]
     public void FeedingBloodspatterDecaySliderScalesFadeRateLiveAndClampsOutOfRangeValues()
     {
-        var settings = new HiveSettings { FogmenFeedingBloodspatterDecayRate = 0.01f };
+        var settings = new HiveSettings { DeadhiveFeedingBloodspatterDecayRate = 0.01f };
         var bridge = new SettingsBridge(settings);
-        Assert.Equal(SettingsBridge.MinFogmenBloodspatterRate, bridge.LiveFogmenFeedingBloodspatterDecayRate());
-        settings.FogmenFeedingBloodspatterDecayRate = 25f;
-        Assert.Equal(SettingsBridge.MaxFogmenBloodspatterRate, bridge.LiveFogmenFeedingBloodspatterDecayRate());
-        settings.FogmenFeedingBloodspatterDecayRate = float.NaN;
-        Assert.Equal(SettingsBridge.DefaultFogmenBloodspatterRate, bridge.LiveFogmenFeedingBloodspatterDecayRate());
+        Assert.Equal(SettingsBridge.MinDeadhiveBloodspatterRate, bridge.LiveDeadhiveFeedingBloodspatterDecayRate());
+        settings.DeadhiveFeedingBloodspatterDecayRate = 25f;
+        Assert.Equal(SettingsBridge.MaxDeadhiveBloodspatterRate, bridge.LiveDeadhiveFeedingBloodspatterDecayRate());
+        settings.DeadhiveFeedingBloodspatterDecayRate = float.NaN;
+        Assert.Equal(SettingsBridge.DefaultDeadhiveBloodspatterRate, bridge.LiveDeadhiveFeedingBloodspatterDecayRate());
 
-        settings.FogmenFeedingBloodspatterDecayRate = 0.5f;
+        settings.DeadhiveFeedingBloodspatterDecayRate = 0.5f;
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
         var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());
@@ -384,7 +384,7 @@ public sealed class FogmenFeedBloodTests
         float slowDrop = 1f - afterSlowDecay.Intensity;
 
         // Increase decay multiplier live -> same tick count drops noticeably more intensity.
-        settings.FogmenFeedingBloodspatterDecayRate = 4.0f;
+        settings.DeadhiveFeedingBloodspatterDecayRate = 4.0f;
         for (int tick = 0; tick < 300; tick++)
             feedSystem.SlowWorld(testWorld.World);
 
@@ -399,9 +399,9 @@ public sealed class FogmenFeedBloodTests
     {
         var settings = new HiveSettings
         {
-            FogmenConsumeCorpses = true,
-            FogmenFeedingBloodspatter = true,
-            FogmenFeedingBloodspatterBuildupRate = buildupRate,
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedingBloodspatter = true,
+            DeadhiveFeedingBloodspatterBuildupRate = buildupRate,
         };
         var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { }, bindBloodRuntime: false);
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
@@ -431,8 +431,8 @@ public sealed class FogmenFeedBloodTests
     {
         var settings = new HiveSettings
         {
-            FogmenConsumeCorpses = true,
-            FogmenFeedingBloodspatter = isEnabled,
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedingBloodspatter = isEnabled,
         };
         var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { }, bindBloodRuntime: false);
 

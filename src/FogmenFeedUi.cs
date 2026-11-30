@@ -1,4 +1,3 @@
-using System.Numerics;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 
@@ -11,14 +10,14 @@ namespace PlayableHivers;
 sealed class FogmenSnapshotCache
 {
     readonly Lock _sync = new();
-    readonly Dictionary<CharacterId, (string RaceId, Vector3 Position, bool IsAvailable)> _playableFogmen = [];
+    readonly HashSet<CharacterId> _availableFogmen = [];
 
-    /// <summary>Refreshes the cache of living, conscious player Fogmen from <paramref name="snapshot"/>.</summary>
+    /// <summary>Refreshes the cache of available player Fogmen from <paramref name="snapshot"/>.</summary>
     public void Update(WorldSnapshot? snapshot)
     {
         lock (_sync)
         {
-            _playableFogmen.Clear();
+            _availableFogmen.Clear();
             if (snapshot is null)
                 return;
 
@@ -31,12 +30,15 @@ sealed class FogmenSnapshotCache
                 if (!FogmenRaces.IsPlayableFogman(raceId))
                     continue;
 
-                bool isAvailable = character.Body is { Dead: false, Unconscious: false }
+                bool isAvailable = character.Body is { Dead: false, Unconscious: false } body
+                    && !FogmenFeedTypes.IsAlreadyFullToStart(body.Hunger)
                     && !character.Down
+                    && !character.InCombat
                     && character.CarriedBy.IsNone
                     && character.Carrying.IsNone
                     && character.Prison is null;
-                _playableFogmen[character.Id] = (raceId, character.Position, isAvailable);
+                if (isAvailable)
+                    _availableFogmen.Add(character.Id);
             }
         }
     }
@@ -56,10 +58,7 @@ sealed class FogmenSnapshotCache
         {
             foreach (var candidateId in selected)
             {
-                if (candidateId == targetId)
-                    continue;
-
-                if (!_playableFogmen.TryGetValue(candidateId, out var entry) || !entry.IsAvailable)
+                if (candidateId == targetId || !_availableFogmen.Contains(candidateId))
                     continue;
 
                 seen ??= [];
@@ -120,7 +119,7 @@ public sealed class FogmenFeedUi : IUiExtension
         [
             new UiMenuVerb(FogmenFeedTypes.FeedVerbCaption, () =>
             {
-                _log($"feed menu: feeders={feeders.Count} target={target.Id} tick={context.Tick}");
+                _log(FormattableString.Invariant($"feed menu: feeders={feeders.Count} target={target.Id} tick={context.Tick}"));
                 foreach (var feederId in feeders)
                     context.Enqueue(new FogmenFeedCommand(feederId, target.Id) { Tick = context.Tick });
             }),
@@ -138,9 +137,9 @@ public sealed class FogmenFeedUi : IUiExtension
 
         bool isDead = target.Body is { Dead: true };
         if (isDead)
-            return _settings.LiveFogmenConsumeCorpses();
+            return _settings.LiveDeadhiveConsumeCorpses();
 
-        if (!_settings.LiveFogmenFeedOnIncapacitated())
+        if (!_settings.LiveDeadhiveFeedOnIncapacitated())
             return false;
 
         // Exclude living player-faction squadmates from accidental feeding.
@@ -148,7 +147,6 @@ public sealed class FogmenFeedUi : IUiExtension
             return false;
 
         bool isUnconsciousOrRestrained = target.Body is { Dead: false, Unconscious: true }
-            || target.Down
             || target.Prison is not null;
         return isUnconsciousOrRestrained;
     }

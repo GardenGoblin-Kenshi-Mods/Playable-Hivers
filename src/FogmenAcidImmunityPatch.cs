@@ -6,9 +6,9 @@ using Meitou.Data.World;
 namespace PlayableHivers;
 
 /// <summary>
-/// Evaluates the live <see cref="HiveSettings.FogmenAcidImmunity"/> setting during weather checks.
+/// Evaluates the live <see cref="HiveSettings.DeadhiveAcidImmunity"/> setting during weather checks.
 /// Keeps Western and Southern Hivers and all non-acid weather immunities untouched while letting
-/// playable Fogmen toggle acid immunity (rain, water, ground) live midgame.
+/// playable Deadhive toggle acid immunity (rain, water, ground) live midgame.
 /// </summary>
 [HarmonyPatch]
 static class FogmenAcidImmunityPatch
@@ -30,7 +30,7 @@ static class FogmenAcidImmunityPatch
         if (!FogmenRaces.IsPlayableFogman(__instance.StringId))
             return;
 
-        if (!_bridge.LiveFogmenAcidImmunity())
+        if (!_bridge.LiveDeadhiveAcidImmunity())
             __result = false;
     }
 }

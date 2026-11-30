@@ -1,29 +1,38 @@
 using Meitou.Data;
 using Meitou.Data.Gameplay.Bodies;
+using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
-public sealed record QueenProfile(string RaceId, string Worker, string Praetorian, string Prince, string Queen, float HungerCostMultiplier,
+public sealed record QueenProfile(
+    string RaceId,
+    string Worker,
+    string Soldier,
+    string Prince,
+    string Queen,
+    string GiantPraetorian,
+    float HungerCostMultiplier,
     float NewbornKnockOutSeconds)
 {
     public const float WorkerCost = 1;
-    public const float PraetorianCost = 1.80f;
+    public const float SoldierCost = 1.80f;
     public const float PrinceCost = 2.30f;
     public const float QueenCost = 2.30f;
-    public const string FogQueenRaceId = "41-PlayableHivers.mod";
+    public const float GiantPraetorianCost = 2.30f;
+    public const string DeadhiveQueenRaceId = "41-PlayableHivers.mod";
 
     static readonly QueenProfile[] s_profiles =
     [
         new("33-PlayableHivers.mod", "12-PlayableHivers.mod", "10-PlayableHivers.mod", "11-PlayableHivers.mod", "13-PlayableHivers.mod",
-            1, 600),
+            HivesExpanded.WesternPraetorianSpawnCharId, 1, 600),
         new("37-PlayableHivers.mod", "18-PlayableHivers.mod", "19-PlayableHivers.mod", "20-PlayableHivers.mod", "16-PlayableHivers.mod",
-            1, 600),
-        new(FogQueenRaceId, "22-PlayableHivers.mod", "23-PlayableHivers.mod", "24-PlayableHivers.mod", "17-PlayableHivers.mod",
-            0.33f, 300),
+            HivesExpanded.SouthernPraetorianSpawnCharId, 1, 600),
+        new(DeadhiveQueenRaceId, "22-PlayableHivers.mod", "23-PlayableHivers.mod", "24-PlayableHivers.mod", "17-PlayableHivers.mod",
+            HivesExpanded.DeadhivePraetorianSpawnCharId, 0.33f, 300),
     ];
 
-    /// <summary>True when this profile represents the Fog Queen, whose costs scale by the Fogmen percentage slider.</summary>
-    public bool IsFogmen => RaceId == FogQueenRaceId;
+    /// <summary>True when this profile represents the Deadhive Queen, whose costs scale by the Deadhive percentage slider.</summary>
+    public bool IsDeadhive => RaceId == DeadhiveQueenRaceId;
 
     public static bool IsQueen(GameRecord? race) => race is not null && Of(race.StringId) is not null;
 
@@ -42,14 +51,15 @@ public sealed record QueenProfile(string RaceId, string Worker, string Praetoria
             : kind switch
             {
                 BirthKind.Worker => WorkerCost,
-                BirthKind.Praetorian => PraetorianCost,
+                BirthKind.Soldier => SoldierCost,
                 BirthKind.Prince => PrinceCost,
                 BirthKind.Queen => QueenCost,
+                BirthKind.GiantPraetorian => GiantPraetorianCost,
                 _ => throw new ArgumentOutOfRangeException(nameof(kind)),
             };
 
-        float multiplier = IsFogmen && settings is not null
-            ? settings.LiveFogmenBirthCostPercent() / 100f
+        float multiplier = IsDeadhive && settings is not null
+            ? settings.LiveDeadhiveBirthCostPercent() / 100f
             : HungerCostMultiplier;
 
         return baseCost * multiplier;
@@ -65,9 +75,10 @@ public sealed record QueenProfile(string RaceId, string Worker, string Praetoria
         return kind switch
         {
             BirthKind.Worker => FormattableString.Invariant($"Give birth: Drone ({displayCost:0})"),
-            BirthKind.Praetorian => FormattableString.Invariant($"Give birth: Praetorian ({displayCost:0})"),
+            BirthKind.Soldier => FormattableString.Invariant($"Give birth: Soldier Drone ({displayCost:0})"),
             BirthKind.Prince => FormattableString.Invariant($"Give birth: Prince ({displayCost:0})"),
             BirthKind.Queen => FormattableString.Invariant($"Give birth: Queen ({displayCost:0})"),
+            BirthKind.GiantPraetorian => FormattableString.Invariant($"Give birth: Praetorian ({displayCost:0})"),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }

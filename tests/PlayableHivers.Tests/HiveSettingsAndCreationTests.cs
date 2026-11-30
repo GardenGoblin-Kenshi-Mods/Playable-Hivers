@@ -45,9 +45,9 @@ public sealed class HiveSettingsAndCreationTests
         Assert.NotNull(ctor);
 
         var group = (Meitou.Modding.ModSettingsGroup)ctor.Invoke(["playable-hivers", "Playable Hivers", settings]);
-        var feedingSpeed = Assert.Single(group.Settings, s => s.Key == nameof(HiveSettings.FogmenFeedingSpeed));
+        var feedingSpeed = Assert.Single(group.Settings, s => s.Key == nameof(HiveSettings.DeadhiveFeedingSpeed));
         Assert.Equal("Feeding speed", feedingSpeed.Label);
-        Assert.Equal("Fogmen", feedingSpeed.SubGroup);
+        Assert.Equal("Deadhive", feedingSpeed.SubGroup);
         Assert.Equal(Meitou.Modding.ModSettingKind.Slider, feedingSpeed.Kind);
         Assert.Equal(0.05, feedingSpeed.Min);
         Assert.Equal(3.0, feedingSpeed.Max);
@@ -56,6 +56,21 @@ public sealed class HiveSettingsAndCreationTests
 
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.PlayableQueens) && s.Visible);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.BirthCooldownHours) && s.Visible);
+
+        // Compatibility SubGroups: QueenRetexture visible here, UnlockedSubraces & HivesExpanded hidden when absent.
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.UseAlternateQueenMeshes) && s.SubGroup == "Compatibility — Queen Retexture" && s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.UnlockedSubracesHumanTeethDiet) && s.SubGroup == "Compatibility — Unlocked Subraces" && !s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.UseUnlockedSubracesRoboticQueen) && s.SubGroup == "Compatibility — Unlocked Subraces" && !s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.PlayableHivesExpandedPraetorians) && s.SubGroup == "Compatibility — Hives Expanded" && !s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.AllowHivesExpandedPraetorianBirths) && s.SubGroup == "Compatibility — Hives Expanded" && !s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.HivesExpandedPraetorianBirthHungerCost) && s.SubGroup == "Compatibility — Hives Expanded" && !s.Visible);
+
+        // Defaults obey 3-way policy: additive On, conflicting Off, Praetorian cost 230.
+        Assert.True(settings.UnlockedSubracesHumanTeethDiet);
+        Assert.False(settings.UseUnlockedSubracesRoboticQueen);
+        Assert.True(settings.PlayableHivesExpandedPraetorians);
+        Assert.True(settings.AllowHivesExpandedPraetorianBirths);
+        Assert.Equal(230, settings.HivesExpandedPraetorianBirthHungerCost);
     }
 
     [Fact]
@@ -82,7 +97,7 @@ public sealed class HiveSettingsAndCreationTests
             var startsAllOn = NewGameStart.LoadAll(db).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
             Assert.Contains(HiveCreationAndStartsRuntime.ExiledQueenStartId, startsAllOn);
             Assert.Contains(HiveCreationAndStartsRuntime.ExiledTroupeStartId, startsAllOn);
-            Assert.Contains(HiveCreationAndStartsRuntime.FogmenQueenStartId, startsAllOn);
+            Assert.Contains(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, startsAllOn);
             Assert.Contains(HiveExileStartId, startsAllOn);
 
             // Playable Queens Off (live): all 3 Queens removed from PlayableRaces.Of and Of(db, forceRace),
@@ -102,7 +117,7 @@ public sealed class HiveSettingsAndCreationTests
 
             var startsNoQueens = NewGameStart.LoadAll(db).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.ExiledQueenStartId, startsNoQueens);
-            Assert.DoesNotContain(HiveCreationAndStartsRuntime.FogmenQueenStartId, startsNoQueens);
+            Assert.DoesNotContain(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, startsNoQueens);
             Assert.Contains(HiveCreationAndStartsRuntime.ExiledTroupeStartId, startsNoQueens);
             Assert.Contains(HiveExileStartId, startsNoQueens);
 
@@ -116,7 +131,7 @@ public sealed class HiveSettingsAndCreationTests
             var startsNoCustom = NewGameStart.LoadAll(db).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.ExiledQueenStartId, startsNoCustom);
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.ExiledTroupeStartId, startsNoCustom);
-            Assert.DoesNotContain(HiveCreationAndStartsRuntime.FogmenQueenStartId, startsNoCustom);
+            Assert.DoesNotContain(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, startsNoCustom);
             Assert.Contains(HiveExileStartId, startsNoCustom);
 
             // Starter Hive Buildings research toggle -> removes 47-PlayableHivers.mod while keeping _Default Start.
@@ -215,11 +230,11 @@ public sealed class HiveSettingsAndCreationTests
             QueenKnockOutSeconds = 25,
             NewbornUnconsciousAfterBirth = true,
             NewbornKnockOutSeconds = 420,
-            FogmenNewbornKnockOutSeconds = 180,
+            DeadhiveNewbornKnockOutSeconds = 180,
             NewbornStartingHunger = 210,
             BirthCooldownHours = 6,
             DroneBirthHungerCost = 50,
-            FogmenBirthCostPercent = 100,
+            DeadhiveBirthCostPercent = 100,
         };
         var bridge = new SettingsBridge(settings);
         var offspring = new OffspringHub();
@@ -359,7 +374,7 @@ public sealed class HiveSettingsAndCreationTests
 
         db.Change(Start(HiveCreationAndStartsRuntime.ExiledQueenStartId, "Exiled Queen"), "PlayableHivers.mod");
         db.Change(Start(HiveCreationAndStartsRuntime.ExiledTroupeStartId, "Exiled Troupe"), "PlayableHivers.mod");
-        db.Change(Start(HiveCreationAndStartsRuntime.FogmenQueenStartId, "Fogmen Queen"), "PlayableHivers.mod");
+        db.Change(Start(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, "Fogmen Queen"), "PlayableHivers.mod");
         db.Change(Start(HiveExileStartId, "The Hive Exile"), "rebirth.mod");
         return db;
     }

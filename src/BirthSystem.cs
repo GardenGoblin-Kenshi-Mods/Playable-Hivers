@@ -3,6 +3,7 @@ using System.Text;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Population;
 
 namespace PlayableHivers;
@@ -107,8 +108,12 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         if (count < 0 || count > MaxSavedCooldowns)
             return;
 
+        const int EntryBytes = sizeof(ulong) + sizeof(double);
         for (int i = 0; i < count; i++)
         {
+            if (stream.Length - stream.Position < EntryBytes)
+                break;
+
             ulong queenIdValue = reader.ReadUInt64();
             double lastBirthHours = reader.ReadDouble();
             if (queenIdValue == 0 || !double.IsFinite(lastBirthHours) || lastBirthHours < 0d)
@@ -120,7 +125,7 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
 
     void GiveBirth(World world, QueenBirthCommand command)
     {
-        _log($"birth requested: queen {command.Queen}, kind {command.Kind}, tick {command.Tick}");
+        _log(FormattableString.Invariant($"birth requested: queen {command.Queen}, kind {command.Kind}, tick {command.Tick}"));
         if (!_settings.LiveAllowQueenBirths())
         {
             world.Post("Queen births are disabled in Playable Hivers settings.");
@@ -133,21 +138,30 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
             return;
         }
 
-        if (!world.Characters.TryResolveNext(command.Queen, out int queenSlot)
-            || world.Characters.Cold(queenSlot) is not { IsPlayer: true, Medical: { Dead: false } medical } queen
-            || !QueenProfile.IsQueen(queen.Race))
+        if (command.Kind == BirthKind.GiantPraetorian && !_settings.LiveAllowHivesExpandedPraetorianBirths())
+        {
+            world.Post("Hives Expanded Praetorian births are disabled in Playable Hivers settings.");
+            return;
+        }
+
+        var characters = world.Characters;
+        bool hasQueenSlot = characters.TryResolveNext(command.Queen, out int queenSlot);
+        CharacterCold? queenCold = hasQueenSlot ? characters.Cold(queenSlot) : null;
+        if (!hasQueenSlot
+            || queenCold is not { IsPlayer: true, Medical: { Dead: false } medical, Race: { } queenRace }
+            || !QueenProfile.IsQueen(queenRace))
         {
             world.Post("Give birth requires the Queen Start with Birthing player Queen.");
             return;
         }
 
-        if (queen.SquadId < 0 || _spawnIntoPlayerSquad is null)
+        if (queenCold.SquadId < 0 || _spawnIntoPlayerSquad is null)
         {
             world.Post("The Queen must belong to a player squad.");
             return;
         }
 
-        string queenRaceId = queen.Race!.StringId;
+        string queenRaceId = queenRace.StringId;
         var birth = Birth.Of(command.Kind, queenRaceId, _settings);
         if (birth is null)
         {
@@ -174,7 +188,7 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         string recordId = spawn.CharacterId ?? birth.RecordId;
         bool suppressKo = spawn.CharacterId is not null && spawn.SuppressTimedNewbornKnockOut;
         if (recordId != birth.RecordId)
-            _log($"birth override: {birth.RecordId} -> {recordId} (suppressTimedKo={suppressKo})");
+            _log(FormattableString.Invariant($"birth override: {birth.RecordId} -> {recordId} (suppressTimedKo={suppressKo})"));
 
         if (medical.Hunger < birth.HungerCost)
         {
@@ -182,8 +196,8 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
             return;
         }
 
-        var position = world.Characters.Next[queenSlot].Position;
-        var newborn = _spawnIntoPlayerSquad(world, queen.SquadId, recordId, new(position.X + 2, position.Z));
+        var queenPosition = characters.Next[queenSlot].Position;
+        var newborn = _spawnIntoPlayerSquad(world, queenCold.SquadId, recordId, new(queenPosition.X + 2, queenPosition.Z));
         if (newborn.IsNone)
         {
             world.Post("Birth failed: the squad, faction, terrain or character record cannot accept the newborn.");
@@ -196,10 +210,10 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         bool queenKo = _settings.LiveQueenUnconsciousAfterBirth();
         float queenKoSeconds = queenKo ? _settings.LiveQueenKnockOutSeconds() : 0f;
         if (queenKo && queenKoSeconds > 0f)
-            KnockOut(world, queenSlot, queenKoSeconds);
+            KnockOut(world, queenSlot, medical, queenKoSeconds);
 
-        if (!world.Characters.TryResolveNext(newborn, out int newbornSlot)
-            || world.Characters.Cold(newbornSlot)?.Medical is not { } newbornMedical)
+        if (!characters.TryResolveNext(newborn, out int newbornSlot)
+            || characters.Cold(newbornSlot)?.Medical is not { } newbornMedical)
         {
             return;
         }
@@ -210,39 +224,45 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         float editorKo = 0f;
         if (!suppressKo && _settings.LiveNewbornUnconsciousAfterBirth() && birth.NewbornKnockOutSeconds > 0f)
         {
-            KnockOut(world, newbornSlot, birth.NewbornKnockOutSeconds);
+            KnockOut(world, newbornSlot, newbornMedical, birth.NewbornKnockOutSeconds);
             editorKo = birth.NewbornKnockOutSeconds;
         }
 
         _offspring.NotifySpawned(world, newborn, queenRaceId, command.Kind);
         _openCharacterEditor(newborn, editorKo);
+        string queenKoLabel = queenKo ? FormattableString.Invariant($"{queenKoSeconds:0} s") : "off";
+        string newbornKoLabel = editorKo > 0f
+            ? FormattableString.Invariant($"{editorKo:0} s (editor re-applies on close)")
+            : "off";
         _log(suppressKo
-            ? $"birth spawned: newborn {newborn}, record {recordId}, queen KO {(queenKo ? $"{queenKoSeconds:0} s" : "off")}, timed newborn KO suppressed (child stage owns unconsciousness)"
-            : $"birth spawned: newborn {newborn}, record {recordId}, queen KO {(queenKo ? $"{queenKoSeconds:0} s" : "off")}, newborn KO {(editorKo > 0f ? $"{editorKo:0} s (editor re-applies on close)" : "off")}");
+            ? FormattableString.Invariant($"birth spawned: newborn {newborn}, record {recordId}, queen KO {queenKoLabel}, timed newborn KO suppressed (child stage owns unconsciousness)")
+            : FormattableString.Invariant($"birth spawned: newborn {newborn}, record {recordId}, queen KO {queenKoLabel}, newborn KO {newbornKoLabel}"));
     }
 
     void KnockOutNewborn(World world, NewbornKnockOutCommand command)
     {
         if (command.Seconds <= 0)
         {
-            _log($"post-editor KO skipped: newborn {command.Newborn}, seconds={command.Seconds:0} (suppressed)");
+            _log(FormattableString.Invariant($"post-editor KO skipped: newborn {command.Newborn}, seconds={command.Seconds:0} (suppressed)"));
             return;
         }
 
-        if (!world.Characters.TryResolveNext(command.Newborn, out int slot)
-            || world.Characters.Cold(slot) is not { IsPlayer: true, Medical: { Dead: false } })
+        var characters = world.Characters;
+        bool hasSlot = characters.TryResolveNext(command.Newborn, out int slot);
+        CharacterCold? newbornCold = hasSlot ? characters.Cold(slot) : null;
+        if (!hasSlot || newbornCold is not { IsPlayer: true, Medical: { Dead: false } medical })
         {
-            _log($"post-editor KO ignored: newborn {command.Newborn} is unavailable or invalid");
+            _log(FormattableString.Invariant($"post-editor KO ignored: newborn {command.Newborn} is unavailable or invalid"));
             return;
         }
 
-        KnockOut(world, slot, command.Seconds);
-        _log($"post-editor KO applied: newborn {command.Newborn}, {command.Seconds:0} s, tick {command.Tick}");
+        KnockOut(world, slot, medical, command.Seconds);
+        _log(FormattableString.Invariant($"post-editor KO applied: newborn {command.Newborn}, {command.Seconds:0} s, tick {command.Tick}"));
     }
 
-    static void KnockOut(World world, int slot, float seconds)
+    static void KnockOut(World world, int slot, MedicalState medical, float seconds)
     {
-        world.Characters.Cold(slot)!.Medical!.KnockOut(seconds);
+        medical.KnockOut(seconds);
         TaskStart.Stand(world.Characters, slot);
         world.Characters.Next[slot].Velocity = Vector3.Zero;
     }
@@ -254,13 +274,14 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
             if (QueenProfile.Of(queenRace) is not { } queen)
                 return null;
 
-            float newbornKo = settings.LiveNewbornKnockOutSeconds(queen.IsFogmen);
+            float newbornKo = settings.LiveNewbornKnockOutSeconds(queen.IsDeadhive);
             return kind switch
             {
                 BirthKind.Worker => new(queen.Worker, queen.HungerCost(kind, settings), newbornKo),
-                BirthKind.Praetorian => new(queen.Praetorian, queen.HungerCost(kind, settings), newbornKo),
+                BirthKind.Soldier => new(queen.Soldier, queen.HungerCost(kind, settings), newbornKo),
                 BirthKind.Prince => new(queen.Prince, queen.HungerCost(kind, settings), newbornKo),
                 BirthKind.Queen => new(queen.Queen, queen.HungerCost(kind, settings), newbornKo),
+                BirthKind.GiantPraetorian => new(queen.GiantPraetorian, queen.HungerCost(kind, settings), newbornKo),
                 _ => null,
             };
         }

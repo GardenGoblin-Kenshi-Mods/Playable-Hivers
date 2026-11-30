@@ -2,23 +2,33 @@
 
 # Playable Hivers - A Meitou Client mod for Kenshi
 
-Play as Hive, Southern Hive, and Fogmen — including organic Queens who give birth directly into your squad. Hold right-click a selected Queen for Give birth actions; pair with Workshop Southern Hive Queen and Fog Queen for Southern/Fog Queen visuals.
+Play as Hive, Southern Hive, and Deadhive — including organic Queens who give birth directly into your squad, with built-in compatibility for major Hiver Workshop mods.
 
 ## Features
 
-- Makes `Hive`, `Southern Hive`, and `Fogmen` playable in separate race groups with matching Worker, Praetorian, Prince, and organic Queen races (with a live **Races → Playable Queens** toggle to exclude Queens and Queen starts from character creation without affecting existing saves).
-- Adds `Exiled Queen`, `Exiled Troupe`, and `Fogmen Queen` (Fog Islands) starts alongside `The Hive Exile` (with live **Starts** toggles for custom start visibility and automatic `Hive Buildings` starter research, plus 16-material hive structures).
-- Optionally sells the `Hive Buildings` blueprint across town and caravan vendors via a live Mods-page toggle (Off by default) with a configurable vendor roll weight multiplier (`0.25`–`5.0×`).
-- Hold right-click a selected player Queen for `Give birth:` actions (`Drone`, `Praetorian`, `Prince`, `Queen`) into your current squad, with live Mods-page controls for enabling births/Queen offspring, caste & Fogmen hunger costs, per-Queen birth cooldown (`0`–`72` h, save-persisted), newborn starting hunger (`50`–`300`), and failed-spawn hunger protection.
-- Opens the in-play recruit editor once newborns spawn, with configurable Queen recovery KO (`1`–`300 s`) and newborn recovery KO (`0`–`1800 s`, separate Western/Southern and Fogmen defaults `600 s` / `300 s`, plus on/off toggles).
-- Recommends Workshop `QueenRetexture.mod` (Southern Hive Queen and Fog Queen, item `1737749536`) ahead in the load order for Southern/Fog Queen visuals via **Compatibility → Use alternate Queen meshes** (cleanly falls back to Western Queen visuals when absent).
-- Grants all port-owned Hiver races Raw Meat / Foul Raw Meat diets (configurable via **Races → Playable Hiver raw meat diet**) and Hive Worker weather/acid immunities (with a live **Fogmen → Fogmen acid immunity** toggle), plus an `OffspringHub` hook for the optional **Playable Hivers × Kenshi Kids Patch**.
-- Fixes racial dialogue recognition so Southern Hivers and Fogmen (including Queens) are addressed as `Hive` rather than `Human`, with a live Mods-page toggle (**Dialogue → Western Hivers trade with Southern Hivers & Fogmen**, Off by default) controlling whether Western Hive shops trade with them.
-- Adds independent live-toggleable **Fogmen** gameplay options: predatory feeding on eligible corpses and incapacitated/restrained victims (with native eating animation, overhead progress bar, victim-coloured feeding bloodspatter shader with live buildup and decay rate sliders that dries and washes off in rain/water, real body-part degradation, independent feeding efficiency and feeding speed sliders, multi-Fogmen feeding, sneak break/resume, and civilian corpse crime rules), optional race-specific Fogmen attack-on-sight (per-individual in mixed squads without changing faction relations), optional NPC Deadhive recognition, and Fogman-speaker-only dialogue recruitment using vanilla Fogman screams.
+- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and organic Queen races (with a live **Races → Playable Queens** toggle for character creation).
+- Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts alongside `The Hive Exile` (with live **Starts** toggles for custom starts and `Hive Buildings` starter research, plus 16-material hive structures).
+- Optionally sells the `Hive Buildings` blueprint across town and caravan vendors via a live toggle (Off by default) with a configurable roll weight multiplier (`0.25`–`5.0×`).
+- Hold right-click a selected Queen for `Give birth:` actions (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` with `Hives Expanded`), with live controls for caste & Deadhive hunger costs, per-Queen cooldown (`0`–`72` h, save-persisted), newborn starting hunger (`50`–`300`), and failed-spawn protection.
+- Opens the in-play recruit editor for newborns, with configurable Queen recovery KO (`1`–`300 s`) and newborn recovery KO (`0`–`1800 s`, separate Western/Southern `600 s` and Deadhive `300 s` defaults).
+- Built-in, load-order-independent compatibility for `QueenRetexture.mod` (Southern/Deadhive Queen visuals), `Playable Races Unlocked`, `Unlocked Subraces` (Human Teeth diet & optional robotic Queen), `Hives Expanded` (playable & birthable giant Praetorians + armor rules), and `Hive Prosthetics`, with per-mod Compatibility settings shown only when installed.
+- Grants Raw Meat / Foul Raw Meat diets (**Races → Playable Hiver raw meat diet**) and Hive weather/acid immunities (live **Deadhive → Deadhive acid immunity** toggle), plus an `OffspringHub` hook for **Playable Hivers × Kenshi Kids Patch**.
+- Fixes racial dialogue recognition, vanilla Deadhive lines, and vanilla Hive shirt wearability for Southern Hivers and Deadhive (including Queens), with a live **Dialogue → Western Hivers trade with Southern Hivers & Deadhive** toggle (Off by default).
+- Live-toggleable **Deadhive** gameplay: predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, real limb degradation, efficiency/speed sliders, multi-Deadhive feeding, sneak break/resume, civilian crime rules), per-individual attack-on-sight, NPC Deadhive recognition, and Deadhive-speaker-only scream recruitment.
 
 ## Screenshots
 
 ![Screenshot placeholder](assets/screenshots/placeholder_1080p.png)
+
+## Requirements
+
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (latest version; for older Meitou Client compatibility versions, see GitHub Releases)
+- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent; falls back to Western Queen visuals if absent).
+
+### Optional Compatibility Layers
+
+- Built-in, load-order-independent compatibility for **[Playable Races Unlocked](https://steamcommunity.com/sharedfiles/filedetails/?id=1701635693)** (`pru.mod`), **[Unlocked Subraces](https://steamcommunity.com/sharedfiles/filedetails/?id=1704271042)** (`UnlockedSubraces.mod`), **[Hives Expanded](https://steamcommunity.com/sharedfiles/filedetails/?id=1688546539)** (`Hiver_Expansion.mod`), and **[Hive Prosthetics](https://steamcommunity.com/sharedfiles/filedetails/?id=1820566492)** (`Hive Prosthetics.mod`).
+- **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides Southern/Deadhive/Queen child counterparts and child births when Kenshi Kids is also installed.
 
 ## Installation
 
@@ -29,15 +39,6 @@ Play as Hive, Southern Hive, and Fogmen — including organic Queens who give bi
    - **Linux / macOS symlink:** `ln -s /path/to/PlayableHivers "<Kenshi>/mods/PlayableHivers"`
    - **Windows symlink (PowerShell):** `New-Item -ItemType SymbolicLink -Path "<Kenshi>\mods\PlayableHivers" -Target "C:\path\to\PlayableHivers"`
 5. Enable `PlayableHivers.mod` in the Meitou Launcher (or add `PlayableHivers.mod` to `<Kenshi>/data/mods.cfg`) and launch Meitou Client.
-
-## Requirements
-
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (latest version; for older Meitou Client compatibility versions, see GitHub Releases)
-- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — load ahead of `PlayableHivers.mod` for Southern/Fog Queen visuals (optional at runtime; falls back to Western Queen visuals if absent).
-
-### Optional Compatibility Layers
-
-- **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides Southern/Fog/Queen child counterparts and child births when Kenshi Kids is also installed.
 
 ## Issues/Incompatibility
 
@@ -99,7 +100,7 @@ The verification script compares locally built artifacts against the published r
 
 ## AI disclosure
 
-This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation and supporting development tools also contain AI-generated content. <u>**This mod does not contain any AI generated art, models, prose, or audio.**</u>
+This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation, supporting development tools, and initial language translations (provided to prioritize accessibility while welcoming community translations) also contain AI-generated content. <u>**This mod does not contain any AI generated art, models, prose, or audio.**</u>
 
 I respect the strong feelings surrounding AI and deeply share the concerns about its impact on artists, workers, communities, and the environment. These are important issues that require meaningful action; I encourage those who feel strongly about these issues to push for protections and accountability through their communities, local, and national governments.
 

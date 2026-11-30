@@ -5,9 +5,10 @@ namespace PlayableHivers;
 public enum BirthKind
 {
     Worker,
-    Praetorian,
+    Soldier,
     Prince,
     Queen,
+    GiantPraetorian,
 }
 
 public sealed record QueenBirthCommand(CharacterId Queen, BirthKind Kind) : SimCommand;

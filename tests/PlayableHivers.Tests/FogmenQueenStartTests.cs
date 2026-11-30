@@ -35,7 +35,7 @@ public sealed class FogmenQueenStartTests
         Assert.NotNull(startRecord);
         var start = NewGameStart.From(startRecord);
 
-        Assert.Equal("Fogmen Queen", start.Name);
+        Assert.Equal("Deadhive Queen", start.Name);
         Assert.True(start.ForceStartPos);
         Assert.Equal(new Vector2(-71560f, -40153f), start.StartPosition);
         Assert.Equal(0, start.Money);

@@ -34,9 +34,12 @@ public sealed class QueenBirthUi : IUiExtension
         List<UiMenuVerb> verbs =
         [
             Verb(queen.MenuCaption(BirthKind.Worker, _settings), BirthKind.Worker, context),
-            Verb(queen.MenuCaption(BirthKind.Praetorian, _settings), BirthKind.Praetorian, context),
+            Verb(queen.MenuCaption(BirthKind.Soldier, _settings), BirthKind.Soldier, context),
             Verb(queen.MenuCaption(BirthKind.Prince, _settings), BirthKind.Prince, context),
         ];
+
+        if (_settings.LiveAllowHivesExpandedPraetorianBirths())
+            verbs.Add(Verb(queen.MenuCaption(BirthKind.GiantPraetorian, _settings), BirthKind.GiantPraetorian, context));
 
         if (_settings.LiveAllowQueenOffspring())
             verbs.Add(Verb(queen.MenuCaption(BirthKind.Queen, _settings), BirthKind.Queen, context));

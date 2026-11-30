@@ -122,7 +122,7 @@ static class BirthEditorOpenPatch
 {
     static bool Prepare() => TargetMethod() is not null;
 
-    static MethodInfo? TargetMethod()
+    internal static MethodInfo? TargetMethod()
     {
         var type = AccessTools.TypeByName("Meitou.Game.PlayerInterface");
         return type is null ? null : AccessTools.DeclaredMethod(type, "DrawGameUi");
@@ -136,7 +136,7 @@ static class BirthEditorClosePatch
 {
     static bool Prepare() => TargetMethod() is not null;
 
-    static MethodInfo? TargetMethod()
+    internal static MethodInfo? TargetMethod()
     {
         var type = AccessTools.TypeByName("Meitou.Game.Editor.CharacterEditorPanel");
         return type is null ? null : AccessTools.DeclaredMethod(type, "CloseEditor");

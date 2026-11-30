@@ -99,7 +99,7 @@ static class FogmenFeedBloodRuntime
 
     internal static void AttachTracker(FogmenFeedBloodTracker? tracker) => _activeTracker = tracker;
 
-    internal static bool IsEnabled => _bridge?.LiveFogmenFeedingBloodspatter() ?? false;
+    internal static bool IsEnabled => _bridge?.LiveDeadhiveFeedingBloodspatter() ?? false;
 
     internal static bool IsMaterialAccessorReady => Accessor.IsReady;
 

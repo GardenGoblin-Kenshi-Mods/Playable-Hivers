@@ -9,7 +9,7 @@ namespace PlayableHivers;
 
 /// <summary>
 /// Prevents Deadhive NPCs from kidnapping or eating recognized player Fogmen while
-/// <see cref="HiveSettings.NpcFogmenRecognizePlayerFogmen"/> is On, without sparing non-Fogman squadmates.
+/// <see cref="HiveSettings.NpcDeadhiveRecognizePlayerDeadhive"/> is On, without sparing non-Deadhive squadmates.
 /// </summary>
 static class FogmenCaptiveSpareRuntime
 {
@@ -55,7 +55,7 @@ static class FogmenKidnapSparePatch
             return;
 
         var bridge = FogmenCaptiveSpareRuntime.Bridge;
-        if (bridge is null || !bridge.LiveNpcFogmenRecognizePlayerFogmen())
+        if (bridge is null || !bridge.LiveNpcDeadhiveRecognizePlayerDeadhive())
             return;
 
         var characters = world.Characters;
@@ -87,7 +87,7 @@ static class FogmenBodyEatSparePatch
             return;
 
         var bridge = FogmenCaptiveSpareRuntime.Bridge;
-        if (bridge is null || !bridge.LiveNpcFogmenRecognizePlayerFogmen())
+        if (bridge is null || !bridge.LiveNpcDeadhiveRecognizePlayerDeadhive())
             return;
 
         var characters = world.Characters;

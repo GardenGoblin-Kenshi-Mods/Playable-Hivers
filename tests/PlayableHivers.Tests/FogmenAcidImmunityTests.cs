@@ -23,7 +23,7 @@ public sealed class FogmenAcidImmunityTests
 
     [Theory]
     [InlineData(FogmenRaces.PlayableWorkerId)]
-    [InlineData(FogmenRaces.PlayablePraetorianId)]
+    [InlineData(FogmenRaces.PlayableSoldierId)]
     [InlineData(FogmenRaces.PlayablePrinceId)]
     [InlineData(FogmenRaces.PlayableQueenId)]
     public void PlayableFogmenToggleAcidImmunityLiveWithoutAffectingOtherWeathers(string fogRaceId)
@@ -45,15 +45,15 @@ public sealed class FogmenAcidImmunityTests
                 WeatherImmunity = [WeatherAffecting.Acid, WeatherAffecting.DustStorm],
             };
 
-            Assert.True(settings.FogmenAcidImmunity);
+            Assert.True(settings.DeadhiveAcidImmunity);
             Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
             Assert.True(race.ImmuneTo(WeatherAffecting.DustStorm));
 
-            settings.FogmenAcidImmunity = false;
+            settings.DeadhiveAcidImmunity = false;
             Assert.False(race.ImmuneTo(WeatherAffecting.Acid));
             Assert.True(race.ImmuneTo(WeatherAffecting.DustStorm));
 
-            settings.FogmenAcidImmunity = true;
+            settings.DeadhiveAcidImmunity = true;
             Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
         }
         finally
@@ -69,7 +69,7 @@ public sealed class FogmenAcidImmunityTests
     [InlineData("37-PlayableHivers.mod")]
     public void WesternAndSouthernHiversRemainAcidImmuneWhenFogmenAcidImmunityIsOff(string nonFogRaceId)
     {
-        var settings = new HiveSettings { FogmenAcidImmunity = false };
+        var settings = new HiveSettings { DeadhiveAcidImmunity = false };
         var bridge = new SettingsBridge(settings);
         var harmony = new Harmony($"ph-acid-nonfog-{Guid.NewGuid():N}");
         try
@@ -99,7 +99,7 @@ public sealed class FogmenAcidImmunityTests
     {
         const string owner = "test-bridge-mod";
         const string childRaceId = "999-test-fog-child.mod";
-        var settings = new HiveSettings { FogmenAcidImmunity = false };
+        var settings = new HiveSettings { DeadhiveAcidImmunity = false };
         var bridge = new SettingsBridge(settings);
         var harmony = new Harmony($"ph-acid-bridge-{Guid.NewGuid():N}");
         try
@@ -113,7 +113,7 @@ public sealed class FogmenAcidImmunityTests
             var race = new RaceData
             {
                 StringId = childRaceId,
-                Name = "Fog Child",
+                Name = "Deadhive Child",
                 WeatherImmunity = [WeatherAffecting.Acid],
             };
 
@@ -132,7 +132,7 @@ public sealed class FogmenAcidImmunityTests
     [Fact]
     public void WeatherSystemDamagesPlayableFogmanInAcidRainOnlyWhenToggleIsOff()
     {
-        var settings = new HiveSettings { FogmenAcidImmunity = true };
+        var settings = new HiveSettings { DeadhiveAcidImmunity = true };
         var bridge = new SettingsBridge(settings);
         var harmony = new Harmony($"ph-acid-weather-{Guid.NewGuid():N}");
         try
@@ -149,7 +149,7 @@ public sealed class FogmenAcidImmunityTests
             var fogRace = new RaceData
             {
                 StringId = FogmenRaces.PlayableWorkerId,
-                Name = "Fog Worker Drone",
+                Name = "Deadhive Worker",
                 WeatherImmunity = [WeatherAffecting.Acid],
             };
             var westernRace = new RaceData
@@ -171,16 +171,16 @@ public sealed class FogmenAcidImmunityTests
             Assert.Equal(0f, fogman.Cold.Medical.Parts[0].Stun);
             Assert.Equal(westernStartFlesh, western.Cold.Medical.Parts[0].Flesh);
 
-            // Toggle Off live: Fogman burns while Western Hiver stays untouched.
-            settings.FogmenAcidImmunity = false;
+            // Toggle Off live: Deadhive burns while Western Hiver stays untouched.
+            settings.DeadhiveAcidImmunity = false;
             testWorld.RunTicks(60);
-            Assert.True(fogman.Cold.Medical.Parts[0].Flesh < fogStartFlesh, "Playable Fogman should burn in acid rain when FogmenAcidImmunity is Off.");
-            Assert.True(fogman.Cold.Medical.Parts[0].Stun > 0f, "Playable Fogman should take acid stun damage when FogmenAcidImmunity is Off.");
+            Assert.True(fogman.Cold.Medical.Parts[0].Flesh < fogStartFlesh, "Playable Deadhive should burn in acid rain when DeadhiveAcidImmunity is Off.");
+            Assert.True(fogman.Cold.Medical.Parts[0].Stun > 0f, "Playable Deadhive should take acid stun damage when DeadhiveAcidImmunity is Off.");
             Assert.Equal(westernStartFlesh, western.Cold.Medical.Parts[0].Flesh);
             Assert.Equal(0f, western.Cold.Medical.Parts[0].Stun);
 
-            // Toggle back On live: Fogman stops taking further acid damage.
-            settings.FogmenAcidImmunity = true;
+            // Toggle back On live: Deadhive stops taking further acid damage.
+            settings.DeadhiveAcidImmunity = true;
             float fogAfterOff = fogman.Cold.Medical.Parts[0].Flesh;
             testWorld.RunTicks(30);
             Assert.Equal(fogAfterOff, fogman.Cold.Medical.Parts[0].Flesh);

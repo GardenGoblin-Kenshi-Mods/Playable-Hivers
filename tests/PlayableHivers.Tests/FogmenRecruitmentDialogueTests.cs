@@ -6,11 +6,14 @@ using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Simulation;
+using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Combat;
 using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Movement;
+using Meitou.Simulation.Perception;
 using Meitou.Simulation.Population;
 using PlayableHivers.Tests.Harness;
 using Xunit;
@@ -43,8 +46,8 @@ public sealed class FogmenRecruitmentDialogueTests
     public void FogPrinceAndQueenRecruitNpcFogmanWithExactMirroredScreamAndRecruitEditor()
     {
         using var env = new RecruitmentEnvironment();
-        env.Settings.NpcFogmenRecognizePlayerFogmen = true;
-        env.Settings.AllowFogmanRecruitment = true;
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
 
         var fogQueen = env.SpawnPlayer("Queen", FogmenRaces.PlayableQueenId);
         var npcFogman = env.SpawnNpc("Fogman", FogmanCharId, FogmenRaces.NpcWorkerId, new Vector3(10f, 0f, 0f));
@@ -78,14 +81,14 @@ public sealed class FogmenRecruitmentDialogueTests
 
     [Theory]
     [InlineData(FogmanCharId, FogmenRaces.NpcWorkerId, FogmenRaces.PlayableWorkerId)]
-    [InlineData(FogHeavyCharId, FogmenRaces.NpcSoldierId, FogmenRaces.PlayablePraetorianId)]
+    [InlineData(FogHeavyCharId, FogmenRaces.NpcSoldierId, FogmenRaces.PlayableSoldierId)]
     [InlineData(FogPrinceCharId, FogmenRaces.NpcPrinceId, FogmenRaces.PlayablePrinceId)]
     public void RecruitingAnyNpcFogmanCasteRaceSwapsToMatchingPlayableFogmanBeforeEditor(
         string npcCharId, string npcRaceId, string expectedPlayableRaceId)
     {
         using var env = new RecruitmentEnvironment();
-        env.Settings.NpcFogmenRecognizePlayerFogmen = true;
-        env.Settings.AllowFogmanRecruitment = true;
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
 
         var fogQueen = env.SpawnPlayer("Queen", FogmenRaces.PlayableQueenId);
         var npc = env.SpawnNpc("Fog Recruit", npcCharId, npcRaceId, new Vector3(10f, 0f, 0f));
@@ -108,20 +111,20 @@ public sealed class FogmenRecruitmentDialogueTests
     }
 
     [Fact]
-    public void WorkerDroneCannotRecruitByDefaultUntilAnyFogmanCanRecruitIsToggledOn()
+    public void WorkerDroneCannotRecruitByDefaultUntilAnyDeadhiveCanRecruitIsToggledOn()
     {
         using var env = new RecruitmentEnvironment();
-        env.Settings.NpcFogmenRecognizePlayerFogmen = true;
-        env.Settings.AllowFogmanRecruitment = true;
-        env.Settings.AnyFogmanCanRecruit = false;
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
+        env.Settings.AnyDeadhiveCanRecruit = false;
 
         var drone = env.SpawnPlayer("Drone", FogmenRaces.PlayableWorkerId);
         var npcHeavy = env.SpawnNpc("Fog Heavy", FogHeavyCharId, FogmenRaces.NpcSoldierId, new Vector3(10f, 0f, 0f));
 
         Assert.False(env.Dialogue.CanTalk(env.World, npcHeavy.Slot, drone.Id));
 
-        // Flip AnyFogmanCanRecruit On live -> Drone can now talk and recruit.
-        env.Settings.AnyFogmanCanRecruit = true;
+        // Flip AnyDeadhiveCanRecruit On live -> Drone can now talk and recruit.
+        env.Settings.AnyDeadhiveCanRecruit = true;
         Assert.True(env.Dialogue.CanTalk(env.World, npcHeavy.Slot, drone.Id));
 
         env.Talk(drone.Id, npcHeavy.Id);
@@ -134,9 +137,9 @@ public sealed class FogmenRecruitmentDialogueTests
     public void HumanSpeakerNeverGetsRecruitmentDialogueEvenWithFogQueenInSameSquad()
     {
         using var env = new RecruitmentEnvironment();
-        env.Settings.NpcFogmenRecognizePlayerFogmen = true;
-        env.Settings.AllowFogmanRecruitment = true;
-        env.Settings.AnyFogmanCanRecruit = true;
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
+        env.Settings.AnyDeadhiveCanRecruit = true;
 
         var human = env.SpawnPlayer("Human", GreenlanderRaceId);
         _ = env.SpawnPlayer("Fog Queen", FogmenRaces.PlayableQueenId);
@@ -159,12 +162,83 @@ public sealed class FogmenRecruitmentDialogueTests
         Assert.False(env.Dialogue.CanTalk(env.World, cagedFogman.Slot, fogPrince.Id));
 
         // Recruitment On, Recognition Off: caged Fogman is still talkable & recruitable by Fog Prince.
-        env.Settings.AllowFogmanRecruitment = true;
-        env.Settings.NpcFogmenRecognizePlayerFogmen = false;
+        env.Settings.AllowDeadhiveRecruitment = true;
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = false;
 
         Assert.True(env.Dialogue.CanTalk(env.World, cagedFogman.Slot, fogPrince.Id));
         env.Talk(fogPrince.Id, cagedFogman.Id);
         Assert.NotNull(env.Dialogue.PublishConversation());
+    }
+
+    [Fact]
+    public void RecruitingFogmanInvalidatesStaleSenseTagsImmediatelyAndKeepsWildFogmenNonHostile()
+    {
+        using var env = new RecruitmentEnvironment(withAggroAndRecognition: true);
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
+
+        var fogQueen = env.SpawnPlayer("Fog Queen", FogmenRaces.PlayableQueenId, new Vector3(0f, 0f, 0f));
+        var playerHuman = env.SpawnPlayer("Human", GreenlanderRaceId, new Vector3(2f, 0f, 6f));
+        var recruitFogman = env.SpawnNpc("Fogman Recruit", FogmanCharId, FogmenRaces.NpcWorkerId, new Vector3(6f, 0f, 0f));
+        var bystanderFogman = env.SpawnNpc("Wild Bystander", FogmanCharId, FogmenRaces.NpcWorkerId, new Vector3(9f, 0f, 3f));
+
+        // Let AggroSystem run an initial full look so Human and recruitFogman cache SenseTag.Enemy on each other.
+        int scanInterval = env.Aggro!.Settings.ScanEveryTicks;
+        env.World.RunTicks(scanInterval * AggroSystem.FarLooks);
+
+        var humanSensesBefore = env.Aggro.SensesOf(playerHuman.Slot);
+        var recruitSensesBefore = env.Aggro.SensesOf(recruitFogman.Slot);
+        Assert.NotNull(humanSensesBefore);
+        Assert.NotNull(recruitSensesBefore);
+        Assert.True(humanSensesBefore.TryGet(recruitFogman.Id, out var humanEntryBefore));
+        Assert.True((humanEntryBefore.Tags & SenseTag.Enemy) != 0);
+        Assert.True(recruitSensesBefore.TryGet(playerHuman.Id, out var recruitEntryBefore));
+        Assert.True((recruitEntryBefore.Tags & SenseTag.Enemy) != 0);
+
+        // Advance to a scan window where the next scan after recruitment has FullTags == false for playerHuman.
+        while (((env.World.Tick + 5) / scanInterval + playerHuman.Slot) % AggroSystem.FarLooks == 0
+            || ((env.World.Tick + 5 + scanInterval) / scanInterval + playerHuman.Slot) % AggroSystem.FarLooks == 0)
+        {
+            env.World.RunTicks(scanInterval);
+        }
+
+        // Fog Queen talks to and recruits recruitFogman.
+        env.Talk(fogQueen.Id, recruitFogman.Id);
+        Assert.NotNull(env.Dialogue.PublishConversation());
+        env.World.Commands.Enqueue(new DialogueChoice(0) { Tick = env.World.Tick });
+        env.World.RunTicks(2);
+
+        Assert.True(recruitFogman.Cold.IsPlayer);
+        Assert.Equal(env.Data.PlayerFaction, recruitFogman.Cold.Faction);
+        Assert.Equal(FogmenRaces.PlayableWorkerId, recruitFogman.Cold.Race?.StringId);
+
+        // Immediately after Join (even before the next scan), stale Enemy tags involving the recruit are cleared.
+        Assert.True(env.Aggro.SensesOf(playerHuman.Slot)!.TryGet(recruitFogman.Id, out var humanEntryImmediate));
+        Assert.False((humanEntryImmediate.Tags & SenseTag.Enemy) != 0);
+
+        // After one non-FullTags scan interval, Base tags are recomputed fresh:
+        // Human sees recruitFogman as Ally, recruitFogman sees Human as Ally, and neither Fogman sees the other as Enemy.
+        env.World.RunTicks(scanInterval);
+        Assert.True(env.Aggro.SensesOf(playerHuman.Slot)!.TryGet(recruitFogman.Id, out var humanEntryAfter));
+        Assert.True((humanEntryAfter.Tags & SenseTag.Ally) != 0);
+        Assert.False((humanEntryAfter.Tags & SenseTag.Enemy) != 0);
+
+        Assert.True(env.Aggro.SensesOf(recruitFogman.Slot)!.TryGet(playerHuman.Id, out var recruitHumanEntryAfter));
+        Assert.True((recruitHumanEntryAfter.Tags & SenseTag.Ally) != 0);
+        Assert.False((recruitHumanEntryAfter.Tags & SenseTag.Enemy) != 0);
+
+        // Wild bystander Fogman spares the newly recruited Fogman across Aggro, Recognition, and CharacterFacts,
+        // while still targeting the Human squadmate.
+        Assert.Equal(playerHuman.Id, env.Aggro.FindFoe(env.World, bystanderFogman.Slot, AggroSystem.FoeFinder.EnemiesAndNeutrals));
+        Assert.False(env.Recognition!.Allows(
+            env.World,
+            new EngageAsk(env.World.Tick, bystanderFogman.Id, recruitFogman.Id, EngageKind.Start, Picked: false, Defensive: false)));
+        Assert.False(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Data.Relations,
+            bystanderFogman.Slot, bystanderFogman.Cold, recruitFogman.Slot, recruitFogman.Cold));
+        Assert.False(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Data.Relations,
+            recruitFogman.Slot, recruitFogman.Cold, bystanderFogman.Slot, bystanderFogman.Cold));
     }
 
     sealed class RecruitmentEnvironment : IDisposable
@@ -180,8 +254,10 @@ public sealed class FogmenRecruitmentDialogueTests
         public PopulationData Data { get; }
         public World World { get; }
         public DialogueSystem Dialogue { get; }
+        public AggroSystem? Aggro { get; }
+        public FogmenRecognitionSystem? Recognition { get; }
 
-        public RecruitmentEnvironment()
+        public RecruitmentEnvironment(bool withAggroAndRecognition = false)
         {
             _tempDir = Path.Combine(Path.GetTempPath(), $"ph-recruit-{Guid.NewGuid():N}");
             Directory.CreateDirectory(_tempDir);
@@ -210,15 +286,33 @@ public sealed class FogmenRecruitmentDialogueTests
             Dialogue = new DialogueSystem(Data) { Extensions = extensions };
 
             FogmenTalkRuntime.Bind(Bridge);
+            FogmenAggroRuntime.Bind(Bridge);
+            FogmenCaptiveSpareRuntime.Bind(Bridge);
             _harmony = new Harmony($"ph-recruit-test-{Guid.NewGuid():N}");
-            _harmony.Patch(FogmenGiveTalkPatch.TargetMethod(), prefix: new HarmonyMethod(typeof(FogmenGiveTalkPatch), "Prefix"));
-            _harmony.Patch(FogmenOfferScreamMirrorPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenOfferScreamMirrorPatch), "Postfix"));
-            _harmony.Patch(FogmenRecruitRaceSwapPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenRecruitRaceSwapPatch), "Postfix"));
+            if (withAggroAndRecognition)
+            {
+                Aggro = new AggroSystem(Data.Relations, new AggroSettings { ScanEveryTicks = 15, AttackOnSight = true })
+                {
+                    Memory = Dialogue.Memory,
+                };
+                Recognition = new FogmenRecognitionSystem(Data.Relations, Dialogue, Bridge);
+                _harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
+            }
+            else
+            {
+                _harmony.Patch(FogmenGiveTalkPatch.TargetMethod(), prefix: new HarmonyMethod(typeof(FogmenGiveTalkPatch), "Prefix"));
+                _harmony.Patch(FogmenOfferScreamMirrorPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenOfferScreamMirrorPatch), "Postfix"));
+                _harmony.Patch(FogmenRecruitRaceSwapPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenRecruitRaceSwapPatch), "Postfix"));
+            }
+
+            ITickSystem[] systems = withAggroAndRecognition
+                ? [_movement, Dialogue, Aggro!, Recognition!]
+                : [_movement, Dialogue];
 
             World = new World(
                 new WorldSettings { Seed = 19, Threads = 1, PublishSnapshots = false },
                 walkability,
-                [_movement, Dialogue],
+                systems,
                 new CharacterTable(16));
             World.Player.Faction = Data.PlayerFaction;
 
@@ -228,8 +322,8 @@ public sealed class FogmenRecruitmentDialogueTests
             World.Player.Squad = _playerSquadId;
         }
 
-        public SpawnedCharacter SpawnPlayer(string name, string raceId) =>
-            SpawnCharacter(name, Vector3.Zero, Data.PlayerFaction, _playerSquadId, isPlayer: true, recordId: "", raceId);
+        public SpawnedCharacter SpawnPlayer(string name, string raceId, Vector3? position = null) =>
+            SpawnCharacter(name, position ?? Vector3.Zero, Data.PlayerFaction, _playerSquadId, isPlayer: true, recordId: "", raceId);
 
         public SpawnedCharacter SpawnNpc(string name, string recordId, string raceId, Vector3 position)
         {
@@ -257,6 +351,7 @@ public sealed class FogmenRecruitmentDialogueTests
                 RecordId = recordId,
                 Race = new RaceData { StringId = raceId, Name = raceId },
                 Medical = new MedicalState([chest]),
+                Fighter = new Fighter(null),
                 Inventory = new Inventory(),
             };
             var hot = new CharacterHot

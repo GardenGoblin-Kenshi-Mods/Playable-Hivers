@@ -15,9 +15,9 @@ public static class HiveDialogueConditions
     public const int WesternHiveRejectsOtherHivesCode = 400000;
 
     /// <summary>
-    /// Garden Goblin dialogue condition code (<c>400001</c>): true when <see cref="HiveSettings.AllowFogmanRecruitment"/>
-    /// is On, the initiating player speaker (<c>who = 1</c>) is an eligible playable Fogman caste (Prince/Queen by default,
-    /// or any playable Fogman when <see cref="HiveSettings.AnyFogmanCanRecruit"/> is On), and the NPC Fogman is recruitable.
+    /// Garden Goblin dialogue condition code (<c>400001</c>): true when <see cref="HiveSettings.AllowDeadhiveRecruitment"/>
+    /// is On, the initiating player speaker (<c>who = 1</c>) is an eligible playable Deadhive caste (Prince/Queen by default,
+    /// or any playable Deadhive caste when <see cref="HiveSettings.AnyDeadhiveCanRecruit"/> is On), and the NPC Deadhive is recruitable.
     /// </summary>
     public const int FogmanSpeakerRecruitmentCode = 400001;
 
@@ -33,26 +33,26 @@ public static class HiveDialogueConditions
     }
 
     /// <summary>
-    /// Returns whether <paramref name="speakerCold"/> is a living player character whose Fogman caste is allowed
-    /// to recruit NPC Fogmen under the current live settings.
+    /// Returns whether <paramref name="speakerCold"/> is a living player character whose Deadhive caste is allowed
+    /// to recruit NPC Deadhive under the current live settings.
     /// </summary>
     public static bool CanSpeakerRecruitFogman(SettingsBridge bridge, CharacterCold? speakerCold)
     {
         ArgumentNullException.ThrowIfNull(bridge);
-        if (!bridge.LiveAllowFogmanRecruitment())
+        if (!bridge.LiveAllowDeadhiveRecruitment())
             return false;
 
         if (speakerCold is not { IsPlayer: true, Medical: { Dead: false } })
             return false;
 
-        return bridge.LiveAnyFogmanCanRecruit()
+        return bridge.LiveAnyDeadhiveCanRecruit()
             ? FogmenRaces.IsPlayableFogman(speakerCold.Race)
             : FogmenRaces.IsFogPrinceOrQueen(speakerCold.Race);
     }
 
     /// <summary>
     /// Evaluates <see cref="FogmanSpeakerRecruitmentCode"/> strictly on the initiating player speaker
-    /// (<see cref="DialogueCheck.Subject"/>) and the NPC Fogman (<see cref="DialogueCheck.Speaker"/>),
+    /// (<see cref="DialogueCheck.Subject"/>) and the NPC Deadhive (<see cref="DialogueCheck.Speaker"/>),
     /// never matching squad-wide.
     /// </summary>
     public static bool EvaluateFogmanSpeakerRecruitment(SettingsBridge bridge, GameDatabase? database, DialogueCheck check)
@@ -64,7 +64,7 @@ public static class HiveDialogueConditions
 
     static bool IsEligibleFogmanRecruitment(SettingsBridge bridge, GameDatabase? database, DialogueCheck check)
     {
-        if (!bridge.LiveAllowFogmanRecruitment() || check.World is null)
+        if (!bridge.LiveAllowDeadhiveRecruitment() || check.World is null)
             return false;
 
         var characters = check.World.Characters;

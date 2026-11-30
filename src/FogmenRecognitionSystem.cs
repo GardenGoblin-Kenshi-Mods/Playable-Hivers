@@ -17,7 +17,7 @@ public sealed class FogmenRecognitionSystem(
     /// <summary>Implements <see cref="ICombatEngageFilter.Allows"/>.</summary>
     public bool Allows(World world, in EngageAsk ask)
     {
-        if (!settings.LiveNpcFogmenRecognizePlayerFogmen())
+        if (!settings.LiveNpcDeadhiveRecognizePlayerDeadhive())
             return true;
 
         // Defensive retaliation and explicit player-picked attack orders always proceed.

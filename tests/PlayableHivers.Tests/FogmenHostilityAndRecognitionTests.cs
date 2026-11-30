@@ -1,9 +1,12 @@
 using System.Numerics;
+using System.Reflection;
 using HarmonyLib;
 using Meitou.Data;
+using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
+using Meitou.Game.Host;
 using Meitou.Simulation;
 using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Bodies;
@@ -12,6 +15,7 @@ using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Kidnap;
 using Meitou.Simulation.Movement;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 using PlayableHivers.Tests.Harness;
 using Xunit;
@@ -29,7 +33,7 @@ public sealed class FogmenHostilityAndRecognitionTests
     [Fact]
     public void PolicyAttacksPlayerFogmenRegardlessOfAllianceWhileExemptingDeadhiveAnimalsAndContracts()
     {
-        var settings = new HiveSettings { FogmenAttackedOnSight = true };
+        var settings = new HiveSettings { DeadhiveAttackedOnSight = true };
         var bridge = new SettingsBridge(settings);
         using var env = new HostilityEnvironment(bridge);
 
@@ -47,14 +51,14 @@ public sealed class FogmenHostilityAndRecognitionTests
         Assert.False(FogmenAggroPolicy.ShouldNpcAttackPlayerFogman(env.World, env.Relations, wildAnimal.Cold, playerFogman.Cold, employerFaction: -1, bridge));
         Assert.False(FogmenAggroPolicy.ShouldNpcAttackPlayerFogman(env.World, env.Relations, neutralGuard.Cold, playerFogman.Cold, employerFaction: env.PlayerFaction, bridge));
 
-        settings.FogmenAttackedOnSight = false;
+        settings.DeadhiveAttackedOnSight = false;
         Assert.False(FogmenAggroPolicy.ShouldNpcAttackPlayerFogman(env.World, env.Relations, neutralGuard.Cold, playerFogman.Cold, employerFaction: -1, bridge));
     }
 
     [Fact]
     public void FogmenAttackedOnSightTargetsOnlyFogmanInMixedSquadWithoutChangingFactionRelations()
     {
-        var settings = new HiveSettings { FogmenAttackedOnSight = false };
+        var settings = new HiveSettings { DeadhiveAttackedOnSight = false };
         var bridge = new SettingsBridge(settings);
         using var env = new HostilityEnvironment(bridge);
         using var patches = new AggroPatchScope(bridge);
@@ -70,7 +74,7 @@ public sealed class FogmenHostilityAndRecognitionTests
         Assert.True(env.Aggro.FindFoe(env.World, alliedGuard.Slot, AggroSystem.FoeFinder.Enemies).IsNone);
 
         // Toggle On live: both neutral and allied guards target ONLY the player Fogman, never the Human squadmate.
-        settings.FogmenAttackedOnSight = true;
+        settings.DeadhiveAttackedOnSight = true;
         env.World.RunTicks(90);
         Assert.Equal(playerFogman.Id, env.Aggro.FindFoe(env.World, neutralGuard.Slot, AggroSystem.FoeFinder.Enemies));
         Assert.Equal(playerFogman.Id, env.Aggro.FindFoe(env.World, alliedGuard.Slot, AggroSystem.FoeFinder.Enemies));
@@ -81,7 +85,7 @@ public sealed class FogmenHostilityAndRecognitionTests
         Assert.Equal(75f, env.Relations.Get(env.AlliedFaction, env.PlayerFaction));
 
         // Toggle Off live: guards immediately stop picking the player Fogman as a new target.
-        settings.FogmenAttackedOnSight = false;
+        settings.DeadhiveAttackedOnSight = false;
         Assert.True(env.Aggro.FindFoe(env.World, neutralGuard.Slot, AggroSystem.FoeFinder.Enemies).IsNone);
         Assert.True(env.Aggro.FindFoe(env.World, alliedGuard.Slot, AggroSystem.FoeFinder.Enemies).IsNone);
     }
@@ -89,7 +93,7 @@ public sealed class FogmenHostilityAndRecognitionTests
     [Fact]
     public void DeadhiveRecognitionSparesPlayerFogmanAcrossAggroCombatKidnapWithoutSparingHumanSquadmate()
     {
-        var settings = new HiveSettings { NpcFogmenRecognizePlayerFogmen = false };
+        var settings = new HiveSettings { NpcDeadhiveRecognizePlayerDeadhive = false };
         var bridge = new SettingsBridge(settings);
         using var env = new HostilityEnvironment(bridge);
         using var patches = new AggroPatchScope(bridge);
@@ -105,7 +109,7 @@ public sealed class FogmenHostilityAndRecognitionTests
 
         // Toggle Recognition On live: Deadhive spares the player Fogman even on EnemiesAndNeutrals,
         // and targets the Human squadmate instead while Deadhive faction relation remains -100.
-        settings.NpcFogmenRecognizePlayerFogmen = true;
+        settings.NpcDeadhiveRecognizePlayerDeadhive = true;
         env.World.RunTicks(90);
         Assert.Equal(playerHuman.Id, env.Aggro.FindFoe(env.World, deadhiveNpc.Slot, AggroSystem.FoeFinder.EnemiesAndNeutrals));
         Assert.False(env.Recognition.Allows(env.World, new EngageAsk(env.World.Tick, deadhiveNpc.Id, playerFogman.Id, EngageKind.Start, Picked: false, Defensive: false)));
@@ -121,6 +125,252 @@ public sealed class FogmenHostilityAndRecognitionTests
         // Provocation (TempEnemy) restores Deadhive self-defense against the provoked Fogman.
         env.Dialogue.Memory.Flag(env.World, deadhiveNpc.Cold.SquadId, playerFogman.Id, MemoryTag.TempEnemy);
         Assert.True(env.Recognition.Allows(env.World, new EngageAsk(env.World.Tick, deadhiveNpc.Id, playerFogman.Id, EngageKind.Start, Picked: false, Defensive: false)));
+    }
+
+    [Fact]
+    public void CharacterFactsRegardsEnemyRespectsDeadhiveRecognitionAndAttackOnSight()
+    {
+        var settings = new HiveSettings
+        {
+            NpcDeadhiveRecognizePlayerDeadhive = true,
+            DeadhiveAttackedOnSight = false,
+        };
+        var bridge = new SettingsBridge(settings);
+        using var env = new HostilityEnvironment(bridge);
+        using var patches = new FullAssemblyPatchScope(bridge);
+
+        var playerFogman = env.SpawnPlayer("Foggy", FogmenRaces.PlayableWorkerId, new Vector3(0f, 0f, 15f));
+        var playerHuman = env.SpawnPlayer("Human", GreenlanderRaceId, new Vector3(2f, 0f, 20f));
+        var deadhiveNpc = env.SpawnNpc("FogmanNpc", env.DeadhiveFaction, FogmenRaces.NpcWorkerId, new Vector3(0f, 0f, 0f));
+        var neutralGuard = env.SpawnNpc("NeutralGuard", env.GuardFaction, GreenlanderRaceId, new Vector3(10f, 0f, 0f));
+        env.World.RunTicks(1);
+
+        // Recognition On: melee cleave / ranged / steering enemy checks spare both directions between
+        // unprovoked Deadhive and player Fogmen, while Human squadmates remain enemies.
+        Assert.False(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Relations,
+            deadhiveNpc.Slot, deadhiveNpc.Cold, playerFogman.Slot, playerFogman.Cold));
+        Assert.False(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Relations,
+            playerFogman.Slot, playerFogman.Cold, deadhiveNpc.Slot, deadhiveNpc.Cold));
+        Assert.True(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Relations,
+            deadhiveNpc.Slot, deadhiveNpc.Cold, playerHuman.Slot, playerHuman.Cold));
+
+        // Provocation (TempEnemy) restores enemy status in both directions.
+        env.Dialogue.Memory.Flag(env.World, deadhiveNpc.Cold.SquadId, playerFogman.Id, MemoryTag.TempEnemy);
+        Assert.True(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Relations,
+            deadhiveNpc.Slot, deadhiveNpc.Cold, playerFogman.Slot, playerFogman.Cold));
+        Assert.True(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Relations,
+            playerFogman.Slot, playerFogman.Cold, deadhiveNpc.Slot, deadhiveNpc.Cold));
+
+        // Attack-on-sight On: non-exempt NPCs regard player Fogmen as enemies, never Human squadmates,
+        // and honor TempAlly exemptions.
+        settings.DeadhiveAttackedOnSight = true;
+        Assert.True(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Relations,
+            neutralGuard.Slot, neutralGuard.Cold, playerFogman.Slot, playerFogman.Cold));
+        Assert.False(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Relations,
+            neutralGuard.Slot, neutralGuard.Cold, playerHuman.Slot, playerHuman.Cold));
+
+        env.Dialogue.Memory.Flag(env.World, neutralGuard.Cold.SquadId, playerFogman.Id, MemoryTag.TempAlly);
+        Assert.False(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Relations,
+            neutralGuard.Slot, neutralGuard.Cold, playerFogman.Slot, playerFogman.Cold));
+    }
+
+    [Fact]
+    public void PointerHostileAndStandingHostileSuppressWildFogmenForNearestLeadAndEmptySelection()
+    {
+        var settings = new HiveSettings { NpcDeadhiveRecognizePlayerDeadhive = true };
+        var bridge = new SettingsBridge(settings);
+        using var patches = new FullAssemblyPatchScope(bridge);
+
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ph-pointer-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string modPath = Path.Combine(tempDir, "pointer.mod");
+            FcsWriter.WriteFile(HostilityEnvironment.BuildMod(), modPath);
+            var order = new LoadOrder();
+            order.Entries.Add(new LoadOrderEntry("pointer.mod", modPath));
+            var db = GameDatabase.Load(order);
+            var data = PopulationData.Create(db, []);
+            data.Relations.PlayerFaction = data.PlayerFaction;
+            int deadhiveFaction = data.FactionIndex(FogmenRaces.DeadhiveFactionId);
+
+            var walkability = new FlatWalkability();
+            var population = new PopulationSystem(data);
+            var playerSystem = new PlayerSystem(data);
+            using var session = new WorldSession(
+                Vector3.Zero,
+                (-100, -100, 100, 100),
+                (_, _) => 0f,
+                simulation: new WorldSettings { Seed = 23, Threads = 1, PublishSnapshots = true },
+                systems: [population, playerSystem],
+                walkability: walkability);
+
+            var world = session.World;
+            world.Player.Faction = data.PlayerFaction;
+            var playerSquad = new Squad { Id = world.Squads.NextId(), TemplateId = "player-sq", Faction = data.PlayerFaction };
+            world.Squads.Add(playerSquad);
+            var deadhiveSquad = new Squad { Id = world.Squads.NextId(), TemplateId = "deadhive-sq", Faction = deadhiveFaction };
+            world.Squads.Add(deadhiveSquad);
+
+            var recruitedWorker = SpawnForSnapshot(world, db, "Recruited Fogman", data.PlayerFaction, playerSquad.Id, isPlayer: true, FogmenRaces.PlayableWorkerId, new Vector3(4f, 0f, 0f));
+            var distantHuman = SpawnForSnapshot(world, db, "Human", data.PlayerFaction, playerSquad.Id, isPlayer: true, GreenlanderRaceId, new Vector3(40f, 0f, 0f));
+            var wildFogman = SpawnForSnapshot(world, db, "Wild Fogman", deadhiveFaction, deadhiveSquad.Id, isPlayer: false, FogmenRaces.NpcWorkerId, new Vector3(6f, 0f, 0f));
+
+            var playerInterfaceType = AccessTools.TypeByName("Meitou.Game.PlayerInterface");
+            var pointerViewType = AccessTools.TypeByName("Meitou.Game.Ui.PointerView");
+            Assert.NotNull(playerInterfaceType);
+            Assert.NotNull(pointerViewType);
+
+            object? playerInterface = Activator.CreateInstance(
+                playerInterfaceType,
+                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public,
+                binder: null,
+                args: [session, (Func<float, float, float>)((_, _) => 0f), (Func<CharacterSnapshot, Vector3>)(snapshot => snapshot.Position)],
+                culture: null);
+            Assert.NotNull(playerInterface);
+
+            var pointerPanelProperty = AccessTools.Property(playerInterfaceType, "PointerPanel");
+            Assert.NotNull(pointerPanelProperty);
+            object? pointerView = pointerPanelProperty.GetValue(playerInterface);
+            Assert.NotNull(pointerView);
+
+            var hostileMethod = AccessTools.DeclaredMethod(pointerViewType, "Hostile", [typeof(CharacterSnapshot)]);
+            var standingHostileMethod = AccessTools.DeclaredMethod(pointerViewType, "StandingHostile", [typeof(CharacterSnapshot)]);
+            Assert.NotNull(hostileMethod);
+            Assert.NotNull(standingHostileMethod);
+
+            CharacterSnapshot SnapshotOf(CharacterId id) =>
+                session.CurrentSnapshot.Characters.Single(character => character.Id == id);
+
+            bool IsHostile(CharacterSnapshot target) => hostileMethod.Invoke(pointerView, [target]) is true;
+            bool IsStandingHostile(CharacterSnapshot target) => standingHostileMethod.Invoke(pointerView, [target]) is true;
+
+            // 1. Newly recruited non-recruiting Deadhive Worker selected alone: neither Hostile nor StandingHostile
+            //    may flag an unprovoked wild Fogman red.
+            world.Commands.Enqueue(new SelectCommand([recruitedWorker.Id]) { Tick = world.Tick });
+            world.RunTicks(1);
+            Assert.True(SnapshotOf(recruitedWorker.Id).Selected);
+            Assert.False(SnapshotOf(distantHuman.Id).Selected);
+            var wildSnapshot = SnapshotOf(wildFogman.Id);
+            Assert.True(wildSnapshot.HostileToPlayer);
+            Assert.True(wildSnapshot.Conscious);
+            Assert.False(IsHostile(wildSnapshot));
+            Assert.False(IsStandingHostile(wildSnapshot));
+
+            // 2. Empty selection: falls back to nearest player character (recruitedWorker at distance 2).
+            world.Commands.Enqueue(new SelectCommand([]) { Tick = world.Tick, Clear = true });
+            world.RunTicks(1);
+            Assert.False(SnapshotOf(recruitedWorker.Id).Selected);
+            Assert.False(SnapshotOf(distantHuman.Id).Selected);
+            wildSnapshot = SnapshotOf(wildFogman.Id);
+            Assert.False(IsHostile(wildSnapshot));
+            Assert.False(IsStandingHostile(wildSnapshot));
+
+            // 3. Mixed squad selected ([recruitedWorker, distantHuman]): nearest selected lead is recruitedWorker,
+            //    not the last element in the selection list (distantHuman).
+            world.Commands.Enqueue(new SelectCommand([recruitedWorker.Id, distantHuman.Id]) { Tick = world.Tick });
+            world.RunTicks(1);
+            Assert.True(SnapshotOf(recruitedWorker.Id).Selected);
+            Assert.True(SnapshotOf(distantHuman.Id).Selected);
+            wildSnapshot = SnapshotOf(wildFogman.Id);
+            Assert.False(IsHostile(wildSnapshot));
+            Assert.False(IsStandingHostile(wildSnapshot));
+
+            // 4. Human selected alone: wild Fogman still shows hostile in both Hostile and StandingHostile.
+            world.Commands.Enqueue(new SelectCommand([distantHuman.Id]) { Tick = world.Tick });
+            world.RunTicks(1);
+            Assert.False(SnapshotOf(recruitedWorker.Id).Selected);
+            Assert.True(SnapshotOf(distantHuman.Id).Selected);
+            wildSnapshot = SnapshotOf(wildFogman.Id);
+            Assert.True(IsHostile(wildSnapshot));
+            Assert.True(IsStandingHostile(wildSnapshot));
+
+            // 5. Recognition toggled Off with Deadhive selected: wild Fogman shows hostile again.
+            world.Commands.Enqueue(new SelectCommand([recruitedWorker.Id]) { Tick = world.Tick });
+            settings.NpcDeadhiveRecognizePlayerDeadhive = false;
+            world.RunTicks(1);
+            wildSnapshot = SnapshotOf(wildFogman.Id);
+            Assert.True(IsHostile(wildSnapshot));
+            Assert.True(IsStandingHostile(wildSnapshot));
+
+            // 6. Wild Fogman in combat with Recognition On: still shows hostile.
+            settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+            wildFogman.Cold.InCombat = true;
+            world.RunTicks(1);
+            wildSnapshot = SnapshotOf(wildFogman.Id);
+            Assert.True(IsHostile(wildSnapshot));
+            Assert.True(IsStandingHostile(wildSnapshot));
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    static SpawnedCharacter SpawnForSnapshot(
+        World world,
+        GameDatabase db,
+        string name,
+        int faction,
+        int squadId,
+        bool isPlayer,
+        string raceId,
+        Vector3 position)
+    {
+        var race = new RaceData { StringId = raceId, Name = raceId, Carriable = true };
+        var raceRecord = db.Find(raceId) ?? throw new InvalidOperationException($"Missing race record {raceId}.");
+        var chest = new HealthPart(new BodyPartTemplate { StringId = "chest", Name = "Chest" }, 100, 100f);
+        var cold = new CharacterCold
+        {
+            Name = name,
+            IsPlayer = isPlayer,
+            Faction = faction,
+            SquadId = squadId,
+            Race = race,
+            Appearance = new CharacterAppearance { Race = raceRecord },
+            Medical = new MedicalState([chest]),
+            Fighter = new Fighter(null),
+        };
+        var hot = new CharacterHot
+        {
+            Alive = true,
+            Health = 100f,
+            Position = position,
+            MaxSpeed = 60f,
+            WalkSpeed = 15f,
+            Task = (byte)CharacterTask.Idle,
+        };
+        var id = world.Characters.Spawn(hot, cold, world.Tick);
+        world.Characters.TryResolveNext(id, out int slot);
+        var squad = world.Squads.Find(squadId)!;
+        squad.Members.Add(id);
+        if (squad.Leader.IsNone)
+            squad.Leader = id;
+        return new SpawnedCharacter(id, slot, cold);
+    }
+
+    sealed class FullAssemblyPatchScope : IDisposable
+    {
+        readonly Harmony _harmony;
+
+        public FullAssemblyPatchScope(SettingsBridge bridge)
+        {
+            FogmenAggroRuntime.Bind(bridge);
+            FogmenCaptiveSpareRuntime.Bind(bridge);
+            FogmenTalkRuntime.Bind(bridge);
+            _harmony = new Harmony($"ph-full-test-{Guid.NewGuid():N}");
+            _harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
+        }
+
+        public void Dispose() => _harmony.UnpatchAll(_harmony.Id);
     }
 
     sealed class AggroPatchScope : IDisposable
@@ -246,7 +496,7 @@ public sealed class FogmenHostilityAndRecognitionTests
             return new SpawnedCharacter(id, slot, cold);
         }
 
-        static FcsFile BuildMod()
+        public static FcsFile BuildMod()
         {
             var mod = new FcsFile { Author = "Test", Description = "Hostility test factions", NextId = 1 };
             mod.Records.Add(new FcsRecord { StringId = PlayerFactionId, RecordType = FcsRecordType.Faction, Name = "Nameless" });
@@ -264,6 +514,10 @@ public sealed class FogmenHostilityAndRecognitionTests
             deadhive.Ints["default relation"] = -100;
             deadhive.Bools["not real"] = true;
             mod.Records.Add(deadhive);
+
+            mod.Records.Add(new FcsRecord { StringId = GreenlanderRaceId, RecordType = FcsRecordType.Race, Name = "Greenlander" });
+            mod.Records.Add(new FcsRecord { StringId = FogmenRaces.PlayableWorkerId, RecordType = FcsRecordType.Race, Name = "Deadhive Worker" });
+            mod.Records.Add(new FcsRecord { StringId = FogmenRaces.NpcWorkerId, RecordType = FcsRecordType.Race, Name = "Hive Worker Drone Dead" });
 
             return mod;
         }

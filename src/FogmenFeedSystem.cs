@@ -1,6 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Reflection;
 using System.Text;
+using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
@@ -70,6 +72,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
     readonly SettingsBridge _settings;
     readonly Action<string> _log;
     readonly Dictionary<LastingId, FeedAssignment> _assignments = [];
+    readonly List<LastingId> _tickKeys = [];
     readonly HashSet<LastingId> _activelyFeeding = [];
     readonly List<MedicalEvent> _medicalEvents = [];
     readonly FogmenFeedBloodTracker _bloodTracker = new();
@@ -103,8 +106,12 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         _activelyFeeding.Clear();
         if (_assignments.Count > 0)
         {
-            var keys = _assignments.Keys.OrderBy(id => id.Value).ToList();
-            foreach (var feederLastingId in keys)
+            _tickKeys.Clear();
+            foreach (var feederLastingId in _assignments.Keys)
+                _tickKeys.Add(feederLastingId);
+            _tickKeys.Sort(static (left, right) => left.Value.CompareTo(right.Value));
+
+            foreach (var feederLastingId in _tickKeys)
             {
                 if (!_assignments.TryGetValue(feederLastingId, out var assignment))
                     continue;
@@ -115,7 +122,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
             }
         }
 
-        _bloodTracker.Tick(world, _activelyFeeding, _settings.LiveFogmenFeedingBloodspatterDecayRate());
+        _bloodTracker.Tick(world, _activelyFeeding, _settings.LiveDeadhiveFeedingBloodspatterDecayRate());
     }
 
     /// <summary>Implements <see cref="IStateHashed.Hash"/>.</summary>
@@ -188,8 +195,16 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         if (count < 0 || count > MaxSavedAssignments)
             return;
 
+        int entryBytes = sizeof(ulong) * 2 + sizeof(float) * 5 + sizeof(bool) * (version >= 2 ? 3 : 2);
+        bool isTruncated = false;
         for (int i = 0; i < count; i++)
         {
+            if (stream.Length - stream.Position < entryBytes)
+            {
+                isTruncated = true;
+                break;
+            }
+
             ulong feederIdValue = reader.ReadUInt64();
             ulong targetIdValue = reader.ReadUInt64();
             float initialConsumableHp = SanitizeNonNegative(reader.ReadSingle());
@@ -218,7 +233,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
             };
         }
 
-        if (version >= 3)
+        if (!isTruncated && version >= 3)
             _bloodTracker.Read(reader);
     }
 
@@ -227,13 +242,13 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         var characters = world.Characters;
         bool hasFeederSlot = characters.TryResolveNext(command.Feeder, out int feederSlot);
         CharacterCold? feederCold = hasFeederSlot ? characters.Cold(feederSlot) : null;
-        if (!hasFeederSlot || feederCold is null || !IsEligibleFeeder(feederCold, out var feederMedical))
+        if (!hasFeederSlot || feederCold is null || !TryGetEligibleFeeder(feederCold, out var feederMedical))
             return;
 
         if (command.Feeder == command.Target)
             return;
 
-        if (feederMedical.Hunger >= MedicalState.MaxHunger - 0.001f)
+        if (FogmenFeedTypes.IsAlreadyFullToStart(feederMedical.Hunger, feederMedical.Fed))
         {
             world.Post("Already full.");
             return;
@@ -241,7 +256,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
 
         bool hasTargetSlot = characters.TryResolveNext(command.Target, out int targetSlot);
         CharacterCold? targetCold = hasTargetSlot ? characters.Cold(targetSlot) : null;
-        if (!hasTargetSlot || targetCold is null || !IsEligibleTarget(world, targetCold, out var targetMedical))
+        if (!hasTargetSlot || targetCold is null || !TryGetEligibleTarget(world, targetCold, out var targetMedical, out _))
             return;
 
         float consumableHp = FogmenFeedTypes.ComputeConsumableHp(targetMedical);
@@ -302,13 +317,13 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
             return;
         }
 
-        if (!IsEligibleFeeder(feederCold, out var feederMedical))
+        if (!TryGetEligibleFeeder(feederCold, out var feederMedical))
         {
             StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "feeder invalid");
             return;
         }
 
-        if (feederMedical.Hunger >= MedicalState.MaxHunger - 0.001f)
+        if (FogmenFeedTypes.IsFullWhileFeeding(feederMedical.Hunger, feederMedical.Fed))
         {
             StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "feeder full");
             return;
@@ -333,7 +348,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
 
         bool hasTargetSlot = characters.TryResolveNext(targetId, out int targetSlot);
         CharacterCold? targetCold = hasTargetSlot ? characters.Cold(targetSlot) : null;
-        if (!hasTargetSlot || targetCold is null || !IsEligibleTarget(world, targetCold, out var targetMedical))
+        if (!hasTargetSlot || targetCold is null || !TryGetEligibleTarget(world, targetCold, out var targetMedical, out var targetRace))
         {
             StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "target no longer eligible");
             return;
@@ -370,7 +385,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
             feederCold.DrawnWeapon = WeaponKinds.None;
             feederCold.ActionClip = FogmenFeedTypes.FeedClip;
             assignment.IsWorking = true;
-            _log($"feed work start: feeder={feederLastingId.Value} target={assignment.TargetLastingId.Value} resumeSneak={assignment.ResumeSneakAfterFeed}");
+            _log(FormattableString.Invariant(
+                $"feed work start: feeder={feederLastingId.Value} target={assignment.TargetLastingId.Value} resumeSneak={assignment.ResumeSneakAfterFeed}"));
         }
         else
         {
@@ -391,7 +407,14 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         if (assignment.ElapsedSeconds >= assignment.NextBarkSeconds)
         {
             assignment.NextBarkSeconds = assignment.ElapsedSeconds + FogmenFeedTypes.BarkIntervalSeconds;
-            world.Defer(new DialogueEvent(feederId, targetId, CaptiveSystem.EatingSounds) { Tick = world.Tick + 1 });
+            if (!IsUnseenIndoors(world, feederSlot))
+            {
+                string? eatingDialogueId = _data?.Db.Find(FogmenFeedTypes.EatingSoundsDialogueId) is { Type: FcsRecordType.Dialogue }
+                    ? FogmenFeedTypes.EatingSoundsDialogueId
+                    : null;
+                world.Defer(new DialogueEvent(feederId, targetId, CaptiveSystem.EatingSounds, eatingDialogueId) { Tick = world.Tick + 1 });
+            }
+
             if (!targetMedical.Dead && !targetMedical.Incapacitated)
                 world.Defer(new DialogueEvent(targetId, feederId, CaptiveSystem.ScreamingTorture) { Tick = world.Tick + 1 });
         }
@@ -403,8 +426,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         float rate = FogmenFeedTypes.EatRateForToughness(
             targetCold.Stats?.Toughness ?? 0f,
             targetCold.Stats?.Scale ?? 1f,
-            _settings.LiveFogmenFeedingSpeed());
-        var context = BuildMedicalContext(world, targetId, targetCold);
+            _settings.LiveDeadhiveFeedingSpeed());
+        var context = BuildMedicalContext(world, targetId, targetCold, targetRace);
 
         _medicalEvents.Clear();
         bool dismemberment = _data?.BodyOptions.Dismemberment != Dismemberment.Never;
@@ -421,15 +444,15 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
 
         if (fleshRemoved > 0f)
         {
-            float hungerGain = FogmenFeedTypes.HungerGainForFlesh(fleshRemoved, _settings.LiveFogmenFeedingEfficiency());
+            float hungerGain = FogmenFeedTypes.HungerGainForFlesh(fleshRemoved, _settings.LiveDeadhiveFeedingEfficiency());
             feederMedical.Hunger = MathF.Min(MedicalState.MaxHunger, feederMedical.Hunger + hungerGain);
-            if (targetCold.Race is { BleedRate: > 0f } targetRace)
+            if (targetRace.BleedRate > 0f)
             {
                 _bloodTracker.RecordBite(
                     feederLastingId,
                     fleshRemoved,
                     targetRace.BloodColour,
-                    _settings.LiveFogmenFeedingBloodspatterBuildupRate());
+                    _settings.LiveDeadhiveFeedingBloodspatterBuildupRate());
             }
         }
 
@@ -438,7 +461,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         feederCold.ModTaskBar = taskBar;
         assignment.ActiveBar = taskBar;
 
-        bool isFeederFull = feederMedical.Hunger >= MedicalState.MaxHunger - 0.001f;
+        bool isFeederFull = FogmenFeedTypes.IsFullWhileFeeding(feederMedical.Hunger, feederMedical.Fed);
         if (isFeederFull)
         {
             StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "feeder full");
@@ -446,7 +469,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         }
 
         bool justDied = !wasDead && targetMedical.Dead;
-        if (justDied && !_settings.LiveFogmenConsumeCorpses())
+        if (justDied && !_settings.LiveDeadhiveConsumeCorpses())
         {
             StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "target died and corpse consumption is Off");
             return;
@@ -462,9 +485,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         }
     }
 
-    static bool IsEligibleFeeder(CharacterCold feederCold, out MedicalState medical)
+    static bool TryGetEligibleFeeder(CharacterCold feederCold, [NotNullWhen(true)] out MedicalState? medical)
     {
-        medical = null!;
+        medical = null;
         if (feederCold.Medical is not { Dead: false, Incapacitated: false } foundMedical)
             return false;
 
@@ -480,28 +503,34 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         return true;
     }
 
-    bool IsEligibleTarget(World world, CharacterCold targetCold, out MedicalState medical)
+    bool TryGetEligibleTarget(
+        World world,
+        CharacterCold targetCold,
+        [NotNullWhen(true)] out MedicalState? medical,
+        [NotNullWhen(true)] out RaceData? race)
     {
-        medical = null!;
+        medical = null;
+        race = null;
         if (targetCold.Medical is not { } foundMedical)
             return false;
 
         if (!targetCold.CarriedBy.IsNone)
             return false;
 
-        if (targetCold.Race is null || targetCold.Race.IsRobot)
+        if (targetCold.Race is not { IsRobot: false } foundRace)
             return false;
 
         if (foundMedical.Dead)
         {
-            if (!_settings.LiveFogmenConsumeCorpses())
+            if (!_settings.LiveDeadhiveConsumeCorpses())
                 return false;
 
             medical = foundMedical;
+            race = foundRace;
             return true;
         }
 
-        if (!_settings.LiveFogmenFeedOnIncapacitated())
+        if (!_settings.LiveDeadhiveFeedOnIncapacitated())
             return false;
 
         bool isPlayerMember = targetCold.IsPlayer || (world.Player.Faction >= 0 && targetCold.Faction == world.Player.Faction);
@@ -514,6 +543,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
             return false;
 
         medical = foundMedical;
+        race = foundRace;
         return true;
     }
 
@@ -560,11 +590,11 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
             feederHot.Yaw = MathF.Atan2(delta.X, delta.Z);
     }
 
-    MedicalContext BuildMedicalContext(World world, CharacterId targetId, CharacterCold targetCold)
+    MedicalContext BuildMedicalContext(World world, CharacterId targetId, CharacterCold targetCold, RaceData targetRace)
     {
         var constants = _data?.Bodies.Constants ?? new GameConstants();
         var options = _data?.BodyOptions ?? new BodyOptions();
-        return new MedicalContext(constants, options, targetCold.Race!)
+        return new MedicalContext(constants, options, targetRace)
         {
             Toughness = targetCold.Stats?.ScaledToughness ?? 0f,
             Strength = targetCold.Stats?.Strength ?? 50f,
@@ -657,18 +687,18 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
             return true;
         }
 
-        var table = world.Characters;
-        var next = table.Next;
+        var characters = world.Characters;
+        var next = characters.Next;
         var feederPosition = next[feederSlot].Position;
         var relations = _data?.Relations;
         float baseSight = world.Systems.OfType<AggroSystem>().FirstOrDefault()?.Settings.SightRange ?? AggroSystem.OutdoorSight;
 
-        for (int observerSlot = 0; observerSlot < table.HighWater; observerSlot++)
+        for (int observerSlot = 0; observerSlot < characters.HighWater; observerSlot++)
         {
             if (observerSlot == feederSlot || !next[observerSlot].Alive)
                 continue;
 
-            var observerCold = table.Cold(observerSlot);
+            var observerCold = characters.Cold(observerSlot);
             if (observerCold is not { IsPlayer: false, IsImprisoned: false, Medical.Incapacitated: false })
                 continue;
 
@@ -698,7 +728,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
     float ComputeProgress(FeedAssignment assignment, MedicalState feederMedical, float remainingConsumableHp)
     {
         float hungerNeeded = MathF.Max(0f, MedicalState.MaxHunger - assignment.InitialHunger);
-        float efficiency = _settings.LiveFogmenFeedingEfficiency();
+        float efficiency = _settings.LiveDeadhiveFeedingEfficiency();
         float hpForFullHunger = efficiency > 0f
             ? hungerNeeded / (FogmenFeedTypes.BaseHungerPerHp * efficiency)
             : float.PositiveInfinity;
@@ -707,7 +737,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
             return 1f;
 
         float bodyProgress = Math.Clamp(assignment.ConsumedHp / totalSessionHp, 0f, 1f);
-        float hungerProgress = hungerNeeded > 0.001f
+        float hungerProgress = hungerNeeded > FogmenFeedTypes.FullStopEpsilon
             ? Math.Clamp((feederMedical.Hunger - assignment.InitialHunger) / hungerNeeded, 0f, 1f)
             : 1f;
         float depletionProgress = remainingConsumableHp <= FogmenFeedTypes.ExhaustedEpsilon ? 1f : bodyProgress;
@@ -753,6 +783,11 @@ public sealed class FogmenFeedSystem : ITickSystem, IStateHashed, IModSaveData
         world.Uniques.Left(targetId);
         world.Characters.Remove(targetId);
     }
+
+    static bool IsUnseenIndoors(World world, int slot) =>
+        world.ShownInteriors is { } shownInteriors
+        && world.Sight.BuildingOf(slot) is { } buildingKey
+        && !shownInteriors.Contains(buildingKey);
 
     static float SanitizeNonNegative(float value) => float.IsFinite(value) && value >= 0f ? value : 0f;
 }

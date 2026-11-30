@@ -22,6 +22,13 @@ public static class FogmenFeedTypes
     /// <summary>Native humanoid eating animation clip (<c>43889-rebirth.mod</c> <c>cannibaleating</c>).</summary>
     public const string FeedClip = CaptiveSystem.EatClip;
 
+    /// <summary>
+    /// Vanilla Fogman <c>eating sounds</c> dialogue root (<c>42044-rebirth.mod</c> → <c>42045-rebirth.mod</c>:
+    /// <c>*crunch*</c>, <c>*munch*</c>, <c>*grind*</c>, <c>*crack*</c>, <c>*snap*</c>, <c>*gurgle*</c>,
+    /// <c>*bite*</c>, <c>*squelch*</c>).
+    /// </summary>
+    public const string EatingSoundsDialogueId = "42044-rebirth.mod";
+
     /// <summary>Base tissue degradation rate (HP/second) at 0 toughness (~20–30 s for a full meal at 1.0×).</summary>
     public const float BaseEatRateHpPerSecond = 14f;
 
@@ -42,6 +49,43 @@ public static class FogmenFeedTypes
 
     /// <summary>Minimum remaining consumable tissue HP before a body is considered exhausted.</summary>
     public const float ExhaustedEpsilon = 0.01f;
+
+    /// <summary>Tolerance below <see cref="MedicalState.MaxHunger"/> at which an active feeding session tops out cleanly.</summary>
+    public const float FullStopEpsilon = 0.001f;
+
+    /// <summary>
+    /// Hunger threshold (0–3 scale; <c>2.98</c> = 298/300) at or above which a Deadhive character is already full
+    /// and will not receive a new <c>Feed</c> order or walk toward a body after brief natural hunger decay.
+    /// Active feeding sessions still fill cleanly all the way to <see cref="MedicalState.MaxHunger"/>.
+    /// </summary>
+    public const float StartFeedFullThreshold = 2.98f;
+
+    /// <summary>
+    /// Returns whether a character is already full (or digesting stomach food to full) and should not start
+    /// a new feeding order or walk toward a body.
+    /// </summary>
+    public static bool IsAlreadyFullToStart(float hunger, float stomachFed = 0f)
+    {
+        if (!float.IsFinite(hunger))
+            return true;
+
+        float effectiveHunger = hunger + (float.IsFinite(stomachFed) && stomachFed > 0f ? stomachFed : 0f);
+        return hunger >= StartFeedFullThreshold || effectiveHunger >= StartFeedFullThreshold;
+    }
+
+    /// <summary>
+    /// Returns whether an actively feeding character has reached <see cref="MedicalState.MaxHunger"/>
+    /// (or is digesting stomach food to full) and should stop feeding.
+    /// </summary>
+    public static bool IsFullWhileFeeding(float hunger, float stomachFed = 0f)
+    {
+        if (!float.IsFinite(hunger))
+            return true;
+
+        float threshold = MedicalState.MaxHunger - FullStopEpsilon;
+        float effectiveHunger = hunger + (float.IsFinite(stomachFed) && stomachFed > 0f ? stomachFed : 0f);
+        return hunger >= threshold || effectiveHunger >= threshold;
+    }
 
     /// <summary>
     /// Computes the calibrated tissue degradation rate (HP/second) for a target with <paramref name="toughness"/>

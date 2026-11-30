@@ -36,7 +36,7 @@ public static class FogmenAggroPolicy
 
     /// <summary>
     /// Returns whether an NPC looker should treat <paramref name="target"/> as hostile on sight under
-    /// <see cref="HiveSettings.FogmenAttackedOnSight"/>. Attacks regardless of faction alliance, exempting
+    /// <see cref="HiveSettings.DeadhiveAttackedOnSight"/>. Attacks regardless of faction alliance, exempting
     /// Deadhive/NPC Fogmen, animals, hired player contracts, and non-combatant slaves/imprisoned/freed lookers.
     /// </summary>
     public static bool ShouldNpcAttackPlayerFogman(
@@ -47,7 +47,7 @@ public static class FogmenAggroPolicy
         int employerFaction,
         SettingsBridge? settings)
     {
-        if (settings is null || !settings.LiveFogmenAttackedOnSight())
+        if (settings is null || !settings.LiveDeadhiveAttackedOnSight())
             return false;
 
         if (looker is null || target is null)
@@ -77,7 +77,7 @@ public static class FogmenAggroPolicy
 
     /// <summary>
     /// Returns whether a Deadhive / NPC Fogman looker should spare <paramref name="target"/> under
-    /// <see cref="HiveSettings.NpcFogmenRecognizePlayerFogmen"/> (returns <c>false</c> if the looker's squad
+    /// <see cref="HiveSettings.NpcDeadhiveRecognizePlayerDeadhive"/> (returns <c>false</c> if the looker's squad
     /// holds <see cref="MemoryTag.TempEnemy"/> on the target from provocation).
     /// </summary>
     public static bool ShouldDeadhiveSparePlayerFogman(
@@ -89,7 +89,7 @@ public static class FogmenAggroPolicy
         CharacterCold? target,
         SettingsBridge? settings)
     {
-        if (settings is null || !settings.LiveNpcFogmenRecognizePlayerFogmen())
+        if (settings is null || !settings.LiveNpcDeadhiveRecognizePlayerDeadhive())
             return false;
 
         if (!IsDeadhiveOrNpcFogman(relations, looker) || !IsPlayerFactionFogman(world, target))
@@ -106,7 +106,7 @@ public static class FogmenAggroPolicy
 
     /// <summary>
     /// Returns whether a player-side playable Fogman should refrain from auto-targeting an unprovoked
-    /// Deadhive NPC under <see cref="HiveSettings.NpcFogmenRecognizePlayerFogmen"/>.
+    /// Deadhive NPC under <see cref="HiveSettings.NpcDeadhiveRecognizePlayerDeadhive"/>.
     /// </summary>
     public static bool ShouldPlayerFogmanSpareDeadhive(
         World world,
@@ -117,7 +117,7 @@ public static class FogmenAggroPolicy
         CharacterCold? target,
         SettingsBridge? settings)
     {
-        if (settings is null || !settings.LiveNpcFogmenRecognizePlayerFogmen())
+        if (settings is null || !settings.LiveNpcDeadhiveRecognizePlayerDeadhive())
             return false;
 
         if (!IsPlayerFactionFogman(world, looker) || !IsDeadhiveOrNpcFogman(relations, target))

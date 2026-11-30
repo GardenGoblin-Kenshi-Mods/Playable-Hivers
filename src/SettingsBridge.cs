@@ -15,23 +15,27 @@ public sealed class SettingsBridge(HiveSettings settings)
     public const int MaxNewbornStartingHunger = 300;
     public const int MinBirthCooldownHours = 0;
     public const int MaxBirthCooldownHours = 72;
-    public const int MinFogmenBirthCostPercent = 10;
-    public const int MaxFogmenBirthCostPercent = 100;
-    public const float MinFogmenFeedingEfficiency = 0.25f;
-    public const float MaxFogmenFeedingEfficiency = 3.0f;
-    public const float DefaultFogmenFeedingEfficiency = 1.0f;
-    public const float MinFogmenFeedingSpeed = 0.05f;
-    public const float MaxFogmenFeedingSpeed = 3.0f;
-    public const float DefaultFogmenFeedingSpeed = 1.0f;
-    public const float MinFogmenBloodspatterRate = 0.25f;
-    public const float MaxFogmenBloodspatterRate = 5.0f;
-    public const float DefaultFogmenBloodspatterRate = 1.0f;
+    public const int MinDeadhiveBirthCostPercent = 10;
+    public const int MaxDeadhiveBirthCostPercent = 100;
+    public const float MinDeadhiveFeedingEfficiency = 0.25f;
+    public const float MaxDeadhiveFeedingEfficiency = 3.0f;
+    public const float DefaultDeadhiveFeedingEfficiency = 1.0f;
+    public const float MinDeadhiveFeedingSpeed = 0.05f;
+    public const float MaxDeadhiveFeedingSpeed = 3.0f;
+    public const float DefaultDeadhiveFeedingSpeed = 1.0f;
+    public const float MinDeadhiveBloodspatterRate = 0.25f;
+    public const float MaxDeadhiveBloodspatterRate = 5.0f;
+    public const float DefaultDeadhiveBloodspatterRate = 1.0f;
     public const float MinHiveBlueprintWeightMultiplier = 0.25f;
     public const float MaxHiveBlueprintWeightMultiplier = 5.0f;
     public const float DefaultHiveBlueprintWeightMultiplier = 1.0f;
 
     /// <summary>Returns whether playable Queen races and Queen starts are shown in new-game creation.</summary>
     public bool LivePlayableQueens() => settings.PlayableQueens;
+
+    /// <summary>Returns whether cloned Hives Expanded Praetorians are shown in character creation.</summary>
+    public bool LivePlayableHivesExpandedPraetorians() =>
+        settings.HivesExpandedAvailable && settings.PlayableHivesExpandedPraetorians;
 
     /// <summary>Returns whether Playable Hivers' custom starts are shown in New Game.</summary>
     public bool LiveEnableCustomStarts() => settings.EnableCustomStarts;
@@ -57,6 +61,12 @@ public sealed class SettingsBridge(HiveSettings settings)
     /// <summary>Returns whether Queens can give birth to Queen offspring.</summary>
     public bool LiveAllowQueenOffspring() => settings.AllowQueenBirths && settings.AllowQueenOffspring;
 
+    /// <summary>Returns whether Queens can give birth to cloned Hives Expanded giant Praetorians.</summary>
+    public bool LiveAllowHivesExpandedPraetorianBirths() =>
+        settings.HivesExpandedAvailable
+        && settings.AllowQueenBirths
+        && settings.AllowHivesExpandedPraetorianBirths;
+
     /// <summary>Returns whether a successful birth knocks the Queen unconscious.</summary>
     public bool LiveQueenUnconsciousAfterBirth() => settings.QueenUnconsciousAfterBirth;
 
@@ -68,9 +78,9 @@ public sealed class SettingsBridge(HiveSettings settings)
     public bool LiveNewbornUnconsciousAfterBirth() => settings.NewbornUnconsciousAfterBirth;
 
     /// <summary>Returns the live clamped newborn recovery KO duration in seconds (0–1800 s).</summary>
-    public int LiveNewbornKnockOutSeconds(bool isFogmen) =>
+    public int LiveNewbornKnockOutSeconds(bool isDeadhive) =>
         Math.Clamp(
-            isFogmen ? settings.FogmenNewbornKnockOutSeconds : settings.NewbornKnockOutSeconds,
+            isDeadhive ? settings.DeadhiveNewbornKnockOutSeconds : settings.NewbornKnockOutSeconds,
             MinNewbornKnockOutSeconds,
             MaxNewbornKnockOutSeconds);
 
@@ -86,76 +96,77 @@ public sealed class SettingsBridge(HiveSettings settings)
     public int LiveBirthHungerCost(BirthKind kind) => Math.Clamp(kind switch
     {
         BirthKind.Worker => settings.DroneBirthHungerCost,
-        BirthKind.Praetorian => settings.PraetorianBirthHungerCost,
+        BirthKind.Soldier => settings.SoldierDroneBirthHungerCost,
         BirthKind.Prince => settings.PrinceBirthHungerCost,
         BirthKind.Queen => settings.QueenBirthHungerCost,
+        BirthKind.GiantPraetorian => settings.HivesExpandedPraetorianBirthHungerCost,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     }, MinBirthHungerCost, MaxBirthHungerCost);
 
-    /// <summary>Returns the live clamped Fogmen racial birth cost percentage (10–100%).</summary>
-    public int LiveFogmenBirthCostPercent() =>
-        Math.Clamp(settings.FogmenBirthCostPercent, MinFogmenBirthCostPercent, MaxFogmenBirthCostPercent);
+    /// <summary>Returns the live clamped Deadhive racial birth cost percentage (10–100%).</summary>
+    public int LiveDeadhiveBirthCostPercent() =>
+        Math.Clamp(settings.DeadhiveBirthCostPercent, MinDeadhiveBirthCostPercent, MaxDeadhiveBirthCostPercent);
 
-    /// <summary>Returns whether non-exempt NPC factions attack individual player Fogmen on sight.</summary>
-    public bool LiveFogmenAttackedOnSight() => settings.FogmenAttackedOnSight;
+    /// <summary>Returns whether non-exempt NPC factions attack individual player Deadhive characters on sight.</summary>
+    public bool LiveDeadhiveAttackedOnSight() => settings.DeadhiveAttackedOnSight;
 
-    /// <summary>Returns whether player Fogmen can feed on eligible corpses.</summary>
-    public bool LiveFogmenConsumeCorpses() => settings.FogmenConsumeCorpses;
+    /// <summary>Returns whether player Deadhive characters can feed on eligible corpses.</summary>
+    public bool LiveDeadhiveConsumeCorpses() => settings.DeadhiveConsumeCorpses;
 
-    /// <summary>Returns whether player Fogmen can feed on eligible incapacitated or restrained victims.</summary>
-    public bool LiveFogmenFeedOnIncapacitated() => settings.FogmenFeedOnIncapacitated;
+    /// <summary>Returns whether player Deadhive characters can feed on eligible incapacitated or restrained victims.</summary>
+    public bool LiveDeadhiveFeedOnIncapacitated() => settings.DeadhiveFeedOnIncapacitated;
 
     /// <summary>Returns the live clamped feeding hunger efficiency multiplier (0.25–3.0×).</summary>
-    public float LiveFogmenFeedingEfficiency()
+    public float LiveDeadhiveFeedingEfficiency()
     {
-        float value = settings.FogmenFeedingEfficiency;
+        float value = settings.DeadhiveFeedingEfficiency;
         return float.IsFinite(value)
-            ? Math.Clamp(value, MinFogmenFeedingEfficiency, MaxFogmenFeedingEfficiency)
-            : DefaultFogmenFeedingEfficiency;
+            ? Math.Clamp(value, MinDeadhiveFeedingEfficiency, MaxDeadhiveFeedingEfficiency)
+            : DefaultDeadhiveFeedingEfficiency;
     }
 
     /// <summary>Returns the live clamped flesh consumption speed multiplier (0.05–3.0×).</summary>
-    public float LiveFogmenFeedingSpeed()
+    public float LiveDeadhiveFeedingSpeed()
     {
-        float value = settings.FogmenFeedingSpeed;
+        float value = settings.DeadhiveFeedingSpeed;
         return float.IsFinite(value)
-            ? Math.Clamp(value, MinFogmenFeedingSpeed, MaxFogmenFeedingSpeed)
-            : DefaultFogmenFeedingSpeed;
+            ? Math.Clamp(value, MinDeadhiveFeedingSpeed, MaxDeadhiveFeedingSpeed)
+            : DefaultDeadhiveFeedingSpeed;
     }
 
-    /// <summary>Returns whether feeding Fogmen render victim-coloured bloodspatter via the character blood shader.</summary>
-    public bool LiveFogmenFeedingBloodspatter() => settings.FogmenFeedingBloodspatter;
+    /// <summary>Returns whether feeding Deadhive characters render victim-coloured bloodspatter via the character blood shader.</summary>
+    public bool LiveDeadhiveFeedingBloodspatter() => settings.DeadhiveFeedingBloodspatter;
 
     /// <summary>Returns the live clamped feeding bloodspatter buildup rate multiplier (0.25–5.0×).</summary>
-    public float LiveFogmenFeedingBloodspatterBuildupRate()
+    public float LiveDeadhiveFeedingBloodspatterBuildupRate()
     {
-        float value = settings.FogmenFeedingBloodspatterBuildupRate;
+        float value = settings.DeadhiveFeedingBloodspatterBuildupRate;
         return float.IsFinite(value)
-            ? Math.Clamp(value, MinFogmenBloodspatterRate, MaxFogmenBloodspatterRate)
-            : DefaultFogmenBloodspatterRate;
+            ? Math.Clamp(value, MinDeadhiveBloodspatterRate, MaxDeadhiveBloodspatterRate)
+            : DefaultDeadhiveBloodspatterRate;
     }
 
     /// <summary>Returns the live clamped feeding bloodspatter decay rate multiplier (0.25–5.0×).</summary>
-    public float LiveFogmenFeedingBloodspatterDecayRate()
+    public float LiveDeadhiveFeedingBloodspatterDecayRate()
     {
-        float value = settings.FogmenFeedingBloodspatterDecayRate;
+        float value = settings.DeadhiveFeedingBloodspatterDecayRate;
         return float.IsFinite(value)
-            ? Math.Clamp(value, MinFogmenBloodspatterRate, MaxFogmenBloodspatterRate)
-            : DefaultFogmenBloodspatterRate;
+            ? Math.Clamp(value, MinDeadhiveBloodspatterRate, MaxDeadhiveBloodspatterRate)
+            : DefaultDeadhiveBloodspatterRate;
     }
 
-    /// <summary>Returns whether playable Fogmen retain Hive acid immunity.</summary>
-    public bool LiveFogmenAcidImmunity() => settings.FogmenAcidImmunity;
+    /// <summary>Returns whether playable Deadhive characters retain Hive acid immunity.</summary>
+    public bool LiveDeadhiveAcidImmunity() => settings.DeadhiveAcidImmunity;
 
-    /// <summary>Returns whether NPC Fogmen (Deadhive) recognize and spare player Fogmen unless provoked.</summary>
-    public bool LiveNpcFogmenRecognizePlayerFogmen() => settings.NpcFogmenRecognizePlayerFogmen;
+    /// <summary>Returns whether NPC Deadhive (Fogmen) recognize and spare player Deadhive unless provoked.</summary>
+    public bool LiveNpcDeadhiveRecognizePlayerDeadhive() => settings.NpcDeadhiveRecognizePlayerDeadhive;
 
-    /// <summary>Returns whether eligible player Fogmen can recruit NPC Fogmen through dialogue.</summary>
-    public bool LiveAllowFogmanRecruitment() => settings.AllowFogmanRecruitment;
+    /// <summary>Returns whether eligible player Deadhive characters can recruit NPC Deadhive through dialogue.</summary>
+    public bool LiveAllowDeadhiveRecruitment() => settings.AllowDeadhiveRecruitment;
 
-    /// <summary>Returns whether any playable Fogman caste can recruit NPC Fogmen instead of Princes and Queens only.</summary>
-    public bool LiveAnyFogmanCanRecruit() => settings.AnyFogmanCanRecruit;
+    /// <summary>Returns whether any playable Deadhive caste can recruit NPC Deadhive instead of Princes and Queens only.</summary>
+    public bool LiveAnyDeadhiveCanRecruit() => settings.AnyDeadhiveCanRecruit;
 
-    /// <summary>Returns whether Western Hive shopkeepers trade with Southern Hivers and Fogmen.</summary>
+    /// <summary>Returns whether Western Hive shopkeepers trade with Southern Hivers and Deadhive.</summary>
     public bool LiveWesternHiversTradeWithOtherHives() => settings.WesternHiversTradeWithOtherHives;
 }

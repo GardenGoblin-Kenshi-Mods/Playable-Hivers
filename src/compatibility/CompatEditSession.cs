@@ -1,0 +1,200 @@
+using Meitou.Data;
+using Meitou.Data.Fcs;
+using Meitou.Modding;
+
+namespace PlayableHivers.Compatibility;
+
+/// <summary>
+/// Shared data-phase edit coordinator for Playable Hivers' <c>IModDataPhase.EditData</c> passes.
+/// Reuses one queued <see cref="FcsRecord"/> per record ID across all passes (preventing duplicate
+/// <see cref="ModDataContext.Edit"/> calls) and tracks newly added runtime records so downstream
+/// passes observe them before database commit.
+/// </summary>
+internal sealed class CompatEditSession
+{
+    readonly Func<string, FcsRecord> _edit;
+    readonly Func<string, FcsRecordType, string, FcsRecord> _add;
+    readonly Dictionary<string, FcsRecord> _pendingEdits;
+    readonly Dictionary<string, FcsRecord> _addedRecords = new(StringComparer.Ordinal);
+
+    /// <summary>Creates a session backed by a live <see cref="ModDataContext"/> and pre-existing pending edits.</summary>
+    public CompatEditSession(ModDataContext context, IDictionary<string, FcsRecord>? initialEdits = null)
+        : this(
+            context.Id,
+            context.Data,
+            context.Edit,
+            context.Add,
+            context.Log,
+            context.LogError,
+            initialEdits)
+    {
+    }
+
+    /// <summary>Creates a session backed by explicit delegates (used by production and unit tests).</summary>
+    internal CompatEditSession(
+        string modId,
+        GameDatabase data,
+        Func<string, FcsRecord> edit,
+        Func<string, FcsRecordType, string, FcsRecord> add,
+        Action<string> log,
+        Action<string> logError,
+        IDictionary<string, FcsRecord>? initialEdits = null)
+    {
+        ModId = modId;
+        Data = data;
+        _edit = edit;
+        _add = add;
+        Log = log;
+        LogError = logError;
+        _pendingEdits = initialEdits is null
+            ? new Dictionary<string, FcsRecord>(StringComparer.Ordinal)
+            : new Dictionary<string, FcsRecord>(initialEdits, StringComparer.Ordinal);
+    }
+
+    /// <summary>Owning mod manifest ID.</summary>
+    public string ModId { get; }
+
+    /// <summary>Merged game database prior to this mod's data-phase commit.</summary>
+    public GameDatabase Data { get; }
+
+    /// <summary>Informational data-phase log sink.</summary>
+    public Action<string> Log { get; }
+
+    /// <summary>Error/warning data-phase log sink.</summary>
+    public Action<string> LogError { get; }
+
+    /// <summary>Pending edits keyed by record StringId.</summary>
+    public IReadOnlyDictionary<string, FcsRecord> PendingEdits => _pendingEdits;
+
+    /// <summary>Records added during this data phase keyed by record StringId.</summary>
+    public IReadOnlyDictionary<string, FcsRecord> AddedRecords => _addedRecords;
+
+    /// <summary>Returns whether a <see cref="FcsRecordType.Race"/> with <paramref name="raceId"/> exists or was added in this pass.</summary>
+    public bool HasRace(string raceId) =>
+        Data.Find(raceId) is { Type: FcsRecordType.Race }
+        || (_addedRecords.TryGetValue(raceId, out var added) && added.RecordType == FcsRecordType.Race);
+
+    /// <summary>Returns the existing pending edit for <paramref name="stringId"/>, or queues a new one.</summary>
+    public FcsRecord GetOrEdit(string stringId)
+    {
+        if (_pendingEdits.TryGetValue(stringId, out var existing))
+            return existing;
+
+        var created = _edit(stringId);
+        _pendingEdits[stringId] = created;
+        return created;
+    }
+
+    /// <summary>Adds a new runtime record (or returns it if already added during this session).</summary>
+    public FcsRecord AddRecord(string stringId, FcsRecordType type, string name)
+    {
+        if (_addedRecords.TryGetValue(stringId, out var existing))
+            return existing;
+
+        var created = _add(stringId, type, name);
+        _addedRecords[stringId] = created;
+        return created;
+    }
+
+    /// <summary>
+    /// Returns whether <paramref name="record"/> (including any pending edit in this session) already contains
+    /// an active reference to <paramref name="targetId"/> under <paramref name="category"/>.
+    /// </summary>
+    public bool HasEffectiveReference(GameRecord record, string category, string targetId)
+    {
+        bool isPresent = false;
+        foreach (var existing in record.GetReferences(category))
+        {
+            if (string.Equals(existing.TargetStringId, targetId, StringComparison.Ordinal))
+            {
+                isPresent = true;
+                break;
+            }
+        }
+
+        if (_pendingEdits.TryGetValue(record.StringId, out var pending)
+            && pending.References.TryGetValue(category, out var queued))
+        {
+            foreach (var entry in queued)
+            {
+                if (!string.Equals(entry.TargetStringId, targetId, StringComparison.Ordinal))
+                    continue;
+
+                isPresent = !entry.IsRemoved;
+            }
+        }
+
+        return isPresent;
+    }
+
+    /// <summary>
+    /// Appends <paramref name="targetId"/> to <paramref name="category"/> on <paramref name="recordId"/>
+    /// only when not already present in the merged record or pending edit. Idempotent.
+    /// </summary>
+    public bool TryAppendReference(
+        string recordId,
+        string category,
+        string targetId,
+        int value0 = 0,
+        int value1 = 0,
+        int value2 = 0)
+    {
+        if (Data.Find(recordId) is not { } existing)
+            return false;
+
+        if (HasEffectiveReference(existing, category, targetId))
+            return false;
+
+        var edit = GetOrEdit(recordId);
+        if (!edit.References.TryGetValue(category, out var list))
+        {
+            list = [];
+            edit.References[category] = list;
+        }
+
+        list.Add(new FcsReference(targetId, value0, value1, value2));
+        return true;
+    }
+
+    /// <summary>
+    /// Resolves all mapped derived Playable Hivers race IDs referenced by <paramref name="record"/> under
+    /// <paramref name="category"/> and appends any missing ones in deterministic <see cref="StringComparer.Ordinal"/> order.
+    /// Returns the number of newly appended references.
+    /// </summary>
+    public int AppendDerivedReferences(
+        GameRecord record,
+        string category,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> derivedMap)
+    {
+        var references = record.GetReferences(category);
+        if (references.Count == 0)
+            return 0;
+
+        List<string>? toAppend = null;
+        foreach (var reference in references)
+        {
+            if (!derivedMap.TryGetValue(reference.TargetStringId, out var targets))
+                continue;
+
+            foreach (string targetId in targets)
+            {
+                toAppend ??= [];
+                if (!toAppend.Contains(targetId, StringComparer.Ordinal))
+                    toAppend.Add(targetId);
+            }
+        }
+
+        if (toAppend is null || toAppend.Count == 0)
+            return 0;
+
+        toAppend.Sort(StringComparer.Ordinal);
+        int added = 0;
+        foreach (string targetId in toAppend)
+        {
+            if (TryAppendReference(record.StringId, category, targetId))
+                added++;
+        }
+
+        return added;
+    }
+}

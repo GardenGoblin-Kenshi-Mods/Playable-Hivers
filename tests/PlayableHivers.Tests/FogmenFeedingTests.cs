@@ -1,13 +1,18 @@
 using System.Numerics;
+using Meitou.Data;
+using Meitou.Data.Characters;
+using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Crime;
+using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Player;
+using Meitou.Simulation.Population;
 using PlayableHivers.Tests.Harness;
 using Xunit;
 
@@ -37,8 +42,8 @@ public sealed class FogmenFeedingTests
     {
         var settings = new HiveSettings
         {
-            FogmenConsumeCorpses = true,
-            FogmenFeedingEfficiency = 1.0f,
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedingEfficiency = 1.0f,
         };
         var bridge = new SettingsBridge(settings);
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
@@ -67,7 +72,7 @@ public sealed class FogmenFeedingTests
 
         // Let the meal finish until the corpse is completely depleted or feeder is full.
         // Set efficiency low so corpse depletes before feeder hits MaxHunger.
-        settings.FogmenFeedingEfficiency = 0.25f;
+        settings.DeadhiveFeedingEfficiency = 0.25f;
         testWorld.RunTicks(1500);
 
         Assert.Equal(0, feedSystem.ActiveCount);
@@ -90,8 +95,8 @@ public sealed class FogmenFeedingTests
     {
         var settings = new HiveSettings
         {
-            FogmenConsumeCorpses = true,
-            FogmenFeedingEfficiency = efficiency,
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedingEfficiency = efficiency,
         };
         var bridge = new SettingsBridge(settings);
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
@@ -112,7 +117,7 @@ public sealed class FogmenFeedingTests
     [Fact]
     public void InterruptedPartialFeedAndSaveLoadNeverGrantUnlimitedNutrition()
     {
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedingEfficiency = 0.25f };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingEfficiency = 0.25f };
         var bridge = new SettingsBridge(settings);
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
@@ -155,14 +160,331 @@ public sealed class FogmenFeedingTests
         testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
         testWorld.RunTicks(1500);
 
-        float maxTheoreticalGain = FogmenFeedTypes.HungerGainForFlesh(initialConsumable, settings.FogmenFeedingEfficiency);
+        float maxTheoreticalGain = FogmenFeedTypes.HungerGainForFlesh(initialConsumable, settings.DeadhiveFeedingEfficiency);
         Assert.True(feeder.Cold.Medical.Hunger - 0.2f <= maxTheoreticalGain + 0.05f);
+    }
+
+    [Fact]
+    public void FeedingEmitsVanillaFogmanEatingEmoteSpeechBubblesPeriodically()
+    {
+        string[] expectedEmotes =
+        [
+            "*crunch*",
+            "*munch*",
+            "*grind*",
+            "*crack*",
+            "*snap*",
+            "*gurgle*",
+            "*bite*",
+            "*squelch*",
+        ];
+
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ph-feed-barks-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string modPath = Path.Combine(tempDir, "eating-barks.mod");
+            FcsWriter.WriteFile(BuildEatingSoundsMod(expectedEmotes), modPath);
+            var order = new LoadOrder();
+            order.Entries.Add(new LoadOrderEntry("eating-barks.mod", modPath));
+            var db = GameDatabase.Load(order);
+            var data = PopulationData.Create(db, []);
+            data.Relations.PlayerFaction = data.PlayerFaction;
+
+            var settings = new HiveSettings
+            {
+                DeadhiveConsumeCorpses = true,
+                DeadhiveFeedingEfficiency = 0.25f,
+                DeadhiveFeedingSpeed = 0.5f,
+            };
+            var bridge = new SettingsBridge(settings);
+            var walkability = new FlatWalkability();
+            using var paths = new PathService(walkability, synchronous: true);
+            using var movement = new MovementSystem(paths);
+            var dialogue = new DialogueSystem(data);
+            var feedSystem = new FogmenFeedSystem(data, bridge, _ => { }, bindBloodRuntime: false);
+
+            using var world = new World(
+                new WorldSettings { Seed = 31, Threads = 1, PublishSnapshots = false },
+                walkability,
+                [movement, dialogue, feedSystem],
+                new CharacterTable(16));
+            world.Player.Faction = data.PlayerFaction;
+
+            var playerSquad = new Squad { Id = world.Squads.NextId(), TemplateId = "player-sq", Faction = data.PlayerFaction };
+            world.Squads.Add(playerSquad);
+            world.Player.Squad = playerSquad.Id;
+
+            var feeder = SpawnEatingTestCharacter(world, "Deadhive Worker", data.PlayerFaction, playerSquad.Id, isPlayer: true, FogWorkerRace(), new Vector3(0f, 0f, 0f), MultiPartOrganicMedical());
+            feeder.Cold.Medical!.Hunger = 0.2f;
+
+            var corpseSquad = new Squad { Id = world.Squads.NextId(), TemplateId = "bandit-sq", Faction = data.FactionIndex("100-bandit.test") };
+            world.Squads.Add(corpseSquad);
+            var corpse = SpawnEatingTestCharacter(world, "Bandit", corpseSquad.Faction, corpseSquad.Id, isPlayer: false, HumanRace(), new Vector3(2f, 0f, 0f), MultiPartOrganicMedical(isDead: true));
+
+            // Start feeding and run a few ticks: first eating emote bubble must appear immediately.
+            world.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = world.Tick });
+            SpeechBubble? firstBubble = null;
+            for (int tick = 0; tick < 10 && firstBubble is null; tick++)
+            {
+                world.RunTicks(1);
+                firstBubble = dialogue.PublishSpeech().FirstOrDefault(bubble => bubble.Speaker == feeder.Id);
+            }
+
+            Assert.NotNull(firstBubble);
+            Assert.Contains(firstBubble.Text, expectedEmotes);
+            Assert.False(firstBubble.Large);
+
+            // Wait for the first bubble (~3s) to clear, then verify a second emote fires on the next bark interval (10s).
+            world.RunTicks(150);
+            Assert.DoesNotContain(dialogue.PublishSpeech(), bubble => bubble.Speaker == feeder.Id);
+
+            SpeechBubble? secondBubble = null;
+            for (int tick = 0; tick < 200 && secondBubble is null; tick++)
+            {
+                world.RunTicks(1);
+                secondBubble = dialogue.PublishSpeech().FirstOrDefault(bubble => bubble.Speaker == feeder.Id);
+            }
+
+            Assert.NotNull(secondBubble);
+            Assert.Contains(secondBubble.Text, expectedEmotes);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    static FcsFile BuildEatingSoundsMod(string[] emotes)
+    {
+        var mod = new FcsFile { Author = "Test", Description = "Vanilla Fogman eating sounds subset", NextId = 1 };
+        var playerFaction = new FcsRecord { StringId = "204-gamedata.base", RecordType = FcsRecordType.Faction, Name = "Nameless" };
+        playerFaction.References["dialog default"] = [new FcsReference("5369-gamedata.base", 0, 0, 0)];
+        mod.Records.Add(playerFaction);
+
+        var banditFaction = new FcsRecord { StringId = "100-bandit.test", RecordType = FcsRecordType.Faction, Name = "Bandits" };
+        mod.Records.Add(banditFaction);
+
+        // Player default package intentionally has no event 52 dialogs (matching vanilla Kenshi).
+        mod.Records.Add(new FcsRecord { StringId = "5369-gamedata.base", RecordType = FcsRecordType.DialoguePackage, Name = "player character default" });
+
+        // Vanilla 42044-rebirth.mod (eating sounds) -> 42045-rebirth.mod.
+        var eatingLine = new FcsRecord { StringId = "42045-rebirth.mod", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+        eatingLine.Ints["speaker"] = 0;
+        eatingLine.Floats["chance permanent"] = 100f;
+        eatingLine.Floats["chance temporary"] = 100f;
+        for (int index = 0; index < emotes.Length; index++)
+            eatingLine.Strings[$"text{index}"] = emotes[index];
+        mod.Records.Add(eatingLine);
+
+        var eatingDialogue = new FcsRecord { StringId = "42044-rebirth.mod", RecordType = FcsRecordType.Dialogue, Name = "eating sounds" };
+        eatingDialogue.Bools["monologue"] = true;
+        eatingDialogue.Floats["chance permanent"] = 100f;
+        eatingDialogue.Floats["chance temporary"] = 100f;
+        eatingDialogue.References["lines"] = [new FcsReference("42045-rebirth.mod", 0, 0, 0)];
+        mod.Records.Add(eatingDialogue);
+
+        return mod;
+    }
+
+    static SpawnedCharacter SpawnEatingTestCharacter(
+        World world,
+        string name,
+        int faction,
+        int squadId,
+        bool isPlayer,
+        RaceData race,
+        Vector3 position,
+        MedicalState medical)
+    {
+        var cold = new CharacterCold
+        {
+            Name = name,
+            IsPlayer = isPlayer,
+            Faction = faction,
+            SquadId = squadId,
+            Race = race,
+            Medical = medical,
+        };
+        var hot = new CharacterHot
+        {
+            Alive = true,
+            Health = medical.Dead ? 0f : 100f,
+            Position = position,
+            MaxSpeed = 60f,
+            WalkSpeed = 15f,
+            Task = (byte)CharacterTask.Idle,
+        };
+        var id = world.Characters.Spawn(hot, cold, world.Tick);
+        world.Characters.TryResolveNext(id, out int slot);
+        var squad = world.Squads.Find(squadId)!;
+        squad.Members.Add(id);
+        if (squad.Leader.IsNone)
+            squad.Leader = id;
+        return new SpawnedCharacter(id, slot, cold);
+    }
+
+    [Fact]
+    public void AlreadyFullFogmanNeitherGetsMenuFeedOrderNorMovesTowardBody()
+    {
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true };
+        var bridge = new SettingsBridge(settings);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+
+        using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], publishSnapshots: true);
+        var fogRaceRecord = CreateRaceRecord(FogmenRaces.PlayableWorkerId, "Deadhive Worker");
+
+        var fullExact = testWorld.SpawnPlayer("Full Exact", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
+        var fullDecayed = testWorld.SpawnPlayer("Full Decayed", new Vector3(0f, 0f, 12f), race: FogWorkerRace());
+        var digestingToFull = testWorld.SpawnPlayer("Digesting Full", new Vector3(0f, 0f, 24f), race: FogWorkerRace());
+        var hungry = testWorld.SpawnPlayer("Hungry", new Vector3(0f, 0f, 36f), race: FogWorkerRace());
+
+        foreach (var member in new[] { fullExact, fullDecayed, digestingToFull, hungry })
+            member.Cold.Appearance = new CharacterAppearance { Race = fogRaceRecord };
+
+        fullExact.Cold.Medical!.Hunger = MedicalState.MaxHunger;
+        fullDecayed.Cold.Medical!.Hunger = 2.995f; // freshly-full (~299.5 after 1-2s decay)
+        digestingToFull.Cold.Medical!.Hunger = 2.75f;
+        digestingToFull.Cold.Medical!.Fed = 0.25f;
+        hungry.Cold.Medical!.Hunger = 2.50f;
+
+        var corpse = testWorld.SpawnNpc("Bandit", new Vector3(60f, 0f, 0f), isDead: true);
+        corpse.Cold.Race = HumanRace();
+        corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+        testWorld.RunTicks(1);
+        var snapshot = testWorld.World.Snapshot;
+        Assert.NotNull(snapshot);
+        var cache = new FogmenSnapshotCache();
+        cache.Update(snapshot);
+
+        // UI cache filters out fullExact and fullDecayed, keeping only genuinely hungry Fogmen.
+        var eligible = cache.CollectEligibleFeeders([fullExact.Id, fullDecayed.Id, hungry.Id], corpse.Id);
+        Assert.Equal([hungry.Id], eligible);
+
+        // Selecting only already-full Fogmen hides the Feed menu verb completely.
+        var targetSnapshot = snapshot.Characters.Single(character => character.Id == corpse.Id);
+        var feedUi = new FogmenFeedUi(bridge, cache, _ => { });
+        var fullOnlyContext = new UiMenuContext(
+            target: targetSnapshot,
+            selected: [fullExact.Id, fullDecayed.Id],
+            cursor: Vector2.Zero,
+            shift: static () => false,
+            tick: () => testWorld.World.Tick,
+            enqueue: _ => { });
+        Assert.Empty(feedUi.Verbs(fullOnlyContext));
+
+        // Even if FogmenFeedCommand is dispatched directly for fullExact, fullDecayed, or digestingToFull,
+        // none of them start feeding or move toward the distant corpse.
+        var startExact = testWorld.World.Characters.Next[fullExact.Slot].Position;
+        var startDecayed = testWorld.World.Characters.Next[fullDecayed.Slot].Position;
+        var startDigesting = testWorld.World.Characters.Next[digestingToFull.Slot].Position;
+
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(fullExact.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(fullDecayed.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(digestingToFull.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(30);
+
+        Assert.Equal(0, feedSystem.ActiveCount);
+        Assert.Equal(CharacterTask.Idle, (CharacterTask)testWorld.World.Characters.Next[fullExact.Slot].Task);
+        Assert.Equal(CharacterTask.Idle, (CharacterTask)testWorld.World.Characters.Next[fullDecayed.Slot].Task);
+        Assert.Equal(CharacterTask.Idle, (CharacterTask)testWorld.World.Characters.Next[digestingToFull.Slot].Task);
+        Assert.Equal(startExact, testWorld.World.Characters.Next[fullExact.Slot].Position);
+        Assert.Equal(startDecayed, testWorld.World.Characters.Next[fullDecayed.Slot].Position);
+        Assert.Equal(startDigesting, testWorld.World.Characters.Next[digestingToFull.Slot].Position);
+
+        // Hungry Fogman at 2.50 still walks toward the distant corpse.
+        var startHungry = testWorld.World.Characters.Next[hungry.Slot].Position;
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(hungry.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(30);
+        Assert.Equal(1, feedSystem.ActiveCount);
+        Assert.True(testWorld.World.Characters.Next[hungry.Slot].Position.X > startHungry.X + 1f);
+    }
+
+    [Fact]
+    public void FeedUiMatchesSimulationForInCombatFeedersAndConsciousDownedTargets()
+    {
+        var settings = new HiveSettings
+        {
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedOnIncapacitated = true,
+        };
+        var bridge = new SettingsBridge(settings);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+
+        using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], publishSnapshots: true);
+        var fogRaceRecord = CreateRaceRecord(FogmenRaces.PlayableWorkerId, "Deadhive Worker");
+
+        var combatFogman = testWorld.SpawnPlayer("Fighting Fogman", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
+        var freeFogman = testWorld.SpawnPlayer("Free Fogman", new Vector3(0f, 0f, 2f), race: FogWorkerRace());
+        combatFogman.Cold.Appearance = new CharacterAppearance { Race = fogRaceRecord };
+        freeFogman.Cold.Appearance = new CharacterAppearance { Race = fogRaceRecord };
+        combatFogman.Cold.Medical!.Hunger = 1.5f;
+        freeFogman.Cold.Medical!.Hunger = 1.5f;
+        combatFogman.Cold.InCombat = true;
+
+        var consciousCrawlingNpc = testWorld.SpawnNpc("Crawling Bandit", new Vector3(3f, 0f, 0f), isDead: false);
+        consciousCrawlingNpc.Cold.Race = HumanRace();
+        var crawlingMedical = MultiPartOrganicMedical(isDead: false, isUnconscious: false);
+        // Cripple both legs so the character is Down (crawling) while fully conscious.
+        crawlingMedical.Parts[1].Flesh = -10f;
+        crawlingMedical.Parts[2].Flesh = -10f;
+        consciousCrawlingNpc.Cold.Medical = crawlingMedical;
+
+        var corpse = testWorld.SpawnNpc("Dead Bandit", new Vector3(5f, 0f, 0f), isDead: true);
+        corpse.Cold.Race = HumanRace();
+        corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+        testWorld.RunTicks(1);
+        var snapshot = testWorld.World.Snapshot;
+        Assert.NotNull(snapshot);
+
+        var cache = new FogmenSnapshotCache();
+        cache.Update(snapshot);
+
+        // In-combat Fogman is excluded by the UI cache just like FogmenFeedSystem.IsEligibleFeeder.
+        var eligibleOnCorpse = cache.CollectEligibleFeeders([combatFogman.Id, freeFogman.Id], corpse.Id);
+        Assert.Equal([freeFogman.Id], eligibleOnCorpse);
+
+        // Conscious crawling target is not unconscious, dead, or caged: Feed verb must not appear.
+        var crawlingSnapshot = snapshot.Characters.Single(character => character.Id == consciousCrawlingNpc.Id);
+        Assert.True(crawlingSnapshot.Body is { Dead: false, Unconscious: false });
+        var feedUi = new FogmenFeedUi(bridge, cache, _ => { });
+        var crawlingContext = new UiMenuContext(
+            target: crawlingSnapshot,
+            selected: [freeFogman.Id],
+            cursor: Vector2.Zero,
+            shift: static () => false,
+            tick: () => testWorld.World.Tick,
+            enqueue: _ => { });
+        Assert.Empty(feedUi.Verbs(crawlingContext));
+    }
+
+    static GameRecord CreateRaceRecord(string stringId, string name)
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ph-race-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string modPath = Path.Combine(tempDir, "race.mod");
+            var mod = new FcsFile { Author = "Test", Description = "Single race record", NextId = 1 };
+            mod.Records.Add(new FcsRecord { StringId = stringId, RecordType = FcsRecordType.Race, Name = name });
+            FcsWriter.WriteFile(mod, modPath);
+            var order = new LoadOrder();
+            order.Entries.Add(new LoadOrderEntry("race.mod", modPath));
+            var db = GameDatabase.Load(order);
+            return db.Find(stringId) ?? throw new InvalidOperationException($"Missing race {stringId}.");
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch (IOException) { }
+        }
     }
 
     [Fact]
     public void RobotsIneligibleTargetsAndWakingVictimsStopFeedingCleanly()
     {
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedOnIncapacitated = true };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedOnIncapacitated = true };
         var bridge = new SettingsBridge(settings);
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
@@ -195,7 +517,7 @@ public sealed class FogmenFeedingTests
         Assert.True(victim.Cold.Medical.KoTimer >= initialKoTimer - 0.01f, "Feeding must not wipe KoTimer to -1.");
 
         // Toggle FeedOnIncapacitated Off live mid-session -> stops cleanly.
-        settings.FogmenFeedOnIncapacitated = false;
+        settings.DeadhiveFeedOnIncapacitated = false;
         testWorld.RunTicks(3);
         Assert.Equal(0, feedSystem.ActiveCount);
         Assert.Null(feeder.Cold.ActionClip);
@@ -205,7 +527,7 @@ public sealed class FogmenFeedingTests
     [Fact]
     public void FeedingDoesNotWakeUnconsciousOrPlayingDeadNpcsDuringMedicalTicks()
     {
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedOnIncapacitated = true };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedOnIncapacitated = true };
         var bridge = new SettingsBridge(settings);
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
@@ -244,7 +566,7 @@ public sealed class FogmenFeedingTests
     [Fact]
     public void SelectingMultipleFogmenQueuesAndFeedsAllSelectedFogmenOnSameCorpse()
     {
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedingEfficiency = 0.25f };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingEfficiency = 0.25f };
         var bridge = new SettingsBridge(settings);
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
@@ -307,14 +629,14 @@ public sealed class FogmenFeedingTests
         Assert.True(fogA.Cold.Medical.Hunger > 0.2f);
         Assert.True(fogB.Cold.Medical.Hunger > 0.2f);
         Assert.True(fogC.Cold.Medical.Hunger > 0.2f);
-        float maxTheoreticalGain = FogmenFeedTypes.HungerGainForFlesh(initialConsumable, settings.FogmenFeedingEfficiency);
+        float maxTheoreticalGain = FogmenFeedTypes.HungerGainForFlesh(initialConsumable, settings.DeadhiveFeedingEfficiency);
         Assert.True(totalHungerGain <= maxTheoreticalGain + 0.05f);
     }
 
     [Fact]
     public void FeedingBreaksSneakWhileEatingAndResumesOnlyWhenUnexposedAndOutOfCombat()
     {
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedingEfficiency = 1.0f };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingEfficiency = 1.0f };
         var bridge = new SettingsBridge(settings);
 
         // Case 1: Unobserved & out of combat -> breaks sneak while feeding, then resumes sneak when done.
@@ -399,7 +721,7 @@ public sealed class FogmenFeedingTests
         ]);
         relations.PlayerFaction = 0;
 
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedingEfficiency = 1.0f };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingEfficiency = 1.0f };
         var bridge = new SettingsBridge(settings);
 
         // Civilian corpse eaten in view of a police-like guard -> pending Assault witnessed and booked.
@@ -511,15 +833,15 @@ public sealed class FogmenFeedingTests
     [Fact]
     public void FeedingSpeedSliderControlsDepletionDurationWithoutInflatingTotalNutrition()
     {
-        var speedProp = typeof(HiveSettings).GetProperty(nameof(HiveSettings.FogmenFeedingSpeed));
+        var speedProp = typeof(HiveSettings).GetProperty(nameof(HiveSettings.DeadhiveFeedingSpeed));
         Assert.NotNull(speedProp);
         var attr = (Meitou.Modding.SettingAttribute?)Attribute.GetCustomAttribute(speedProp, typeof(Meitou.Modding.SettingAttribute));
         Assert.NotNull(attr);
-        Assert.Equal("Fogmen", attr.SubGroup);
+        Assert.Equal("Deadhive", attr.SubGroup);
         Assert.Equal(0.05, attr.Min);
         Assert.Equal(3.0, attr.Max);
         Assert.Equal(0.05, attr.Step);
-        Assert.Equal(1.0f, new HiveSettings().FogmenFeedingSpeed);
+        Assert.Equal(1.0f, new HiveSettings().DeadhiveFeedingSpeed);
 
         var (ticksAtHalf, hungerAtHalf) = RunUntilDepleted(speed: 0.5f, efficiency: 0.25f);
         var (ticksAtBase, hungerAtBase) = RunUntilDepleted(speed: 1.0f, efficiency: 0.25f);
@@ -541,18 +863,18 @@ public sealed class FogmenFeedingTests
     {
         var settings = new HiveSettings
         {
-            FogmenConsumeCorpses = true,
-            FogmenFeedingEfficiency = 0.25f,
-            FogmenFeedingSpeed = 0.01f, // clamps to 0.05x
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedingEfficiency = 0.25f,
+            DeadhiveFeedingSpeed = 0.01f, // clamps to 0.05x
         };
         var bridge = new SettingsBridge(settings);
-        Assert.Equal(0.05f, bridge.LiveFogmenFeedingSpeed());
-        settings.FogmenFeedingSpeed = 10f;
-        Assert.Equal(3.0f, bridge.LiveFogmenFeedingSpeed());
-        settings.FogmenFeedingSpeed = float.NaN;
-        Assert.Equal(1.0f, bridge.LiveFogmenFeedingSpeed());
+        Assert.Equal(0.05f, bridge.LiveDeadhiveFeedingSpeed());
+        settings.DeadhiveFeedingSpeed = 10f;
+        Assert.Equal(3.0f, bridge.LiveDeadhiveFeedingSpeed());
+        settings.DeadhiveFeedingSpeed = float.NaN;
+        Assert.Equal(1.0f, bridge.LiveDeadhiveFeedingSpeed());
 
-        settings.FogmenFeedingSpeed = 0.5f;
+        settings.DeadhiveFeedingSpeed = 0.5f;
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
         var feeder = testWorld.SpawnPlayer("Foggy", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
@@ -568,7 +890,7 @@ public sealed class FogmenFeedingTests
         float hpAfterSlow = FogmenFeedTypes.ComputeConsumableHp(corpse.Cold.Medical);
 
         // Increase speed live mid-session -> next 20 ticks consume noticeably more flesh.
-        settings.FogmenFeedingSpeed = 2.5f;
+        settings.DeadhiveFeedingSpeed = 2.5f;
         testWorld.RunTicks(20);
         float hpAfterFast = FogmenFeedTypes.ComputeConsumableHp(corpse.Cold.Medical);
 
@@ -581,9 +903,9 @@ public sealed class FogmenFeedingTests
     {
         var settings = new HiveSettings
         {
-            FogmenConsumeCorpses = true,
-            FogmenFeedingSpeed = speed,
-            FogmenFeedingEfficiency = efficiency,
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedingSpeed = speed,
+            DeadhiveFeedingEfficiency = efficiency,
         };
         var bridge = new SettingsBridge(settings);
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
@@ -618,9 +940,41 @@ public sealed class FogmenFeedingTests
         Assert.Equal(first, second);
     }
 
+    [Fact]
+    public void ReadTruncatedSavePayloadDoesNotThrowAndPreservesCompleteAssignments()
+    {
+        var bridge = new SettingsBridge(new HiveSettings { DeadhiveConsumeCorpses = true });
+        var writerSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        using var testWorld = new MeitouTestWorld(modSystems: [writerSystem]);
+        var feeder1 = testWorld.SpawnPlayer("Foggy 1", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
+        var feeder2 = testWorld.SpawnPlayer("Foggy 2", new Vector3(1f, 0f, 0f), race: FogWorkerRace());
+        feeder1.Cold.Medical!.Hunger = 1.0f;
+        feeder2.Cold.Medical!.Hunger = 1.0f;
+        var corpse = testWorld.SpawnNpc("Bandit", new Vector3(2f, 0f, 0f), isDead: true);
+        corpse.Cold.Race = HumanRace();
+        corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder1.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder2.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(5);
+        Assert.Equal(2, writerSystem.ActiveCount);
+
+        using var full = new MemoryStream();
+        writerSystem.Write(full);
+        byte[] fullBytes = full.ToArray();
+
+        // Truncate midway through the second v3 assignment entry (header 12B + entry1 39B + partial entry2 10B).
+        using var truncated = new MemoryStream(fullBytes, 0, 12 + 39 + 10);
+        var readerSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var exception = Record.Exception(() => readerSystem.Read(truncated));
+
+        Assert.Null(exception);
+        Assert.Equal(1, readerSystem.ActiveCount);
+    }
+
     static ulong RunFeedHash(ulong seed)
     {
-        var settings = new HiveSettings { FogmenConsumeCorpses = true, FogmenFeedingEfficiency = 1.0f };
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingEfficiency = 1.0f };
         var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { });
 
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], seed: seed);

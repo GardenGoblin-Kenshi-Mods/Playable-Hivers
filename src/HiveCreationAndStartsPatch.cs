@@ -5,30 +5,32 @@ using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Construction;
+using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
 /// <summary>
-/// Shared runtime binding and start/race constants for live character-creation Queen filtering,
-/// custom Hive start visibility, and starter Hive Buildings research gating.
+/// Shared runtime binding and start/race constants for character-creation duplicate suppression,
+/// live Queen / Hives Expanded Praetorian filtering, custom Hive start visibility, and starter
+/// Hive Buildings research gating.
 /// </summary>
 static class HiveCreationAndStartsRuntime
 {
     public const string ExiledQueenStartId = "15-PlayableHivers.mod";
     public const string ExiledTroupeStartId = "49-PlayableHivers.mod";
-    public const string FogmenQueenStartId = "67-PlayableHivers.mod";
+    public const string DeadhiveQueenStartId = "67-PlayableHivers.mod";
 
     static readonly HashSet<string> s_customStartIds = new(StringComparer.Ordinal)
     {
         ExiledQueenStartId,
         ExiledTroupeStartId,
-        FogmenQueenStartId,
+        DeadhiveQueenStartId,
     };
 
     static readonly HashSet<string> s_queenStartIds = new(StringComparer.Ordinal)
     {
         ExiledQueenStartId,
-        FogmenQueenStartId,
+        DeadhiveQueenStartId,
     };
 
     static SettingsBridge? _bridge;
@@ -60,12 +62,51 @@ static class HiveCreationAndStartsRuntime
 
         return (bridge.LivePlayableQueens() ? 1 : 0) | (bridge.LiveEnableCustomStarts() ? 2 : 0);
     }
+
+    /// <summary>
+    /// Applies character-creation visibility filtering over <paramref name="groups"/>:
+    /// always suppresses mapped competing/NPC source races (hiding empty unlock groups without deleting
+    /// external NPC records), hides Queens when <see cref="HiveSettings.PlayableQueens"/> is Off, and
+    /// hides cloned Hives Expanded Praetorians when <see cref="HiveSettings.PlayableHivesExpandedPraetorians"/> is Off.
+    /// </summary>
+    internal static IReadOnlyList<EditorRaceGroup> FilterCreationGroups(
+        GameDatabase db,
+        IReadOnlyList<EditorRaceGroup> groups,
+        SettingsBridge? bridge)
+    {
+        bool hideQueens = bridge is not null && !bridge.LivePlayableQueens();
+        bool hidePraetorians = bridge is not null && !bridge.LivePlayableHivesExpandedPraetorians();
+
+        var filtered = new List<EditorRaceGroup>(groups.Count);
+        foreach (var group in groups)
+        {
+            var races = new List<GameRecord>(group.Races.Count);
+            foreach (var race in group.Races)
+            {
+                if (HiverRaceRegistry.IsSuppressedInCreation(db, race.StringId))
+                    continue;
+
+                if (hideQueens && QueenProfile.IsQueen(race))
+                    continue;
+
+                if (hidePraetorians && HiverRaceRegistry.IsPlayablePraetorian(race.StringId))
+                    continue;
+
+                races.Add(race);
+            }
+
+            if (races.Count > 0)
+                filtered.Add(new EditorRaceGroup(group.Group, races));
+        }
+
+        return filtered;
+    }
 }
 
 /// <summary>
-/// Filters Western, Southern, and Fog Queens out of character creation race selection when
-/// <see cref="HiveSettings.PlayableQueens"/> is Off (live, without mutating cached database lists
-/// or breaking existing Queens in saves).
+/// Filters competing unlock/NPC Hiver races out of character creation non-destructively, and applies
+/// live <see cref="HiveSettings.PlayableQueens"/> and <see cref="HiveSettings.PlayableHivesExpandedPraetorians"/>
+/// toggles without mutating cached database lists or breaking existing characters in saves.
 /// </summary>
 [HarmonyPatch]
 static class PlayableQueensRaceFilterPatch
@@ -75,21 +116,12 @@ static class PlayableQueensRaceFilterPatch
 
     static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(ref IReadOnlyList<EditorRaceGroup> __result)
+    static void Postfix(GameDatabase db, ref IReadOnlyList<EditorRaceGroup> __result)
     {
-        var bridge = HiveCreationAndStartsRuntime.Bridge;
-        if (bridge is null || bridge.LivePlayableQueens())
-            return;
-
-        var filtered = new List<EditorRaceGroup>(__result.Count);
-        foreach (var group in __result)
-        {
-            var races = group.Races.Where(race => !QueenProfile.IsQueen(race)).ToList();
-            if (races.Count > 0)
-                filtered.Add(new EditorRaceGroup(group.Group, races));
-        }
-
-        __result = filtered;
+        __result = HiveCreationAndStartsRuntime.FilterCreationGroups(
+            db,
+            __result,
+            HiveCreationAndStartsRuntime.Bridge);
     }
 }
 
