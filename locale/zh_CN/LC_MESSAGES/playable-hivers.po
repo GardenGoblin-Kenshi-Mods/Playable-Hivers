@@ -183,6 +183,54 @@ msgstr "繁殖：蜂后 ({1})"
 msgid "Give birth: Praetorian ({1})"
 msgstr "繁殖：禁卫 ({1})"
 
+msgid "Give birth"
+msgstr "繁殖"
+
+msgid "Give birth — {1}"
+msgstr "繁殖 — {1}"
+
+msgid "Drone"
+msgstr "工蜂"
+
+msgid "Soldier Drone"
+msgstr "兵蜂"
+
+msgid "Prince"
+msgstr "王子"
+
+msgid "Queen"
+msgstr "蜂后"
+
+msgid "Praetorian"
+msgstr "禁卫"
+
+msgid "Queen hunger: {1} / {2}"
+msgstr "蜂后饱食度：{1} / {2}"
+
+msgid "Cooldown: {1,num=fix,p=1} h remaining"
+msgstr "冷却时间：剩余 {1,num=fix,p=1} 小时"
+
+msgid "Select one caste to give birth."
+msgstr "选择一种阶层进行繁殖。"
+
+msgid "Hunger cost: {1}"
+msgstr "饱食度消耗：{1}"
+
+msgid "After birth: {1}"
+msgstr "繁殖后剩余：{1}"
+
+msgid "Need {1} more hunger"
+msgstr "还需要 {1} 饱食度"
+
+msgid "[X] Selected"
+msgstr "[X] 已选择"
+
+msgid "Selected: {1} — Cost: {2} (Queen: {3})"
+msgstr "已选择：{1} — 消耗：{2}（蜂后：{3}）"
+
+msgid "Cancel"
+msgstr "取消"
+
 msgid "{1} (recruit)"
 msgstr "{1}（招募）"
 

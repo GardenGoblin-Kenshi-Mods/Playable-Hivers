@@ -1,0 +1,289 @@
+using System.Numerics;
+using Meitou.Data;
+using Meitou.Data.Characters;
+using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.Ui;
+using Meitou.Game.Host.Input;
+using Meitou.Game.Ui;
+using Meitou.Simulation;
+using PlayableHivers.Tests.Harness;
+using Xunit;
+
+namespace PlayableHivers.Tests;
+
+public sealed class QueenBirthModalTests
+{
+    const string WesternQueenRaceId = "33-PlayableHivers.mod";
+    const string DeadhiveQueenRaceId = "41-PlayableHivers.mod";
+
+    static readonly IReadOnlyDictionary<string, UiRect> DefaultSlots = new Dictionary<string, UiRect>(StringComparer.Ordinal)
+    {
+        [UiSlots.Overlay] = new UiRect(0f, 0f, 1280f, 720f),
+    };
+
+    [Fact]
+    public void ContextMenuExposesSingleGiveBirthVerbThatOpensSingleSelectCardModal()
+    {
+        var settings = new HiveSettings();
+        var bridge = new SettingsBridge(settings);
+        var offspring = new OffspringHub();
+        var birthUi = new QueenBirthUi(bridge, PlayableHiversTranslator.English, offspring);
+
+        var uiHost = new UiHost();
+        using var registration = uiHost.Register(birthUi);
+
+        using var testWorld = new MeitouTestWorld(publishSnapshots: true);
+        var westernQueen = testWorld.SpawnPlayer(
+            "Western Queen",
+            new Vector3(10f, 0f, 10f),
+            race: new RaceData { StringId = WesternQueenRaceId, Name = "Hive Queen" },
+            appearance: BuildAppearance(WesternQueenRaceId, "Hive Queen"));
+        westernQueen.Cold.Medical!.Hunger = 2.45f;
+
+        testWorld.RunTicks(1);
+        var snapshot = testWorld.World.Snapshot!;
+        var queenSnapshot = snapshot.Characters.Single(character => character.Id == westernQueen.Id);
+
+        var queued = new List<SimCommand>();
+        var menuContext = new UiMenuContext(
+            queenSnapshot,
+            [westernQueen.Id],
+            Vector2.Zero,
+            static () => false,
+            () => testWorld.World.Tick,
+            queued.Add);
+
+        var verbs = uiHost.CharacterMenuVerbs(menuContext);
+        var giveBirthVerb = Assert.Single(verbs);
+        Assert.Equal("Give birth", giveBirthVerb.Caption);
+        Assert.False(birthUi.IsOpen);
+
+        // Clicking the single context-menu verb opens the modal instead of birthing immediately.
+        giveBirthVerb.Choose();
+        Assert.True(birthUi.IsOpen);
+        Assert.Empty(queued);
+        Assert.Null(birthUi.SelectedKind);
+
+        var initialControls = ArrangeOverlay(uiHost);
+        Assert.Contains(initialControls, c => c.Caption.Contains("245", StringComparison.Ordinal));
+        Assert.Contains(initialControls, c => c.Caption.Contains("Drone", StringComparison.Ordinal));
+        Assert.Contains(initialControls, c => c.Caption.Contains("100", StringComparison.Ordinal));
+        Assert.Contains(initialControls, c => c.Properties.GetValueOrDefault("Portrait") == QueenProfile.WesternDefault.Worker);
+        Assert.Contains(initialControls, c => c.Properties.GetValueOrDefault("PortraitOf") == westernQueen.Id.ToString());
+
+        // Confirm button starts disabled while nothing is selected.
+        var initialConfirm = Assert.Single(initialControls, c => c.Name == "birth-confirm");
+        Assert.False(initialConfirm.Enabled);
+
+        // Select Soldier Drone card, then switch selection to Prince — only one card may stay selected.
+        var soldierCard = Assert.Single(initialControls, c => c.Name == "birth-card-Soldier");
+        Assert.True(uiHost.Dispatch(soldierCard));
+        Assert.Equal(BirthKind.Soldier, birthUi.SelectedKind);
+
+        var afterSoldierControls = ArrangeOverlay(uiHost);
+        Assert.True(Assert.Single(afterSoldierControls, c => c.Name == "birth-confirm").Enabled);
+
+        var princeCard = Assert.Single(afterSoldierControls, c => c.Name == "birth-card-Prince");
+        Assert.True(uiHost.Dispatch(princeCard));
+        Assert.Equal(BirthKind.Prince, birthUi.SelectedKind);
+
+        var afterPrinceControls = ArrangeOverlay(uiHost);
+        var selectedBadges = afterPrinceControls
+            .Where(c => c.Name.StartsWith("birth-card-badge-", StringComparison.Ordinal) && c.Caption.Contains("Selected", StringComparison.Ordinal))
+            .ToArray();
+        Assert.Single(selectedBadges);
+        Assert.Equal("birth-card-badge-Prince", selectedBadges[0].Name);
+
+        // Confirm enqueues exactly one QueenBirthCommand for the single selected caste and closes the modal.
+        var confirmButton = Assert.Single(afterPrinceControls, c => c.Name == "birth-confirm");
+        Assert.True(confirmButton.Enabled);
+        Assert.True(uiHost.Dispatch(confirmButton));
+
+        Assert.False(birthUi.IsOpen);
+        var command = Assert.IsType<QueenBirthCommand>(Assert.Single(queued));
+        Assert.Equal(westernQueen.Id, command.Queen);
+        Assert.Equal(BirthKind.Prince, command.Kind);
+    }
+
+    [Fact]
+    public void ModalDisablesConfirmWhenUnaffordableOrOnCooldownAndSupportsCancelAndEscape()
+    {
+        var settings = new HiveSettings
+        {
+            BirthCooldownHours = 6,
+            QueenUnconsciousAfterBirth = false,
+        };
+        var bridge = new SettingsBridge(settings);
+        var offspring = new OffspringHub();
+        var cooldowns = new BirthCooldownTracker();
+        var birthUi = new QueenBirthUi(bridge, PlayableHiversTranslator.English, offspring, cooldowns: cooldowns);
+
+        MeitouTestWorld? worldRef = null;
+        var birthSystem = new BirthSystem(
+            spawnIntoPlayerSquad: (_, _, _, position) => worldRef!.SpawnPlayer("Newborn", new Vector3(position.X, 0f, position.Y)).Id,
+            openCharacterEditor: (_, _) => { },
+            log: _ => { },
+            offspring: offspring,
+            settings: bridge,
+            cooldowns: cooldowns);
+
+        var uiHost = new UiHost();
+        using var registration = uiHost.Register(birthUi);
+
+        using var testWorld = new MeitouTestWorld(modSystems: [birthSystem], publishSnapshots: true);
+        worldRef = testWorld;
+        testWorld.World.GameHours = 12.0;
+
+        var queen = testWorld.SpawnPlayer(
+            "Western Queen",
+            new Vector3(10f, 0f, 10f),
+            race: new RaceData { StringId = WesternQueenRaceId, Name = "Hive Queen" },
+            appearance: BuildAppearance(WesternQueenRaceId, "Hive Queen"));
+        queen.Cold.Medical!.Hunger = 1.50f;
+
+        testWorld.RunTicks(1);
+        var snapshot = testWorld.World.Snapshot!;
+        var queenSnapshot = snapshot.Characters.Single(character => character.Id == queen.Id);
+
+        var queued = new List<SimCommand>();
+        var menuContext = new UiMenuContext(
+            queenSnapshot,
+            [queen.Id],
+            Vector2.Zero,
+            static () => false,
+            () => testWorld.World.Tick,
+            queued.Add);
+
+        uiHost.CharacterMenuVerbs(menuContext).Single().Choose();
+        birthUi.UpdateSnapshot(snapshot, 1f);
+
+        // Queen has 150 hunger: Drone (100) is affordable, Soldier Drone (180) is not.
+        var controls = ArrangeOverlay(uiHost);
+        var soldierCard = Assert.Single(controls, c => c.Name == "birth-card-Soldier");
+        Assert.True(uiHost.Dispatch(soldierCard));
+
+        var afterUnaffordableSelect = ArrangeOverlay(uiHost);
+        Assert.False(Assert.Single(afterUnaffordableSelect, c => c.Name == "birth-confirm").Enabled);
+        Assert.Empty(queued);
+
+        // Selecting affordable Drone enables Confirm.
+        var droneCard = Assert.Single(afterUnaffordableSelect, c => c.Name == "birth-card-Worker");
+        Assert.True(uiHost.Dispatch(droneCard));
+        var afterAffordableSelect = ArrangeOverlay(uiHost);
+        Assert.True(Assert.Single(afterAffordableSelect, c => c.Name == "birth-confirm").Enabled);
+
+        // Escape closes the modal without enqueueing a command.
+        var escapeInput = new UiKeyInput(
+            UiKeyInputKind.Down,
+            Key.Escape,
+            [],
+            snapshot,
+            () => testWorld.World.Tick,
+            queued.Add);
+        Assert.True(uiHost.KeyInputTaken(escapeInput));
+        Assert.False(birthUi.IsOpen);
+        Assert.Empty(queued);
+
+        // Trigger a real birth so cooldown activates (6h), refill hunger, and reopen the modal.
+        testWorld.World.Commands.Enqueue(new QueenBirthCommand(queen.Id, BirthKind.Worker) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(1);
+        queen.Cold.Medical.Hunger = 3.0f;
+        testWorld.World.GameHours = 14.5; // 3.5h remaining
+        testWorld.RunTicks(1);
+
+        var postBirthSnapshot = testWorld.World.Snapshot!;
+        var postBirthQueen = postBirthSnapshot.Characters.Single(character => character.Id == queen.Id);
+        var postBirthMenu = new UiMenuContext(
+            postBirthQueen,
+            [queen.Id],
+            Vector2.Zero,
+            static () => false,
+            () => testWorld.World.Tick,
+            queued.Add);
+
+        uiHost.CharacterMenuVerbs(postBirthMenu).Single().Choose();
+        birthUi.UpdateSnapshot(postBirthSnapshot, 1f);
+        var cooldownControls = ArrangeOverlay(uiHost);
+        Assert.Contains(cooldownControls, c => c.Caption.Contains("3.5", StringComparison.Ordinal));
+
+        Assert.True(uiHost.Dispatch(Assert.Single(cooldownControls, c => c.Name == "birth-card-Worker")));
+        var afterCooldownSelect = ArrangeOverlay(uiHost);
+        Assert.False(Assert.Single(afterCooldownSelect, c => c.Name == "birth-confirm").Enabled);
+
+        // Cancel button closes cleanly.
+        Assert.True(uiHost.Dispatch(Assert.Single(afterCooldownSelect, c => c.Name == "birth-cancel")));
+        Assert.False(birthUi.IsOpen);
+        Assert.Empty(queued);
+    }
+
+    [Fact]
+    public void ModalUsesOffspringHubOverrideForPreviewPortraitAndReflectsLiveSettings()
+    {
+        var settings = new HiveSettings
+        {
+            AllowQueenOffspring = false,
+            DeadhiveDroneBirthHungerCost = 35,
+        };
+        var bridge = new SettingsBridge(settings);
+        var offspring = new OffspringHub();
+        offspring.Register("test-bridge", new StaticOffspringProvider("999-KenshiKids.mod"));
+        var birthUi = new QueenBirthUi(bridge, PlayableHiversTranslator.English, offspring);
+
+        var uiHost = new UiHost();
+        using var registration = uiHost.Register(birthUi);
+
+        using var testWorld = new MeitouTestWorld(publishSnapshots: true);
+        var deadhiveQueen = testWorld.SpawnPlayer(
+            "Deadhive Queen",
+            new Vector3(20f, 0f, 10f),
+            race: new RaceData { StringId = DeadhiveQueenRaceId, Name = "Deadhive Queen" },
+            appearance: BuildAppearance(DeadhiveQueenRaceId, "Deadhive Queen"));
+        deadhiveQueen.Cold.Medical!.Hunger = 2.0f;
+
+        testWorld.RunTicks(1);
+        var snapshot = testWorld.World.Snapshot!;
+        var queenSnapshot = snapshot.Characters.Single(character => character.Id == deadhiveQueen.Id);
+        var menuContext = new UiMenuContext(
+            queenSnapshot,
+            [deadhiveQueen.Id],
+            Vector2.Zero,
+            static () => false,
+            () => testWorld.World.Tick,
+            _ => { });
+
+        uiHost.CharacterMenuVerbs(menuContext).Single().Choose();
+        var controls = ArrangeOverlay(uiHost);
+
+        // Queen card hidden when AllowQueenOffspring = false; Drone shows live cost 35 and overridden portrait record.
+        Assert.DoesNotContain(controls, c => c.Name == "birth-card-Queen");
+        Assert.Contains(controls, c => c.Name == "birth-card-Worker");
+        Assert.Contains(controls, c => c.Caption.Contains("35", StringComparison.Ordinal));
+        Assert.Contains(controls, c => c.Properties.GetValueOrDefault("Portrait") == "999-KenshiKids.mod");
+    }
+
+    static IReadOnlyList<UiControl> ArrangeOverlay(UiHost uiHost) =>
+        uiHost.Arrange(UiMode.Meitou, 1280, 720, new UiBindings(), DefaultSlots);
+
+    static CharacterAppearance BuildAppearance(string raceId, string raceName)
+    {
+        var database = new GameDatabase();
+        database.Change(
+            new FcsRecord
+            {
+                RecordType = FcsRecordType.Race,
+                StringId = raceId,
+                Name = raceName,
+            },
+            "PlayableHivers.mod");
+        var raceRecord = database.Find(raceId)
+            ?? throw new InvalidOperationException($"Test race record '{raceId}' missing.");
+        return new CharacterAppearance { Race = raceRecord };
+    }
+
+    sealed class StaticOffspringProvider(string characterId) : IOffspringProvider
+    {
+        public string? TryOverrideCharacterId(string queenRaceId, BirthKind kind) =>
+            kind == BirthKind.Worker ? characterId : null;
+    }
+}

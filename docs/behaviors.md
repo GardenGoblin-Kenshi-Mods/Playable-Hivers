@@ -41,7 +41,7 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
   - **`Exiled Troupe`** (`49`, `money = 0`, Hub): starts with `Worker Drone` (`12`) + `Soldier Drone` (`10`) + `Prince` (`11`); `force race` lists all 12 adult Hiver forms (plus cloned Praetorians when present).
   - **`Deadhive Queen`** (`67`, `money = 0`, `force start pos = true` at `(-71560, -40153)` in the Fog Islands): starts with 1 `Deadhive Queen` (`64`, stats/attributes in the 10's via `62`), 1 `Deadhive Soldier` (`65`, stats/attributes in the 30's via `63`), and 3 `Deadhive Workers` (`22`, untouched base stats); `force race` lists the 4 playable Deadhive forms (`38`–`41`, plus `70` `Deadhive Praetorian` when `Hives Expanded` is present).
   - **`The Hive Exile`** (`1533657-rebirth.mod`, `Flags = 1` merge): appends the 9 PH adult races (plus cloned Praetorians when present) alongside vanilla western Hivers.
-  - **Shared starter research (`HiveStartResearch`):** **All four** starts (`Exiled Queen`, `Exiled Troupe`, `Deadhive Queen`, and `The Hive Exile`) receive `_Default Start`, `Small House` (Storm House), and — when `Starter Hive Buildings research` is On (default, live on New Game via `StarterHiveResearchPatch` postfix on `ResearchGate.StartResearch`) — `Hive Buildings` (`47-PlayableHivers.mod`).
+  - **Shared starter research (`HiveStartResearch`):** All Hive starts (`Exiled Queen`, `Exiled Troupe`, `Deadhive Queen`, `The Hive Exile`, and `All Hivers (Test)` `240-PlayableHivers.mod`) receive `_Default Start`, `Small House` (Storm House), and — when `Starter Hive Buildings research` is On (default, live on New Game via `StarterHiveResearchPatch` postfix on `ResearchGate.StartResearch`) — `Hive Buildings` (`47-PlayableHivers.mod`). On `All Hivers (Test)` specifically, `StarterHiveResearchPatch` also unlocks all loaded `Hoser_Hive_Buildings.mod` building research (when `Starter Hive Buildings research` is On) and all loaded `HiveBuildings.mod` research (when `Starter Hive Technology research` is On).
   - **Live creation & start visibility (`HiveCreationAndStartsPatch`):**
     - **`Playable Queens` (default On, live):** When Off, `PlayableQueensRaceFilterPatch` removes `33`, `37`, and `41-PlayableHivers.mod` from `PlayableRaces.Of` (all race groups and `force race` lists) and `HiveStartsFilterPatch` + `FrontendScreensRefreshStartsPatch` hide `Exiled Queen` (`15`) and `Deadhive Queen` (`67`) from New Game starts without affecting existing Queens or birth actions in saves, and without leaking any competing Workshop Queen IDs (`57335`, `1535114`, `1535101`, `1535099`).
     - **`Enable custom Hive starts` (default On, live):** When Off, hides `Exiled Queen` (`15`), `Exiled Troupe` (`49`), and `Deadhive Queen` (`67`) from New Game starts while preserving vanilla `The Hive Exile`.
@@ -54,17 +54,21 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
   - All 6 hive buildings cost `16` Building Materials (`StormHouseBuildMaterials`).
   - Static `Flags = 1` appends `47-PlayableHivers.mod` to 7 town/caravan vendor lists; when `Sell Hive Buildings blueprint` is **Off** (default), `VendorBlueprintPatch` strips `47-PlayableHivers.mod` on fetch; when **On**, it writes the entry scaled by `Hive Buildings blueprint weight` (`0.25`–`5.0×`, default `1.0×`, floor `1`) for new or refreshed vendor rolls (existing inventories untouched).
 
-### `B-05` Queen birth context menu
+### `B-05` Queen birth context menu & single-select card-list modal
 
 - **Given** a player holds right-click on a character,
 - **When** `QueenBirthUi.Verbs` evaluates `ContextTarget` and `Selected`,
-- **Then** birth verbs appear **only** if `Allow Queen births` is On (default), `Target.IsPlayer`, `Selected.Contains(Target.Id)`, and `Target.Appearance?.Race?.StringId` is a registered playable Queen (`33`, `37`, `41`, or any active external Hive Queen `103`/`113`/`123`/`133`/`143`/`163`/`173`/`183`/`193-PlayableHivers.mod`), displaying the live per-Hive, per-caste hunger costs from `HiveSettings` (clamped `0`–`300`, step `5`):
-  - `Give birth: Drone (N)` — default Western/Southern/External `100` (`1.00` hunger); default Deadhive `50` (`0.50` hunger)
-  - `Give birth: Soldier Drone (N)` — default Western/Southern/External `180` (`1.80` hunger); default Deadhive `90` (`0.90` hunger)
-  - `Give birth: Prince (N)` — default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
-  - `Give birth: Queen (N)` — shown only when `Allow Queen offspring` is On (default); default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
-  - `Give birth: Praetorian (N)` — shown only when `Queen Praetorian births` is On (default) **and that specific Queen's Hive lineage has a loaded Praetorian spawn character** (`QueenProfile.GiantPraetorian is not null`); default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
-- **Design rule:** Verbs read `SettingsBridge` live on every right-click and always queue `QueenBirthCommand`; affordability and cooldown checks happen in simulation (`BirthSystem`) rather than disabling menu rows.
+- **Then** a single **`Give birth`** verb appears **only** if `Allow Queen births` is On (default), `Target.IsPlayer`, `Selected.Contains(Target.Id)`, and `Target.Appearance?.Race?.StringId` is a registered playable Queen (`33`, `37`, `41`, or any active external Hive Queen `103`/`113`/`123`/`133`/`143`/`163`/`173`/`183`/`193-PlayableHivers.mod`).
+- **When** the player chooses `Give birth`,
+- **Then** a centered, Kenshi-styled **single-select card-list modal** opens on `UiSlots.Overlay` (`UiOverlayLayer.Popup`), holding pause via `ModInterface.HoldPause()` while open, dismissing cleanly on `Cancel`, `X`, `Escape`, Queen loss/death, or world reload (`IWorldReady.Ready`):
+  - **Header:** displays the Queen's live portrait (`PortraitOf`), name, live **Queen hunger** (`current / 300`) with progress bar, and remaining birth cooldown when active (`BirthCooldownTracker`).
+  - **Single-select caste cards:** lists each enabled caste with its live 3D `CHARACTER` preview portrait (`Portrait`, honoring `OffspringHub` overrides such as `Kenshi Kids`), live per-Hive hunger cost from `HiveSettings` (clamped `0`–`300`, step `5`), and resulting hunger after birth (or hunger deficit in red):
+    - `Drone` — default Western/Southern/External `100` (`1.00` hunger); default Deadhive `50` (`0.50` hunger)
+    - `Soldier Drone` — default Western/Southern/External `180` (`1.80` hunger); default Deadhive `90` (`0.90` hunger)
+    - `Prince` — default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
+    - `Praetorian` — shown only when `Queen Praetorian births` is On (default) **and that specific Queen's Hive lineage has a loaded Praetorian spawn character** (`QueenProfile.GiantPraetorian is not null`); default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
+    - `Queen` — shown only when `Allow Queen offspring` is On (default); default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
+  - **Selection & confirm rules:** Clicking any card selects **only that one caste** (replacing any prior selection). The `Give birth` confirm button stays disabled until one affordable caste is selected and the Queen is off cooldown; confirming closes the modal, releases pause, and queues `QueenBirthCommand(queenId, selectedKind)` for authoritative validation in `BirthSystem` (`B-06`).
 
 ### `B-06` Birth execution, hunger/squad/cooldown guards & knockout timers
 
@@ -246,8 +250,8 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 - **Given** `HiveBuildings.mod` (`1828950009`) or `Hoser_Hive_Buildings.mod` (`2390756295`) is loaded,
 - **When** `BuildingModsCompat` checks `data.Headers.ContainsKey("HiveBuildings.mod")` in `EditLateData` and `StarterHiveResearchPatch` postfix runs on New Game,
 - **Then**
-  - `Hoser_Hive_Buildings.mod` works out of the box (vanilla `_Default Start` research).
-  - `HiveBuildings.mod` custom research (`4999122-HiveBuildings.mod` `Hive Technology` and `4999301-HiveBuildings.mod` `Campfire Cooking`) defaults **Off** on Hive starts (`Starts → Starter Hive Technology research`, visible only when `HiveBuildings.mod` is actually loaded) and is granted to Hive starts via `StarterHiveResearchPatch` postfix (never mutating empty `research` lists in FCS) when opted **On**.
+  - `Hoser_Hive_Buildings.mod` works out of the box (vanilla `_Default Start` research); on `All Hivers (Test)`, all research unlocking loaded `Hoser_Hive_Buildings.mod` buildings is also granted when `Starter Hive Buildings research` is On.
+  - `HiveBuildings.mod` custom research (`4999122-HiveBuildings.mod` `Hive Technology` and `4999301-HiveBuildings.mod` `Campfire Cooking`, plus any additional `HiveBuildings.mod` research on `All Hivers (Test)`) defaults **Off** on Hive starts (`Starts → Starter Hive Technology research`, visible only when `HiveBuildings.mod` is actually loaded) and is granted to Hive starts via `StarterHiveResearchPatch` postfix (never mutating empty `research` lists in FCS) when opted **On**.
 
 ### `B-26` Incompatible RE_Kenshi DLL & redundant collection patch detection
 

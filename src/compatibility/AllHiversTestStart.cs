@@ -3,6 +3,7 @@ using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Construction;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Population;
@@ -25,6 +26,7 @@ static class AllHiversTestStart
 {
     public const string StartId = "240-PlayableHivers.mod";
     public const string StartName = "All Hivers (Test)";
+    public const string SmallHouseResearchId = "1892-gamedata.base";
 
     const string TheHubTownId = "200-gamedata.base";
     const string HiverDialoguePackageId = "18104-Dialogue.mod";
@@ -140,6 +142,16 @@ static class AllHiversTestStart
 
         allActiveRaceIds.Sort(StringComparer.Ordinal);
         start.References["force race"] = [.. allActiveRaceIds.Select(static id => new FcsReference(id, 0, 0, 0))];
+
+        var researchRefs = new List<FcsReference>(3);
+        foreach (string researchId in new[] { ResearchGate.DefaultStartId, SmallHouseResearchId, HiveBlueprintIds.ResearchId })
+        {
+            if (session.Data.Find(researchId) is { Type: FcsRecordType.Research })
+                researchRefs.Add(new FcsReference(researchId, 0, 0, 0));
+        }
+
+        if (researchRefs.Count > 0)
+            start.References["research"] = researchRefs;
 
         session.Lineages.RegisterHiveStart(StartId);
         session.Log(FormattableString.Invariant(

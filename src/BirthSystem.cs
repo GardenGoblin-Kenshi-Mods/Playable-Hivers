@@ -8,7 +8,68 @@ using Meitou.Simulation.Population;
 
 namespace PlayableHivers;
 
-public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
+/// <summary>
+/// Thread-safe bridge publishing per-Queen birth cooldown timestamps from <see cref="BirthSystem"/> (simulation thread)
+/// to <see cref="QueenBirthUi"/> (host UI thread) without touching <see cref="World"/> off-thread.
+/// </summary>
+public sealed class BirthCooldownTracker
+{
+    readonly Lock _sync = new();
+    readonly Dictionary<CharacterId, double> _lastBirthGameHoursByCharacter = [];
+    double _currentGameHours;
+
+    /// <summary>Clears all cached cooldown entries (called on world load/reset).</summary>
+    public void Clear()
+    {
+        lock (_sync)
+        {
+            _lastBirthGameHoursByCharacter.Clear();
+            _currentGameHours = 0d;
+        }
+    }
+
+    /// <summary>Refreshes the character-keyed cooldown snapshot from simulation state.</summary>
+    internal void Sync(World world, IReadOnlyDictionary<LastingId, double> lastBirthGameHours)
+    {
+        lock (_sync)
+        {
+            _currentGameHours = world.GameHours;
+            _lastBirthGameHoursByCharacter.Clear();
+            foreach (var (lastingId, lastHours) in lastBirthGameHours)
+            {
+                var characterId = world.LastingIds.Find(lastingId);
+                if (!characterId.IsNone)
+                    _lastBirthGameHoursByCharacter[characterId] = lastHours;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Computes remaining cooldown hours for <paramref name="queenId"/> under live <paramref name="cooldownHours"/>.
+    /// Returns <c>true</c> only when the Queen must still wait before giving birth again.
+    /// </summary>
+    public bool TryGetRemainingHours(CharacterId queenId, int cooldownHours, out double remainingHours)
+    {
+        remainingHours = 0d;
+        if (cooldownHours <= 0 || queenId.IsNone)
+            return false;
+
+        lock (_sync)
+        {
+            if (!_lastBirthGameHoursByCharacter.TryGetValue(queenId, out double lastBirthHours))
+                return false;
+
+            double elapsedHours = _currentGameHours - lastBirthHours;
+            if (elapsedHours < 0d || elapsedHours >= cooldownHours)
+                return false;
+
+            remainingHours = cooldownHours - elapsedHours;
+            return remainingHours > 0d;
+        }
+    }
+}
+
+public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSaveData
 {
     const uint SaveMagic = 0x50484231; // "PHB1"
     const int SaveFormatVersion = 1;
@@ -20,6 +81,8 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
     readonly OffspringHub _offspring;
     readonly SettingsBridge _settings;
     readonly PlayableHiversTranslator _translator;
+    readonly BirthCooldownTracker? _cooldowns;
+    readonly Action? _onWorldReady;
     readonly Dictionary<LastingId, double> _lastBirthGameHours = [];
 
     public BirthSystem(
@@ -28,14 +91,18 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         Action<string> log,
         OffspringHub offspring,
         SettingsBridge settings,
-        PlayableHiversTranslator? translator = null)
+        PlayableHiversTranslator? translator = null,
+        BirthCooldownTracker? cooldowns = null,
+        Action? onWorldReady = null)
         : this(
             population is not null ? population.SpawnIntoPlayerSquad : null,
             openCharacterEditor,
             log,
             offspring,
             settings,
-            translator)
+            translator,
+            cooldowns,
+            onWorldReady)
     {
     }
 
@@ -45,7 +112,9 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         Action<string> log,
         OffspringHub offspring,
         SettingsBridge settings,
-        PlayableHiversTranslator? translator = null)
+        PlayableHiversTranslator? translator = null,
+        BirthCooldownTracker? cooldowns = null,
+        Action? onWorldReady = null)
     {
         _spawnIntoPlayerSquad = spawnIntoPlayerSquad;
         _openCharacterEditor = openCharacterEditor;
@@ -53,10 +122,22 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         _offspring = offspring;
         _settings = settings;
         _translator = translator ?? PlayableHiversTranslator.English;
+        _cooldowns = cooldowns;
+        _onWorldReady = onWorldReady;
     }
 
     /// <summary>Number of Queens with recorded last-birth timestamps (for diagnostics and tests).</summary>
     internal int TrackedCooldownCount => _lastBirthGameHours.Count;
+
+    /// <summary>Implements <see cref="IWorldReady.Ready"/>.</summary>
+    public void Ready(World world, bool fromSave)
+    {
+        if (!fromSave)
+            _lastBirthGameHours.Clear();
+
+        _cooldowns?.Sync(world, _lastBirthGameHours);
+        _onWorldReady?.Invoke();
+    }
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
@@ -67,6 +148,18 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
 
         foreach (var command in commands.OfType<NewbornKnockOutCommand>())
             KnockOutNewborn(world, command);
+
+        _cooldowns?.Sync(world, _lastBirthGameHours);
+    }
+
+    /// <summary>Implements <see cref="ITickSystem.SlowWorld"/> to keep UI cooldown timers fresh between commands.</summary>
+    public void SlowWorld(World world)
+    {
+        if (_lastBirthGameHours.Count == 0 && _cooldowns is null)
+            return;
+
+        PruneExpiredCooldowns(world);
+        _cooldowns?.Sync(world, _lastBirthGameHours);
     }
 
     public void Hash(ref StateHasher hasher)

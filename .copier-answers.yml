@@ -38,12 +38,13 @@ readme_features: '- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in se
     - Optionally sells the `Hive Buildings` blueprint across town and caravan vendors
     via a live toggle (Off by default) with a configurable roll weight (`0.25`–`5.0×`).
 
-    - Hold right-click a selected Queen for `Give birth:` actions (`Drone`, `Soldier
-    Drone`, `Prince`, `Queen`, plus giant `Praetorian` when that Hive''s Praetorian
-    is loaded), with standardized per-Hive caste hunger costs (Deadhive defaults to
-    50% of Western/Southern/external Hives and `300 s` KO), save-persisted cooldown
-    (`0`–`72` h), newborn hunger (`50`–`300`), API v4 recruit editor, and Queen/newborn
-    recovery KO durations.
+    - Hold right-click a selected Queen for `Give birth` to open a single-select birth
+    picker showing the Queen''s current hunger, cooldown status, and caste cards (`Drone`,
+    `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` when that Hive''s
+    Praetorian is loaded) with 3D portraits and live per-Hive hunger costs (Deadhive
+    defaults to 50% of Western/Southern/external Hives and `300 s` KO), save-persisted
+    cooldown (`0`–`72` h), newborn hunger (`50`–`300`), API v4 recruit editor, and
+    Queen/newborn recovery KO durations.
 
     - Built-in, load-order-independent compatibility for **24 Hiver Workshop mods
     & companion patches** — including `QueenRetexture.mod`, `Hives Expanded`, `Praetorian

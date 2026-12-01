@@ -8,6 +8,7 @@ using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.Ui;
 using Meitou.Game.Ui;
 using Meitou.Localisation;
 using Meitou.Modding;
@@ -43,6 +44,22 @@ public sealed class PlayableHiversLocalizationTests
         "Give birth: Prince ({1})",
         "Give birth: Queen ({1})",
         "Give birth: Praetorian ({1})",
+        "Give birth",
+        "Give birth — {1}",
+        "Drone",
+        "Soldier Drone",
+        "Prince",
+        "Queen",
+        "Praetorian",
+        "Queen hunger: {1} / {2}",
+        "Cooldown: {1,num=fix,p=1} h remaining",
+        "Select one caste to give birth.",
+        "Hunger cost: {1}",
+        "After birth: {1}",
+        "Need {1} more hunger",
+        "[X] Selected",
+        "Selected: {1} — Cost: {2} (Queen: {3})",
+        "Cancel",
         "Queen births are disabled in Playable Hivers settings.",
         "Queen offspring births are disabled in Playable Hivers settings.",
         "Praetorian births are disabled in Playable Hivers settings.",
@@ -93,6 +110,8 @@ public sealed class PlayableHiversLocalizationTests
     [
         ("fr", "Races"),
         ("fr", "Dialogue"),
+        ("fr", "Prince"),
+        ("it", "Drone"),
     ];
 
     [Fact]
@@ -194,6 +213,9 @@ public sealed class PlayableHiversLocalizationTests
 
             ModTranslations? registeredTranslations = null;
             var uiHost = new UiHost();
+            uiHost.Diagnostic += diagnostic => throw new InvalidOperationException(
+                $"UI diagnostic in {diagnostic.Extension} ({diagnostic.Operation}): {diagnostic.Error}",
+                diagnostic.Error);
             var registrations = host.RegisterUi((extension, folder, texts) =>
             {
                 registeredTranslations ??= texts;
@@ -238,6 +260,7 @@ public sealed class PlayableHiversLocalizationTests
                 var queen = testWorld.SpawnPlayer(
                     "Queen",
                     new Vector3(10f, 0f, 10f),
+                    race: new RaceData { StringId = "33-PlayableHivers.mod", Name = "Hive Queen" },
                     appearance: new CharacterAppearance { Race = queenRaceRecord });
                 var feeder = testWorld.SpawnPlayer(
                     "Fogman",
@@ -260,14 +283,29 @@ public sealed class PlayableHiversLocalizationTests
                     enqueue: birthCommands.Add);
 
                 var queenVerbs = uiHost.CharacterMenuVerbs(queenMenu);
-                Assert.Equal(4, queenVerbs.Count);
-                Assert.Contains("100", queenVerbs[0].Caption, StringComparison.Ordinal);
+                var giveBirthVerb = Assert.Single(queenVerbs);
                 if (expectModTranslations)
-                    Assert.NotEqual("Give birth: Drone (100)", queenVerbs[0].Caption);
+                    Assert.NotEqual("Give birth", giveBirthVerb.Caption);
                 else
-                    Assert.Equal("Give birth: Drone (100)", queenVerbs[0].Caption);
+                    Assert.Equal("Give birth", giveBirthVerb.Caption);
 
-                queenVerbs[0].Choose();
+                giveBirthVerb.Choose();
+                var overlaySlots = new Dictionary<string, Meitou.Data.Ui.UiRect>(StringComparer.Ordinal)
+                {
+                    [UiSlots.Overlay] = new Meitou.Data.Ui.UiRect(0f, 0f, 1280f, 720f),
+                };
+                var modalControls = uiHost.Arrange(UiMode.Meitou, 1280, 720, new Meitou.Data.Ui.UiBindings(), overlaySlots);
+                var droneCostControl = Assert.Single(modalControls, c => c.Name == "birth-card-cost-Worker");
+                Assert.Contains("100", droneCostControl.Caption, StringComparison.Ordinal);
+                if (expectModTranslations)
+                    Assert.NotEqual("Hunger cost: 100", droneCostControl.Caption);
+                else
+                    Assert.Equal("Hunger cost: 100", droneCostControl.Caption);
+
+                Assert.True(uiHost.Dispatch(Assert.Single(modalControls, c => c.Name == "birth-card-Worker")));
+                var afterSelectControls = uiHost.Arrange(UiMode.Meitou, 1280, 720, new Meitou.Data.Ui.UiBindings(), overlaySlots);
+                Assert.True(uiHost.Dispatch(Assert.Single(afterSelectControls, c => c.Name == "birth-confirm")));
+
                 var birthCommand = Assert.IsType<QueenBirthCommand>(Assert.Single(birthCommands));
                 Assert.Equal(queen.Id, birthCommand.Queen);
                 Assert.Equal(BirthKind.Worker, birthCommand.Kind);

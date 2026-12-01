@@ -183,6 +183,54 @@ msgstr "Donner naissance : Reine ({1})"
 msgid "Give birth: Praetorian ({1})"
 msgstr "Donner naissance : Prétorien ({1})"
 
+msgid "Give birth"
+msgstr "Donner naissance"
+
+msgid "Give birth — {1}"
+msgstr "Donner naissance — {1}"
+
+msgid "Drone"
+msgstr "Ouvrier"
+
+msgid "Soldier Drone"
+msgstr "Soldat"
+
+msgid "Prince"
+msgstr "Prince"
+
+msgid "Queen"
+msgstr "Reine"
+
+msgid "Praetorian"
+msgstr "Prétorien"
+
+msgid "Queen hunger: {1} / {2}"
+msgstr "Faim de la reine : {1} / {2}"
+
+msgid "Cooldown: {1,num=fix,p=1} h remaining"
+msgstr "Recharge : {1,num=fix,p=1} h restantes"
+
+msgid "Select one caste to give birth."
+msgstr "Sélectionnez une caste à engendrer."
+
+msgid "Hunger cost: {1}"
+msgstr "Coût en faim : {1}"
+
+msgid "After birth: {1}"
+msgstr "Après naissance : {1}"
+
+msgid "Need {1} more hunger"
+msgstr "Il manque {1} de faim"
+
+msgid "[X] Selected"
+msgstr "[X] Sélectionné"
+
+msgid "Selected: {1} — Cost: {2} (Queen: {3})"
+msgstr "Sélectionné : {1} — Coût : {2} (Reine : {3})"
+
+msgid "Cancel"
+msgstr "Annuler"
+
 msgid "{1} (recruit)"
 msgstr "{1} (recruter)"
 

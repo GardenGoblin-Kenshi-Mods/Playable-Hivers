@@ -183,6 +183,54 @@ msgstr "出産：クイーン ({1})"
 msgid "Give birth: Praetorian ({1})"
 msgstr "出産：プレトリアン ({1})"
 
+msgid "Give birth"
+msgstr "出産"
+
+msgid "Give birth — {1}"
+msgstr "出産 — {1}"
+
+msgid "Drone"
+msgstr "ワーカー"
+
+msgid "Soldier Drone"
+msgstr "ソルジャー"
+
+msgid "Prince"
+msgstr "プリンス"
+
+msgid "Queen"
+msgstr "クイーン"
+
+msgid "Praetorian"
+msgstr "プレトリアン"
+
+msgid "Queen hunger: {1} / {2}"
+msgstr "クイーンの空腹度：{1} / {2}"
+
+msgid "Cooldown: {1,num=fix,p=1} h remaining"
+msgstr "クールダウン：残り {1,num=fix,p=1} 時間"
+
+msgid "Select one caste to give birth."
+msgstr "出産するカーストを1つ選択してください。"
+
+msgid "Hunger cost: {1}"
+msgstr "必要空腹度：{1}"
+
+msgid "After birth: {1}"
+msgstr "出産後：{1}"
+
+msgid "Need {1} more hunger"
+msgstr "空腹度が {1} 不足しています"
+
+msgid "[X] Selected"
+msgstr "[X] 選択中"
+
+msgid "Selected: {1} — Cost: {2} (Queen: {3})"
+msgstr "選択中：{1} — 消費：{2}（クイーン：{3}）"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
 msgid "{1} (recruit)"
 msgstr "{1}（勧誘）"
 

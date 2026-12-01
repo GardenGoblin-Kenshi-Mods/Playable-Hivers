@@ -134,6 +134,7 @@ public sealed class HiveLineageData
         _hiveStartIds.Add(HiveCreationAndStartsRuntime.ExiledTroupeStartId);
         _hiveStartIds.Add(HiveCreationAndStartsRuntime.DeadhiveQueenStartId);
         _hiveStartIds.Add(HiveLineageRegistry.VanillaHiveExileStartId);
+        _hiveStartIds.Add(AllHiversTestStart.StartId);
 
         _queenProfiles[HiveId.Western] = QueenProfile.WesternDefault;
         _queenProfiles[HiveId.Southern] = QueenProfile.SouthernDefault;

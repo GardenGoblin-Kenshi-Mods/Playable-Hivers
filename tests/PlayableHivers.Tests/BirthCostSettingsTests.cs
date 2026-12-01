@@ -100,26 +100,23 @@ public sealed class BirthCostSettingsTests
         var westernContext = CreateMenuContext(westernSnapshot, queued);
         var deadhiveContext = CreateMenuContext(deadhiveSnapshot, queued);
 
-        // Default slider captions.
+        // Context menu exposes only the single "Give birth" verb.
+        Assert.Equal(["Give birth"], birthUi.Verbs(westernContext).Select(verb => verb.Caption).ToArray());
+        Assert.Equal(["Give birth"], birthUi.Verbs(deadhiveContext).Select(verb => verb.Caption).ToArray());
+
+        var westernProfile = QueenProfile.Of(WesternQueenRaceId)!;
+        var deadhiveProfile = QueenProfile.Of(DeadhiveQueenRaceId)!;
+
+        // Default slider card costs.
         Assert.Equal(
-            [
-                "Give birth: Drone (100)",
-                "Give birth: Soldier Drone (180)",
-                "Give birth: Prince (230)",
-                "Give birth: Queen (230)",
-            ],
-            birthUi.Verbs(westernContext).Select(verb => verb.Caption).ToArray());
+            [100, 180, 230, 230],
+            birthUi.BuildOptions(westernSnapshot, westernProfile).Select(option => option.HungerCostDisplay).ToArray());
 
         Assert.Equal(
-            [
-                "Give birth: Drone (50)",
-                "Give birth: Soldier Drone (90)",
-                "Give birth: Prince (115)",
-                "Give birth: Queen (115)",
-            ],
-            birthUi.Verbs(deadhiveContext).Select(verb => verb.Caption).ToArray());
+            [50, 90, 115, 115],
+            birthUi.BuildOptions(deadhiveSnapshot, deadhiveProfile).Select(option => option.HungerCostDisplay).ToArray());
 
-        // Adjust sliders live midgame and confirm captions update immediately.
+        // Adjust sliders live midgame and confirm modal card costs update immediately.
         settings.DroneBirthHungerCost = 50;
         settings.SoldierDroneBirthHungerCost = 120;
         settings.PrinceBirthHungerCost = 200;
@@ -129,27 +126,18 @@ public sealed class BirthCostSettingsTests
         settings.DeadhivePrinceBirthHungerCost = 100;
         settings.DeadhiveQueenBirthHungerCost = 140;
 
-        var updatedWesternVerbs = birthUi.Verbs(westernContext).ToArray();
         Assert.Equal(
-            [
-                "Give birth: Drone (50)",
-                "Give birth: Soldier Drone (120)",
-                "Give birth: Prince (200)",
-                "Give birth: Queen (280)",
-            ],
-            updatedWesternVerbs.Select(verb => verb.Caption).ToArray());
+            [50, 120, 200, 280],
+            birthUi.BuildOptions(westernSnapshot, westernProfile).Select(option => option.HungerCostDisplay).ToArray());
 
         Assert.Equal(
-            [
-                "Give birth: Drone (25)",
-                "Give birth: Soldier Drone (60)",
-                "Give birth: Prince (100)",
-                "Give birth: Queen (140)",
-            ],
-            birthUi.Verbs(deadhiveContext).Select(verb => verb.Caption).ToArray());
+            [25, 60, 100, 140],
+            birthUi.BuildOptions(deadhiveSnapshot, deadhiveProfile).Select(option => option.HungerCostDisplay).ToArray());
 
-        // Choosing a verb still enqueues the matching QueenBirthCommand.
-        updatedWesternVerbs[3].Choose();
+        // Opening the modal, selecting Queen, and confirming enqueues the matching QueenBirthCommand.
+        birthUi.Verbs(westernContext).Single().Choose();
+        Assert.True(birthUi.Select(BirthKind.Queen));
+        Assert.True(birthUi.Confirm());
         var command = Assert.IsType<QueenBirthCommand>(Assert.Single(queued));
         Assert.Equal(westernQueen.Id, command.Queen);
         Assert.Equal(BirthKind.Queen, command.Kind);

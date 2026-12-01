@@ -187,12 +187,16 @@ public sealed class HivesExpandedCompatTests
                 var westernSnap = snapshot.Characters.Single(c => c.Id == westernQueen.Id);
                 var deadhiveSnap = snapshot.Characters.Single(c => c.Id == deadhiveQueen.Id);
 
-                var westernVerbs = birthUi.Verbs(MenuContext(westernSnap)).Select(v => v.Caption).ToArray();
-                Assert.Contains("Give birth: Praetorian (230)", westernVerbs);
+                Assert.Equal(["Give birth"], birthUi.Verbs(MenuContext(westernSnap)).Select(v => v.Caption).ToArray());
+                var westernOptions = birthUi.BuildOptions(westernSnap, QueenProfile.Of(HiverRaceRegistry.WesternQueenId)!);
+                var westernPraetorian = Assert.Single(westernOptions, o => o.Kind == BirthKind.GiantPraetorian);
+                Assert.Equal(230, westernPraetorian.HungerCostDisplay);
 
                 // Deadhive direct default cost = 50% of 230 = 115.
-                var deadhiveVerbs = birthUi.Verbs(MenuContext(deadhiveSnap)).Select(v => v.Caption).ToArray();
-                Assert.Contains("Give birth: Praetorian (115)", deadhiveVerbs);
+                Assert.Equal(["Give birth"], birthUi.Verbs(MenuContext(deadhiveSnap)).Select(v => v.Caption).ToArray());
+                var deadhiveOptions = birthUi.BuildOptions(deadhiveSnap, QueenProfile.Of(HiverRaceRegistry.DeadhiveQueenId)!);
+                var deadhivePraetorian = Assert.Single(deadhiveOptions, o => o.Kind == BirthKind.GiantPraetorian);
+                Assert.Equal(115, deadhivePraetorian.HungerCostDisplay);
 
                 // Execute births for Western and Deadhive Queens.
                 testWorld.World.Commands.Enqueue(new QueenBirthCommand(westernQueen.Id, BirthKind.GiantPraetorian) { Tick = testWorld.World.Tick });
@@ -203,9 +207,11 @@ public sealed class HivesExpandedCompatTests
                 Assert.Equal(0.20f, westernQueen.Cold.Medical.Hunger, precision: 2);
                 Assert.Equal(0.35f, deadhiveQueen.Cold.Medical.Hunger, precision: 2);
 
-                // Disable Praetorian births live -> verb hidden and command blocked.
+                // Disable Praetorian births live -> Praetorian card hidden and command blocked.
                 settings.AllowHivesExpandedPraetorianBirths = false;
-                Assert.DoesNotContain(birthUi.Verbs(MenuContext(westernSnap)), v => v.Caption.Contains("Praetorian", StringComparison.Ordinal));
+                Assert.DoesNotContain(
+                    birthUi.BuildOptions(westernSnap, QueenProfile.Of(HiverRaceRegistry.WesternQueenId)!),
+                    o => o.Kind == BirthKind.GiantPraetorian);
                 westernQueen.Cold.Medical.Hunger = 3.0f;
                 testWorld.World.Commands.Enqueue(new QueenBirthCommand(westernQueen.Id, BirthKind.GiantPraetorian) { Tick = testWorld.World.Tick });
                 testWorld.RunTicks(1);

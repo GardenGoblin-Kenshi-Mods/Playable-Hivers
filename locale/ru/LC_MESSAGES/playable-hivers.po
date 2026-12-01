@@ -183,6 +183,54 @@ msgstr "Родить: Королева ({1})"
 msgid "Give birth: Praetorian ({1})"
 msgstr "Родить: Преторианец ({1})"
 
+msgid "Give birth"
+msgstr "Родить"
+
+msgid "Give birth — {1}"
+msgstr "Родить — {1}"
+
+msgid "Drone"
+msgstr "Трутень"
+
+msgid "Soldier Drone"
+msgstr "Солдат-трутень"
+
+msgid "Prince"
+msgstr "Принц"
+
+msgid "Queen"
+msgstr "Королева"
+
+msgid "Praetorian"
+msgstr "Преторианец"
+
+msgid "Queen hunger: {1} / {2}"
+msgstr "Сытость королевы: {1} / {2}"
+
+msgid "Cooldown: {1,num=fix,p=1} h remaining"
+msgstr "Перезарядка: осталось {1,num=fix,p=1} ч."
+
+msgid "Select one caste to give birth."
+msgstr "Выберите одну касту для рождения."
+
+msgid "Hunger cost: {1}"
+msgstr "Затраты сытости: {1}"
+
+msgid "After birth: {1}"
+msgstr "После рождения: {1}"
+
+msgid "Need {1} more hunger"
+msgstr "Не хватает сытости: {1}"
+
+msgid "[X] Selected"
+msgstr "[X] Выбрано"
+
+msgid "Selected: {1} — Cost: {2} (Queen: {3})"
+msgstr "Выбрано: {1} — Затраты: {2} (Королева: {3})"
+
+msgid "Cancel"
+msgstr "Отмена"
+
 msgid "{1} (recruit)"
 msgstr "{1} (завербовать)"
 

@@ -108,6 +108,54 @@ public sealed record QueenProfile(
         return baseCost * HungerCostMultiplier;
     }
 
+    /// <summary>Returns the default birth spawn <c>CHARACTER</c> record id for <paramref name="kind"/>, or empty when unavailable.</summary>
+    public string SpawnRecordId(BirthKind kind) => kind switch
+    {
+        BirthKind.Worker => Worker,
+        BirthKind.Soldier => Soldier,
+        BirthKind.Prince => Prince,
+        BirthKind.Queen => Queen,
+        BirthKind.GiantPraetorian => GiantPraetorian ?? string.Empty,
+        _ => string.Empty,
+    };
+
+    /// <summary>Returns the enabled <see cref="BirthKind"/> list for this Queen under live <paramref name="settings"/>.</summary>
+    public IReadOnlyList<BirthKind> AvailableKinds(SettingsBridge settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        List<BirthKind> kinds =
+        [
+            BirthKind.Worker,
+            BirthKind.Soldier,
+            BirthKind.Prince,
+        ];
+
+        // Only expose Praetorian when this specific Queen's Hive lineage actually has a loaded Praetorian.
+        if (settings.LiveAllowHivesExpandedPraetorianBirths() && GiantPraetorian is not null)
+            kinds.Add(BirthKind.GiantPraetorian);
+
+        if (settings.LiveAllowQueenOffspring())
+            kinds.Add(BirthKind.Queen);
+
+        return kinds;
+    }
+
+    /// <summary>Returns the localized caste display name for <paramref name="kind"/>.</summary>
+    public static string CasteName(BirthKind kind, PlayableHiversTranslator? translator = null)
+    {
+        string rawName = kind switch
+        {
+            BirthKind.Worker => "Drone",
+            BirthKind.Soldier => "Soldier Drone",
+            BirthKind.Prince => "Prince",
+            BirthKind.Queen => "Queen",
+            BirthKind.GiantPraetorian => "Praetorian",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
+
+        return (translator ?? PlayableHiversTranslator.English).Tr(rawName);
+    }
+
     /// <summary>Returns the default right-click menu caption for <paramref name="kind"/>.</summary>
     public string MenuCaption(BirthKind kind) => MenuCaption(kind, settings: null, translator: null);
 

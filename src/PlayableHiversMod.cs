@@ -107,16 +107,18 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         context.AddJobType(FogmenFeedTypes.FeedTaskType, FogmenFeedTypes.TaskBarCaption);
 
         var snapshotCache = new FogmenSnapshotCache();
+        var birthCooldowns = new BirthCooldownTracker();
         var modInterface = context.Interface;
+        var birthUi = new QueenBirthUi(bridge, translator, _offspring, modInterface, birthCooldowns, log);
+        var feedUi = new FogmenFeedUi(bridge, snapshotCache, log);
+        var textUi = new PlayableHiversTextUi(context.Data, translator);
+
         context.AddFrame(frame =>
         {
             snapshotCache.Update(frame.Snapshot);
+            birthUi.UpdateFrame(frame);
             BirthEditorGate.OnFrame(frame, modInterface);
         });
-
-        var birthUi = new QueenBirthUi(bridge, translator);
-        var feedUi = new FogmenFeedUi(bridge, snapshotCache, log);
-        var textUi = new PlayableHiversTextUi(context.Data, translator);
 
         context.AddSystem("compat-normalize",
             build => new HiverCompatNormalizationSystem(build.Data, log, translator),
@@ -125,7 +127,15 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             build => new HiveTalkOrderTaker(build.Data, build.Find<DialogueSystem>(), bridge),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("birth",
-            build => new BirthSystem(build.Find<PopulationSystem>(), QueenBirthUi.OpenCharacterEditor, log, _offspring, bridge, translator),
+            build => new BirthSystem(
+                build.Find<PopulationSystem>(),
+                QueenBirthUi.OpenCharacterEditor,
+                log,
+                _offspring,
+                bridge,
+                translator,
+                birthCooldowns,
+                birthUi.RequestCloseFromWorldReady),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("fogmen-feed",
             build => new FogmenFeedSystem(build.Data, bridge, log, translator: translator),

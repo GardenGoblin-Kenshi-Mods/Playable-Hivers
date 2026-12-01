@@ -271,8 +271,9 @@ public sealed class HiveSettingsAndCreationTests
         var birthUi = new QueenBirthUi(bridge);
         var menuContext = new UiMenuContext(queenSnapshot, [queen.Id], Vector2.Zero, static () => false, static () => 1, _ => { });
 
-        // AllowQueenOffspring = false -> only 3 verbs shown and BirthKind.Queen command blocked.
-        Assert.Equal(3, birthUi.Verbs(menuContext).Count());
+        // AllowQueenOffspring = false -> single Give birth verb still shown, modal lists only 3 cards, and BirthKind.Queen command blocked.
+        Assert.Single(birthUi.Verbs(menuContext));
+        Assert.Equal(3, birthUi.BuildOptions(queenSnapshot, QueenProfile.Of(WesternQueenId)!).Count);
         testWorld.World.Commands.Enqueue(new QueenBirthCommand(queen.Id, BirthKind.Queen) { Tick = testWorld.World.Tick });
         testWorld.RunTicks(1);
         Assert.Empty(spawnedRecords);

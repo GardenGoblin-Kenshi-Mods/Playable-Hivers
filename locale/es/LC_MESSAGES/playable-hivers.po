@@ -183,6 +183,54 @@ msgstr "Dar a luz: Reina ({1})"
 msgid "Give birth: Praetorian ({1})"
 msgstr "Dar a luz: Pretoriano ({1})"
 
+msgid "Give birth"
+msgstr "Dar a luz"
+
+msgid "Give birth — {1}"
+msgstr "Dar a luz — {1}"
+
+msgid "Drone"
+msgstr "Zángano"
+
+msgid "Soldier Drone"
+msgstr "Zángano soldado"
+
+msgid "Prince"
+msgstr "Príncipe"
+
+msgid "Queen"
+msgstr "Reina"
+
+msgid "Praetorian"
+msgstr "Pretoriano"
+
+msgid "Queen hunger: {1} / {2}"
+msgstr "Hambre de la reina: {1} / {2}"
+
+msgid "Cooldown: {1,num=fix,p=1} h remaining"
+msgstr "Enfriamiento: faltan {1,num=fix,p=1} h"
+
+msgid "Select one caste to give birth."
+msgstr "Selecciona una casta para dar a luz."
+
+msgid "Hunger cost: {1}"
+msgstr "Coste de hambre: {1}"
+
+msgid "After birth: {1}"
+msgstr "Tras el parto: {1}"
+
+msgid "Need {1} more hunger"
+msgstr "Necesita {1} más de hambre"
+
+msgid "[X] Selected"
+msgstr "[X] Seleccionado"
+
+msgid "Selected: {1} — Cost: {2} (Queen: {3})"
+msgstr "Seleccionado: {1} — Coste: {2} (Reina: {3})"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
 msgid "{1} (recruit)"
 msgstr "{1} (reclutar)"
 

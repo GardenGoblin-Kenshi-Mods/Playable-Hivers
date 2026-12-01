@@ -238,39 +238,74 @@ static class StarterHiveResearchPatch
 
     static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(GameDatabase db, NewGameStart start, ref List<string> __result)
+    static void Postfix(GameDatabase db, NewGameStart? start, ref List<string> __result)
     {
         var bridge = HiveCreationAndStartsRuntime.Bridge;
-        if (bridge is null)
+        if (bridge is null || start is null)
             return;
 
         var lineages = HiveLineageRegistry.ForDatabase(db);
         bool isHiveStart = lineages.IsHiveStart(start.Id) || HiveLineageRegistry.Active.IsHiveStart(start.Id);
+        bool isAllHiversTestStart = string.Equals(start.Id, AllHiversTestStart.StartId, StringComparison.Ordinal);
 
         if (!bridge.LiveStarterHiveBuildingsResearch())
         {
             __result.RemoveAll(id => string.Equals(id, HiveBlueprintIds.ResearchId, StringComparison.Ordinal));
         }
-        else if (isHiveStart
-            && db.Find(HiveBlueprintIds.ResearchId) is { Type: Meitou.Data.Fcs.FcsRecordType.Research }
-            && !__result.Contains(HiveBlueprintIds.ResearchId, StringComparer.Ordinal))
+        else if (isHiveStart)
         {
-            __result.Add(HiveBlueprintIds.ResearchId);
+            TryAddResearch(db, __result, HiveBlueprintIds.ResearchId);
+
+            if (isAllHiversTestStart && BuildingModsCompat.IsHoserHiveBuildingsPresent(db))
+                AddModBuildingResearch(db, __result, BuildingModsCompat.HoserHiveBuildingsModFile);
         }
 
         if (isHiveStart && bridge.LiveStarterHiveTechnologyResearch())
         {
-            if (db.Find(BuildingModsCompat.HiveTechnologyResearchId) is { Type: Meitou.Data.Fcs.FcsRecordType.Research }
-                && !__result.Contains(BuildingModsCompat.HiveTechnologyResearchId, StringComparer.Ordinal))
-            {
-                __result.Add(BuildingModsCompat.HiveTechnologyResearchId);
-            }
+            TryAddResearch(db, __result, BuildingModsCompat.HiveTechnologyResearchId);
+            TryAddResearch(db, __result, BuildingModsCompat.CampfireCookingResearchId);
 
-            if (db.Find(BuildingModsCompat.CampfireCookingResearchId) is { Type: Meitou.Data.Fcs.FcsRecordType.Research }
-                && !__result.Contains(BuildingModsCompat.CampfireCookingResearchId, StringComparer.Ordinal))
-            {
-                __result.Add(BuildingModsCompat.CampfireCookingResearchId);
-            }
+            if (isAllHiversTestStart && BuildingModsCompat.IsHiveBuildingsPresent(db))
+                AddModBuildingResearch(db, __result, BuildingModsCompat.HiveBuildingsModFile);
+        }
+    }
+
+    static void TryAddResearch(GameDatabase db, List<string> result, string researchId)
+    {
+        if (db.Find(researchId) is { Type: Meitou.Data.Fcs.FcsRecordType.Research }
+            && !result.Contains(researchId, StringComparer.Ordinal))
+        {
+            result.Add(researchId);
+        }
+    }
+
+    static void AddModBuildingResearch(GameDatabase db, List<string> result, string modFileName)
+    {
+        var modBuildings = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var building in db.OfType(Meitou.Data.Fcs.FcsRecordType.Building))
+        {
+            if (string.Equals(building.DefinedBy, modFileName, StringComparison.OrdinalIgnoreCase))
+                modBuildings.Add(building.StringId);
+        }
+
+        var matchingResearch = new List<string>();
+        foreach (var research in db.OfType(Meitou.Data.Fcs.FcsRecordType.Research))
+        {
+            bool isDefinedByMod = string.Equals(research.DefinedBy, modFileName, StringComparison.OrdinalIgnoreCase);
+            bool unlocksModBuilding = !isDefinedByMod
+                && modBuildings.Count > 0
+                && research.GetReferences("enable buildings")
+                    .Any(reference => modBuildings.Contains(reference.TargetStringId));
+
+            if (isDefinedByMod || unlocksModBuilding)
+                matchingResearch.Add(research.StringId);
+        }
+
+        matchingResearch.Sort(StringComparer.Ordinal);
+        foreach (string researchId in matchingResearch)
+        {
+            if (!result.Contains(researchId, StringComparer.Ordinal))
+                result.Add(researchId);
         }
     }
 }
