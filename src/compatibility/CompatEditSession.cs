@@ -5,10 +5,10 @@ using Meitou.Modding;
 namespace PlayableHivers.Compatibility;
 
 /// <summary>
-/// Shared data-phase edit coordinator for Playable Hivers' <c>IModDataPhase.EditData</c> passes.
-/// Reuses one queued <see cref="FcsRecord"/> per record ID across all passes (preventing duplicate
-/// <see cref="ModDataContext.Edit"/> calls) and tracks newly added runtime records so downstream
-/// passes observe them before database commit.
+/// Shared data-phase edit coordinator for Playable Hivers' <c>IModDataPhase.EditData</c> and
+/// <c>IModDataPhase.EditLateData</c> passes. Reuses one queued <see cref="FcsRecord"/> per record ID across
+/// passes within a phase, holds a single parsed <see cref="UserSettingsSnapshot"/> and per-database
+/// <see cref="HiveLineageData"/>, and provides fault-isolated execution helpers.
 /// </summary>
 internal sealed class CompatEditSession
 {
@@ -17,8 +17,11 @@ internal sealed class CompatEditSession
     readonly Dictionary<string, FcsRecord> _pendingEdits;
     readonly Dictionary<string, FcsRecord> _addedRecords = new(StringComparer.Ordinal);
 
-    /// <summary>Creates a session backed by a live <see cref="ModDataContext"/> and pre-existing pending edits.</summary>
-    public CompatEditSession(ModDataContext context, IDictionary<string, FcsRecord>? initialEdits = null)
+    /// <summary>Creates a session backed by a live <see cref="ModDataContext"/> and optional pre-existing edits.</summary>
+    public CompatEditSession(
+        ModDataContext context,
+        IDictionary<string, FcsRecord>? initialEdits = null,
+        UserSettingsSnapshot? userSettings = null)
         : this(
             context.Id,
             context.Data,
@@ -26,7 +29,8 @@ internal sealed class CompatEditSession
             context.Add,
             context.Log,
             context.LogError,
-            initialEdits)
+            initialEdits,
+            userSettings)
     {
     }
 
@@ -38,10 +42,13 @@ internal sealed class CompatEditSession
         Func<string, FcsRecordType, string, FcsRecord> add,
         Action<string> log,
         Action<string> logError,
-        IDictionary<string, FcsRecord>? initialEdits = null)
+        IDictionary<string, FcsRecord>? initialEdits = null,
+        UserSettingsSnapshot? userSettings = null)
     {
         ModId = modId;
         Data = data;
+        Lineages = HiveLineageRegistry.ForDatabase(data);
+        UserSettings = userSettings ?? UserSettingsSnapshot.Load(modId, logError: logError);
         _edit = edit;
         _add = add;
         Log = log;
@@ -54,8 +61,14 @@ internal sealed class CompatEditSession
     /// <summary>Owning mod manifest ID.</summary>
     public string ModId { get; }
 
-    /// <summary>Merged game database prior to this mod's data-phase commit.</summary>
+    /// <summary>Merged game database prior to this pass's commit.</summary>
     public GameDatabase Data { get; }
+
+    /// <summary>Per-database Hive lineage &amp; compatibility state shared between <c>EditData</c> and <c>EditLateData</c>.</summary>
+    public HiveLineageData Lineages { get; }
+
+    /// <summary>Single-parse snapshot of <c>meitou.user.json</c> boolean settings for this data phase.</summary>
+    public UserSettingsSnapshot UserSettings { get; }
 
     /// <summary>Informational data-phase log sink.</summary>
     public Action<string> Log { get; }
@@ -69,14 +82,75 @@ internal sealed class CompatEditSession
     /// <summary>Records added during this data phase keyed by record StringId.</summary>
     public IReadOnlyDictionary<string, FcsRecord> AddedRecords => _addedRecords;
 
+    /// <summary>
+    /// Executes a compatibility pass inside a fault-isolating <c>try/catch</c> so one malformed external mod
+    /// logs an error and never aborts the rest of Playable Hivers' data phase.
+    /// </summary>
+    public void TryRunPass(string passName, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            LogError(FormattableString.Invariant(
+                $"compat {passName}: unexpected error ({ex.GetType().Name}: {ex.Message}); skipping pass to preserve load stability"));
+        }
+    }
+
+    /// <summary>
+    /// Checks whether <paramref name="modFile"/> is loaded in <see cref="GameDatabase.Headers"/> (case-insensitive),
+    /// falling back to <paramref name="headerlessFallback"/> only when <c>Headers.Count == 0</c> (synthetic tests).
+    /// </summary>
+    public static bool HasModHeaderOrFallback(GameDatabase data, string modFile, Func<GameDatabase, bool> headerlessFallback) =>
+        HasAnyModHeaderOrFallback(data, [modFile], headerlessFallback);
+
+    /// <summary>
+    /// Checks whether any file in <paramref name="modFiles"/> is loaded in <see cref="GameDatabase.Headers"/>
+    /// (case-insensitive), falling back to <paramref name="headerlessFallback"/> only when <c>Headers.Count == 0</c>.
+    /// </summary>
+    public static bool HasAnyModHeaderOrFallback(
+        GameDatabase data,
+        IReadOnlyList<string> modFiles,
+        Func<GameDatabase, bool> headerlessFallback)
+    {
+        if (data.Headers.Count > 0)
+        {
+            foreach (string modFile in modFiles)
+            {
+                if (data.Headers.ContainsKey(modFile))
+                    return true;
+
+                foreach (string key in data.Headers.Keys)
+                {
+                    if (string.Equals(key, modFile, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        return headerlessFallback(data);
+    }
+
     /// <summary>Returns whether a <see cref="FcsRecordType.Race"/> with <paramref name="raceId"/> exists or was added in this pass.</summary>
     public bool HasRace(string raceId) =>
         Data.Find(raceId) is { Type: FcsRecordType.Race }
         || (_addedRecords.TryGetValue(raceId, out var added) && added.RecordType == FcsRecordType.Race);
 
-    /// <summary>Returns the existing pending edit for <paramref name="stringId"/>, or queues a new one.</summary>
+    /// <summary>Returns whether a <see cref="FcsRecordType.Character"/> with <paramref name="charId"/> exists or was added in this pass.</summary>
+    public bool HasCharacter(string charId) =>
+        Data.Find(charId) is { Type: FcsRecordType.Character }
+        || (_addedRecords.TryGetValue(charId, out var added) && added.RecordType == FcsRecordType.Character);
+
+    /// <summary>Returns the existing pending added or edited record for <paramref name="stringId"/>, or queues a new edit.</summary>
     public FcsRecord GetOrEdit(string stringId)
     {
+        if (_addedRecords.TryGetValue(stringId, out var added))
+            return added;
+
         if (_pendingEdits.TryGetValue(stringId, out var existing))
             return existing;
 
@@ -157,14 +231,42 @@ internal sealed class CompatEditSession
     }
 
     /// <summary>
+    /// Removes <paramref name="targetId"/> from <paramref name="category"/> on <paramref name="recordId"/>
+    /// when currently present. Idempotent.
+    /// </summary>
+    public bool TryRemoveReference(string recordId, string category, string targetId)
+    {
+        if (Data.Find(recordId) is not { } existing)
+            return false;
+
+        if (!HasEffectiveReference(existing, category, targetId))
+            return false;
+
+        var edit = GetOrEdit(recordId);
+        if (!edit.References.TryGetValue(category, out var list))
+        {
+            list = [];
+            edit.References[category] = list;
+        }
+
+        list.RemoveAll(entry => string.Equals(entry.TargetStringId, targetId, StringComparison.Ordinal) && !entry.IsRemoved);
+        if (!list.Any(entry => string.Equals(entry.TargetStringId, targetId, StringComparison.Ordinal) && entry.IsRemoved))
+            list.Add(FcsReference.Removed(targetId));
+
+        return true;
+    }
+
+    /// <summary>
     /// Resolves all mapped derived Playable Hivers race IDs referenced by <paramref name="record"/> under
     /// <paramref name="category"/> and appends any missing ones in deterministic <see cref="StringComparer.Ordinal"/> order.
+    /// Optional <paramref name="shouldIncludeTarget"/> filters individual candidate target IDs.
     /// Returns the number of newly appended references.
     /// </summary>
     public int AppendDerivedReferences(
         GameRecord record,
         string category,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> derivedMap)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> derivedMap,
+        Func<string, bool>? shouldIncludeTarget = null)
     {
         var references = record.GetReferences(category);
         if (references.Count == 0)
@@ -178,6 +280,9 @@ internal sealed class CompatEditSession
 
             foreach (string targetId in targets)
             {
+                if (shouldIncludeTarget is not null && !shouldIncludeTarget(targetId))
+                    continue;
+
                 toAppend ??= [];
                 if (!toAppend.Contains(targetId, StringComparer.Ordinal))
                     toAppend.Add(targetId);

@@ -1,0 +1,105 @@
+name: Mod compatibility request
+description: "Request compatibility between Playable Hivers and another Kenshi mod"
+title: "[compat] "
+labels:
+  - enhancement
+  - compatibility
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to request compatibility with another Kenshi mod (Steam Workshop, Nexus Mods, or Meitou code mod).
+        Please check existing issues and the README / compatibility docs first to avoid duplicates.
+        Note: Original native `RE_Kenshi` DLL plugins are not loaded by Meitou Client, though data/rebind aspects or native Meitou equivalents may still be considered.
+
+  - type: input
+    id: target_mod_name
+    attributes:
+      label: Mod name
+      description: Exact name of the mod you want compatibility with.
+      placeholder: e.g. Hives Expanded
+    validations:
+      required: true
+
+  - type: input
+    id: target_mod_url
+    attributes:
+      label: Mod URL or Workshop ID
+      description: Link to the Steam Workshop page, Nexus Mods page, or GitHub repository (include companion patches if applicable).
+      placeholder: e.g. https://steamcommunity.com/sharedfiles/filedetails/?id=1688546539
+    validations:
+      required: true
+
+  - type: input
+    id: target_mod_files
+    attributes:
+      label: ".mod filename(s) / companion patches"
+      description: "Optional, if known: the `.mod` filename(s) shown in the launcher or `mods.cfg`, plus any required companion patch mods."
+      placeholder: e.g. Hiver_Expansion.mod, Praetorian fix.mod
+    validations:
+      required: false
+
+  - type: dropdown
+    id: mod_kind
+    attributes:
+      label: Mod type
+      description: What kind of mod is it?
+      options:
+        - Pure data / FCS mod (.mod only)
+        - Asset / mesh / texture / animation mod
+        - Meitou code mod (meitou.json / managed .dll)
+        - RE_Kenshi plugin (native .dll / Lua)
+        - Overhaul / modpack / collection
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: current_behavior
+    attributes:
+      label: Current behavior / conflict
+      description: "What happens right now when both mods are enabled? (e.g. duplicate entries, missing equipment/dialogue/start support, overwritten meshes, error/crash, or simply no integration yet)"
+      placeholder: Describe what currently breaks or is missing when running both mods together.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_behavior
+    attributes:
+      label: Expected compatibility behavior
+      description: "How should Playable Hivers and this mod work together?"
+      placeholder: Describe the desired behavior, toggles, or priority rules when both mods are active.
+    validations:
+      required: true
+
+  - type: textarea
+    id: versions_and_load_order
+    attributes:
+      label: Versions & load order
+      description: "Include your Meitou Client version, Playable Hivers version (`meitou.json`), the other mod's version/update date, and your relevant `mods.cfg` load order. Note whether changing load order affects the issue."
+      value: |
+        - Meitou Client:
+        - Playable Hivers (`meitou.json` version):
+        - Other mod version / last updated:
+        - Load order (`mods.cfg` snippet):
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs_and_notes
+    attributes:
+      label: Logs, screenshots, or extra notes
+      description: "Optional: paste relevant Meitou `log.txt` lines (such as `RecordAlreadyDefined` or mod debug logs), screenshots, or links to related patches."
+      placeholder: Paste log excerpts or additional context here.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and the README / compatibility docs to verify this mod is not already supported or requested.
+          required: true
+        - label: "I tested with a minimal load order (Playable Hivers + the requested mod) to rule out unrelated conflicts."
+          required: false

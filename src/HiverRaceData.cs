@@ -1,6 +1,7 @@
 using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.World;
 using Meitou.Modding;
 
 namespace PlayableHivers;
@@ -16,6 +17,7 @@ static class HiverRaceData
     const string RawMeat = "42243-rebirth.mod";
     const string FoulRawMeat = "50567-rebirth.mod";
     const string HealCrippledLegsGoal = "96153-rebirth.mod";
+    const int AcidWeatherAffecting = (int)WeatherAffecting.Acid;
 
     static readonly (string RaceId, string SourceId, bool IsQueen)[] Specs =
     [
@@ -35,7 +37,7 @@ static class HiverRaceData
     /// overrides and Hiver weather-immunity/diet/AI-goal traits, and returns the pending <see cref="FcsRecord"/> edits
     /// so compatibility modules mutate the same queued race records.
     /// </summary>
-    public static Dictionary<string, FcsRecord> Populate(ModDataContext context)
+    public static Dictionary<string, FcsRecord> Populate(ModDataContext context, UserSettingsSnapshot? userSettings = null)
     {
         var install = GameInstall.Locate();
         var baseDb = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
@@ -43,8 +45,8 @@ static class HiverRaceData
 
         var hiver = sourceDb.Find(BaseHiveWorker)
             ?? throw new InvalidOperationException($"Base Hive Worker Drone race not found: {BaseHiveWorker}.");
-        bool allowRawMeatDiet = UserSettingsFile.ReadBoolOrDefault(
-            context.Id,
+        var settings = userSettings ?? UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
+        bool allowRawMeatDiet = settings.ReadBoolOrDefault(
             nameof(HiveSettings.PlayableHiversRawMeatDiet),
             defaultValue: true);
 
@@ -69,8 +71,8 @@ static class HiverRaceData
             edits[raceId] = edit;
         }
 
-        context.Log(
-            $"hiver races: populated {edits.Count} race(s) from {(baseDb is not null ? "vanilla base game" : "merged data")} (rawMeatDiet={allowRawMeatDiet})");
+        context.Log(FormattableString.Invariant(
+            $"hiver races: populated {edits.Count} race(s) from {(baseDb is not null ? "vanilla base game" : "merged data")} (rawMeatDiet={allowRawMeatDiet})"));
         return edits;
     }
 
@@ -80,12 +82,17 @@ static class HiverRaceData
                      .Where(f => f.Key.StartsWith("weather immunity", StringComparison.Ordinal))
                      .OrderBy(f => f.Key, StringComparer.Ordinal))
         {
-            record.Ints[field.Key] = field.Value;
+            EnsureWeatherImmunity(record, field.Value);
         }
 
         // Broad parity with vanilla Western Hivers (18960/18961) and Southern Prince (57770).
         EnsureAiGoal(record, HealCrippledLegsGoal, value0: 4, value1: 100);
 
+        ApplyRawMeatDiet(record, allowRawMeatDiet);
+    }
+
+    internal static void ApplyRawMeatDiet(FcsRecord record, bool allowRawMeatDiet)
+    {
         if (allowRawMeatDiet)
         {
             EnsureSpecialFood(record, FoulRawMeat);
@@ -96,6 +103,41 @@ static class HiverRaceData
             RemoveSpecialFood(record, FoulRawMeat);
             RemoveSpecialFood(record, RawMeat);
         }
+    }
+
+    /// <summary>
+    /// Ensures <c>weather immunity = 2</c> (<see cref="Meitou.Data.World.WeatherAffecting.Acid"/>) is present
+    /// on <paramref name="record"/> without overwriting existing non-acid immunities (such as DustStorm/Burning/Gas).
+    /// </summary>
+    internal static void EnsureAcidWeatherImmunity(FcsRecord record) =>
+        EnsureWeatherImmunity(record, AcidWeatherAffecting);
+
+    /// <summary>
+    /// Appends <paramref name="weatherValue"/> at the first free contiguous <c>weather immunityN</c> index
+    /// (replacing an unused <c>0</c> slot if present) so Meitou's contiguous index reader observes all immunities.
+    /// </summary>
+    internal static void EnsureWeatherImmunity(FcsRecord record, int weatherValue)
+    {
+        if (weatherValue <= 0)
+            return;
+
+        int firstZeroIndex = -1;
+        int nextIndex = 0;
+        for (; ; nextIndex++)
+        {
+            string key = FormattableString.Invariant($"weather immunity{nextIndex}");
+            if (!record.Ints.TryGetValue(key, out int existing))
+                break;
+
+            if (existing == weatherValue)
+                return;
+
+            if (existing == 0 && firstZeroIndex < 0)
+                firstZeroIndex = nextIndex;
+        }
+
+        int targetIndex = firstZeroIndex >= 0 ? firstZeroIndex : nextIndex;
+        record.Ints[FormattableString.Invariant($"weather immunity{targetIndex}")] = weatherValue;
     }
 
     internal static void RemoveSpecialFood(FcsRecord record, string item)
@@ -120,7 +162,7 @@ static class HiverRaceData
         food.Add(new(item, 0, 0, 0));
     }
 
-    static void EnsureAiGoal(FcsRecord record, string aiTaskId, int value0, int value1)
+    internal static void EnsureAiGoal(FcsRecord record, string aiTaskId, int value0, int value1)
     {
         if (!record.References.TryGetValue("AI Goals", out var goals))
         {
@@ -134,6 +176,11 @@ static class HiverRaceData
         goals.Add(new(aiTaskId, value0, value1, 0));
     }
 
+    /// <summary>
+    /// Copies every field and reference list from <paramref name="source"/> to <paramref name="target"/> in
+    /// deterministic ordinal order, skipping null string/filename values and empty reference targets so malformed
+    /// third-party records never crash downstream commit/lookup code.
+    /// </summary>
     internal static void CopyFields(GameRecord source, FcsRecord target)
     {
         foreach (var value in source.Bools.OrderBy(kv => kv.Key, StringComparer.Ordinal))
@@ -147,17 +194,29 @@ static class HiverRaceData
         foreach (var value in source.Vector4S.OrderBy(kv => kv.Key, StringComparer.Ordinal))
             target.Vector4S[value.Key] = value.Value;
         foreach (var value in source.Strings.OrderBy(kv => kv.Key, StringComparer.Ordinal))
-            target.Strings[value.Key] = value.Value;
+        {
+            if (value.Value is not null)
+                target.Strings[value.Key] = value.Value;
+        }
         foreach (var value in source.Filenames.OrderBy(kv => kv.Key, StringComparer.Ordinal))
-            target.Filenames[value.Key] = value.Value;
+        {
+            if (value.Value is not null)
+                target.Filenames[value.Key] = value.Value;
+        }
 
         foreach (string list in source.ReferenceLists.OrderBy(k => k, StringComparer.Ordinal))
         {
-            target.References[list] =
-            [
-                .. source.GetReferences(list)
-                    .Select(r => new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2)),
-            ];
+            var copied = new List<FcsReference>();
+            foreach (var r in source.GetReferences(list))
+            {
+                if (string.IsNullOrEmpty(r.TargetStringId))
+                    continue;
+
+                copied.Add(new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2));
+            }
+
+            if (copied.Count > 0)
+                target.References[list] = copied;
         }
     }
 }

@@ -13,14 +13,8 @@ msgstr "種族"
 msgid "Playable Queens"
 msgstr "プレイ可能なクイーン"
 
-msgid "When On (default), Western, Southern, and Deadhive Queens are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
-msgstr "オン（既定）の場合、西ハイブ・南ハイブ・デッドハイブのクイーンがキャラクター作成で選択可能になり、クイーン用スタート（追放されたクイーン、デッドハイブ・クイーン）が表示されます。オフの場合、既存のセーブデータ内のクイーンや出産機能に影響せず、作成画面とスタート一覧から非表示になります。即時反映。"
-
 msgid "Playable Hiver raw meat diet"
 msgstr "プレイ可能ハイブの生肉食"
-
-msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, and cloned Hives Expanded Praetorians) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
-msgstr "オン（既定）の場合、Playable Hivers の全種族（西クイーン、南ハイブ、デッドハイブ、および複製された Hives Expanded プレトリアン）が生肉と腐った生肉を食べられます。オフの場合、特別食リストから除外されます。変更後はゲームの再起動が必要です。"
 
 msgid "Starts"
 msgstr "スタート"
@@ -33,9 +27,6 @@ msgstr "オン（既定）の場合、Playable Hivers のカスタムスター�
 
 msgid "Starter Hive Buildings research"
 msgstr "初期「ハイブ建築」研究"
-
-msgid "When On (default), Exiled Queen, Exiled Troupe, Deadhive Queen, and The Hive Exile start with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "オン（既定）の場合、追放されたクイーン、追放された一団、デッドハイブ・クイーン、ハイブの追放者が「ハイブ建築」研究を解放済みの状態で開始します。オフの場合、設計図による通常の進行のため未解放で開始します。新規ゲームに即時反映。"
 
 msgid "Blueprints"
 msgstr "設計図"
@@ -82,20 +73,8 @@ msgstr "「出産後にクイーンが気絶」がオンのとき、出産後に
 msgid "Newborn unconscious after birth"
 msgstr "出産後に新生児が気絶"
 
-msgid "When On (default), newborns start unconscious for the configured recovery duration (re-applied after closing the recruit editor unless suppressed by a child-birth patch). When Off, newborns stay conscious. Applies live to the next birth."
-msgstr "オン（既定）の場合、新生児は設定された回復時間だけ気絶状態で誕生します（子供出産パッチによる抑止がない限り、キャラ編集を閉じた後に再適用）。オフの場合、意識のある状態で誕生します。次回出産から即時反映。"
-
 msgid "Newborn recovery duration (s)"
 msgstr "新生児の回復時間（秒）"
-
-msgid "Seconds Western and Southern Hive newborns remain unconscious after birth (0–1800 s, default 600 s). Applies live to the next birth."
-msgstr "西ハイブおよび南ハイブの新生児が出産後に気絶する秒数（0〜1800秒、既定600秒）。次回出産から即時反映。"
-
-msgid "Deadhive newborn recovery duration (s)"
-msgstr "デッドハイブ新生児の回復時間（秒）"
-
-msgid "Seconds Deadhive newborns remain unconscious after birth (0–1800 s, default 300 s). Applies live to the next birth."
-msgstr "デッドハイブの新生児が出産後に気絶する秒数（0〜1800秒、既定300秒）。次回出産から即時反映。"
 
 msgid "Newborn starting hunger"
 msgstr "新生児の初期空腹度"
@@ -112,53 +91,23 @@ msgstr "クイーンが次の出産まで待つ必要のあるゲーム内時間
 msgid "Drone birth hunger cost"
 msgstr "ワーカー出産の空腹コスト"
 
-msgid "Base hunger cost to birth a Worker Drone (0–300, default 100). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "ワーカードローンを出産する基本空腹コスト（0〜300、既定100）。メニューと次回出産に即時反映され、デッドハイブ・クイーンは専用割合でスケーリングします。"
-
 msgid "Soldier Drone birth hunger cost"
 msgstr "ソルジャー出産の空腹コスト"
-
-msgid "Base hunger cost to birth a Soldier Drone (0–300, default 180). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "ソルジャードローンを出産する基本空腹コスト（0〜300、既定180）。メニューと次回出産に即時反映され、デッドハイブ・クイーンは専用割合でスケーリングします。"
 
 msgid "Prince birth hunger cost"
 msgstr "プリンス出産の空腹コスト"
 
-msgid "Base hunger cost to birth a Prince (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "プリンスを出産する基本空腹コスト（0〜300、既定230）。メニューと次回出産に即時反映され、デッドハイブ・クイーンは専用割合でスケーリングします。"
-
 msgid "Queen birth hunger cost"
 msgstr "クイーン出産の空腹コスト"
-
-msgid "Base hunger cost to birth a Queen (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "クイーンを出産する基本空腹コスト（0〜300、既定230）。メニューと次回出産に即時反映され、デッドハイブ・クイーンは専用割合でスケーリングします。"
 
 msgid "Deadhive"
 msgstr "デッドハイブ"
 
-msgid "Deadhive birth cost (%)"
-msgstr "デッドハイブ出産コスト（%）"
-
-msgid "Percentage of base caste hunger costs paid by Deadhive Queens (10–100%, default 33%). Updates the Deadhive Queen's Give birth menu and next birth live."
-msgstr "デッドハイブ・クイーンが支払う各カースト基本空腹コストの割合（10〜100%、既定33%）。メニューと次回出産に即時反映。"
-
-msgid "Deadhive attacked on sight"
-msgstr "デッドハイブを視認時に攻撃"
-
-msgid "When On, NPC factions attack individual player Deadhive characters on sight regardless of faction alliance (exempting NPC Deadhive, animals, and hired contracts), without changing player-faction relations or marking non-Deadhive squadmates hostile. Off by default. Applies live midgame."
-msgstr "オンの場合、勢力間の同盟に関係なくNPC勢力がプレイヤー側のデッドハイブ個体を視認次第攻撃します（NPCデッドハイブ・動物・雇用傭兵を除く）。勢力友好度や他の種族の仲間には影響しません。既定はオフ。即時反映。"
-
 msgid "Consume corpses"
 msgstr "死体の捕食"
 
-msgid "When On (default), player Deadhive characters can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
-msgstr "オン（既定）の場合、プレイヤーのデッドハイブはロボット以外の死体を右クリック長押しして捕食でき、部位を消費して空腹度を回復します。即時反映。"
-
 msgid "Feed on incapacitated"
 msgstr "行動不能者への捕食"
-
-msgid "When On (default), player Deadhive characters can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
-msgstr "オン（既定）の場合、プレイヤーのデッドハイブは気絶または拘束された非ロボット対象を右クリック長押しして捕食でき、実際の部位ダメージを与えつつ空腹度を回復します。即時反映。"
 
 msgid "Feeding efficiency"
 msgstr "捕食効率"
@@ -169,59 +118,17 @@ msgstr "消費した肉1単位あたりの空腹回復倍率（0.25〜3.0倍、�
 msgid "Feeding speed"
 msgstr "捕食速度"
 
-msgid "Multiplier for how quickly playable Deadhive characters consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
-msgstr "プレイ可能なデッドハイブが肉や四肢を消費する速度の倍率（0.05〜3.0倍、既定1.0倍、約0.15倍でバニラの拘束柱速度相当）。捕食効率とは独立しており、進行中の捕食にも即時反映されます。"
-
 msgid "Feeding bloodspatter"
 msgstr "捕食時の血しぶき"
 
-msgid "When On (default), playable Deadhive characters accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
-msgstr "オン（既定）の場合、捕食中のデッドハイブはキャラクター血痕シェーダーによって頭部・胸部・腕に対象の血が付着し、時間経過で乾いて薄れるほか雨や水中で素早く洗い流されます。即時反映。"
-
 msgid "Feeding bloodspatter buildup"
 msgstr "捕食血しぶきの付着速度"
-
-msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Deadhive character (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
-msgstr "捕食中のデッドハイブに血しぶきが付着する速度の倍率（0.25〜5.0倍、既定1.0倍）。値が高いほど一口ごとに素早く血に染まります。即時反映。"
 
 msgid "Feeding bloodspatter decay"
 msgstr "捕食血しぶきの消退速度"
 
 msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
 msgstr "血しぶきが乾き・薄れ、雨や水で洗い流される速度の倍率（0.25〜5.0倍、既定1.0倍）。低いほど長く残り、高いほど早く落ちます。即時反映。"
-
-msgid "Deadhive acid immunity"
-msgstr "デッドハイブの酸耐性"
-
-msgid "When On (default), playable Deadhive characters keep Hive acid immunity (acid rain, acid water, acid ground). When Off, playable Deadhive characters take vanilla acid damage while Western and Southern Hivers remain immune. Applies live midgame."
-msgstr "オン（既定）の場合、プレイ可能なデッドハイブはハイブの酸耐性（酸性雨・酸水・酸地面）を維持します。オフの場合、西・南ハイブの耐性を保ったままデッドハイブのみバニラ同様の酸ダメージを受けます。即時反映。"
-
-msgid "NPC Deadhive recognize player Deadhive"
-msgstr "NPCデッドハイブがプレイヤー側を同族認識"
-
-msgid "When On, NPC Deadhive (Fogmen) do not attack, kidnap, or eat player Deadhive characters unless provoked, without altering Deadhive-to-player faction standing or sparing non-Deadhive squadmates. Off by default. Applies live midgame."
-msgstr "オンの場合、挑発されない限りNPCデッドハイブ（フォグマン）はプレイヤーのデッドハイブを攻撃・誘拐・捕食しません。勢力関係は変更せず、他種族の仲間は通常通り標的にされます。既定はオフ。即時反映。"
-
-msgid "Allow Deadhive recruitment"
-msgstr "デッドハイブの勧誘を許可"
-
-msgid "When On, playable Deadhive Princes and Deadhive Queens who initiate dialogue with eligible NPC Deadhive can recruit them into the player squad (opens recruit editor). Non-Deadhive speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "オンの場合、プレイ可能なデッドハイブ・プリンスとクイーンが対象NPCデッドハイブに話しかけると部隊へ勧誘できます（キャラ編集画面が開きます）。他種族には勧誘選択肢が出ません。既定はオフ。即時反映。"
-
-msgid "Any Deadhive caste can recruit"
-msgstr "全デッドハイブカーストで勧誘可能"
-
-msgid "When On, any playable Deadhive caste (Worker, Soldier, Prince, Queen, or Praetorian) can recruit NPC Deadhive through dialogue instead of only Deadhive Princes and Deadhive Queens. Off by default. Applies live midgame."
-msgstr "オンの場合、プリンスとクイーンに限らず、すべてのプレイ可能デッドハイブカースト（ワーカー、ソルジャー、プリンス、クイーン、プレトリアン）が会話でNPCデッドハイブを勧誘できます。既定はオフ。即時反映。"
-
-msgid "Dialogue"
-msgstr "会話"
-
-msgid "Western Hivers trade with Southern Hivers & Deadhive"
-msgstr "西ハイブが南ハイブ・デッドハイブと取引"
-
-msgid "When Off (default), Western Hive shopkeepers and robotics shops treat Southern Hivers and Deadhive (including Queens) as Hiveless and refuse trade. When On, they trade normally while still recognizing them as Hive. Applies live midgame."
-msgstr "オフ（既定）の場合、西ハイブの商人や義肢店は南ハイブとデッドハイブ（クイーン含む）をハイブレス扱いして取引を拒否します。オンの場合、ハイブとして認識しつつ通常通り取引します。即時反映。"
 
 msgid "Compatibility — Queen Retexture"
 msgstr "互換性 — Queen Retexture"
@@ -244,29 +151,14 @@ msgstr "Unlocked Subraces の追加機能：オン（既定）の場合、外部
 msgid "Use Unlocked Subraces robotic Queen"
 msgstr "Unlocked Subraces のロボット・クイーンを使用"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
-msgstr "Unlocked Subraces の競合仕様（Playable Hivers の有機クイーンを維持するため既定はオフ）：オンの場合、Unlocked Subraces の空腹なしロボット・クイーン特性（ロボット＝真、空腹率＝0、速度50〜100）を適用します。ロボット化すると出産コストを食事で回復できません。変更後は再起動が必要です。"
-
-msgid "Compatibility — Hives Expanded"
-msgstr "互換性 — Hives Expanded"
-
 msgid "Playable Praetorians"
 msgstr "プレイ可能なプレトリアン"
-
-msgid "When On (default), cloned Hives Expanded Western, Southern, and Deadhive Praetorians appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians or recruited Deadhive Praetorians in active saves. Applies live."
-msgstr "オン（既定）の場合、Hives Expanded から複製された西・南・デッドハイブのプレトリアンがキャラクター作成とハイブスタートに表示されます。オフの場合、既存セーブの個体には影響せず作成画面から非表示にします。即時反映。"
 
 msgid "Queen Praetorian births"
 msgstr "クイーンのプレトリアン出産"
 
-msgid "When On (default), player Queens gain a Give birth: Praetorian action spawning cloned Hives Expanded giant Praetorians. Applies live midgame."
-msgstr "オン（既定）の場合、プレイヤークイーンに複製された Hives Expanded 巨大プレトリアンを産む「出産：プレトリアン」アクションが追加されます。即時反映。"
-
 msgid "Praetorian birth hunger cost"
 msgstr "プレトリアン出産の空腹コスト"
-
-msgid "Base hunger cost to birth a Hives Expanded giant Praetorian (0–300, default 230, aligned with Queen and Prince costs). Deadhive Queens scale this by the Deadhive birth cost percentage. Applies live midgame."
-msgstr "Hives Expanded の巨大プレトリアンを出産する基本空腹コスト（0〜300、既定230、クイーン・プリンスと同等）。デッドハイブ・クイーンは専用割合でスケーリングします。即時反映。"
 
 # Right-click menu verbs, task bar & recruitment choice
 
@@ -304,9 +196,6 @@ msgstr "Playable Hivers の設定でクイーンの出産が無効になって�
 
 msgid "Queen offspring births are disabled in Playable Hivers settings."
 msgstr "Playable Hivers の設定でクイーンの出産候補が無効になっています。"
-
-msgid "Hives Expanded Praetorian births are disabled in Playable Hivers settings."
-msgstr "Playable Hivers の設定で Hives Expanded プレトリアンの出産が無効になっています。"
 
 msgid "Give birth requires a Playable Hivers player Queen."
 msgstr "出産するには Playable Hivers のプレイヤークイーンが必要です。"
@@ -407,3 +296,239 @@ msgstr "ハイブ建築"
 
 msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
 msgstr "有機的なハイブの住居と設備：共同小屋、クイーンの小屋、扉、玉座。"
+
+# Per-Hive settings, external compatibility & runtime notices
+
+msgid "Acid immunity"
+msgstr "酸耐性"
+
+msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
+msgstr "Just a Hiver Mod の追加機能：オン（既定）のとき、Just a Hiver Mod の頭装備・シャツ枠解放（ソルジャーの帽子可、デッドハイブおよびクイーンのシャツ可）を Playable Hivers のバニラ由来ハイブに適用します。変更後はゲームの再起動が必要です。"
+
+msgid "Allow NPC Hive recruitment"
+msgstr "NPCハイブの勧誘を許可"
+
+msgid "Any Hive caste can recruit"
+msgstr "全ハイブカーストで勧誘可能"
+
+msgid "Apply Just a Hiver Mod equipment slot unlocks"
+msgstr "Just a Hiver Mod の装備枠解放を適用"
+
+msgid "Ashland Hive"
+msgstr "アッシュランド・ハイブ"
+
+msgid "Attacked on sight"
+msgstr "視認即攻撃"
+
+msgid "Compatibility — Just a Hiver Mod"
+msgstr "互換性 — Just a Hiver Mod"
+
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
+msgstr "Unlocked Subraces の競合仕様（Playable Hivers の生体出産クイーンを維持するため既定でオフ）：オンのとき、Unlocked Subraces の機械式・空腹ゼロのクイーン体質（ロボット＝真、空腹率＝0、速度50–100）を Playable Hivers のバニラ由来クイーンに適用します。機械クイーンは食事で出産コストを回復できません。変更後は再起動が必要です。"
+
+msgid "Dark Hive"
+msgstr "ダークハイブ"
+
+msgid "Eastern Hive"
+msgstr "東ハイブ"
+
+msgid "Enable Ashland Hive compatibility"
+msgstr "アッシュランド・ハイブ互換を有効化"
+
+msgid "Enable Dark Hive compatibility"
+msgstr "ダークハイブ互換を有効化"
+
+msgid "Enable Eastern Hive compatibility"
+msgstr "東ハイブ互換を有効化"
+
+msgid "Enable Feral Hive compatibility"
+msgstr "フェラルハイブ互換を有効化"
+
+msgid "Enable Northern Hive compatibility"
+msgstr "北ハイブ互換を有効化"
+
+msgid "Enable Pearl Hive compatibility"
+msgstr "パールハイブ互換を有効化"
+
+msgid "Enable Primordial Hive compatibility"
+msgstr "プライモーディアルハイブ互換を有効化"
+
+msgid "Enable Sandstorm Hive compatibility"
+msgstr "サンドストーム・ハイブ互換を有効化"
+
+msgid "Enable Swampland Hive compatibility"
+msgstr "スワンプランド・ハイブ互換を有効化"
+
+msgid "Enable Veil Hive compatibility"
+msgstr "ヴェイルハイブ互換を有効化"
+
+msgid "Feral Hive"
+msgstr "フェラルハイブ"
+
+msgid "Hive Factions"
+msgstr "ハイブ勢力"
+
+msgid "Hunger cost for this Hive's Queen to birth a Prince (0–300). Applies live to the birth menu and next birth."
+msgstr "このハイブのクイーンがプリンスを出産する際の空腹コスト（0–300）。出産メニューと次回出産に即時反映されます。"
+
+msgid "Hunger cost for this Hive's Queen to birth a Queen (0–300). Applies live to the birth menu and next birth."
+msgstr "このハイブのクイーンがクイーンを出産する際の空腹コスト（0–300）。出産メニューと次回出産に即時反映されます。"
+
+msgid "Hunger cost for this Hive's Queen to birth a Soldier Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "このハイブのクイーンがソルジャードローンを出産する際の空腹コスト（0–300）。出産メニューと次回出産に即時反映されます。"
+
+msgid "Hunger cost for this Hive's Queen to birth a Worker Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "このハイブのクイーンがワーカードローンを出産する際の空腹コスト（0–300）。出産メニューと次回出産に即時反映されます。"
+
+msgid "Hunger cost for this Hive's Queen to birth a giant Praetorian (0–300). Applies live to the birth menu and next birth."
+msgstr "このハイブのクイーンが巨大プレトリアンを出産する際の空腹コスト（0–300）。出産メニューと次回出産に即時反映されます。"
+
+msgid "Incompatible mod detected: DarkHiveBirthing.mod (RE_Kenshi). Disable it — Playable Hivers handles Dark Hive Queen birthing natively."
+msgstr "非互換MODを検出：DarkHiveBirthing.mod（RE_Kenshi）。無効化してください — Playable Hivers がダークハイブ・クイーンの出産をネイティブに処理します。"
+
+msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
+msgstr "非互換MODを検出：QueenBirth.mod（RE_Kenshi）。無効化してください — Playable Hivers が完全にネイティブ置換します。"
+
+msgid "Join the Hive (recruit)"
+msgstr "ハイブに加わる（勧誘）"
+
+msgid "Multiplier for how quickly feeding Hivers consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
+msgstr "捕食中のハイブが肉体と部位を消費する速度の倍率（0.05–3.0×、既定1.0×；約0.15×でバニラの柱と同等）。捕食効率とは独立しており、進行中の捕食にも即時反映されます。"
+
+msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Hiver (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
+msgstr "捕食中のハイブに犠牲者の血しぶきが付着する速度の倍率（0.25–5.0×、既定1.0×）。値が高いほど一口ごとに素早く血で覆われます。プレイ中に即時反映されます。"
+
+msgid "NPC Hives recognize matching player Hivers"
+msgstr "NPCハイブが同種プレイヤーハイブを認識"
+
+msgid "Northern Hive"
+msgstr "北ハイブ"
+
+msgid "Pearl Hive"
+msgstr "パールハイブ"
+
+msgid "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact."
+msgstr "Playable Hivers が削除または無効化されたハイブMODから {1} 人のキャラクターを能力値・部位・装備ごと安全に復元しました。"
+
+msgid "Praetorian births are disabled in Playable Hivers settings."
+msgstr "Playable Hivers の設定でプレトリアンの出産が無効になっています。"
+
+msgid "Primordial Hive"
+msgstr "プライモーディアルハイブ"
+
+msgid "Sandstorm Hive"
+msgstr "サンドストーム・ハイブ"
+
+msgid "Seconds this Hive's newborns remain unconscious after birth (0–1800 s). Applies live to the next birth."
+msgstr "このハイブの新生児が出産後に気絶状態となる秒数（0–1800秒）。次回の出産に即時反映されます。"
+
+msgid "Southern Hive"
+msgstr "南ハイブ"
+
+msgid "Starter Hive Technology research"
+msgstr "初期「ハイブ技術」研究"
+
+msgid "Swampland Hive"
+msgstr "スワンプランド・ハイブ"
+
+msgid "Veil Hive"
+msgstr "ヴェイルハイブ"
+
+msgid "Western Hive"
+msgstr "西ハイブ"
+
+msgid "Western Hivers trade with this Hive"
+msgstr "西ハイブがこのハイブと取引する"
+
+msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
+msgstr "オフ（既定）のとき、西ハイブの雑貨・義肢商人はこのハイブを「ハイブレス」として取引を拒否します。オンにするとハイブとして認識したまま通常取引します。プレイ中に即時反映されます。"
+
+msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
+msgstr "オン（既定）のとき、ハイブ系スタートは「ハイブ建築」研究を解放済みで開始します。オフにすると未解放で開始し、通常の設計図進行になります。新規ゲームに即時反映されます。"
+
+msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
+msgstr "オン（既定）のとき、Playable Hivers がこの外部ハイブMODを複製統合し、クイーン出産・会話・装備・ハイブ別挙動を完全サポートします。オフにすると元種族を複製しません（セーブ済みキャラは元種族へ安全復元されます）。変更後は再起動が必要です。"
+
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
+msgstr "オン（既定）のとき、巨大プレトリアンが導入されているハイブのクイーンに「出産：プレトリアン」アクションが追加されます。プレイ中に即時反映されます。"
+
+msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
+msgstr "オン（既定）のとき、Playable Hivers の全種族（西クイーン、南ハイブ、デッドハイブ、複製プレトリアン、有効化された外部ハイブ種族）が生肉と腐った生肉を食べられます。オフにすると特別食リストから除外されます。変更後は再起動が必要です。"
+
+msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
+msgstr "オン（既定）のとき、Hives Expanded や外部パッチの複製巨大プレトリアンがキャラ作成とハイブ開始に登場します。オフにすると既存セーブのプレトリアンに影響せず非表示になります。即時反映されます。"
+
+msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
+msgstr "オン（既定）のとき、捕食中のハイブの頭・胸・腕に血シェーダーで犠牲者の血が付着し、時間経過で乾いて薄れるほか雨や水中で素早く洗い流されます。プレイ中に即時反映されます。"
+
+msgid "When On (default), newborns start unconscious for their Hive's configured recovery duration (re-applied after closing the recruit editor). When Off, newborns stay conscious. Applies live to the next birth."
+msgstr "オン（既定）のとき、新生児は所属ハイブの設定回復時間だけ気絶状態で誕生します（キャラ編集を閉じた後に再適用）。オフにすると意識を保ちます。次回出産に即時反映されます。"
+
+msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
+msgstr "オン（既定）のとき、このハイブのプレイアブル・ハイブは酸性雨・酸性水・酸性地面への耐性を持ちます。オフにするとバニラ同様の酸ダメージを受けます。プレイ中に即時反映されます。"
+
+msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
+msgstr "オン（既定）のとき、有効化された全ハイブのプレイアブル・クイーンがキャラ作成で選択でき、クイーン開始（追放されたクイーン、デッドハイブ・クイーン）が表示されます。オフにすると既存セーブに影響せず非表示になります。即時反映されます。"
+
+msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
+msgstr "オンのとき、新規ゲームのハイブ系スタートで HiveBuildings.mod の Hive Technology と Campfire Cooking 研究も自動解放します。自然な進行のため既定はオフ。HiveBuildings.mod が必要で、新規ゲームに即時反映されます。"
+
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
+msgstr "オンのとき、NPCハイブ勢力（デッドハイブ、南ハイブ、西ハイブ、導入済み外部ハイブ）は挑発されない限り同種プレイヤーハイブを攻撃・拉致・捕食しません（友好度は変更せず他種族の仲間も対象外）。既定オフ。プレイ中に即時反映されます。"
+
+msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
+msgstr "オンのとき、プリンスやクイーンだけでなくハイブの全プレイアブルカースト（ワーカー、ソルジャー、プリンス、クイーン、プレトリアン）が会話で同種NPCハイブを勧誘できます。既定オフ。プレイ中に即時反映されます。"
+
+msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
+msgstr "オンのとき、対象外を除くNPC勢力が同盟関係にかかわらずこのハイブのプレイヤーキャラを個別に視認即攻撃します（同種ハイブNPC・動物・雇用護衛は除外、友好度や他種族の仲間は変更なし）。プレイ中に即時反映されます。"
+
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
+msgstr "オンのとき、プレイアブルなプリンスとクイーンが同種ハイブの非固有・非商人NPCハイブに話しかけると部隊へ勧誘できます（キャラ編集が開きます）。他種族の話者には選択肢が出ません。既定オフ。プレイ中に即時反映されます。"
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
+msgstr "オンのとき、このハイブのプレイヤーキャラは対象となる非ロボットの死体を右クリック長押しして捕食し、部位を削りながら空腹を回復できます。プレイ中に即時反映されます。"
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
+msgstr "オンのとき、このハイブのプレイヤーキャラは気絶または拘束された非ロボットの対象を右クリック長押しして捕食し、実際の部位ダメージを与えながら空腹を回復できます。プレイ中に即時反映されます。"
+
+msgid "Ashen Hive"
+msgstr "アシェン・ハイブ"
+
+msgid "Enable Ashen Hive compatibility"
+msgstr "アシェン・ハイブ互換を有効化"
+
+msgid "Visceral Hive"
+msgstr "ヴィセラル・ハイブ"
+
+msgid "Enable Visceral Hive compatibility"
+msgstr "ヴィセラル・ハイブ互換を有効化"
+
+msgid "Midland Hive"
+msgstr "ミッドランド・ハイブ"
+
+msgid "Enable Midland Hive compatibility"
+msgstr "ミッドランド・ハイブ互換を有効化"
+
+msgid "Compatibility — Praetorian Fix"
+msgstr "互換性 — Praetorian Fix"
+
+msgid "Apply Praetorian fix shirt unlocks"
+msgstr "Praetorian fix のシャツ枠解放を適用"
+
+msgid "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing."
+msgstr "Praetorian fix の追加機能：オン（既定）のとき、Praetorian fix.mod のシャツ枠解放（シャツ可）を Playable Hivers のデッドハイブおよび Hives Expanded プレトリアンに適用します。変更後はゲームの再起動が必要です。"
+
+msgid "All-Hivers test start"
+msgstr "全ハイブ検証テストスタート"
+
+msgid "When On (or when MEITOU_PLAYABLE_HIVERS_DEBUG=1 is set), adds the All Hivers (Test) start to New Game, spawning one character of every loaded Playable Hivers race and sub-race (grouped one squad per Hive) at The Hub. Off by default. Applies live."
+msgstr "オン時（または MEITOU_PLAYABLE_HIVERS_DEBUG=1 設定時）、ニューゲームに「All Hivers (Test)」開始を追加し、読み込み済みの全 Playable Hivers 種族・亜種を1体ずつ（ハイブごとに1部隊）ハブにスポーンさせます。既定はオフ。即座に反映されます。"
+
+msgid "Compatibility — Ultimate Hive Mod"
+msgstr "互換性 — Ultimate Hive Mod"
+
+msgid "Normalize Praetorian HP (UHM half-HP balance)"
+msgstr "プレトリアンHPを統一（UHM半減バランス）"
+
+msgid "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing."
+msgstr "Ultimate Hive Mod のバランス機能：オン（既定）のとき、ロード順に関わらず登録済みの全プレイアブル・プレトリアンを Ultimate Hive Mod の約半減HP基準（標準 頭300/体250、デッドハイブ 250/200、ダークハイブ 350/300）に統一します。オフのときは全プレトリアンを Hives Expanded 本来のHP（標準 600/400/350、デッドハイブ 400/300/250、ダークハイブ 500/400/350）に復元します。変更後はゲームの再起動が必要です。"

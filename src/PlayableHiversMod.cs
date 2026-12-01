@@ -17,22 +17,45 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     public OffspringHub Offspring => _offspring;
 
     /// <summary>
-    /// Post-merge data phase: populate stub Hiver/Queen RACE records from clean vanilla base data,
-    /// then run load-order-independent compatibility passes (QueenRetexture visual borrow,
-    /// Playable Races Unlocked detection, Unlocked Subraces selective features, Hives Expanded
-    /// Praetorian cloning, and dialogue/equipment/start reconciliation).
+    /// Producer data pass (<c>IModDataPhase.EditData</c>): single <c>meitou.user.json</c> parse,
+    /// incompatible RE_Kenshi mod detection, built-in Hiver/Queen race population, external Hiver lineage
+    /// cloning (<c>100</c>–<c>199</c>), <c>Hives Expanded</c> Praetorians (<c>68</c>–<c>70</c>),
+    /// <c>QueenRetexture</c>, <c>Playable Races Unlocked</c>, <c>Unlocked Subraces</c>, and <c>Just a Hiver Mod</c>.
+    /// Each compatibility pass is fault-isolated so one malformed external mod never aborts loading.
     /// </summary>
     public void EditData(ModDataContext context)
     {
-        var raceEdits = HiverRaceData.Populate(context);
-        var session = new CompatEditSession(context, raceEdits);
-        QueenRetexture.EditData(session);
-        PlayableRacesUnlocked.EditData(session);
-        UnlockedSubraces.EditData(session);
-        HivesExpanded.EditData(session);
-        DialogueCompat.EditData(session);
-        EquipmentCompat.EditData(session);
-        StartCompat.EditData(session);
+        var userSettings = UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
+        var raceEdits = HiverRaceData.Populate(context, userSettings);
+        var session = new CompatEditSession(context, raceEdits, userSettings);
+
+        session.TryRunPass("IncompatibleModDetector", () => IncompatibleModDetector.EditData(session));
+        session.TryRunPass("ExternalHiveCompat", () => ExternalHiveCompat.EditData(session));
+        session.TryRunPass("QueenRetexture", () => QueenRetexture.EditData(session));
+        session.TryRunPass("PlayableRacesUnlocked", () => PlayableRacesUnlocked.EditData(session));
+        session.TryRunPass("UnlockedSubraces", () => UnlockedSubraces.EditData(session));
+        session.TryRunPass("HivesExpanded", () => HivesExpanded.EditData(session));
+        session.TryRunPass("PraetorianFixCompat", () => PraetorianFixCompat.EditData(session));
+        session.TryRunPass("JustAHiverModCompat", () => JustAHiverModCompat.EditData(session));
+        session.TryRunPass("UhmPraetorianHealthCompat", () => UhmPraetorianHealthCompat.EditData(session));
+    }
+
+    /// <summary>
+    /// Consumer / reconciliation data pass (<c>IModDataPhase.EditLateData</c>, Meitou <c>v0.24.3+</c>):
+    /// runs on a fresh <see cref="CompatEditSession"/> after every code mod's <c>EditData</c> commits so
+    /// equipment, dialogue, starts, building mods, and duplicate-race checks reconcile records from all code mods.
+    /// </summary>
+    public void EditLateData(ModDataContext context)
+    {
+        var userSettings = UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
+        var session = new CompatEditSession(context, initialEdits: null, userSettings);
+
+        session.TryRunPass("EquipmentCompat", () => EquipmentCompat.EditLateData(session));
+        session.TryRunPass("DialogueCompat", () => DialogueCompat.EditLateData(session));
+        session.TryRunPass("StartCompat", () => StartCompat.EditLateData(session));
+        session.TryRunPass("BuildingModsCompat", () => BuildingModsCompat.EditLateData(session));
+        session.TryRunPass("AllHiversTestStart", () => AllHiversTestStart.EditLateData(session));
+        session.TryRunPass("DuplicateRaceChecker", () => DuplicateRaceChecker.AuditCreationDuplicates(session));
     }
 
     public void Initialize(ModContext context)
@@ -44,16 +67,21 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ownCatalog.Add(context.Folder, PlayableHiversLocalisation.TranslationDomain, context.Language);
         var translator = PlayableHiversTranslator.FromContext(context, ownCatalog);
 
-        var settings = new HiveSettings
-        {
-            QueenRetextureAvailable = QueenRetexture.IsPresent(context.Data),
-            UnlockedSubracesAvailable = UnlockedSubraces.IsPresent(context.Data),
-            HivesExpandedAvailable = HivesExpanded.IsPresent(context.Data),
-        };
-        ClampUnavailableCompatibilitySettings(settings);
+        var lineages = HiveLineageRegistry.ForDatabase(context.Data);
+        HiveLineageRegistry.BindRuntime(lineages);
+        SavedHiverRecoveryRuntime.Bind(context.LogError);
 
+        var settings = new HiveSettings();
+        settings.ApplyAvailability(
+            lineages,
+            hasQueenRetexture: QueenRetexture.IsPresent(context.Data),
+            hasUnlockedSubraces: UnlockedSubraces.IsPresent(context.Data),
+            hasHivesExpanded: HivesExpanded.IsPresent(context.Data));
+
+        // Do not clamp unavailable persisted setting properties before or after AddSettings — ModSettings
+        // snapshots property values as defaults and clamping corrupts user presets when temporarily launching
+        // without a paired mod. All runtime/UI gates already check Availability && setting.
         context.AddSettings(settings);
-        ClampUnavailableCompatibilitySettings(settings);
 
         var bridge = new SettingsBridge(settings);
         VendorBlueprintPatch.Bind(bridge);
@@ -75,16 +103,26 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             HiveDialogueConditions.FogmanSpeakerRecruitmentCode,
             check => HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(bridge, context.Data, check));
 
-        context.AddJobType(FogmenFeedTypes.FeedTaskType, translator.Tr(FogmenFeedTypes.TaskBarCaption));
+        // Meitou v0.24.4+ translates registered job names through the owning mod's .po catalog natively.
+        context.AddJobType(FogmenFeedTypes.FeedTaskType, FogmenFeedTypes.TaskBarCaption);
 
         var snapshotCache = new FogmenSnapshotCache();
-        context.AddFrame(frame => snapshotCache.Update(frame.Snapshot));
+        var modInterface = context.Interface;
+        context.AddFrame(frame =>
+        {
+            snapshotCache.Update(frame.Snapshot);
+            BirthEditorGate.OnFrame(frame, modInterface);
+        });
 
         var birthUi = new QueenBirthUi(bridge, translator);
         var feedUi = new FogmenFeedUi(bridge, snapshotCache, log);
         var textUi = new PlayableHiversTextUi(context.Data, translator);
+
         context.AddSystem("compat-normalize",
-            build => new HiverCompatNormalizationSystem(build.Data, log),
+            build => new HiverCompatNormalizationSystem(build.Data, log, translator),
+            SystemAnchor.AfterPart(StandardParts.Dialogue));
+        context.AddSystem("hive-talk-order",
+            build => new HiveTalkOrderTaker(build.Data, build.Find<DialogueSystem>(), bridge),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("birth",
             build => new BirthSystem(build.Find<PopulationSystem>(), QueenBirthUi.OpenCharacterEditor, log, _offspring, bridge, translator),
@@ -95,22 +133,19 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         context.AddSystem("fogmen-recognition",
             build => new FogmenRecognitionSystem(build.Data?.Relations, build.Find<DialogueSystem>(), bridge),
             SystemAnchor.AfterPart(StandardParts.Player));
+
         context.AddUi(birthUi);
         context.AddUi(feedUi);
         context.AddUi(textUi);
+
         context.Harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
         VerifyHarmonyPatches(context);
 
-        string costSummary = FormattableString.Invariant(
-            $"Birth(Allow={bridge.LiveAllowQueenBirths()}, AllowQueen={bridge.LiveAllowQueenOffspring()}, AllowPraetorian={bridge.LiveAllowHivesExpandedPraetorianBirths()}, QueenKO={bridge.LiveQueenUnconsciousAfterBirth()}:{bridge.LiveQueenKnockOutSeconds()}s, NewbornKO={bridge.LiveNewbornUnconsciousAfterBirth()}:{bridge.LiveNewbornKnockOutSeconds(false)}s/{bridge.LiveNewbornKnockOutSeconds(true)}s, NewbornHunger={bridge.LiveNewbornStartingHunger()}, Cooldown={bridge.LiveBirthCooldownHours()}h, Costs=D{bridge.LiveBirthHungerCost(BirthKind.Worker)}/S{bridge.LiveBirthHungerCost(BirthKind.Soldier)}/Pr{bridge.LiveBirthHungerCost(BirthKind.Prince)}/Q{bridge.LiveBirthHungerCost(BirthKind.Queen)}/Prae{bridge.LiveBirthHungerCost(BirthKind.GiantPraetorian)}/{bridge.LiveDeadhiveBirthCostPercent()}%)");
-        string deadhiveSummary = FormattableString.Invariant(
-            $"Deadhive(AttackedOnSight={bridge.LiveDeadhiveAttackedOnSight()}, ConsumeCorpses={bridge.LiveDeadhiveConsumeCorpses()}, FeedOnIncapacitated={bridge.LiveDeadhiveFeedOnIncapacitated()}, FeedingEfficiency={bridge.LiveDeadhiveFeedingEfficiency():0.00}x, FeedingSpeed={bridge.LiveDeadhiveFeedingSpeed():0.00}x, FeedingBloodspatter={bridge.LiveDeadhiveFeedingBloodspatter()}({bridge.LiveDeadhiveFeedingBloodspatterBuildupRate():0.00}x/{bridge.LiveDeadhiveFeedingBloodspatterDecayRate():0.00}x), AcidImmunity={bridge.LiveDeadhiveAcidImmunity()}, Recognition={bridge.LiveNpcDeadhiveRecognizePlayerDeadhive()}, Recruitment={bridge.LiveAllowDeadhiveRecruitment()}, AnyCasteRecruit={bridge.LiveAnyDeadhiveCanRecruit()})");
-        string racesAndStartsSummary = FormattableString.Invariant(
-            $"RacesStarts(PlayableQueens={bridge.LivePlayableQueens()}, PlayablePraetorians={bridge.LivePlayableHivesExpandedPraetorians()}, RawMeatDiet={settings.PlayableHiversRawMeatDiet}, CustomStarts={bridge.LiveEnableCustomStarts()}, StarterResearch={bridge.LiveStarterHiveBuildingsResearch()}, BlueprintWeight={bridge.LiveHiveBlueprintWeightMultiplier():0.00}x)");
-        string compatSummary = FormattableString.Invariant(
-            $"Compat(QueenRetexture={settings.QueenRetextureAvailable}:{settings.UseAlternateQueenMeshes}, PRU={PlayableRacesUnlocked.IsPresent(context.Data)}, UnlockedSubraces={settings.UnlockedSubracesAvailable}(HumanTeeth={settings.UnlockedSubracesHumanTeethDiet},RoboticQueen={settings.UseUnlockedSubracesRoboticQueen}), HivesExpanded={settings.HivesExpandedAvailable}(Playable={settings.PlayableHivesExpandedPraetorians},Births={settings.AllowHivesExpandedPraetorianBirths}))");
-        log(FormattableString.Invariant(
-            $"initialized: language={context.Language}; translationsLoaded={hasTranslations}; SellHiveBuildingBlueprints={settings.SellHiveBuildingBlueprints}; WesternHiversTradeWithOtherHives={settings.WesternHiversTradeWithOtherHives}; {racesAndStartsSummary}; {costSummary}; {deadhiveSummary}; {compatSummary}"));
+        if (DebugLog.IsEnabled)
+        {
+            log(FormattableString.Invariant(
+                $"initialized (API v4): language={context.Language}; translationsLoaded={hasTranslations}; SellBlueprints={settings.SellHiveBuildingBlueprints}; DeadhiveAttackedOnSight={settings.DeadhiveAttackedOnSight}; Recognition={settings.NpcDeadhiveRecognizePlayerDeadhive}; Recruitment={settings.AllowDeadhiveRecruitment}; AnyPraetorian={settings.AnyPraetorianAvailable}; HiveBuildingsMod={settings.HiveBuildingsAvailable}; JustAHiverMod={settings.JustAHiverModAvailable}"));
+        }
     }
 
     public void DependentFailed(string modId)
@@ -119,31 +154,11 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         FogmenRaces.UnregisterOwner(modId);
     }
 
-    static void ClampUnavailableCompatibilitySettings(HiveSettings settings)
-    {
-        if (!settings.QueenRetextureAvailable)
-            settings.UseAlternateQueenMeshes = false;
-
-        if (!settings.UnlockedSubracesAvailable)
-        {
-            settings.UnlockedSubracesHumanTeethDiet = false;
-            settings.UseUnlockedSubracesRoboticQueen = false;
-        }
-
-        if (!settings.HivesExpandedAvailable)
-        {
-            settings.PlayableHivesExpandedPraetorians = false;
-            settings.AllowHivesExpandedPraetorianBirths = false;
-        }
-    }
-
     static void VerifyHarmonyPatches(ModContext context)
     {
         (string Name, MethodInfo? Method)[] targets =
         [
             ("VendorTables.Fetch", VendorBlueprintPatch.TargetMethod()),
-            ("PlayerInterface.DrawGameUi", BirthEditorOpenPatch.TargetMethod()),
-            ("CharacterEditorPanel.CloseEditor", BirthEditorClosePatch.TargetMethod()),
             ("PlayableRaces.Of", PlayableQueensRaceFilterPatch.TargetMethod()),
             ("NewGameStart.LoadAll", HiveStartsFilterPatch.TargetMethod()),
             ("FrontendScreens.BindNewGame", FrontendScreensRefreshStartsPatch.TargetMethod()),
@@ -157,13 +172,13 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("CharacterFacts.RegardsEnemy", FogmenCharacterFactsRegardsEnemyPatch.TargetMethod()),
             ("KidnapSystem.IsVictim", FogmenKidnapSparePatch.TargetMethod()),
             ("CaptiveSystem.BodyToEat", FogmenBodyEatSparePatch.TargetMethod()),
-            ("DialogueSystem.GiveTalk", FogmenGiveTalkPatch.TargetMethod()),
             ("DialogueSystem.Offer", FogmenOfferScreamMirrorPatch.TargetMethod()),
-            ("DialogueSystem.Join", FogmenRecruitRaceSwapPatch.TargetMethod()),
             ("PointerView.Hostile", FogmenPointerHostilePatch.TargetMethod()),
             ("PointerView.StandingHostile", FogmenPointerStandingHostilePatch.TargetMethod()),
             ("GameHost.Drawn", FogmenFeedBloodDrawnPatch.TargetMethod()),
+            ("GameHost.Drawn (editor pose)", BirthEditorDrawnPatch.TargetMethod()),
             ("CharacterRenderer.WriteMaterials", FogmenFeedBloodMaterialsPatch.TargetMethod()),
+            ("SavedCharacters.Read", SavedHiverRecoveryPatch.TargetMethod()),
         ];
 
         foreach (var (name, method) in targets)
@@ -171,5 +186,26 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             if (method is null || Harmony.GetPatchInfo(method) is null)
                 context.LogError($"Harmony patch target missing or unpatched: {name}");
         }
+
+        if (!BirthEditorGate.IsEditorAccessorReady)
+            context.LogError("Reflection accessor missing: GameHost.Player.CharacterEditor (birth editor ragdoll suppression degraded)");
+
+        if (!FogmenAggroRuntime.IsEmployerOfResolved)
+            context.LogError("Reflection accessor missing: AggroSystem.EmployerOf(World, CharacterCold, out bool, out bool)");
+
+        if (!FogmenTalkRuntime.IsConversationAccessorReady)
+            context.LogError("Reflection accessor missing: DialogueSystem.Conversation Text/Choices (Deadhive scream mirroring degraded)");
+
+        if (!FogmenTalkRuntime.IsPointerAccessorReady)
+            context.LogError("Reflection accessor missing: PointerView player/session accessors (hover hostility suppression degraded)");
+
+        if (!FogmenTalkRuntime.IsSenseAccessorReady)
+            context.LogError("Reflection accessor missing: SenseBlock.EntryList / SenseEntry.Base (recruit sense invalidation degraded)");
+
+        if (!FogmenFeedSystem.IsSightRayResolved)
+            context.LogError("Reflection accessor missing: SightRay.Sees (feeding sneak-resume line-of-sight falls back to SightMap.Sees)");
+
+        if (!FogmenFeedBloodRuntime.IsMaterialAccessorReady)
+            context.LogError("Reflection accessor missing: CharacterRenderer material fields (feeding bloodspatter colour override degraded)");
     }
 }

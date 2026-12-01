@@ -4,9 +4,9 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 
 ## Overview & scope
 
-`Playable Hivers` is a clean-room Meitou `apiVersion: 3` data + C# code mod (`PlayableHivers.mod` + `PlayableHivers.dll`) making Hive, Southern Hive, and Deadhive playable across separate race groups with organic Queens capable of giving birth into the player squad, Hive Buildings research, optional vendor blueprint rolls, load-order-independent compatibility with popular Hiver Workshop mods (`QueenRetexture.mod`, `Playable Races Unlocked`, `Unlocked Subraces`, `Hives Expanded`, and `Hive Prosthetics`), and the `OffspringHub` extension contract.
+`Playable Hivers` is a clean-room Meitou `apiVersion: 4` (`gameVersion: ">=0.25.0"`) data + C# code mod (`PlayableHivers.mod` + `PlayableHivers.dll`) making Hive, Southern Hive, and Deadhive playable across separate race groups with organic Queens capable of giving birth into the player squad, Hive Buildings research, optional vendor blueprint rolls, standardized per-Hive gameplay settings, load-order-independent two-pass (`EditData` + `EditLateData`) compatibility with 20 Hiver Workshop mods & patches (including 10 external Hive lineages, `Ultimate Hive Mod`, `Just a Hiver Mod`, `Hive Buildings`, `Hoser's Hive Buildings`, `QueenRetexture.mod`, `Playable Races Unlocked`, `Unlocked Subraces`, `Hives Expanded`, and `Hive Prosthetics`), mid-campaign mod-removal save recovery, incompatible RE_Kenshi DLL detection, and the `OffspringHub` extension contract.
 
-- **Explicit non-goals:** No bundling or loading of the original RE_Kenshi `QueenBirth.dll` / `QueenBirth.mod` or third-party Workshop mod files; no softlinking Workshop directories into `$KENSHI_PATH/mods`; no hard dependency on `Kenshi Kids` (child counterparts live in [Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)).
+- **Explicit non-goals:** No bundling or loading of RE_Kenshi native DLLs (`QueenBirth.dll`, `DarkHiveBirthing.dll`) or third-party Workshop mod files; no softlinking Workshop directories into `$KENSHI_PATH/mods`; removing `PlayableHivers.mod` itself mid-campaign is unsupported (though removing or disabling compatible third-party Hive mods recovers safely).
 
 ---
 
@@ -58,32 +58,32 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 
 - **Given** a player holds right-click on a character,
 - **When** `QueenBirthUi.Verbs` evaluates `ContextTarget` and `Selected`,
-- **Then** birth verbs appear **only** if `Allow Queen births` is On (default), `Target.IsPlayer`, `Selected.Contains(Target.Id)`, and `Target.Appearance?.Race?.StringId` is one of `33`, `37`, or `41-PlayableHivers.mod`, displaying the live hunger costs from `HiveSettings` (clamped `0`–`300` for caste sliders and `10`–`100%` for Deadhive):
-  - `Give birth: Drone (N)` — default Western/Southern `100` (`1.00` hunger); default Deadhive `33` (`33%`)
-  - `Give birth: Soldier Drone (N)` — default Western/Southern `180` (`1.80` hunger); default Deadhive `59` (`33%`)
-  - `Give birth: Prince (N)` — default Western/Southern `230` (`2.30` hunger); default Deadhive `76` (`33%`)
-  - `Give birth: Queen (N)` — shown only when `Allow Queen offspring` is On (default); default Western/Southern `230` (`2.30` hunger); default Deadhive `76` (`33%`)
-  - `Give birth: Praetorian (N)` — shown only when `Hives Expanded` is loaded and `Queen Praetorian births` is On (default); default Western/Southern `230` (`2.30` hunger); default Deadhive `76` (`33%`)
+- **Then** birth verbs appear **only** if `Allow Queen births` is On (default), `Target.IsPlayer`, `Selected.Contains(Target.Id)`, and `Target.Appearance?.Race?.StringId` is a registered playable Queen (`33`, `37`, `41`, or any active external Hive Queen `103`/`113`/`123`/`133`/`143`/`163`/`173`/`183`/`193-PlayableHivers.mod`), displaying the live per-Hive, per-caste hunger costs from `HiveSettings` (clamped `0`–`300`, step `5`):
+  - `Give birth: Drone (N)` — default Western/Southern/External `100` (`1.00` hunger); default Deadhive `50` (`0.50` hunger)
+  - `Give birth: Soldier Drone (N)` — default Western/Southern/External `180` (`1.80` hunger); default Deadhive `90` (`0.90` hunger)
+  - `Give birth: Prince (N)` — default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
+  - `Give birth: Queen (N)` — shown only when `Allow Queen offspring` is On (default); default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
+  - `Give birth: Praetorian (N)` — shown only when `Queen Praetorian births` is On (default) **and that specific Queen's Hive lineage has a loaded Praetorian spawn character** (`QueenProfile.GiantPraetorian is not null`); default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
 - **Design rule:** Verbs read `SettingsBridge` live on every right-click and always queue `QueenBirthCommand`; affordability and cooldown checks happen in simulation (`BirthSystem`) rather than disabling menu rows.
 
 ### `B-06` Birth execution, hunger/squad/cooldown guards & knockout timers
 
 - **Given** `QueenBirthCommand` executes in serial `BirthSystem.Inputs`,
-- **When** validating `Allow Queen births`, `Allow Queen offspring` (for `BirthKind.Queen`), `Allow Hives Expanded Praetorian births` (for `BirthKind.GiantPraetorian`), the Queen (`IsPlayer`, `!Dead`, `QueenProfile.IsQueen`), squad (`SquadId >= 0`), `Birth.Of`, per-Queen `Birth cooldown (hours)` (`world.GameHours`, persisted via `IStateHashed` + `IModSaveData` `'PHB1'`), and `medical.Hunger >= birth.HungerCost`,
+- **When** validating `Allow Queen births`, `Allow Queen offspring` (for `BirthKind.Queen`), `Queen Praetorian births` + per-Queen `GiantPraetorian` presence (for `BirthKind.GiantPraetorian`), the Queen (`IsPlayer`, `!Dead`, `QueenProfile.IsQueen`), squad (`SquadId >= 0`), `Birth.Of`, per-Queen `Birth cooldown (hours)` (`world.GameHours`, persisted via `IStateHashed` + `IModSaveData` `'PHB1'`, pruned & capped at 512 entries), and `medical.Hunger >= birth.HungerCost`,
 - **Then**
   - Any failed guard or failed `PopulationSystem.SpawnIntoPlayerSquad` (`newborn.IsNone`) posts an explanatory message and **never deducts hunger, updates cooldown, or knocks out the Queen**.
   - On spawn at `(queenPos.X + 2, queenPos.Z)`:
     - Deducts `birth.HungerCost` from the Queen's `Medical.Hunger` and records `world.GameHours` for cooldown tracking.
     - If `Queen unconscious after birth` (default On) is On, knocks the Queen out for `Queen recovery duration (s)` (`1`–`300 s`, default `10 s`, `TaskStart.Stand`, zero velocity).
     - Sets `newbornMedical.Hunger = NewbornStartingHunger / 100f` (`50`–`300`, default `175` = `1.75f`).
-    - Unless `Newborn unconscious after birth` is Off, duration is `0`, or a registered `IOffspringProvider` sets `SuppressTimedNewbornKnockOut = true`, knocks the newborn out for `Newborn recovery duration (s)` (default `600 s`) or `Deadhive newborn recovery duration (s)` (default `300 s`) and preserves that timer for editor close.
+    - Unless `Newborn unconscious after birth` is Off, per-Hive duration is `0`, or a registered `IOffspringProvider` sets `SuppressTimedNewbornKnockOut = true`, knocks the newborn out for that Hive's `Newborn recovery duration (s)` (default `600 s` for Western/Southern/External Hives, `300 s` for Deadhive) and preserves that timer for editor close.
     - Notifies all registered `INewbornBirthObserver`s (`NotifySpawned`) and queues the recruit editor.
 
-### `B-07` Birth recruit editor handoff & post-close KO
+### `B-07` Birth recruit editor handoff, standing editor pose & post-close KO (API v4 `ModInterface`)
 
 - **Given** a birth succeeded and queued `(newborn, editorKo)` into `BirthEditorGate`,
-- **When** `BirthEditorOpenPatch` (`PlayerInterface.DrawGameUi` postfix) sees `!CharacterEditor.EditorOpen` and `newborn` present in `Session.CurrentSnapshot.Characters`,
-- **Then** it opens `OpenEditor(EditKind.Recruit, [newborn], CharacterId.None, false)`. When `CharacterEditorPanel.CloseEditor` runs, `BirthEditorClosePatch` queues `NewbornKnockOutCommand(character, seconds)` if `seconds > 0` so confirming the look re-applies timed newborn unconsciousness.
+- **When** the `context.AddFrame(...)` callback sees `!context.Interface.IsOpen(ModScreen.CharacterEditor)` and `newborn` present in `frame.Characters` with a non-null `Appearance`,
+- **Then** it opens `context.Interface.OpenScreen(ModScreen.CharacterEditor, ScreenTarget.Of(newborn))` via API v4 `ModInterface`. While the Character Editor is open on a knocked-out newborn (including `Kenshi Kids` infants), `BirthEditorDrawnPatch` (`GameHost.Drawn` postfix) clears world ragdoll `Bones` and `Rotation` on edited characters so Meitou renders the standing `EditorStances` pose with feet cleanly on top of the editor platform (or bar floor) instead of pelvis-rooted ragdoll bones sinking the waist through the floor. When `context.Interface.IsOpen(ModScreen.CharacterEditor)` transitions from open to closed, world ragdoll rendering resumes and the callback submits `NewbornKnockOutCommand(character, seconds)` if `seconds > 0` so confirming the look re-applies timed newborn unconsciousness. `BirthEditorGate.Reset()` runs on `IWorldReady.Ready` so Quick-Load or New Game transitions never leak pending commands across worlds.
 
 ### `B-08` Optional `QueenRetexture.mod` visual borrow & cleanup
 
@@ -99,72 +99,68 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 - **When** resolving birth spawns or handling `IModDependents.DependentFailed(modId)`,
 - **Then** the first non-null `IOffspringProvider.TryOverrideCharacterId` overrides the spawned `CHARACTER` record and optionally suppresses timed KO (`SuppressTimedNewbornKnockOut`), all registered `INewbornBirthObserver.OnNewbornSpawned` listeners fire before editor queueing, and `DependentFailed` cleanly unregisters that `ownerModId` so PH reverts to adult births.
 
-### `B-10` Hiver racial dialogue recognition & Western Hive trade toggle
+### `B-10` Hiver racial dialogue recognition & per-Hive Western Hive trade toggle
 
-- **Given** a player character belongs to `Southern Hive` (`34`–`37-PlayableHivers.mod` + `69`) or `Deadhive` (`38`–`41-PlayableHivers.mod` + `70`), including their Queens (`37`, `41`),
-- **When** NPC dialogues expand `/RACENAME/` (`43338-rebirth.mod`) or `/RACENAMEHIVE/` (`47132-Dialogue.mod`), or when talking to Western Hive shopkeepers (`43329`/`43349-rebirth.mod`) and Western Hive robotics shopkeepers (`96223`/`96266-__Southern hive.mod`),
+- **Given** a player character belongs to any mapped Hive lineage (`Western`, `Southern`, `Deadhive`, or an enabled external Hive `100`–`199`), including their Queens and Praetorians,
+- **When** NPC dialogues expand `/RACENAME/` (`43338-rebirth.mod`) or `/RACENAMEHIVE/` (`47132-Dialogue.mod`), or when talking to Western Hive shopkeepers (`43329`/`43349-rebirth.mod`) and Western Hive robotics shopkeepers (`96223`/`96266`/`96267-__Southern hive.mod`),
 - **Then**
   - `/RACENAME/` (`43342-rebirth.mod`) resolves to `Hive` (never falling through to `63151-rebirth.mod` `Human`), and `/RACENAMEHIVE/` (`47135-Dialogue.mod`) resolves to `Hiveless` / `no-hive`.
-  - **When `Western Hivers trade with Southern Hivers & Deadhive` is Off (default):** Custom `DialogueCondition` `400000` (`HiveDialogueConditions.WesternHiveRejectsOtherHivesCode`) passes on `51`–`54-PlayableHivers.mod`, so Western Hive shopkeepers and robotics shopkeepers reject Southern Hivers and Deadhive (including Queens) as Hiveless without opening trade.
-  - **When `Western Hivers trade with Southern Hivers & Deadhive` is On (live midgame):** Condition `400000` fails on `51`–`54-PlayableHivers.mod`, so Western Hive shopkeepers and robotics shopkeepers trade normally with Southern Hivers and Deadhive while addressing them as `Hive`.
-  - **Western Hive invariance:** Western Hive characters (including `33-PlayableHivers.mod` Western Hive Queen and `68` Western Praetorian) remain in `42901-rebirth.mod` (`Hive`) and continue to be rejected by Western Hive shopkeepers regardless of this toggle.
+  - In `EditLateData`, `DialogueCompat` strips the vanilla `96272-__Southern hive.mod` (`DC 65 == 0`) gate from Western Hive robotics shopkeeper trade line `96267-__Southern hive.mod` so `Western Hivers trade with this Hive = On` actually opens robotics trade.
+  - Custom `DialogueCondition` `400000` (`HiveDialogueConditions.WesternHiveRejectsOtherHivesCode`) checks the speaking Hive (and if `check.Subject` is non-Hive due to `RaceFound` squad retargeting, evaluates perceived Hive squadmates): returns `true` (reject as Hiveless) when that Hive's `Western Hivers trade with this Hive` is **Off** (default) and `false` (open trade) when **On** (live midgame).
+  - **Western Hive:** Western Hive characters (`18960`/`18961`/`5346`/`33`/`68`) follow their own `Western Hivers trade with this Hive` setting (default **Off**, preserving vanilla rejection until the player opts On).
 
-### `B-11` Deadhive-only live acid immunity toggle
+### `B-11` Per-Hive bidirectional live acid immunity toggle
 
-- **Given** `HiverRaceData.ApplyHiverTraits` copies `weather immunity0 = 2` (`WeatherAffecting.Acid`) onto all port-owned Hiver races,
+- **Given** `HiverRaceData.ApplyHiverTraits` appends `weather immunity = 2` (`WeatherAffecting.Acid`) at the first free contiguous index without overwriting non-acid immunities across all port-owned Hiver races,
 - **When** `WeatherSystem.SlowWorld` checks `RaceData.ImmuneTo(WeatherAffecting.Acid)` for acid rain, acid water, or acid ground,
 - **Then**
-  - **When `Deadhive acid immunity` is On (default):** Playable Deadhive (`38`–`41-PlayableHivers.mod`, cloned `70` Deadhive Praetorian, and any registered Deadhive child races) remain immune to acid.
-  - **When `Deadhive acid immunity` is Off (live midgame):** `FogmenAcidImmunityPatch` overrides `ImmuneTo(WeatherAffecting.Acid)` to `false` for playable Deadhive only, so they take vanilla acid damage across new games and existing saves without restart.
-  - **Invariance:** Western Hivers, Southern Hivers, Western/Southern Praetorians, and non-acid weather immunities (`DustStorm`, `Burning`, `Gas`, `Rain`) are never altered.
+  - `FogmenAcidImmunityPatch` evaluates `SettingsBridge.LiveAcidImmunity(hiveId)` bidirectionally (both granting immunity when On and stripping it when Off) for every mapped playable Hive (`Western`, `Southern`, `Deadhive`, and enabled external Hives; default **On** for all Hives, live midgame without restart).
+  - Non-acid weather immunities (`DustStorm`, `Burning`, `Gas`, `Rain`) and unmapped non-Hiver races are never altered.
 
-### `B-12` Race-specific Deadhive attack-on-sight hostility
+### `B-12` Per-Hive race-specific attack-on-sight hostility
 
-- **Given** `Deadhive attacked on sight` is evaluated live per character in `AggroSystem` (`RegardsEnemy`, `TakenAsEnemy`, and `LookCensus.HasEnemy`) and `CharacterFacts.RegardsEnemy` (melee cleave, ranged friendly-fire, and combat steering),
-- **When** an NPC looker spots a player-faction playable Deadhive character,
+- **Given** each Hive's `Attacked on sight` toggle (default **On** for `Deadhive`, default **Off** for `Western`, `Southern`, and all external Hives) is evaluated live per character in `AggroSystem` (`RegardsEnemy`, `TakenAsEnemy`, and bitmask `LookCensus.PresentPlayerHiveMask`) and `CharacterFacts.RegardsEnemy`,
+- **When** an NPC looker spots a player-faction character belonging to a Hive with `Attacked on sight` enabled,
 - **Then**
-  - **When Off (default):** Normal Kenshi faction relations apply with no extra hostility.
-  - **When On (live midgame):** Eligible NPC factions attack individual player Deadhive characters on sight **regardless of faction alliance** (exempting only NPC Deadhive / Fogmen, animals, hired player contracts, and non-combatant slaves/imprisoned/diplomats), without mutating `FactionRelations` or marking non-Deadhive squadmates in a mixed squad hostile.
-  - **Toggle Off mid-campaign:** Stops new race-triggered aggression immediately without aborting active combat or undoing crimes/reputation damage already incurred.
+  - Eligible NPC factions attack that player Hiver on sight **regardless of faction alliance** — exempting same-Hive NPCs (`lookerHive == targetHive`), animals, hired player contracts (`AggroSystem.EmployerOf` resolved via `out bool` `MakeByRefType()`), and non-combatant slaves/imprisoned/diplomats — without mutating `FactionRelations` or marking squadmates from other races/Hives hostile.
+  - Neutral-faction `LookCensus` wakes only when `(PresentPlayerHiveMask & LiveAttackedOnSightHiveMask()) != 0`.
+  - Turning a Hive's `Attacked on sight` Off mid-campaign stops new race-triggered aggression immediately without aborting active combat or undoing crimes/reputation damage already incurred.
 
-### `B-13` Deadhive predatory feeding (corpses, incapacitated & restrained)
+### `B-13` Per-Hive predatory feeding (corpses, incapacitated & restrained)
 
-- **Given** a selected living, conscious, free player Deadhive character (`38`–`41-PlayableHivers.mod`, `70`, or registered Deadhive race) holds right-click on an eligible non-robot target,
-- **When** `FogmenFeedUi` queues `FogmenFeedCommand` and `FogmenFeedSystem` runs (`TaskType` `400002`),
+- **Given** selected living, conscious, free player Hiver characters whose individual `HiveId` has `Consume corpses` (default **On** for `Deadhive`, **Off** for all other Hives) or `Feed on incapacitated` (default **On** for `Deadhive`, **Off** for all other Hives) enabled hold right-click on an eligible non-robot target,
+- **When** `FogmenFeedUi` queues `FogmenFeedCommand` and `FogmenFeedSystem` runs (`TaskType` `400002`, registered with raw English `TaskBarCaption` localized natively by Meitou `v0.24.4+`),
 - **Then**
-  - **`Consume corpses` (default On):** Enables `Feed` on eligible non-robot corpses for **all** eligible selected playable Deadhive characters concurrently (excluding characters already full at `>= 298/300` or digesting stomach food to full, carrying a body, or in combat so full characters never walk toward the body or spam `"Already full."`).
-  - **`Feed on incapacitated` (default On):** Enables `Feed` on eligible non-robot living unconscious or caged/restrained victims (excluding living player-faction squadmates and conscious-but-crawling/playing-dead targets).
-  - **Crime & stealth:** Feeding breaks sneaking (`CharacterOrders.Sneak`) while actively eating so the `"eat"` animation plays visibly in plain sight, and automatically re-enables stealth once feeding ends provided the feeder is neither exposed to an awake non-allied observer nor engaged in combat. Eating any non-criminal, non-bandit body (corpse or living victim) continuously flags pending `CrimeCode.Assault` so witnesses in view report/book the crime, while bandit/lawless/bounty/active-criminal bodies can be consumed freely.
-  - **Execution:** Approaches target (or cage floor marker), sheathes weapon, plays native `"eat"` (`cannibaleating`) clip, shows the overhead `Feeding` `ModTaskBar`, fires periodic vanilla Fogman eating-sound emotes (`42044-rebirth.mod` → `42045-rebirth.mod`: `*crunch*`, `*munch*`, `*grind*`, `*crack*`, `*snap*`, `*gurgle*`, `*bite*`, `*squelch*`) via `DialogueEvent` (plus victim torture screams when conscious), and degrades real biological body parts incrementally via `MedicalState.BeingEaten` (skipping replaced robotic prosthetics, including dismemberment and death) while preserving `KoTimer` and `PlayingDead` so feeding never wakes up unconscious victims.
-  - **Nutrition, speed & anti-exploit:** Applies live `Feeding speed` (`0.05`–`3.0×`, step `0.05`, default `1.0×`) to tissue degradation rate (`EatRateForToughness`) independently of `Feeding efficiency`. Restores feeder `Medical.Hunger` strictly from positive `HealthPart.Flesh` removed (`BaseHungerPerHp * DeadhiveFeedingEfficiency`, clamped at `MedicalState.MaxHunger = 3.0f`), so partial meals count, speed never inflates total nutrition, and reloading or re-feeding never grants unlimited nutrition. Removes exhausted corpses on depletion.
-  - **Interruption safety:** Stops cleanly and clears `ActionClip` + owned `ModTaskBar` if the feeder is full, interrupted by player orders/combat, incapacitated, or if the target wakes up, escapes, is carried, or the matching live toggle is turned Off. Persists active sessions deterministically via `IStateHashed` and versioned `IModSaveData` (`'PHF1'`).
+  - Mixed-Hive squads filter per character and per target kind (`Corpse` vs `Incapacitated`), dispatching only eligible feeders whose Hive has the matching toggle On (excluding characters already full at `>= 298/300` or digesting stomach food to full, carrying a body, or in combat).
+  - **Crime & stealth:** Feeding breaks sneaking (`CharacterOrders.Sneak`) while actively eating so the `"eat"` animation plays visibly in plain sight, and automatically re-enables stealth once feeding ends provided the feeder is neither exposed to an awake non-allied observer nor engaged in combat. Eating any non-criminal, non-bandit body continuously flags pending `CrimeCode.Assault`.
+  - **Execution (API v4):** Approaches target (or cage floor marker), sheathes weapon, sets auto-expiring `cold.ModClip = new ModClip(FogmenFeedTypes.FeedClip, world.Tick)` (cleared on stop), shows the overhead `Feeding` `ModTaskBar`, fires periodic vanilla Fogman eating-sound emotes (`42044-rebirth.mod` → `42045-rebirth.mod`) via `DialogueEvent` (plus victim torture screams and `PartSevered` with `AwakeAtSource = true`), and degrades real biological body parts incrementally via `MedicalState.BeingEaten` while preserving `KoTimer` and `PlayingDead`.
+  - **Nutrition, speed & anti-exploit:** Applies live `Feeding speed` (`0.05`–`3.0×`, default `1.0×`) and `Feeding efficiency` (`0.25`–`3.0×`, default `1.0×`) globally across all feeding Hives. Removes exhausted corpses on depletion.
+  - **Interruption safety & save bounds:** Stops cleanly if the feeder is full, interrupted, incapacitated, target recovers, or the feeder's Hive toggle turns Off. Persists active sessions deterministically via `IStateHashed` and versioned `IModSaveData` (`'PHF1'`), pruning gone targets and capping serialized entries at `512`.
 
-### `B-14` Optional NPC Deadhive recognition
+### `B-14` Generalized NPC Hive recognition
 
-- **Given** `NPC Deadhive recognize player Deadhive` (default Off) is evaluated live per character,
-- **When** Deadhive (`18893-rebirth.mod`) or NPC Deadhive (`42027`, `42031`, `18915`, plus `1535116-Hiver_Expansion.mod` when loaded) sense, target, kidnap, or scavenge near a mixed player squad,
+- **Given** `NPC Hives recognize matching player Hivers` (`Hive Factions`, default Off) is evaluated live per character,
+- **When** any mapped NPC Hive (`Western`, `Southern`, `Deadhive`, `Pearl`, `Primordial`, `Northern`, `Dark`, `Eastern`, `Ashland`, `Feral`, `Sandstorm`, `Swampland`) senses, targets, kidnaps, or scavenges near a player squad containing matching-`HiveId` player Hivers,
 - **Then**
-  - **When On:** NPC Deadhive spare player-faction playable Deadhive in `AggroSystem` (both `Enemies` and `EnemiesAndNeutrals`), `CharacterFacts.RegardsEnemy` (melee cleave, ranged friendly-fire, and combat steering), `ICombatEngageFilter`, `KidnapSystem.IsVictim`, and `CaptiveSystem.BodyToEat` unless the player Deadhive provokes them (`MemoryTag.TempEnemy` / active fight), and both `PointerView.Hostile` and `PointerView.StandingHostile` suppress red hostile cursors/outlines and `Attack All` targeting on unprovoked wild NPC Deadhive whenever the nearest selected character (or nearest player character when nothing is selected) is a playable Deadhive.
-  - **Mixed-squad & faction invariance:** Deadhive-to-player `FactionRelations` remains `-100`, and Human/Shek/Western-Hive/Southern-Hive squadmates remain hostile/kidnappable targets to Deadhive.
+  - **When On:** NPCs of that Hive spare unprovoked player-faction Hivers of the **same `HiveId`** in `AggroSystem` (`Enemies` & `EnemiesAndNeutrals`), `CharacterFacts.RegardsEnemy`, `ICombatEngageFilter`, `KidnapSystem.IsVictim`, and `CaptiveSystem.BodyToEat` unless provoked (`MemoryTag.TempEnemy` / active fight), and `PointerView.Hostile` / `PointerView.StandingHostile` suppress hostile cursors/outlines on unprovoked wild same-Hive NPCs.
+  - **API v4 `HiveTalkOrderTaker` (`IOrderTaker`):** Intercepts `TalkOrder` (live and paused) for recognized unprovoked same-Hive wild NPCs and issues `world.GiveOrder(order.Talker, TaskType.PlayerTalkTo, target: order.Target, queued: order.Queued)` with zero Harmony patches.
+  - **Mixed-squad & faction invariance:** Faction relations remain untouched, and non-matching squadmates (including Hivers of a *different* Hive) remain normal faction targets.
 
-### `B-15` Deadhive-speaker-only FCS dialogue recruitment
+### `B-15` Generalized same-Hive NPC dialogue recruitment
 
-- **Given** `61-PlayableHivers.mod` (`Fogman recruit talk`) attaches to vanilla `DialoguePackage 42043-rebirth.mod` (`fogman`) via `Flags = 1` merge using Kenshi's vanilla `/WREE/!` word swap (`42048-rebirth.mod`) with zero invented prose,
-- **When** a player character talks to an eligible non-unique NPC Deadhive (`41587`, `42035`, `42028`, or `Hives Expanded` Fog Praetorian),
+- **Given** `61-PlayableHivers.mod` (`Fogman recruit talk`) attaches to `42043-rebirth.mod` (Deadhive `/WREE/!` mirror) and `79-PlayableHivers.mod` (`Hive recruit talk`, `score bonus = 0`, reply `"Join the Hive (recruit)"`) is attached by `DialogueCompat` in `EditLateData` to eligible non-unique, non-trader, non-named, non-dumb, non-shop-squad, non-joinable NPCs of other mapped Hive lineages,
+- **When** a player character talks to an eligible NPC Hiver of the same `HiveId`,
 - **Then**
-  - Custom `DialogueCondition` `400001` (`HiveDialogueConditions.FogmanSpeakerRecruitmentCode`) checks **`check.Subject` alone** (never squad-wide): passes only when `Allow Deadhive recruitment` is On and the initiating speaker is a playable **Deadhive Prince or Deadhive Queen** (or any playable Deadhive caste — including `Deadhive Praetorian` — when `Any Deadhive caste can recruit` is On).
-  - Non-Deadhive speakers never receive recruitment dialogue even when a Deadhive character is in their squad.
-  - Wild NPC Deadhive remain hostile unless `NPC Deadhive recognize player Deadhive` is On (while caged/imprisoned NPC Deadhive remain talkable when `Allow Deadhive recruitment` is On alone).
-  - `FogmenOfferScreamMirrorPatch` mirrors the NPC's exact rolled `/WREE/!` scream onto line `58` as `<scream> (recruit)` alongside a `...` leave choice; choosing `<scream> (recruit)` fires line `59` (`/WREE/!`) with native `DA_JOIN_SQUAD_WITH_EDIT` (action `3`), transferring the NPC into the player's squad, race-swapping them from their NPC Deadhive race (`42027` / `42031` / `18915` / `1535116`) to the matching playable Deadhive race (`38` / `39` / `40` / `70-PlayableHivers.mod`, preserving stats, health, fitted prosthetics, and gear) via `HiverRaceSwap`, immediately invalidating stale `SenseEntry` relation tags involving the recruit across nearby characters, and opening the recruit editor.
+  - Custom `DialogueCondition` `400001` (`HiveDialogueConditions.FogmanSpeakerRecruitmentCode`) checks **`check.Subject` alone** and verifies: `Allow NPC Hive recruitment` is On, `speakerHive == npcHive`, speaker is Prince/Queen (or any caste of that Hive when `Any Hive caste can recruit` is On), and runtime safety guards pass (`!dialogue.Trades(world, npcSlot)`, `squad?.Shop is null`, `NpcClass` not `Trader`/`Diplomat`, `!unique`, `!named`, no existing non-PH join dialogue).
+  - Choosing `<scream> (recruit)` (Deadhive) or `Join the Hive (recruit)` (other Hives) fires `DA_JOIN_SQUAD_WITH_EDIT`, transfers the NPC into the player's squad, race-swaps them via `HiverRaceSwap` onto the matching playable race for that `HiveId` (preserving stats, health, fitted prosthetics, and gear), invalidates stale `SenseEntry` relation tags, and opens the recruit editor.
 
-### `B-16` Deadhive feeding bloodspatter shader
+### `B-16` Predatory feeding bloodspatter shader
 
-- **Given** a playable Deadhive consumes organic flesh from a bleeding victim (`targetRace.BleedRate > 0`) during `B-13`,
-- **When** `Feeding bloodspatter` (`DeadhiveFeedingBloodspatter`, default On, live midgame) is evaluated by `FogmenFeedBloodRuntime` (`GameHost.Drawn` postfix + `CharacterRenderer.WriteMaterials` prefix),
+- **Given** any feeding player Hiver consumes organic flesh from a bleeding victim (`targetRace.BleedRate > 0`) during `B-13`,
+- **When** `Feeding bloodspatter` (`DeadhiveFeedingBloodspatter`, default On, live midgame) is evaluated by `FogmenFeedBloodRuntime` (attached in `IWorldReady.Ready`; `GameHost.Drawn` postfix + `CharacterRenderer.WriteMaterials` prefix),
 - **Then**
-  - **Shader spatter:** Accumulates display-only bloodspatter intensity across the feeder's Head (`1.0×`), Left/Right Arms (`0.85×`), Chest (`0.55×`), and Stomach (`0.25×`) scaled live by `Feeding bloodspatter buildup` (`0.25`–`5.0×`, default `1.0×`) — leaving legs untouched and never mutating real `MedicalState` health or `IStateHashed` — merged byte-wise (`Math.Max`) into `CharacterInstance.Blood` so native body blood (`bloody.png`) and optional Meitou `gearblood` worn-item stains render automatically.
-  - **Victim blood colour:** Overrides the feeder's per-appearance `PartMaterial.Colour1` (body, excluding severed stumps) and `GearColour` (worn items) with the victim's `RaceData.BloodColour` (blended proportionally across meals, dried/darkened over `180 s` at `1.0×`, and smoothly blended back toward the feeder's native race blood colour below `0.25` intensity), covering both world meshes and hatless portraits (`HiddenHatLooks.KeyBit`).
-  - **Fade, wash-off & live toggle:** Fades naturally over `1800 s` of game time and washes off faster outdoors in rain or acid rain (`120 s` at full strength, read directly from `World.Weather` wetness/affect so acid-immune Deadhive still wash clean while indoors stay sheltered) or water (`12 s` wading/swimming), all scaled live by `Feeding bloodspatter decay` (`0.25`–`5.0×`, default `1.0×`). Clearing spatter or toggling `Feeding bloodspatter` Off midgame restores the feeder's original race blood colour on its materials immediately. Persists display-only spatter state in `'PHF1'` save format v3 (backward-compatible with v1/v2).
+  - Accumulates display-only victim-coloured bloodspatter intensity across Head/Arms/Chest/Stomach scaled by `Feeding bloodspatter buildup` and fades/washes off in rain/acid-rain/water scaled by `Feeding bloodspatter decay` without altering real health or `IStateHashed`.
+  - Toggling Off restores native blood colour immediately; persists display-only spatter state in `'PHF1'` save format v3 (pruned and capped at `512` entries).
 
 ### `B-17` Load-order-independent race mapping, visibility filter & player-only normalization (`Playable Races Unlocked` & general)
 
@@ -172,7 +168,7 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 - **When** `IModDataPhase.EditData`, `PlayableRaces.Of`, and `HiverCompatNormalizationSystem.Ready` (`IWorldReady`) execute,
 - **Then**
   - **Zero duplicate Hiver entries:** `PlayableQueensRaceFilterPatch` suppresses competing Hiver/Queen race IDs (`57335`, `57770`–`57772`, `42027`, `42031`, `18915`, `1535114`, `1535101`, `1535099`, `1535109`, `1535117`, `1535116`) and duplicate Deadhive groups (`11-pru.mod`, `1535111-UnlockRaces.mod`) from `PlayableRaces.Of` while preserving non-Hiver groups (`Cannibal`, `Fishman`, `Skeleton`, `Skeleton MkII`) and leaving all external NPC records and `RACE_GROUP` memberships untouched.
-  - **Safe player-only normalization:** On `IWorldReady.Ready` (new game pre-creation and save/import load) and on recruitment (`DialogueSystem.Join`), `HiverRaceSwap.TrySwapPlayerCharacter` converts any player-faction Hiver carrying a competing source race ID onto its mapped Playable Hivers race (`HiverRaceRegistry.TryGetSwapTarget`) while preserving `CharacterStats`, `MedicalState` injuries, fitted prosthetics, inventory, and appearance sliders, initializing a safe hunger (`2.5f`) when converting a starved robot Queen (`IsRobot && Hunger <= 0`) to organic, and setting `cold.LookEdited = true` so the normalized race persists on the next save. Non-player NPCs are never mutated.
+  - **Safe player-only normalization:** On `IWorldReady.Ready` (new game pre-creation and save/import load) and on recruitment via API v4 `HiverCompatNormalizationSystem` (`IPausedCommandHandler` + `IRecruitObserver` + `ICharacterRemovedObserver`, anchored after `StandardParts.Dialogue`), `HiverRaceSwap.TrySwapPlayerCharacter` converts any player-faction Hiver carrying a competing source race ID onto its mapped Playable Hivers race (`HiverRaceRegistry.TryGetSwapTarget`) while preserving `CharacterStats`, `MedicalState` injuries, fitted prosthetics, inventory, and appearance sliders, initializing a safe hunger (`2.5f`) when converting a starved robot Queen (`IsRobot && Hunger <= 0`) to organic, and setting `cold.LookEdited = true` so the normalized race persists on the next save. Non-player NPCs are never mutated.
 
 ### `B-18` Cross-mod dialogue, equipment & start reconciliation
 
@@ -220,56 +216,111 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 - **Given** `PlayableHivers` ships UTF-8 gettext catalogs under `locale/<lang>/LC_MESSAGES/playable-hivers.po` for all 9 non-English Kenshi Steam languages (`de`, `es`, `fr`, `it`, `ja`, `ko`, `pt_BR`, `ru`, `zh_CN`) — never shipping `main.mo` or `<lang>.translation`,
 - **When** `PlayableHiversMod.Initialize` calls `context.AddTranslations("playable-hivers")` before `AddSettings`, `AddJobType`, `AddSystem`, and `AddUi` (including `PlayableHiversTextUi` registering `ShownText` display overrides),
 - **Then**
-  - **Mods-page settings (`HiveSettings`):** All 9 SubGroups, 39 Labels, and 39 Hints localize automatically via `ModSettingsRows` for every supported Kenshi locale without altering saved setting keys or values.
-  - **Dynamic & static UI surfaces:** `QueenBirthUi` localizes live-cost `Give birth: ... ({1})` captions, `FogmenFeedUi` localizes `Feed`, `FogmenFeedSystem` localizes the overhead `Feeding` `ModTaskBar` caption and registered job type, `BirthSystem` / `FogmenFeedSystem` localize all 11 player-facing notices, and `FogmenOfferScreamMirrorPatch` localizes the mirrored `{1} (recruit)` choice display (`Shown`) while preserving internal text.
-  - **Display-only FCS records & vanilla passthrough (`PlayableHiversTextUi`):** `ShownTextKind.Record` translates mod-owned race group (`44`), races (`33`–`41`, `68`–`70`), character templates (`10`–`24`, `64`–`65`, `71`–`73`), starts (`15`, `49`, `67` names & descriptions), and `Hive Buildings` research (`47` name & description). Core/community translations from `context.Data` are reused directly for Western Hive shopkeeper rejection lines (`51`–`54` via `ShownTextKind.DialogueLine` from sibling lines on `43329`, `43349`/`43366`, `96223`, `96266`/`96271`), cloned source race descriptions (`33`–`41`), `Wanderer` start `difficulty`/`style` (falling back to `.po` if untranslated), and the `"Core"` research category (so Research tabs never split).
-  - **Fallback & determinism:** `en_GB` and unsupported locales fall back cleanly to English; `GameLanguage.Detect` is never hijacked; `GameDatabase`, save payloads, and `IStateHashed` remain completely invariant across languages. *(Translating the `.mod` header description shown in Meitou's Mods detail pane is tracked upstream in `GardenGoblin-Kenshi-Mods/MeitouClient#7`.)*
+  - **Mods-page settings (`HiveSettings`):** All SubGroups, reusable Hive-agnostic Labels and Hints, and per-Hive master toggles localize automatically via `ModSettingsRows` for every supported Kenshi locale without altering saved setting keys or values.
+  - **Dynamic & static UI surfaces:** `QueenBirthUi` localizes live-cost `Give birth: ... ({1})` captions, `FogmenFeedUi` localizes `Feed`, `FogmenFeedSystem` localizes the overhead `Feeding` `ModTaskBar` caption (while `context.AddJobType` passes raw English `Feeding` localized natively by Meitou `v0.24.4+`), `BirthSystem` / `FogmenFeedSystem` / `IncompatibleModDetector` / `SavedHiverRecoveryPatch` localize all player-facing notices, `FogmenOfferScreamMirrorPatch` localizes `{1} (recruit)`, and generic Hive recruitment localizes `Join the Hive (recruit)`.
+  - **Display-only FCS records & vanilla passthrough (`PlayableHiversTextUi`):** `ShownTextKind.Record` translates mod-owned race group (`44`), races (`33`–`41`, `68`–`70`), character templates (`10`–`24`, `64`–`65`, `71`–`73`), starts (`15`, `49`, `67`), and `Hive Buildings` research (`47`), while external cloned races (`100`–`199`) preserve their source mod's authored names. Core/community translations from `context.Data` are reused directly for Western Hive shopkeeper rejection lines (`51`–`54`), cloned source race descriptions (`33`–`41`), `Wanderer` start metadata, and the `"Core"` research category.
+  - **Fallback & determinism:** `en_GB` and unsupported locales fall back cleanly to English; `GameLanguage.Detect` is never hijacked; `GameDatabase`, save payloads, and `IStateHashed` remain completely invariant across languages.
+
+### `B-23` External Hiver race mods, companion Queen/Praetorian patches, `Ultimate Hive Mod` & `Universal Wasteland Expansion` (`100`–`229-PlayableHivers.mod`)
+
+- **Given** any combination of external Hiver race mods (`Pearl Hive.mod`, `Pearl queen patch.mod`, `Pearl Hive Praetorian.mod`, `Radiant Ancient Hive.mod`, `Radiant Primordial Hive - Praetorian Patch.mod`, `Northern Hive Race.mod`, `Northern Hive Race Praetorian.mod`, `Dark Hive.mod`, `Veil_Hive.mod`, `Veil_Hive_Praetorian.mod`, `hivelife.mod` [Ashland, Feral, Sandstorm, Swampland], `Ultimate Hive Mod.mod` [Eastern, UHM Northern + Northern Hive Titan], `Ashen_HIve.mod` [Ashen], `Visceral_hive.mod` / `Ashen_Hive.mod` [Visceral, with giant Apex Soldier Drone as birthable Praetorian caste], and `Universal Wasteland Expansion.mod` [Midland, UWE Northern, bundled Western/Southern/Deadhive Praetorians]) is loaded in any load order,
+- **When** `IModDataPhase.EditData` (`ExternalHiveCompat`) and `IModDataPhase.EditLateData` (`EquipmentCompat`, `DialogueCompat`, `StartCompat`, `DuplicateRaceChecker`) run,
+- **Then**
+  - Base Western, Southern, and Deadhive races stay untouched. Each loaded & enabled external Hive is cloned dynamically onto its reserved deterministic ID block (`100`–`229-PlayableHivers.mod`: `Ashen` `200`–`209`, `Visceral` `210`–`219`, `Midland` `220`–`229`) only for castes actually provided by that mod or its companion Queen/Praetorian patch (e.g. Pearl receives Queen `103` only when `Pearl queen patch.mod` is loaded; Eastern receives no Queen/Praetorian; Visceral maps `13-Ashen_Hive.mod` Apex Soldier Drone onto Praetorian `214`). UWE's robotic `Mechanical Hive` (`5007297-Mechanical_Hive.mod`) is intentionally preserved untouched as Skeletons.
+  - External Queens normalize to organic birthing (`is robot = false`, `hunger rate = 3.0f` when source `<= 0f`, `speed min/max = Math.Max(source, 60/90)`); `Queen's Puppy` (`5131069-Dark Hive.mod`) is excluded; `hivelife.mod` trailing spaces and `"Sabdstorm Hive Queen "` typo are cleaned; empty `editor limits` fall back to vanilla Hiver limits; Acid immunity appends non-destructively (including `Ashen Hive Prince` `10-Ashen_HIve.mod`).
+  - **Scoped equipment & dialogue propagation:** Global exact source-to-derived propagation runs across all loaded items; caste-template propagation is scoped strictly to `LoadOrder.BaseFiles`, `Hiver_Expansion.mod`, `Just a Hiver Mod.mod`, and `Universal Wasteland Expansion.mod` (`item.DefinedBy`), skipping `races exclude` on items already referencing a race from that clone's source mod.
+  - **Header-gated detection, UWE bundled Praetorians & Northern correlation:** `HivesExpanded.IsPresent` gates on `data.Headers` containing `Hiver_Expansion.mod` or `Universal Wasteland Expansion.mod` (UWE ships the Praetorian editor limits/meshes; prevents false positives from `Pearl Hive.mod`'s embedded records). Northern Hive correlates cleanly across standalone `Northern Hive Race.mod` > `Universal Wasteland Expansion.mod` (`5007825`, full 5 castes) > `Ultimate Hive Mod.mod` (`23`), using UWE `5032401` or UHM `22` as Praetorian fallback when standalone Praetorian patch is absent. Duplicate Deadhive groups (`333-Ultimate Hive Mod.mod`, `5022194-Universal Wasteland Expansion.mod`, `1535100-Playable Hive Praetorian Race for Hives Expanded.mod`) and `5007342-Pearl Hive.mod` (`Pearl Hive Executor`, when `104` is loaded) are suppressed from character creation.
+  - **Per-Hive master toggle:** Each loaded external Hive gets a collapsible SubGroup with `Header = true` (`Enable <Hive> compatibility`, default `On`, restart required) and standardized per-Hive sliders/toggles matching Western/Southern defaults.
+
+### `B-24` Optional `Just a Hiver Mod` (`1394434292`) & `Praetorian fix` (`3645062602`) compatibility
+
+- **Given** `Just a Hiver Mod.mod` (also required by `Ultimate Hive Mod`) or `Praetorian fix.mod` (`3645062602`) is loaded in either load order,
+- **When** `JustAHiverModCompat` / `PraetorianFixCompat` run in `EditData` and `EquipmentCompat` runs in `EditLateData`,
+- **Then**
+  - When `Apply Just a Hiver Mod equipment slot unlocks` (`Compatibility — Just a Hiver Mod`, default **On**, restart required) is On, propagates `no hats = false` (Soldiers) and `no shirts = false` (Deadhive + Queens) onto PH vanilla-derived Hivers (`33`, `35`, `37`–`41`) while keeping `no hats`/`no shirts` intact when Off.
+  - When `Apply Praetorian fix shirt unlocks` (`Compatibility — Praetorian Fix`, default **On**, restart required, visible only when `Praetorian fix.mod` is loaded) is On, propagates `no shirts = false` onto PH Deadhive (`38`–`40`) and PH Hives Expanded Praetorians (`68`–`70`) load-order-independently while suppressing its duplicate `playable = true` unlocks and preserving its 5 NPC Praetorian edits.
+  - All 57 race-restricted Hiver armors in `Just a Hiver Mod.mod` propagate onto PH vanilla and external Hiver clones via scoped caste-template propagation.
+
+### `B-25` Hive building mods (`HiveBuildings.mod` & `Hoser_Hive_Buildings.mod`)
+
+- **Given** `HiveBuildings.mod` (`1828950009`) or `Hoser_Hive_Buildings.mod` (`2390756295`) is loaded,
+- **When** `BuildingModsCompat` checks `data.Headers.ContainsKey("HiveBuildings.mod")` in `EditLateData` and `StarterHiveResearchPatch` postfix runs on New Game,
+- **Then**
+  - `Hoser_Hive_Buildings.mod` works out of the box (vanilla `_Default Start` research).
+  - `HiveBuildings.mod` custom research (`4999122-HiveBuildings.mod` `Hive Technology` and `4999301-HiveBuildings.mod` `Campfire Cooking`) defaults **Off** on Hive starts (`Starts → Starter Hive Technology research`, visible only when `HiveBuildings.mod` is actually loaded) and is granted to Hive starts via `StarterHiveResearchPatch` postfix (never mutating empty `research` lists in FCS) when opted **On**.
+
+### `B-26` Incompatible RE_Kenshi DLL & redundant collection patch detection
+
+- **Given** `QueenBirth.mod` (`3777203526`), `DarkHiveBirthing.mod` (`3786129514`), or `Dark Hive_Hiver Expansion compatibility patch.mod` (`1910886039`) is enabled in `mods.cfg`,
+- **When** `IncompatibleModDetector` runs in `EditData` and `IWorldReady.Ready` fires,
+- **Then**
+  - Hard-incompatible RE_Kenshi DLL mods (`QueenBirth.mod`, `DarkHiveBirthing.mod`) log an actionable `context.LogError(...)` at data phase and post a localized one-time player warning on world load; `DarkHiveBirthing.mod`'s conflicting `"Dark Hive DQuen"` edit is suppressed while Playable Hivers owns Dark Hive Queen birthing.
+  - Benign/redundant collection patches and overlapping unlockers (`Dark Hive_Hiver Expansion compatibility patch.mod`, `pru.mod`, `Playable Hive Praetorian Race for Hives Expanded.mod`) are logged at debug level and cleanly deduplicated while preserving their NPC armor loadouts.
+
+### `B-27` Mid-campaign mod-removal & toggle-off save recovery & serialization hardening
+
+- **Given** a save contains player characters carrying runtime-cloned Playable Hivers `RACE` IDs (`68`–`70` or `100`–`229-PlayableHivers.mod`) or birth `CHARACTER` IDs (`71`–`73` or `105`–`229`), and the external mod is later removed or its `Enable <Hive> compatibility` toggle is turned Off,
+- **When** `SavedHiverRecoveryPatch` (`SavedCharacters.Read` Harmony prefix) loads the save,
+- **Then**
+  - If the external mod is still installed (toggle turned Off), the character's `RaceId` is restored to the exact source race ID from that mod; if the external mod was uninstalled, `RaceId` falls back cleanly to the matching surviving built-in Hiver caste (`18960`/`18961`/`5346`/`33`/`68` etc.) and missing birth `CharacterId`s fall back to built-in PH birth templates (`12`/`10`/`11`/`13`).
+  - **100% of `CharacterStats`, `MedicalState` injuries, fitted prosthetics, and `Inventory` remain intact** (preventing `SavedPopulation`'s empty Greenlander ghost fallback), an error is logged via `LogError`, and a localized one-time recovery warning is posted in `IWorldReady.Ready`.
+  - `UserSettingsFile` reads `[Directory.GetCurrentDirectory(), AppContext.BaseDirectory]` stopping at the first existing file, validates `JsonValueKind.Object`, catches malformed JSON/IO errors safely, and `EditData`/`EditLateData` isolate per-mod faults so one broken mod never aborts loading.
 
 ---
 
 ## Settings & defaults
 
+### Global shared settings
+
 | SubGroup | Setting Label | Property | Type | Default | Visibility / Scope |
 | --- | --- | --- | --- | --- | --- |
 | `Races` | `Playable Queens` | `PlayableQueens` | `bool` | `true` | Always visible; live (`PlayableRaces.Of` + Queen starts) |
-| `Races` | `Playable Hiver raw meat diet` | `PlayableHiversRawMeatDiet` | `bool` | `true` | Always visible; data phase across all PH races + Praetorians (requires restart) |
+| `Races` | `Playable Hiver raw meat diet` | `PlayableHiversRawMeatDiet` | `bool` | `true` | Always visible; data phase across all PH races (requires restart) |
+| `Races` | `Playable Praetorians` | `PlayableHivesExpandedPraetorians` | `bool` | `true` | Visible when any Hive has a Praetorian loaded; live (`PlayableRaces.Of`) |
 | `Starts` | `Enable custom Hive starts` | `EnableCustomStarts` | `bool` | `true` | Always visible; live (`NewGameStart.LoadAll` / `FrontendScreens`) |
-| `Starts` | `Starter Hive Buildings research` | `StarterHiveBuildingsResearch` | `bool` | `true` | Always visible; live on New Game (`ResearchGate.StartResearch`) |
+| `Starts` | `Starter Hive Buildings research` | `StarterHiveBuildingsResearch` | `bool` | `true` | Always visible; live on New Game (`StarterHiveResearchPatch`) |
+| `Starts` | `Starter Hive Technology research` | `StarterHiveTechnologyResearch` | `bool` | `false` | Visible when `HiveBuildings.mod` loaded; live on New Game (`StarterHiveResearchPatch`) |
 | `Blueprints` | `Sell Hive Buildings blueprint` | `SellHiveBuildingBlueprints` | `bool` | `false` | Always visible; live midgame (`VendorTables.Fetch`) |
-| `Blueprints` | `Hive Buildings blueprint weight` | `HiveBlueprintWeightMultiplier` | `float` (`0.25`–`5.0`, step `0.25`) | `1.0` | Visible when `Sell Hive Buildings blueprint` is On; live (`VendorTables.Fetch`) |
+| `Blueprints` | `Hive Buildings blueprint weight` | `HiveBlueprintWeightMultiplier` | `float` (`0.25`–`5.0`, step `0.25`) | `1.0` | Visible when `Sell Hive Buildings blueprint` is On; live |
 | `Birth` | `Allow Queen births` | `AllowQueenBirths` | `bool` | `true` | Always visible; live midgame |
 | `Birth` | `Allow Queen offspring` | `AllowQueenOffspring` | `bool` | `true` | Visible when `Allow Queen births` is On; live midgame |
+| `Birth` | `Queen Praetorian births` | `AllowHivesExpandedPraetorianBirths` | `bool` | `true` | Visible when `Allow Queen births` is On & any Hive has Queen + Praetorian; live |
 | `Birth` | `Queen unconscious after birth` | `QueenUnconsciousAfterBirth` | `bool` | `true` | Visible when `Allow Queen births` is On; live midgame |
 | `Birth` | `Queen recovery duration (s)` | `QueenKnockOutSeconds` | `int` (`1`–`300`, step `1`) | `10` | Visible when `Allow Queen births` & `Queen unconscious after birth` are On; live |
 | `Birth` | `Newborn unconscious after birth` | `NewbornUnconsciousAfterBirth` | `bool` | `true` | Visible when `Allow Queen births` is On; live midgame |
-| `Birth` | `Newborn recovery duration (s)` | `NewbornKnockOutSeconds` | `int` (`0`–`1800`, step `30`) | `600` | Visible when `Allow Queen births` & `Newborn unconscious after birth` are On; live |
-| `Birth` | `Deadhive newborn recovery duration (s)` | `DeadhiveNewbornKnockOutSeconds` | `int` (`0`–`1800`, step `30`) | `300` | Visible when `Allow Queen births` & `Newborn unconscious after birth` are On; live |
 | `Birth` | `Newborn starting hunger` | `NewbornStartingHunger` | `int` (`50`–`300`, step `5`) | `175` | Visible when `Allow Queen births` is On; live midgame |
 | `Birth` | `Birth cooldown (hours)` | `BirthCooldownHours` | `int` (`0`–`72`, step `1`) | `0` | Visible when `Allow Queen births` is On; live & save-persisted (`'PHB1'`) |
-| `Birth` | `Drone birth hunger cost` | `DroneBirthHungerCost` | `int` (`0`–`300`, step `5`) | `100` | Visible when `Allow Queen births` is On; live midgame (menu + next birth) |
-| `Birth` | `Soldier Drone birth hunger cost` | `SoldierDroneBirthHungerCost` | `int` (`0`–`300`, step `5`) | `180` | Visible when `Allow Queen births` is On; live midgame (menu + next birth) |
-| `Birth` | `Prince birth hunger cost` | `PrinceBirthHungerCost` | `int` (`0`–`300`, step `5`) | `230` | Visible when `Allow Queen births` is On; live midgame (menu + next birth) |
-| `Birth` | `Queen birth hunger cost` | `QueenBirthHungerCost` | `int` (`0`–`300`, step `5`) | `230` | Visible when `Allow Queen births` & `Allow Queen offspring` are On; live |
-| `Deadhive` | `Deadhive birth cost (%)` | `DeadhiveBirthCostPercent` | `int` (`10`–`100`, step `1`) | `33` | Always visible; live midgame (menu + next birth) |
-| `Deadhive` | `Deadhive attacked on sight` | `DeadhiveAttackedOnSight` | `bool` | `false` | Always visible; live midgame (per-character `AggroSystem`) |
-| `Deadhive` | `Consume corpses` | `DeadhiveConsumeCorpses` | `bool` | `true` | Always visible; live midgame (`FogmenFeedUi` / `FogmenFeedSystem`) |
-| `Deadhive` | `Feed on incapacitated` | `DeadhiveFeedOnIncapacitated` | `bool` | `true` | Always visible; live midgame (`FogmenFeedUi` / `FogmenFeedSystem`) |
-| `Deadhive` | `Feeding efficiency` | `DeadhiveFeedingEfficiency` | `float` (`0.25`–`3.0`, step `0.25`) | `1.0` | Always visible; live midgame (`FogmenFeedSystem`) |
-| `Deadhive` | `Feeding speed` | `DeadhiveFeedingSpeed` | `float` (`0.05`–`3.0`, step `0.05`) | `1.0` | Always visible; live midgame (`FogmenFeedSystem`) |
-| `Deadhive` | `Feeding bloodspatter` | `DeadhiveFeedingBloodspatter` | `bool` | `true` | Always visible; live midgame (`FogmenFeedBloodRuntime`) |
-| `Deadhive` | `Feeding bloodspatter buildup` | `DeadhiveFeedingBloodspatterBuildupRate` | `float` (`0.25`–`5.0`, step `0.25`) | `1.0` | Visible when `Feeding bloodspatter` is On; live midgame (`FogmenFeedSystem`) |
-| `Deadhive` | `Feeding bloodspatter decay` | `DeadhiveFeedingBloodspatterDecayRate` | `float` (`0.25`–`5.0`, step `0.25`) | `1.0` | Visible when `Feeding bloodspatter` is On; live midgame (`FogmenFeedSystem`) |
-| `Deadhive` | `Deadhive acid immunity` | `DeadhiveAcidImmunity` | `bool` | `true` | Always visible; live midgame (`RaceData.ImmuneTo`) |
-| `Deadhive` | `NPC Deadhive recognize player Deadhive` | `NpcDeadhiveRecognizePlayerDeadhive` | `bool` | `false` | Always visible; live midgame (`AggroSystem` / `ICombatEngageFilter` / `KidnapSystem` / `CaptiveSystem`) |
-| `Deadhive` | `Allow Deadhive recruitment` | `AllowDeadhiveRecruitment` | `bool` | `false` | Always visible; live midgame (`DialogueCondition` `400001`) |
-| `Deadhive` | `Any Deadhive caste can recruit` | `AnyDeadhiveCanRecruit` | `bool` | `false` | Visible when `Allow Deadhive recruitment` is On; live midgame |
-| `Dialogue` | `Western Hivers trade with Southern Hivers & Deadhive` | `WesternHiversTradeWithOtherHives` | `bool` | `false` | Always visible; live midgame (`DialogueCondition` `400000`) |
-| `Compatibility — Queen Retexture` | `Use alternate Queen meshes` | `UseAlternateQueenMeshes` | `bool` | `true` (`false` if absent) | Visible when `QueenRetexture.mod` loaded; requires restart |
-| `Compatibility — Unlocked Subraces` | `Southern & Deadhive eat Human Teeth` | `UnlockedSubracesHumanTeethDiet` | `bool` | `true` | Visible when `UnlockedSubraces.mod` loaded; additive; requires restart |
-| `Compatibility — Unlocked Subraces` | `Use Unlocked Subraces robotic Queen` | `UseUnlockedSubracesRoboticQueen` | `bool` | `false` | Visible when `UnlockedSubraces.mod` loaded; conflicting opt-in; requires restart |
-| `Compatibility — Hives Expanded` | `Playable Praetorians` | `PlayableHivesExpandedPraetorians` | `bool` | `true` (`false` if absent) | Visible when `Hiver_Expansion.mod` loaded; live (`PlayableRaces.Of`) |
-| `Compatibility — Hives Expanded` | `Queen Praetorian births` | `AllowHivesExpandedPraetorianBirths` | `bool` | `true` (`false` if absent) | Visible when `Hiver_Expansion.mod` loaded & `Allow Queen births` On; live |
-| `Compatibility — Hives Expanded` | `Praetorian birth hunger cost` | `HivesExpandedPraetorianBirthHungerCost` | `int` (`0`–`300`, step `5`) | `230` | Visible when `Hiver_Expansion.mod` loaded, `Allow Queen births` & `Queen Praetorian births` On; live |
+| `Feeding` | `Feeding efficiency` | `DeadhiveFeedingEfficiency` | `float` (`0.25`–`3.0`, step `0.25`) | `1.0` | Always visible; live midgame (`FogmenFeedSystem`) |
+| `Feeding` | `Feeding speed` | `DeadhiveFeedingSpeed` | `float` (`0.05`–`3.0`, step `0.05`) | `1.0` | Always visible; live midgame (`FogmenFeedSystem`) |
+| `Feeding` | `Feeding bloodspatter` | `DeadhiveFeedingBloodspatter` | `bool` | `true` | Always visible; live midgame (`FogmenFeedBloodRuntime`) |
+| `Feeding` | `Feeding bloodspatter buildup` | `DeadhiveFeedingBloodspatterBuildupRate` | `float` (`0.25`–`5.0`, step `0.25`) | `1.0` | Visible when `Feeding bloodspatter` is On; live |
+| `Feeding` | `Feeding bloodspatter decay` | `DeadhiveFeedingBloodspatterDecayRate` | `float` (`0.25`–`5.0`, step `0.25`) | `1.0` | Visible when `Feeding bloodspatter` is On; live |
+| `Hive Factions` | `NPC Hives recognize matching player Hivers` | `NpcDeadhiveRecognizePlayerDeadhive` | `bool` | `false` | Always visible; live midgame across all mapped Hives |
+| `Hive Factions` | `Allow NPC Hive recruitment` | `AllowDeadhiveRecruitment` | `bool` | `false` | Always visible; live midgame (`DialogueCondition` `400001`) |
+| `Hive Factions` | `Any Hive caste can recruit` | `AnyDeadhiveCanRecruit` | `bool` | `false` | Visible when `Allow NPC Hive recruitment` is On; live midgame |
+| `Compatibility — Queen Retexture` | `Use alternate Queen meshes` | `UseAlternateQueenMeshes` | `bool` | `true` | Visible when `QueenRetexture.mod` loaded; requires restart |
+| `Compatibility — Unlocked Subraces` | `Southern & Deadhive eat Human Teeth` | `UnlockedSubracesHumanTeethDiet` | `bool` | `true` | Visible when `UnlockedSubraces.mod` loaded; requires restart |
+| `Compatibility — Unlocked Subraces` | `Use Unlocked Subraces robotic Queen` | `UseUnlockedSubracesRoboticQueen` | `bool` | `false` | Visible when `UnlockedSubraces.mod` loaded; requires restart |
+| `Compatibility — Just a Hiver Mod` | `Apply Just a Hiver Mod equipment slot unlocks` | `ApplyJustAHiverModSlotUnlocks` | `bool` | `true` | Visible when `Just a Hiver Mod.mod` loaded; requires restart |
+| `Compatibility — Praetorian Fix` | `Apply Praetorian fix shirt unlocks` | `ApplyPraetorianFixShirtUnlocks` | `bool` | `true` | Visible when `Praetorian fix.mod` loaded; requires restart |
+
+### Standardized per-Hive settings (`Western Hive`, `Southern Hive`, `Deadhive`, and each loaded external Hive)
+
+External mod Hives (`Pearl Hive`, `Primordial Hive`, `Northern Hive`, `Dark Hive`, `Veil Hive`, `Eastern Hive`, `Ashland Hive`, `Feral Hive`, `Sandstorm Hive`, `Swampland Hive`, `Ashen Hive`, `Visceral Hive`, `Midland Hive`) are hidden when their source mod is absent and display an `Enable <Hive> compatibility` (`Header = true`, default `true`, restart required) master switch on their SubGroup header that hides child rows when Off.
+
+| Setting Label (shared across all Hive SubGroups) | Western Hive | Southern Hive | Deadhive | External Mod Hives | Scope / Visibility |
+| --- | --- | --- | --- | --- | --- |
+| `Drone birth hunger cost` (`0`–`300`, step `5`) | `100` | `100` | **`50`** | `100` | Live; visible when `Allow Queen births` On & Hive has Queen |
+| `Soldier Drone birth hunger cost` (`0`–`300`, step `5`) | `180` | `180` | **`90`** | `180` | Live; visible when `Allow Queen births` On & Hive has Queen |
+| `Prince birth hunger cost` (`0`–`300`, step `5`) | `230` | `230` | **`115`** | `230` | Live; visible when `Allow Queen births` On & Hive has Queen |
+| `Queen birth hunger cost` (`0`–`300`, step `5`) | `230` | `230` | **`115`** | `230` | Live; visible when `Allow Queen births` & `Allow Queen offspring` On & Hive has Queen |
+| `Praetorian birth hunger cost` (`0`–`300`, step `5`) | `230` | `230` | **`115`** | `230` | Live; visible when `Allow Queen births` & `Queen Praetorian births` On & Hive has Queen + Praetorian |
+| `Newborn recovery duration (s)` (`0`–`1800`, step `30`) | `600` | `600` | `300` | `600` | Live; visible when `Allow Queen births` & `Newborn unconscious after birth` On & Hive has Queen |
+| `Western Hivers trade with this Hive` | `false` | `false` | `false` | `false` | Live (`DialogueCondition` `400000`) |
+| `Attacked on sight` | `false` | `false` | **`true`** | `false` | Live (`AggroSystem` / `LookCensus`) |
+| `Consume corpses` | `false` | `false` | **`true`** | `false` | Live (`FogmenFeedUi` / `FogmenFeedSystem`) |
+| `Feed on incapacitated` | `false` | `false` | **`true`** | `false` | Live (`FogmenFeedUi` / `FogmenFeedSystem`) |
+| `Acid immunity` | `true` | `true` | **`true`** | `true` | Live (`RaceData.ImmuneTo`) |
 
 ---
 
@@ -293,6 +344,10 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | `B-20` | `HivesExpandedCompatTests`, multi-mod `--data-check` | `mod-check` | Cloned Western/Southern/Deadhive Praetorians (`68`–`70`) playable with giant stats, Soldier Plate armor, Queen Praetorian births (`230` cost), Deadhive Praetorian recognition/feeding/recruitment/acid-toggle; zero stubs when absent |
 | `B-21` | `HiveProstheticsCompatTests`, multi-mod `--data-check` | `mod-check` | All 22 prosthetics equipable on playable Hivers/Queens/Praetorians; fitted prosthetics survive `HiverRaceSwap` & Deadhive feeding; Western Hive robotics shop honors trade toggle |
 | `B-22` | `PlayableHiversLocalizationTests`, `release_artifact.py verify`, `audit-mods.sh` | `StateHasher` language invariance (`PlayableHiversLocalizationTests`) | All 9 non-English Kenshi locales translate Mods-page settings, dynamic birth verbs, `Feed`/`Feeding`, notices, recruit mirror, mod-owned FCS records, and vanilla shopkeeper/core passthroughs; `en_GB` & unsupported locales fall back cleanly to English |
+| `B-23`–`B-24` | `ExternalHivesCompatTests`, multi-mod `--data-check`, `--list-starts` | `mod-check` | All 10 external Hives (`100`–`199`), companion Queen/Praetorian patches, UHM Northern correlation/Titan fallback, and `Just a Hiver Mod` slot unlocks work cleanly in both load orders with zero duplicate creation races |
+| `B-25` | `BuildingModsCompatTests`, multi-mod `--data-check` | `mod-check` | `Hoser_Hive_Buildings.mod` works out of the box; `HiveBuildings.mod` (`4999122`/`4999301`) defaults Off and grants starter research via `StarterHiveResearchPatch` postfix when opted On |
+| `B-26` | `DuplicateAndIncompatibleModTests` | `mod-check` | `QueenBirth.mod` & `DarkHiveBirthing.mod` log actionable errors + one-time warnings and suppress conflicting edits; `1910886039` deduplicates cleanly while keeping NPC armor loadouts |
+| `B-27` | `SavedHiverRecoveryAndSerializationTests`, `PerHiveBehaviorAndGeneralRecruitmentTests` | `mod-check` | Mid-campaign mod removal or toggle-off recovers `68`–`70`/`100`–`199` characters with 100% stats/injuries/prosthetics/inventory intact; `UserSettingsFile` & `EditData`/`EditLateData` fault isolation; `PHB1`/`PHF1` 512 caps; API v4 `ModInterface.OpenScreen`/`IOrderTaker`/`ModClip` |
 
 ---
 
@@ -301,11 +356,11 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | Behavior IDs | Distilled `README.md` Feature |
 | --- | --- |
 | `B-01`, `B-02` | Playable `Hive`, `Southern Hive`, and `Deadhive` across separate race groups with matching Worker, Soldier Drone, Prince, and organic Queen races. |
-| `B-03`, `B-04` | `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen` (Fog Islands), and `The Hive Exile` starts plus `Hive Buildings` research (`16` Building Materials) and optional vendor blueprints. |
-| `B-08`, `B-17`, `B-18`, `B-19`, `B-20`, `B-21` | Built-in, load-order-independent compatibility with `QueenRetexture.mod`, `Playable Races Unlocked`, `Unlocked Subraces`, `Hives Expanded` (playable & birthable giant Praetorians + armor rules), and `Hive Prosthetics`, with per-mod Compatibility settings that only appear when the paired mod is installed. |
-| `B-05`, `B-06`, `B-07` | Hold right-click Queen births (Drone, Soldier Drone, Prince, Queen, plus giant Praetorian with `Hives Expanded`) with caste/Deadhive hunger scaling, recruit editor, and optional Queen KO. |
-| `B-01`, `B-11` | Meat diets (`Raw Meat` / `Foul Raw Meat`) and Hive Worker weather/acid immunities across port-owned Hiver races, with a live Deadhive-only acid immunity toggle. |
-| `B-09` | `OffspringHub` extension hook supporting optional [Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch). |
-| `B-10`, `B-18` | Fixes `/RACENAME/`, `/RACENAMEHIVE/`, and vanilla Deadhive dialogue recognition plus vanilla Hive shirt wearability for Southern Hivers, with a live Mods-page toggle controlling whether Western Hive shops trade with Southern Hivers & Deadhive. |
-| `B-12`, `B-13`, `B-14`, `B-15`, `B-16` | Configurable live **Deadhive** gameplay options: predatory feeding on corpses and incapacitated/restrained victims (with native eating animation, overhead progress bar, victim-coloured feeding bloodspatter shader, real body degradation, and efficiency/speed scaling), optional race-specific Deadhive attack-on-sight, optional NPC Deadhive recognition, and Deadhive-speaker-only dialogue recruitment using vanilla Fogman screams. |
+| `B-03`, `B-04`, `B-25` | `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen` (Fog Islands), and `The Hive Exile` starts plus `Hive Buildings` research (`16` Building Materials), optional vendor blueprints, and built-in compatibility with `Hive Buildings` (`HiveBuildings.mod`) and `Hoser's Hive Buildings`. |
+| `B-08`, `B-17`–`B-21`, `B-23`, `B-24`, `B-26`, `B-27` | Built-in, load-order-independent compatibility with 20 Hiver Workshop mods & patches (including `Pearl Hive`, `Radiant Primordial Hive`, `Northern Hive Race`, `Dark Hive`, `Veil Hive`, `Hive Life`, `Ultimate Hive Mod`, `Just a Hiver Mod`, `Hives Expanded`, `Hive Prosthetics`, `QueenRetexture.mod`, `Playable Races Unlocked`, and `Unlocked Subraces`), with per-Hive settings, mid-campaign mod-removal save recovery, and incompatible RE_Kenshi DLL detection. |
+| `B-05`, `B-06`, `B-07` | Hold right-click Queen births (Drone, Soldier Drone, Prince, Queen, plus giant Praetorian wherever that Hive has one) with per-Hive per-caste hunger costs (Deadhive defaults to 50%), native recruit editor handoff, and optional Queen KO. |
+| `B-01`, `B-11` | Meat diets (`Raw Meat` / `Foul Raw Meat`) and non-destructive Hive weather/acid immunities across all port-owned Hiver races, with per-Hive live bidirectional acid immunity toggles. |
+| `B-09` | `OffspringHub` extension hook for downstream offspring mods. |
+| `B-10`, `B-18` | Fixes `/RACENAME/`, `/RACENAMEHIVE/`, and vanilla Deadhive dialogue recognition plus vanilla/mod Hive equipment compatibility, with per-Hive live toggles controlling whether Western Hive general & robotics shops trade with each Hive. |
+| `B-12`, `B-13`, `B-14`, `B-15`, `B-16` | Standardized live per-Hive gameplay options (lore-accurate Deadhive defaults): predatory feeding on corpses and incapacitated/restrained victims (with `ModClip` eating animation, overhead progress bar, victim-coloured feeding bloodspatter shader, real body degradation, and efficiency/speed scaling), per-Hive attack-on-sight, generalized same-Hive NPC recognition, and guarded same-Hive NPC recruitment. |
 | `B-22` | Full localization across all 9 non-English Kenshi Steam languages (`## Languages`) covering Mods-page settings, menus, notices, races, starts, research, and vanilla shopkeeper dialogue passthrough. |

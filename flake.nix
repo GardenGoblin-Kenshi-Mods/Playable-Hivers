@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     meitou-client = {
-      url = "github:VlcekM/MeitouClient/v0.24.0";
+      url = "github:VlcekM/MeitouClient/v0.25.0";
       flake = false;
     };
   };

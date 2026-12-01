@@ -6,14 +6,13 @@ Play as Hive, Southern Hive, and Deadhive — including organic Queens who give 
 
 ## Features
 
-- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and organic Queen races (live **Races → Playable Queens** toggle).
-- Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles for custom starts and `Hive Buildings` starter research, plus 16-material hive structures).
+- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and organic Queen races (live **Races → Playable Queens** and **Playable Praetorians** toggles).
+- Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles for custom starts, `Hive Buildings` starter research, and optional `HiveBuildings.mod` `Hive Technology` starter research, plus 16-material hive structures).
 - Optionally sells the `Hive Buildings` blueprint across town and caravan vendors via a live toggle (Off by default) with a configurable roll weight (`0.25`–`5.0×`).
-- Hold right-click a selected Queen for `Give birth:` actions (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` with `Hives Expanded`), with live controls for caste & Deadhive hunger costs, save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), recruit editor, and Queen/newborn recovery KO durations.
-- Built-in, load-order-independent compatibility for `QueenRetexture.mod`, `Playable Races Unlocked`, `Unlocked Subraces` (Human Teeth diet & optional robotic Queen), `Hives Expanded` (playable & birthable giant Praetorians + armor rules), and `Hive Prosthetics`, with per-mod settings shown only when installed.
-- Grants Raw Meat / Foul Raw Meat diets (**Races → Playable Hiver raw meat diet**) and Hive weather/acid immunities (live **Deadhive → Deadhive acid immunity** toggle), plus an `OffspringHub` hook for **Playable Hivers × Kenshi Kids Patch**.
-- Fixes racial dialogue recognition, vanilla Deadhive lines, and vanilla Hive shirt wearability for Southern Hivers and Deadhive (including Queens), with a live **Dialogue → Western Hivers trade with Southern Hivers & Deadhive** toggle (Off by default).
-- Live-toggleable **Deadhive** gameplay: predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, real limb degradation, efficiency/speed sliders, sneak break/resume, crime rules), attack-on-sight, NPC Deadhive recognition, and Deadhive-speaker-only scream recruitment.
+- Hold right-click a selected Queen for `Give birth:` actions (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` when that Hive's Praetorian is loaded), with standardized per-Hive caste hunger costs (Deadhive defaults to 50% of Western/Southern/external Hives and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), API v4 recruit editor, and Queen/newborn recovery KO durations.
+- Built-in, load-order-independent compatibility for **24 Hiver Workshop mods & companion patches** — including `QueenRetexture.mod`, `Hives Expanded`, `Praetorian fix`, `Hive Prosthetics`, `Just a Hiver Mod`, `Playable Races Unlocked`, `Unlocked Subraces`, `Pearl Hive`, `Radiant Primordial Hive`, `Northern Hive Race`, `Dark Hive`, `Veil Hive`, `Hive Life`, `Ashen Hive`, `Visceral Hive`, `Universal Wasteland Expansion`, `Ultimate Hive Mod`, `HiveBuildings.mod`, and `Hoser's Hive Buildings` — with collapsible per-Hive toggles and automatic mid-save recovery ([Mod Compatibility Guide](docs/wiki/mod-compatibility.md)).
+- Grants Raw Meat / Foul Raw Meat diets (**Races → Playable Hiver raw meat diet**) and per-Hive bidirectional acid immunity, with racial dialogue recognition, vanilla Hive shirt wearability, and per-Hive **Western Hivers trade with this Hive** toggles (Off by default; fixes Western robotics shopkeepers too).
+- Standardized per-Hive gameplay toggles (**Deadhive** defaults to **Attacked on sight = On** and **Feeding = On**; others **Off**): predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, limb degradation, efficiency/speed sliders, sneak break/resume, crime rules), per-character attack-on-sight, NPC Hive recognition, and guarded same-Hive NPC recruitment.
 - Full localization across all 9 non-English Kenshi languages (settings, menus, notices, races, starts, and research).
 
 ## Screenshots
@@ -22,13 +21,12 @@ Play as Hive, Southern Hive, and Deadhive — including organic Queens who give 
 
 ## Requirements
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (latest version; for older Meitou Client compatibility versions, see GitHub Releases)
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.25.0`, API v4; for older Meitou Client compatibility versions, see GitHub Releases)
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent; falls back to Western Queen visuals if absent).
 
 ### Optional Compatibility Layers
 
-- Built-in, load-order-independent compatibility for **[Playable Races Unlocked](https://steamcommunity.com/sharedfiles/filedetails/?id=1701635693)** (`pru.mod`), **[Unlocked Subraces](https://steamcommunity.com/sharedfiles/filedetails/?id=1704271042)** (`UnlockedSubraces.mod`), **[Hives Expanded](https://steamcommunity.com/sharedfiles/filedetails/?id=1688546539)** (`Hiver_Expansion.mod`), and **[Hive Prosthetics](https://steamcommunity.com/sharedfiles/filedetails/?id=1820566492)** (`Hive Prosthetics.mod`).
-- **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides Southern/Deadhive/Queen child counterparts and child births when Kenshi Kids is also installed.
+- Built-in, load-order-independent compatibility for **24 Hiver Workshop mods & companion patches** (external Hiver races, Praetorian/Queen patches, UWE, equipment, and Hive building mods) — see the full [Mod Compatibility Guide](docs/wiki/mod-compatibility.md).
 
 ## Installation
 
@@ -42,7 +40,9 @@ Play as Hive, Southern Hive, and Deadhive — including organic Queens who give 
 
 ## Issues/Incompatibility
 
-Please report bugs, incompatibilities, or other issues on the [GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues) page. Issues posted on Nexus Mods or Steam Workshop may be overlooked.
+- **Incompatible RE_Kenshi DLL mods:** Disable `QueenBirth.mod` (`3777203526`) and `DarkHiveBirthing.mod` (`3786129514`) — Playable Hivers replaces both natively on Meitou Client and logs an error + startup warning if either is active. See the [Mod Compatibility Guide](docs/wiki/mod-compatibility.md) for the full supported & incompatible mod tables.
+- **Mid-campaign removal:** Removing an external Hive mod or toggling its compatibility Off mid-campaign is automatically recovered by Playable Hivers with stats, limbs, and gear intact, but **removing `PlayableHivers.mod` itself mid-campaign is not supported** while Playable Hivers characters exist in the save.
+- Please report bugs, incompatibilities, or other issues on the [GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues) page. Issues posted on Nexus Mods or Steam Workshop may be overlooked.
 
 ## Languages
 
@@ -122,11 +122,11 @@ For me AI is a tool that makes creative projects like this more accessible. I wo
 
 ## Documentation
 
+- `docs/wiki/mod-compatibility.md`: public Mod Compatibility Guide (supported mods, incompatible/redundant mods, per-Hive defaults, save-safety).
 - `docs/behaviors.md`: authoritative behavior & feature specification (testing North Star).
 - `docs/package.md`: packaging, staging, load order, and debug trace.
 - `docs/source-behavior.md`: inspected source behavior.
 - `docs/implementation-notes.md`: port mapping, design decisions, and runtime invariants.
-- [Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch) ([ownership contract](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch/blob/main/docs/ownership.md)): optional Kenshi Kids integration.
 - `AGENTS.md`: mod-local agent guidance for AI coding assistants.
 
 ## License

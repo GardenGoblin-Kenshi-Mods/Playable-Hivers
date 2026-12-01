@@ -4,12 +4,13 @@ using Meitou.Data.Gameplay;
 using Meitou.Simulation;
 using Meitou.Simulation.Kidnap;
 using Meitou.Simulation.Population;
+using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
 /// <summary>
-/// Prevents Deadhive NPCs from kidnapping or eating recognized player Fogmen while
-/// <see cref="HiveSettings.NpcDeadhiveRecognizePlayerDeadhive"/> is On, without sparing non-Deadhive squadmates.
+/// Prevents same-Hive NPC factions from kidnapping or eating recognized matching-Hive player Hivers while
+/// <see cref="HiveSettings.NpcDeadhiveRecognizePlayerDeadhive"/> is On, without sparing non-matching squadmates.
 /// </summary>
 static class FogmenCaptiveSpareRuntime
 {
@@ -40,7 +41,7 @@ static class FogmenCaptiveSpareRuntime
     }
 }
 
-/// <summary>Spares recognized player Fogmen from Deadhive kidnapping in <see cref="KidnapSystem.IsVictim"/>.</summary>
+/// <summary>Spares recognized matching-Hive player Hivers from same-Hive NPC kidnapping in <see cref="KidnapSystem.IsVictim"/>.</summary>
 [HarmonyPatch]
 static class FogmenKidnapSparePatch
 {
@@ -63,16 +64,19 @@ static class FogmenKidnapSparePatch
             return;
 
         CharacterCold? victimCold = characters.Cold(slot);
-        if (!FogmenAggroPolicy.IsPlayerFactionFogman(world, victimCold))
+        if (!FogmenAggroPolicy.TryGetPlayerFactionHive(world, victimCold, out var victimHive))
             return;
 
         var relations = FogmenCaptiveSpareRuntime.RelationsOf(__instance);
-        if (FogmenRaces.IsDeadhiveFaction(relations, faction))
+        if (HiveLineageRegistry.TryGetNpcHive(relations, faction, raceId: null, out var kidnapperHive)
+            && kidnapperHive == victimHive)
+        {
             __result = false;
+        }
     }
 }
 
-/// <summary>Spares recognized player Fogmen from Deadhive ground-body eating in <c>CaptiveSystem.BodyToEat</c>.</summary>
+/// <summary>Spares recognized matching-Hive player Hivers from same-Hive ground-body eating in <c>CaptiveSystem.BodyToEat</c>.</summary>
 [HarmonyPatch]
 static class FogmenBodyEatSparePatch
 {
@@ -95,11 +99,14 @@ static class FogmenBodyEatSparePatch
             return;
 
         var relations = FogmenCaptiveSpareRuntime.RelationsOf(__instance);
-        if (!FogmenAggroPolicy.IsDeadhiveOrNpcFogman(relations, cold))
+        if (!FogmenAggroPolicy.TryGetNpcHive(relations, cold, out var eaterHive))
             return;
 
         CharacterCold? bodyCold = characters.Cold(__result);
-        if (FogmenAggroPolicy.IsPlayerFactionFogman(world, bodyCold))
+        if (FogmenAggroPolicy.TryGetPlayerFactionHive(world, bodyCold, out var bodyHive)
+            && bodyHive == eaterHive)
+        {
             __result = -1;
+        }
     }
 }

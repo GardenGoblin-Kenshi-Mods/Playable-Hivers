@@ -2,13 +2,15 @@ using System.Reflection;
 using HarmonyLib;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
+using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
 /// <summary>
-/// Evaluates the live <see cref="HiveSettings.DeadhiveAcidImmunity"/> setting during weather checks.
-/// Keeps Western and Southern Hivers and all non-acid weather immunities untouched while letting
-/// playable Deadhive toggle acid immunity (rain, water, ground) live midgame.
+/// Evaluates each Hive's live <c>Acid immunity</c> setting bidirectionally during weather checks.
+/// Grants or removes <see cref="WeatherAffecting.Acid"/> immunity live midgame for every mapped playable
+/// Hive lineage without altering non-acid weather immunities (<c>DustStorm</c>, <c>Burning</c>, <c>Gas</c>)
+/// or unmapped non-Hiver races.
 /// </summary>
 [HarmonyPatch]
 static class FogmenAcidImmunityPatch
@@ -24,13 +26,12 @@ static class FogmenAcidImmunityPatch
 
     static void Postfix(RaceData __instance, WeatherAffecting kind, ref bool __result)
     {
-        if (!__result || kind != WeatherAffecting.Acid || _bridge is null)
+        if (kind != WeatherAffecting.Acid || _bridge is null)
             return;
 
-        if (!FogmenRaces.IsPlayableFogman(__instance.StringId))
+        if (!HiveLineageRegistry.TryGetPlayableHive(__instance.StringId, out var hive))
             return;
 
-        if (!_bridge.LiveDeadhiveAcidImmunity())
-            __result = false;
+        __result = _bridge.LiveAcidImmunity(hive);
     }
 }

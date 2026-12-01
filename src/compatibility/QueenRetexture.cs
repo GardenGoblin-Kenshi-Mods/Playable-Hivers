@@ -51,7 +51,9 @@ static class QueenRetexture
             return 0;
         }
 
-        bool useAlternate = useAlternateOverride ?? SavedUseAlternateOrDefault(session.ModId);
+        bool useAlternate = useAlternateOverride ?? session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.UseAlternateQueenMeshes),
+            defaultValue: true);
         if (!useAlternate)
         {
             session.Log("compat QueenRetexture: Use alternate Queen meshes is Off — Southern/Deadhive Queens keep Western Hive Queen mesh");

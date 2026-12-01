@@ -62,8 +62,8 @@ public sealed class FogmenFeedingTests
         testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
         testWorld.RunTicks(15);
 
-        // Mid-meal checks: playing eat clip, overhead progress bar shown, flesh degraded, hunger increased.
-        Assert.Equal(FogmenFeedTypes.FeedClip, feeder.Cold.ActionClip);
+        // Mid-meal checks: playing API v4 ModClip, overhead progress bar shown, flesh degraded, hunger increased.
+        Assert.Equal(FogmenFeedTypes.FeedClip, feeder.Cold.ModClip?.Name);
         Assert.NotNull(feeder.Cold.ModTaskBar);
         Assert.Equal(FogmenFeedTypes.TaskBarCaption, feeder.Cold.ModTaskBar.Value.Text);
         Assert.True(feeder.Cold.ModTaskBar.Value.Progress > 0f);
@@ -76,7 +76,7 @@ public sealed class FogmenFeedingTests
         testWorld.RunTicks(1500);
 
         Assert.Equal(0, feedSystem.ActiveCount);
-        Assert.Null(feeder.Cold.ActionClip);
+        Assert.Null(feeder.Cold.ModClip);
         Assert.Null(feeder.Cold.ModTaskBar);
         Assert.False(testWorld.World.Characters.TryResolveNext(corpse.Id, out _), "Depleted corpse should be removed cleanly.");
     }
@@ -611,16 +611,16 @@ public sealed class FogmenFeedingTests
 
         testWorld.RunTicks(10);
         Assert.Equal(3, feedSystem.ActiveCount);
-        Assert.Equal(FogmenFeedTypes.FeedClip, fogA.Cold.ActionClip);
-        Assert.Equal(FogmenFeedTypes.FeedClip, fogB.Cold.ActionClip);
-        Assert.Equal(FogmenFeedTypes.FeedClip, fogC.Cold.ActionClip);
+        Assert.Equal(FogmenFeedTypes.FeedClip, fogA.Cold.ModClip?.Name);
+        Assert.Equal(FogmenFeedTypes.FeedClip, fogB.Cold.ModClip?.Name);
+        Assert.Equal(FogmenFeedTypes.FeedClip, fogC.Cold.ModClip?.Name);
 
         // Let all three deplete the corpse together: total hunger gained stays bounded by initial consumable flesh.
         testWorld.RunTicks(1000);
         Assert.Equal(0, feedSystem.ActiveCount);
-        Assert.Null(fogA.Cold.ActionClip);
-        Assert.Null(fogB.Cold.ActionClip);
-        Assert.Null(fogC.Cold.ActionClip);
+        Assert.Null(fogA.Cold.ModClip);
+        Assert.Null(fogB.Cold.ModClip);
+        Assert.Null(fogC.Cold.ModClip);
 
         float totalHungerGain =
             (fogA.Cold.Medical.Hunger - 0.2f)
@@ -656,7 +656,7 @@ public sealed class FogmenFeedingTests
 
             Assert.Equal(1, feedSystem.ActiveCount);
             Assert.Equal(CharacterOrders.None, feeder.Cold.Orders & CharacterOrders.Sneak);
-            Assert.Equal(FogmenFeedTypes.FeedClip, feeder.Cold.ActionClip);
+            Assert.Equal(FogmenFeedTypes.FeedClip, feeder.Cold.ModClip?.Name);
 
             testWorld.RunTicks(300);
             Assert.Equal(0, feedSystem.ActiveCount);
@@ -837,7 +837,7 @@ public sealed class FogmenFeedingTests
         Assert.NotNull(speedProp);
         var attr = (Meitou.Modding.SettingAttribute?)Attribute.GetCustomAttribute(speedProp, typeof(Meitou.Modding.SettingAttribute));
         Assert.NotNull(attr);
-        Assert.Equal("Deadhive", attr.SubGroup);
+        Assert.Equal("Feeding", attr.SubGroup);
         Assert.Equal(0.05, attr.Min);
         Assert.Equal(3.0, attr.Max);
         Assert.Equal(0.05, attr.Step);

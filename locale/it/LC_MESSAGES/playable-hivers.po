@@ -13,14 +13,8 @@ msgstr "Razze"
 msgid "Playable Queens"
 msgstr "Regine giocabili"
 
-msgid "When On (default), Western, Southern, and Deadhive Queens are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
-msgstr "Se attivo (predefinito), le Regine dell'Alveare Occidentale, Meridionale e Morto sono selezionabili nella creazione del personaggio e gli inizi Regina (Regina esiliata, Regina dell'Alveare Morto) vengono mostrati. Se disattivo, vengono rimossi dalla creazione e dagli inizi senza influire sulle Regine esistenti o sui parti nei salvataggi attivi. Si applica subito."
-
 msgid "Playable Hiver raw meat diet"
 msgstr "Dieta di carne cruda per gli Alveari giocabili"
-
-msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, and cloned Hives Expanded Praetorians) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
-msgstr "Se attivo (predefinito), tutte le razze di Playable Hivers (Regina Occidentale, Alveare Meridionale, Alveare Morto e Pretoriani clonati di Hives Expanded) possono mangiare carne cruda e carne cruda avariata. Se disattivo, vengono rimosse dai loro cibi speciali. Richiede il riavvio del gioco dopo la modifica."
 
 msgid "Starts"
 msgstr "Inizi"
@@ -33,9 +27,6 @@ msgstr "Se attivo (predefinito), gli inizi personalizzati di Playable Hivers (Re
 
 msgid "Starter Hive Buildings research"
 msgstr "Ricerca iniziale Edifici dell'Alveare"
-
-msgid "When On (default), Exiled Queen, Exiled Troupe, Deadhive Queen, and The Hive Exile start with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "Se attivo (predefinito), Regina esiliata, Compagnia esiliata, Regina dell'Alveare Morto e L'esiliato dell'Alveare iniziano con la ricerca Edifici dell'Alveare sbloccata. Se disattivo, partono senza di essa per la normale progressione con i progetti. Si applica subito alle nuove partite."
 
 msgid "Blueprints"
 msgstr "Progetti"
@@ -82,20 +73,8 @@ msgstr "Secondi in cui una Regina resta priva di sensi dopo il parto quando «Re
 msgid "Newborn unconscious after birth"
 msgstr "Neonato privo di sensi dopo il parto"
 
-msgid "When On (default), newborns start unconscious for the configured recovery duration (re-applied after closing the recruit editor unless suppressed by a child-birth patch). When Off, newborns stay conscious. Applies live to the next birth."
-msgstr "Se attivo (predefinito), i neonati nascono privi di sensi per la durata di recupero configurata (riapplicata alla chiusura dell'editor reclute salvo soppressione da una patch dedicata). Se disattivo, restano coscienti. Si applica al parto successivo."
-
 msgid "Newborn recovery duration (s)"
 msgstr "Durata recupero del neonato (s)"
-
-msgid "Seconds Western and Southern Hive newborns remain unconscious after birth (0–1800 s, default 600 s). Applies live to the next birth."
-msgstr "Secondi in cui i neonati dell'Alveare Occidentale e Meridionale restano privi di sensi dopo la nascita (0–1800 s, predefinito 600 s). Si applica al parto successivo."
-
-msgid "Deadhive newborn recovery duration (s)"
-msgstr "Durata recupero neonato Alveare Morto (s)"
-
-msgid "Seconds Deadhive newborns remain unconscious after birth (0–1800 s, default 300 s). Applies live to the next birth."
-msgstr "Secondi in cui i neonati dell'Alveare Morto restano privi di sensi dopo la nascita (0–1800 s, predefinito 300 s). Si applica al parto successivo."
 
 msgid "Newborn starting hunger"
 msgstr "Fame iniziale del neonato"
@@ -112,53 +91,23 @@ msgstr "Ore minime di gioco che una Regina deve attendere tra un parto e l'altro
 msgid "Drone birth hunger cost"
 msgstr "Costo fame per parto Drone"
 
-msgid "Base hunger cost to birth a Worker Drone (0–300, default 100). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "Costo base in fame per partorire un Drone operaio (0–300, predefinito 100). Aggiorna subito il menu della Regina e il parto successivo; le Regine dell'Alveare Morto lo scalano secondo la loro percentuale."
-
 msgid "Soldier Drone birth hunger cost"
 msgstr "Costo fame per parto Drone soldato"
-
-msgid "Base hunger cost to birth a Soldier Drone (0–300, default 180). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "Costo base in fame per partorire un Drone soldato (0–300, predefinito 180). Aggiorna subito il menu della Regina e il parto successivo; le Regine dell'Alveare Morto lo scalano secondo la loro percentuale."
 
 msgid "Prince birth hunger cost"
 msgstr "Costo fame per parto Principe"
 
-msgid "Base hunger cost to birth a Prince (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "Costo base in fame per partorire un Principe (0–300, predefinito 230). Aggiorna subito il menu della Regina e il parto successivo; le Regine dell'Alveare Morto lo scalano secondo la loro percentuale."
-
 msgid "Queen birth hunger cost"
 msgstr "Costo fame per parto Regina"
-
-msgid "Base hunger cost to birth a Queen (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "Costo base in fame per partorire una Regina (0–300, predefinito 230). Aggiorna subito il menu della Regina e il parto successivo; le Regine dell'Alveare Morto lo scalano secondo la loro percentuale."
 
 msgid "Deadhive"
 msgstr "Alveare Morto"
 
-msgid "Deadhive birth cost (%)"
-msgstr "Costo parto Alveare Morto (%)"
-
-msgid "Percentage of base caste hunger costs paid by Deadhive Queens (10–100%, default 33%). Updates the Deadhive Queen's Give birth menu and next birth live."
-msgstr "Percentuale del costo base in fame di ogni casta pagata dalle Regine dell'Alveare Morto (10–100%, predefinito 33%). Aggiorna subito il menu e il parto successivo."
-
-msgid "Deadhive attacked on sight"
-msgstr "Alveare Morto attaccato a vista"
-
-msgid "When On, NPC factions attack individual player Deadhive characters on sight regardless of faction alliance (exempting NPC Deadhive, animals, and hired contracts), without changing player-faction relations or marking non-Deadhive squadmates hostile. Off by default. Applies live midgame."
-msgstr "Se attivo, le fazioni PNG attaccano a vista i singoli personaggi dell'Alveare Morto del giocatore indipendentemente dalle alleanze (esclusi PNG dell'Alveare Morto, animali e mercenari assoldati), senza alterare le relazioni di fazione o rendere ostili gli altri compagni. Disattivo per impostazione predefinita. Si applica subito."
-
 msgid "Consume corpses"
 msgstr "Divora cadaveri"
 
-msgid "When On (default), player Deadhive characters can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
-msgstr "Se attivo (predefinito), i personaggi dell'Alveare Morto del giocatore possono tenere premuto il tasto destro su un cadavere non robotico idoneo per nutrirsene, degradando le parti del corpo per recuperare fame. Si applica subito."
-
 msgid "Feed on incapacitated"
 msgstr "Nutriti di vittime inabilitate"
-
-msgid "When On (default), player Deadhive characters can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
-msgstr "Se attivo (predefinito), i personaggi dell'Alveare Morto del giocatore possono tenere premuto il tasto destro su una vittima non robotica priva di sensi o legata per nutrirsene, infliggendo danni reali agli arti e recuperando fame. Si applica subito."
 
 msgid "Feeding efficiency"
 msgstr "Efficienza di nutrimento"
@@ -169,59 +118,17 @@ msgstr "Moltiplicatore della fame recuperata per unità di carne consumata (0,25
 msgid "Feeding speed"
 msgstr "Velocità di nutrimento"
 
-msgid "Multiplier for how quickly playable Deadhive characters consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
-msgstr "Moltiplicatore della rapidità con cui i personaggi dell'Alveare Morto consumano carne e arti (0,05–3,0×, predefinito 1,0×; ~0,15× equivale alla velocità del palo base). Indipendente dall'efficienza. Si applica subito, anche alle sessioni in corso."
-
 msgid "Feeding bloodspatter"
 msgstr "Schizzi di sangue durante il pasto"
 
-msgid "When On (default), playable Deadhive characters accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
-msgstr "Se attivo (predefinito), i personaggi dell'Alveare Morto accumulano il sangue della vittima su testa, torso e braccia tramite lo shader del sangue mentre si nutrono; si asciuga e svanisce col tempo o si lava più velocemente sotto la pioggia e in acqua. Si applica subito."
-
 msgid "Feeding bloodspatter buildup"
 msgstr "Accumulo schizzi di sangue"
-
-msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Deadhive character (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
-msgstr "Moltiplicatore della velocità con cui gli schizzi di sangue della vittima si accumulano durante il pasto (0,25–5,0×, predefinito 1,0×). Valori più alti ricoprono più rapidamente a ogni morso. Si applica subito."
 
 msgid "Feeding bloodspatter decay"
 msgstr "Dissolvenza schizzi di sangue"
 
 msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
 msgstr "Moltiplicatore della velocità con cui gli schizzi di sangue si asciugano, svaniscono e si lavano via sotto la pioggia o in acqua (0,25–5,0×, predefinito 1,0×). Valori più bassi li fanno durare più a lungo; valori più alti li rimuovono prima. Si applica subito."
-
-msgid "Deadhive acid immunity"
-msgstr "Immunità all'acido dell'Alveare Morto"
-
-msgid "When On (default), playable Deadhive characters keep Hive acid immunity (acid rain, acid water, acid ground). When Off, playable Deadhive characters take vanilla acid damage while Western and Southern Hivers remain immune. Applies live midgame."
-msgstr "Se attivo (predefinito), i personaggi dell'Alveare Morto mantengono l'immunità all'acido dell'Alveare (pioggia, acqua e terreno acidi). Se disattivo, subiscono i danni da acido base mentre Alveare Occidentale e Meridionale restano immuni. Si applica subito."
-
-msgid "NPC Deadhive recognize player Deadhive"
-msgstr "I PNG dell'Alveare Morto riconoscono quelli del giocatore"
-
-msgid "When On, NPC Deadhive (Fogmen) do not attack, kidnap, or eat player Deadhive characters unless provoked, without altering Deadhive-to-player faction standing or sparing non-Deadhive squadmates. Off by default. Applies live midgame."
-msgstr "Se attivo, i PNG dell'Alveare Morto (Uomini della Nebbia) non attaccano, rapiscono o divorano i personaggi dell'Alveare Morto del giocatore se non provocati, senza alterare le relazioni di fazione o risparmiare altri compagni. Disattivo per impostazione predefinita. Si applica subito."
-
-msgid "Allow Deadhive recruitment"
-msgstr "Consenti reclutamento Alveare Morto"
-
-msgid "When On, playable Deadhive Princes and Deadhive Queens who initiate dialogue with eligible NPC Deadhive can recruit them into the player squad (opens recruit editor). Non-Deadhive speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "Se attivo, i Principi e le Regine dell'Alveare Morto giocabili che avviano un dialogo con PNG idonei dell'Alveare Morto possono reclutarli nella squadra (apre l'editor reclute). Gli altri parlanti non ricevono mai opzioni di reclutamento. Disattivo per impostazione predefinita. Si applica subito."
-
-msgid "Any Deadhive caste can recruit"
-msgstr "Qualsiasi casta dell'Alveare Morto può reclutare"
-
-msgid "When On, any playable Deadhive caste (Worker, Soldier, Prince, Queen, or Praetorian) can recruit NPC Deadhive through dialogue instead of only Deadhive Princes and Deadhive Queens. Off by default. Applies live midgame."
-msgstr "Se attivo, qualsiasi casta giocabile dell'Alveare Morto (Operaio, Soldato, Principe, Regina o Pretoriano) può reclutare PNG dell'Alveare Morto via dialogo invece di soli Principi e Regine. Disattivo per impostazione predefinita. Si applica subito."
-
-msgid "Dialogue"
-msgstr "Dialoghi"
-
-msgid "Western Hivers trade with Southern Hivers & Deadhive"
-msgstr "Alveare Occidentale commercia con Meridionale e Morto"
-
-msgid "When Off (default), Western Hive shopkeepers and robotics shops treat Southern Hivers and Deadhive (including Queens) as Hiveless and refuse trade. When On, they trade normally while still recognizing them as Hive. Applies live midgame."
-msgstr "Se disattivo (predefinito), i mercanti e i negozi di robotica dell'Alveare Occidentale trattano Alveare Meridionale e Alveare Morto (incluse le Regine) come Senza-Alveare e rifiutano il commercio. Se attivo, commerciano normalmente pur riconoscendoli come Alveare. Si applica subito."
 
 msgid "Compatibility — Queen Retexture"
 msgstr "Compatibilità — Queen Retexture"
@@ -244,29 +151,14 @@ msgstr "Funzionalità aggiuntiva di Unlocked Subraces: se attivo (predefinito), 
 msgid "Use Unlocked Subraces robotic Queen"
 msgstr "Usa Regina robotica di Unlocked Subraces"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
-msgstr "Comportamento in conflitto di Unlocked Subraces (disattivo per impostazione predefinita per preservare la Regina organica di Playable Hivers): se attivo, applica alle Regine la fisiologia robotica a fame zero di Unlocked Subraces (è robot = vero, tasso di fame = 0, velocità 50–100). Le Regine robotiche non possono mangiare per recuperare il costo in fame del parto. Richiede il riavvio del gioco."
-
-msgid "Compatibility — Hives Expanded"
-msgstr "Compatibilità — Hives Expanded"
-
 msgid "Playable Praetorians"
 msgstr "Pretoriani giocabili"
-
-msgid "When On (default), cloned Hives Expanded Western, Southern, and Deadhive Praetorians appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians or recruited Deadhive Praetorians in active saves. Applies live."
-msgstr "Se attivo (predefinito), i Pretoriani clonati di Hives Expanded (Occidentale, Meridionale e Alveare Morto) appaiono nella creazione del personaggio e negli inizi dell'Alveare. Se disattivo, vengono nascosti dalla creazione senza influire sui Pretoriani già presenti o reclutati nei salvataggi attivi. Si applica subito."
 
 msgid "Queen Praetorian births"
 msgstr "Parti di Pretoriano della Regina"
 
-msgid "When On (default), player Queens gain a Give birth: Praetorian action spawning cloned Hives Expanded giant Praetorians. Applies live midgame."
-msgstr "Se attivo (predefinito), le Regine del giocatore ottengono l'azione Partorisci: Pretoriano per generare Pretoriani giganti clonati di Hives Expanded. Si applica subito."
-
 msgid "Praetorian birth hunger cost"
 msgstr "Costo fame per parto Pretoriano"
-
-msgid "Base hunger cost to birth a Hives Expanded giant Praetorian (0–300, default 230, aligned with Queen and Prince costs). Deadhive Queens scale this by the Deadhive birth cost percentage. Applies live midgame."
-msgstr "Costo base in fame per partorire un Pretoriano gigante di Hives Expanded (0–300, predefinito 230, allineato a Regina e Principe). Le Regine dell'Alveare Morto lo scalano secondo la loro percentuale. Si applica subito."
 
 # Right-click menu verbs, task bar & recruitment choice
 
@@ -304,9 +196,6 @@ msgstr "I parti della Regina sono disabilitati nelle impostazioni di Playable Hi
 
 msgid "Queen offspring births are disabled in Playable Hivers settings."
 msgstr "I parti di nuove Regine sono disabilitati nelle impostazioni di Playable Hivers."
-
-msgid "Hives Expanded Praetorian births are disabled in Playable Hivers settings."
-msgstr "I parti di Pretoriani di Hives Expanded sono disabilitati nelle impostazioni di Playable Hivers."
 
 msgid "Give birth requires a Playable Hivers player Queen."
 msgstr "Partorire richiede una Regina del giocatore di Playable Hivers."
@@ -407,3 +296,239 @@ msgstr "Edifici dell'Alveare"
 
 msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
 msgstr "Abitazioni e arredi organici dell'alveare: capanna comune, capanna della regina, porte e trono."
+
+# Per-Hive settings, external compatibility & runtime notices
+
+msgid "Acid immunity"
+msgstr "Immunità all'acido"
+
+msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
+msgstr "Funzione aggiuntiva di Just a Hiver Mod: quando attiva (predefinito), propaga gli sblocchi degli slot cappello e camicia di Just a Hiver Mod (niente cappelli = falso sui Soldati, niente camicie = falso su Alveare Morto e Regine) sugli Alveari derivati dal gioco base di Playable Hivers. Richiede il riavvio del gioco."
+
+msgid "Allow NPC Hive recruitment"
+msgstr "Consenti reclutamento Alveari PNG"
+
+msgid "Any Hive caste can recruit"
+msgstr "Qualsiasi casta dell'Alveare può reclutare"
+
+msgid "Apply Just a Hiver Mod equipment slot unlocks"
+msgstr "Applica sblocchi slot equipaggiamento di Just a Hiver Mod"
+
+msgid "Ashland Hive"
+msgstr "Alveare delle Ceneri"
+
+msgid "Attacked on sight"
+msgstr "Attaccati a vista"
+
+msgid "Compatibility — Just a Hiver Mod"
+msgstr "Compatibilità — Just a Hiver Mod"
+
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
+msgstr "Comportamento in conflitto di Unlocked Subraces (disattivato per impostazione predefinita per preservare la Regina organica di Playable Hivers): se attivo, applica la fisiologia robotica senza fame di Unlocked Subraces (robot = sì, fame = 0, velocità 50–100) alle Regine derivate dal gioco base di Playable Hivers. Le Regine robotiche non possono mangiare per compensare i costi di fame del parto. Richiede il riavvio."
+
+msgid "Dark Hive"
+msgstr "Alveare Oscuro"
+
+msgid "Eastern Hive"
+msgstr "Alveare Orientale"
+
+msgid "Enable Ashland Hive compatibility"
+msgstr "Abilita compatibilità Alveare delle Ceneri"
+
+msgid "Enable Dark Hive compatibility"
+msgstr "Abilita compatibilità Alveare Oscuro"
+
+msgid "Enable Eastern Hive compatibility"
+msgstr "Abilita compatibilità Alveare Orientale"
+
+msgid "Enable Feral Hive compatibility"
+msgstr "Abilita compatibilità Alveare Ferale"
+
+msgid "Enable Northern Hive compatibility"
+msgstr "Abilita compatibilità Alveare Settentrionale"
+
+msgid "Enable Pearl Hive compatibility"
+msgstr "Abilita compatibilità Alveare Perla"
+
+msgid "Enable Primordial Hive compatibility"
+msgstr "Abilita compatibilità Alveare Primordiale"
+
+msgid "Enable Sandstorm Hive compatibility"
+msgstr "Abilita compatibilità Alveare Tempesta di Sabbia"
+
+msgid "Enable Swampland Hive compatibility"
+msgstr "Abilita compatibilità Alveare delle Paludi"
+
+msgid "Enable Veil Hive compatibility"
+msgstr "Abilita compatibilità Alveare del Velo"
+
+msgid "Feral Hive"
+msgstr "Alveare Ferale"
+
+msgid "Hive Factions"
+msgstr "Fazioni dell'Alveare"
+
+msgid "Hunger cost for this Hive's Queen to birth a Prince (0–300). Applies live to the birth menu and next birth."
+msgstr "Costo di fame per far partorire un Principe alla Regina di questo Alveare (0–300). Si applica subito al menu e al prossimo parto."
+
+msgid "Hunger cost for this Hive's Queen to birth a Queen (0–300). Applies live to the birth menu and next birth."
+msgstr "Costo di fame per far partorire una Regina alla Regina di questo Alveare (0–300). Si applica subito al menu e al prossimo parto."
+
+msgid "Hunger cost for this Hive's Queen to birth a Soldier Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "Costo di fame per far partorire un Fuco Soldato alla Regina di questo Alveare (0–300). Si applica subito al menu e al prossimo parto."
+
+msgid "Hunger cost for this Hive's Queen to birth a Worker Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "Costo di fame per far partorire un Fuco Operaio alla Regina di questo Alveare (0–300). Si applica subito al menu e al prossimo parto."
+
+msgid "Hunger cost for this Hive's Queen to birth a giant Praetorian (0–300). Applies live to the birth menu and next birth."
+msgstr "Costo di fame per far partorire un Pretoriano gigante alla Regina di questo Alveare (0–300). Si applica subito al menu e al prossimo parto."
+
+msgid "Incompatible mod detected: DarkHiveBirthing.mod (RE_Kenshi). Disable it — Playable Hivers handles Dark Hive Queen birthing natively."
+msgstr "Mod incompatibile rilevata: DarkHiveBirthing.mod (RE_Kenshi). Disattivala — Playable Hivers gestisce nativamente i parti della Regina dell'Alveare Oscuro."
+
+msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
+msgstr "Mod incompatibile rilevata: QueenBirth.mod (RE_Kenshi). Disattivala — Playable Hivers la sostituisce nativamente."
+
+msgid "Join the Hive (recruit)"
+msgstr "Unisciti all'Alveare (recluta)"
+
+msgid "Multiplier for how quickly feeding Hivers consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
+msgstr "Moltiplicatore della velocità con cui gli Alveari consumano carne e arti durante il pasto (0,05–3,0×, predefinito 1,0×; ~0,15× corrisponde al palo vanilla). Indipendente dall'efficienza nutrizionale. Si applica subito, anche durante i pasti in corso."
+
+msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Hiver (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
+msgstr "Moltiplicatore della velocità con cui gli schizzi di sangue della vittima si accumulano su un Alveare che si nutre (0,25–5,0×, predefinito 1,0×). Valori più alti lo sporcano più rapidamente a ogni morso. Si applica subito."
+
+msgid "NPC Hives recognize matching player Hivers"
+msgstr "Gli Alveari PNG riconoscono gli Alveari giocatore corrispondenti"
+
+msgid "Northern Hive"
+msgstr "Alveare Settentrionale"
+
+msgid "Pearl Hive"
+msgstr "Alveare Perla"
+
+msgid "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact."
+msgstr "Playable Hivers ha recuperato {1} personaggio/i da una mod Alveare rimossa o disattivata con statistiche, arti ed equipaggiamento intatti."
+
+msgid "Praetorian births are disabled in Playable Hivers settings."
+msgstr "I parti di Pretoriani sono disabilitati nelle impostazioni di Playable Hivers."
+
+msgid "Primordial Hive"
+msgstr "Alveare Primordiale"
+
+msgid "Sandstorm Hive"
+msgstr "Alveare Tempesta di Sabbia"
+
+msgid "Seconds this Hive's newborns remain unconscious after birth (0–1800 s). Applies live to the next birth."
+msgstr "Secondi in cui i neonati di questo Alveare restano incoscienti dopo il parto (0–1800 s). Si applica al prossimo parto."
+
+msgid "Southern Hive"
+msgstr "Alveare Meridionale"
+
+msgid "Starter Hive Technology research"
+msgstr "Ricerca iniziale Tecnologia dell'Alveare"
+
+msgid "Swampland Hive"
+msgstr "Alveare delle Paludi"
+
+msgid "Veil Hive"
+msgstr "Alveare del Velo"
+
+msgid "Western Hive"
+msgstr "Alveare Occidentale"
+
+msgid "Western Hivers trade with this Hive"
+msgstr "L'Alveare Occidentale commercia con questo Alveare"
+
+msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
+msgstr "Se disattivato (predefinito), i mercanti e i negozi di robotica dell'Alveare Occidentale respingono questo Alveare come Senza-Alveare. Se attivo, commerciano normalmente riconoscendolo come Alveare. Si applica subito."
+
+msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
+msgstr "Se attivo (predefinito), gli inizi dell'Alveare partono con la ricerca Edifici dell'Alveare sbloccata. Se disattivato, iniziano senza di essa per la normale progressione tramite progetti. Si applica subito alle nuove partite."
+
+msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
+msgstr "Se attivo (predefinito), Playable Hivers clona e integra questa mod Alveare esterna con pieno supporto a parti della Regina, dialoghi, equipaggiamento e comportamenti per Alveare. Se disattivato, le razze originali non vengono clonate (i personaggi salvati vengono ripristinati alla razza di origine). Richiede il riavvio."
+
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
+msgstr "Se attivo (predefinito), le Regine il cui Alveare dispone di una casta di Pretoriano gigante caricata ottengono l'azione Partorisci: Pretoriano. Si applica subito."
+
+msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
+msgstr "Se attivo (predefinito), tutte le razze di Playable Hivers (Regina Occidentale, Alveare Meridionale, Alveare Morto, Pretoriani clonati e razze esterne abilitate) possono mangiare Carne cruda e Carne cruda marcia. Se disattivato, questi alimenti vengono rimossi dalla loro dieta speciale. Richiede il riavvio."
+
+msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
+msgstr "Se attivo (predefinito), i Pretoriani giganti clonati da Hives Expanded o da patch esterne compaiono nella creazione del personaggio e negli inizi Alveare. Se disattivato, vengono nascosti senza influenzare i Pretoriani esistenti nei salvataggi. Si applica subito."
+
+msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
+msgstr "Se attivo (predefinito), gli Alveari che si nutrono accumulano il sangue della vittima su testa, torace e braccia tramite lo shader del sangue; il sangue si asciuga e svanisce col tempo o si lava via più in fretta con pioggia e acqua. Si applica subito."
+
+msgid "When On (default), newborns start unconscious for their Hive's configured recovery duration (re-applied after closing the recruit editor). When Off, newborns stay conscious. Applies live to the next birth."
+msgstr "Se attivo (predefinito), i neonati iniziano incoscienti per la durata di recupero configurata per il loro Alveare (riapplicata alla chiusura dell'editor reclute). Se disattivato, restano coscienti. Si applica al prossimo parto."
+
+msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
+msgstr "Se attivo (predefinito), gli Alveari giocabili di questo Alveare sono immuni a pioggia acida, acqua acida e terreno acido. Se disattivato, subiscono il normale danno da acido. Si applica subito."
+
+msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
+msgstr "Se attivo (predefinito), le Regine giocabili di tutti gli Alveari abilitati sono selezionabili nella creazione del personaggio e compaiono gli inizi Regina (Regina Esiliata, Regina dell'Alveare Morto). Se disattivato, vengono nascoste senza influenzare Regine o parti nei salvataggi. Si applica subito."
+
+msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
+msgstr "Se attivo, gli inizi dell'Alveare sbloccano automaticamente anche le ricerche Hive Technology e Campfire Cooking di HiveBuildings.mod all'inizio di una nuova partita. Disattivato di default per una progressione naturale. Richiede HiveBuildings.mod; si applica alle nuove partite."
+
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
+msgstr "Se attivo, gli Alveari PNG (Alveare Morto, Alveare Meridionale, Alveare Occidentale e fazioni esterne caricate) non attaccano, rapiscono o divorano gli Alveari giocatore della stessa specie se non provocati, senza alterare le relazioni di fazione né risparmiare altri compagni di squadra. Disattivato di default. Si applica subito."
+
+msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
+msgstr "Se attivo, qualsiasi casta giocabile di un Alveare (Operaio, Soldato, Principe, Regina o Pretoriano) può reclutare gli Alveari PNG corrispondenti tramite dialogo anziché solo Principi e Regine. Disattivato di default. Si applica subito."
+
+msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
+msgstr "Se attivo, le fazioni PNG non esenti attaccano a vista i singoli Alveari giocatore di questo Alveare indipendentemente dalle alleanze (esclusi PNG dello stesso Alveare, animali e mercenari assoldati), senza modificare le relazioni di fazione né colpire altri compagni di squadra. Si applica subito."
+
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
+msgstr "Se attivo, Principi e Regine giocabili che avviano un dialogo con Alveari PNG idonei (non unici e non mercanti) del proprio Alveare possono reclutarli nella squadra del giocatore (apre l'editor reclute). Gli altri personaggi non ricevono mai opzioni di reclutamento. Disattivato di default. Si applica subito."
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
+msgstr "Se attivo, gli Alveari giocatore di questo Alveare possono tenere premuto il tasto destro su un cadavere non robotico idoneo per nutrirsene, degradandone gli arti per ripristinare la fame. Si applica subito."
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
+msgstr "Se attivo, gli Alveari giocatore di questo Alveare possono tenere premuto il tasto destro su una vittima non robotica incosciente o immobilizzata per nutrirsene, infliggendo veri danni agli arti e ripristinando la fame. Si applica subito."
+
+msgid "Ashen Hive"
+msgstr "Alveare Cinereo"
+
+msgid "Enable Ashen Hive compatibility"
+msgstr "Abilita compatibilità Alveare Cinereo"
+
+msgid "Visceral Hive"
+msgstr "Alveare Viscerale"
+
+msgid "Enable Visceral Hive compatibility"
+msgstr "Abilita compatibilità Alveare Viscerale"
+
+msgid "Midland Hive"
+msgstr "Alveare delle Terre Centrali"
+
+msgid "Enable Midland Hive compatibility"
+msgstr "Abilita compatibilità Alveare delle Terre Centrali"
+
+msgid "Compatibility — Praetorian Fix"
+msgstr "Compatibilità — Praetorian Fix"
+
+msgid "Apply Praetorian fix shirt unlocks"
+msgstr "Applica sblocchi camicia di Praetorian fix"
+
+msgid "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing."
+msgstr "Funzione aggiuntiva di Praetorian fix: quando attiva (predefinito), propaga gli sblocchi dello slot camicia di Praetorian fix.mod (niente camicie = falso) su Alveare Morto e Pretoriani di Hives Expanded in Playable Hivers. Richiede il riavvio del gioco."
+
+msgid "All-Hivers test start"
+msgstr "Avvio di test Tutti gli Alveari"
+
+msgid "When On (or when MEITOU_PLAYABLE_HIVERS_DEBUG=1 is set), adds the All Hivers (Test) start to New Game, spawning one character of every loaded Playable Hivers race and sub-race (grouped one squad per Hive) at The Hub. Off by default. Applies live."
+msgstr "Quando attivo (o con MEITOU_PLAYABLE_HIVERS_DEBUG=1), aggiunge l'avvio «All Hivers (Test)» a Nuova partita, generando un personaggio per ogni razza e sottorazza Playable Hivers caricata (una squadra per Alveare) presso The Hub. Disattivato di default. Si applica subito."
+
+msgid "Compatibility — Ultimate Hive Mod"
+msgstr "Compatibilità — Ultimate Hive Mod"
+
+msgid "Normalize Praetorian HP (UHM half-HP balance)"
+msgstr "Normalizza PV dei Pretoriani (bilanciamento metà PV UHM)"
+
+msgid "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing."
+msgstr "Funzione di bilanciamento di Ultimate Hive Mod: quando attiva (predefinito), normalizza tutti i Pretoriani giocabili registrati alla scala ~metà PV di Ultimate Hive Mod (300 Testa / 250 Corpo standard, 250/200 Alveare Morto, 350/300 Alveare Oscuro) indipendentemente dall'ordine di caricamento. Quando disattiva, ripristina i PV completi di Hives Expanded (600/400/350 standard, 400/300/250 Alveare Morto, 500/400/350 Alveare Oscuro) su tutti i Pretoriani. Richiede il riavvio del gioco."

@@ -13,14 +13,8 @@ msgstr "种族"
 msgid "Playable Queens"
 msgstr "可选蜂后"
 
-msgid "When On (default), Western, Southern, and Deadhive Queens are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
-msgstr "开启（默认）时，西蜂巢、南蜂巢与死蜂巢蜂后可在创建角色时选择，并显示蜂后开局（流亡蜂后、死蜂巢蜂后）。关闭时，将从创建角色与开局列表中隐藏，不影响现有存档中的蜂后或繁殖功能。即时生效。"
-
 msgid "Playable Hiver raw meat diet"
 msgstr "可选蜂巢人食用生肉"
-
-msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, and cloned Hives Expanded Praetorians) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
-msgstr "开启（默认）时，Playable Hivers 的全部种族（西蜂后、南蜂巢、死蜂巢以及克隆的 Hives Expanded 禁卫）均可食用生肉与腐败生肉。关闭时，两者将从特殊食物列表中移除。修改后需要重启游戏。"
 
 msgid "Starts"
 msgstr "开局"
@@ -33,9 +27,6 @@ msgstr "开启（默认）时，Playable Hivers 的自定义开局（流亡蜂�
 
 msgid "Starter Hive Buildings research"
 msgstr "初始解锁“蜂巢建筑”研究"
-
-msgid "When On (default), Exiled Queen, Exiled Troupe, Deadhive Queen, and The Hive Exile start with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "开启（默认）时，流亡蜂后、流亡小队、死蜂巢蜂后与蜂巢流放者开局即解锁“蜂巢建筑”研究。关闭时，开局不解锁以便按原版蓝图进度获取。对新游戏即时生效。"
 
 msgid "Blueprints"
 msgstr "蓝图"
@@ -82,20 +73,8 @@ msgstr "启用“繁殖后蜂后昏迷”时，蜂后繁殖后保持昏迷的秒
 msgid "Newborn unconscious after birth"
 msgstr "新生儿出生后昏迷"
 
-msgid "When On (default), newborns start unconscious for the configured recovery duration (re-applied after closing the recruit editor unless suppressed by a child-birth patch). When Off, newborns stay conscious. Applies live to the next birth."
-msgstr "开启（默认）时，新生儿出生后将昏迷一段设定的恢复时间（关闭招募编辑器后会重新生效，除非被幼年繁殖补丁抑制）。关闭时，新生儿保持清醒。自下次繁殖起即时生效。"
-
 msgid "Newborn recovery duration (s)"
 msgstr "新生儿恢复时间（秒）"
-
-msgid "Seconds Western and Southern Hive newborns remain unconscious after birth (0–1800 s, default 600 s). Applies live to the next birth."
-msgstr "西蜂巢与南蜂巢新生儿出生后保持昏迷的秒数（0–1800 秒，默认 600 秒）。自下次繁殖起即时生效。"
-
-msgid "Deadhive newborn recovery duration (s)"
-msgstr "死蜂巢新生儿恢复时间（秒）"
-
-msgid "Seconds Deadhive newborns remain unconscious after birth (0–1800 s, default 300 s). Applies live to the next birth."
-msgstr "死蜂巢新生儿出生后保持昏迷的秒数（0–1800 秒，默认 300 秒）。自下次繁殖起即时生效。"
 
 msgid "Newborn starting hunger"
 msgstr "新生儿初始饥饿值"
@@ -112,53 +91,23 @@ msgstr "蜂后两次繁殖之间至少需等待的游戏内小时数（0–72 �
 msgid "Drone birth hunger cost"
 msgstr "工蜂繁殖饥饿消耗"
 
-msgid "Base hunger cost to birth a Worker Drone (0–300, default 100). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "繁育工蜂的基础饥饿消耗（0–300，默认 100）。即时更新蜂后繁殖菜单与下次繁殖；死蜂巢蜂后将按其比例缩放。"
-
 msgid "Soldier Drone birth hunger cost"
 msgstr "兵蜂繁殖饥饿消耗"
-
-msgid "Base hunger cost to birth a Soldier Drone (0–300, default 180). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "繁育兵蜂的基础饥饿消耗（0–300，默认 180）。即时更新蜂后繁殖菜单与下次繁殖；死蜂巢蜂后将按其比例缩放。"
 
 msgid "Prince birth hunger cost"
 msgstr "王子繁殖饥饿消耗"
 
-msgid "Base hunger cost to birth a Prince (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "繁育王子的基础饥饿消耗（0–300，默认 230）。即时更新蜂后繁殖菜单与下次繁殖；死蜂巢蜂后将按其比例缩放。"
-
 msgid "Queen birth hunger cost"
 msgstr "蜂后繁殖饥饿消耗"
-
-msgid "Base hunger cost to birth a Queen (0–300, default 230). Updates the Queen's Give birth menu and next birth live; Deadhive Queens scale this by the Deadhive birth cost percentage."
-msgstr "繁育蜂后的基础饥饿消耗（0–300，默认 230）。即时更新蜂后繁殖菜单与下次繁殖；死蜂巢蜂后将按其比例缩放。"
 
 msgid "Deadhive"
 msgstr "死蜂巢"
 
-msgid "Deadhive birth cost (%)"
-msgstr "死蜂巢繁殖消耗比例（%）"
-
-msgid "Percentage of base caste hunger costs paid by Deadhive Queens (10–100%, default 33%). Updates the Deadhive Queen's Give birth menu and next birth live."
-msgstr "死蜂巢蜂后繁殖时支付各阶级基础饥饿消耗的百分比（10–100%，默认 33%）。即时更新菜单与下次繁殖。"
-
-msgid "Deadhive attacked on sight"
-msgstr "死蜂巢见即遭攻击"
-
-msgid "When On, NPC factions attack individual player Deadhive characters on sight regardless of faction alliance (exempting NPC Deadhive, animals, and hired contracts), without changing player-faction relations or marking non-Deadhive squadmates hostile. Off by default. Applies live midgame."
-msgstr "开启时，无论派系同盟关系如何，NPC 派系看到玩家的单个死蜂巢角色就会主动攻击（NPC 死蜂巢、动物与受雇佣兵除外），且不改变派系关系或连累非死蜂巢队友。默认关闭。局内即时生效。"
-
 msgid "Consume corpses"
 msgstr "啃食尸体"
 
-msgid "When On (default), player Deadhive characters can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
-msgstr "开启（默认）时，玩家死蜂巢角色可对符合条件的非机械尸体长按右键进食，消耗部位血肉以恢复饥饿值。局内即时生效。"
-
 msgid "Feed on incapacitated"
 msgstr "啃食失能目标"
-
-msgid "When On (default), player Deadhive characters can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
-msgstr "开启（默认）时，玩家死蜂巢角色可对昏迷或被囚禁的非机械目标长按右键进食，造成真实肢体伤害并恢复饥饿值。局内即时生效。"
 
 msgid "Feeding efficiency"
 msgstr "进食效率"
@@ -169,59 +118,17 @@ msgstr "每消耗单位血肉所恢复饥饿值的倍率（0.25–3.0×，默认
 msgid "Feeding speed"
 msgstr "进食速度"
 
-msgid "Multiplier for how quickly playable Deadhive characters consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
-msgstr "可选死蜂巢角色啃食血肉与肢体的速度倍率（0.05–3.0×，默认 1.0×；约 0.15× 对应原版刑柱速度）。与进食效率独立，对正在进行的进食也即时生效。"
-
 msgid "Feeding bloodspatter"
 msgstr "进食血迹飞溅"
 
-msgid "When On (default), playable Deadhive characters accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
-msgstr "开启（默认）时，可选死蜂巢角色在进食时会通过角色血迹着色器在头部、胸部和手臂累积受害者的血迹，并随时间干涸淡去或在雨水和水中更快洗净。局内即时生效。"
-
 msgid "Feeding bloodspatter buildup"
 msgstr "进食血迹累积速率"
-
-msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Deadhive character (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
-msgstr "受害者血迹在进食中的死蜂巢角色身上累积的速度倍率（0.25–5.0×，默认 1.0×）。数值越高每口沾染越快。局内即时生效。"
 
 msgid "Feeding bloodspatter decay"
 msgstr "进食血迹消退速率"
 
 msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
 msgstr "进食血迹干涸、淡化以及在雨水中冲洗消退的速度倍率（0.25–5.0×，默认 1.0×）。数值越低停留越久，越高清除越快。局内即时生效。"
-
-msgid "Deadhive acid immunity"
-msgstr "死蜂巢酸液免疫"
-
-msgid "When On (default), playable Deadhive characters keep Hive acid immunity (acid rain, acid water, acid ground). When Off, playable Deadhive characters take vanilla acid damage while Western and Southern Hivers remain immune. Applies live midgame."
-msgstr "开启（默认）时，可选死蜂巢角色保留蜂巢酸液免疫（酸雨、酸水、酸地）。关闭时，死蜂巢角色承受原版酸液伤害，西蜂巢与南蜂巢仍保持免疫。局内即时生效。"
-
-msgid "NPC Deadhive recognize player Deadhive"
-msgstr "NPC 死蜂巢识别玩家死蜂巢"
-
-msgid "When On, NPC Deadhive (Fogmen) do not attack, kidnap, or eat player Deadhive characters unless provoked, without altering Deadhive-to-player faction standing or sparing non-Deadhive squadmates. Off by default. Applies live midgame."
-msgstr "开启时，除非遭到挑衅，NPC 死蜂巢（雾人）不会攻击、绑架或啃食玩家的死蜂巢角色，同时不改变派系好感，也不会放过非死蜂巢队友。默认关闭。局内即时生效。"
-
-msgid "Allow Deadhive recruitment"
-msgstr "允许招募死蜂巢"
-
-msgid "When On, playable Deadhive Princes and Deadhive Queens who initiate dialogue with eligible NPC Deadhive can recruit them into the player squad (opens recruit editor). Non-Deadhive speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "开启时，可选死蜂巢王子与蜂后与符合条件的 NPC 死蜂巢对话可将其招募进小队（打开角色编辑器）。非死蜂巢对话者不会出现招募选项。默认关闭。局内即时生效。"
-
-msgid "Any Deadhive caste can recruit"
-msgstr "任意死蜂巢阶级均可招募"
-
-msgid "When On, any playable Deadhive caste (Worker, Soldier, Prince, Queen, or Praetorian) can recruit NPC Deadhive through dialogue instead of only Deadhive Princes and Deadhive Queens. Off by default. Applies live midgame."
-msgstr "开启时，任意可选死蜂巢阶级（工蜂、兵蜂、王子、蜂后或禁卫）均可通过对话招募 NPC 死蜂巢，不再限于王子与蜂后。默认关闭。局内即时生效。"
-
-msgid "Dialogue"
-msgstr "对话"
-
-msgid "Western Hivers trade with Southern Hivers & Deadhive"
-msgstr "西蜂巢与南蜂巢及死蜂巢交易"
-
-msgid "When Off (default), Western Hive shopkeepers and robotics shops treat Southern Hivers and Deadhive (including Queens) as Hiveless and refuse trade. When On, they trade normally while still recognizing them as Hive. Applies live midgame."
-msgstr "关闭（默认）时，西蜂巢商店与义肢店会将南蜂巢和死蜂巢（含蜂后）视为无巢者并拒绝交易。开启时，他们会在识别其蜂巢身份的同时正常交易。局内即时生效。"
 
 msgid "Compatibility — Queen Retexture"
 msgstr "兼容性 — Queen Retexture"
@@ -244,29 +151,14 @@ msgstr "Unlocked Subraces 附加特性：开启（默认）时，可选南蜂巢
 msgid "Use Unlocked Subraces robotic Queen"
 msgstr "使用 Unlocked Subraces 机械蜂后"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
-msgstr "Unlocked Subraces 冲突特性（默认关闭以保留 Playable Hivers 的有机繁殖蜂后）：开启时，为蜂后应用 Unlocked Subraces 的零饥饿机械特性（机械 = 是，饥饿速率 = 0，速度 50–100）。机械蜂后无法通过进食补充非零繁殖饥饿消耗。修改后需重启游戏。"
-
-msgid "Compatibility — Hives Expanded"
-msgstr "兼容性 — Hives Expanded"
-
 msgid "Playable Praetorians"
 msgstr "可选禁卫"
-
-msgid "When On (default), cloned Hives Expanded Western, Southern, and Deadhive Praetorians appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians or recruited Deadhive Praetorians in active saves. Applies live."
-msgstr "开启（默认）时，来自 Hives Expanded 的西蜂巢、南蜂巢与死蜂巢克隆禁卫将出现在角色创建与蜂巢开局中。关闭时仅在创建界面隐藏，不影响已有存档中的禁卫或已招募的死蜂巢禁卫。即时生效。"
 
 msgid "Queen Praetorian births"
 msgstr "蜂后繁育禁卫"
 
-msgid "When On (default), player Queens gain a Give birth: Praetorian action spawning cloned Hives Expanded giant Praetorians. Applies live midgame."
-msgstr "开启（默认）时，玩家蜂后获得“繁殖：禁卫”操作，可繁育来自 Hives Expanded 的巨型禁卫。局内即时生效。"
-
 msgid "Praetorian birth hunger cost"
 msgstr "禁卫繁殖饥饿消耗"
-
-msgid "Base hunger cost to birth a Hives Expanded giant Praetorian (0–300, default 230, aligned with Queen and Prince costs). Deadhive Queens scale this by the Deadhive birth cost percentage. Applies live midgame."
-msgstr "繁育 Hives Expanded 巨型禁卫的基础饥饿消耗（0–300，默认 230，与蜂后和王子一致）。死蜂巢蜂后将按其比例缩放。局内即时生效。"
 
 # Right-click menu verbs, task bar & recruitment choice
 
@@ -304,9 +196,6 @@ msgstr "Playable Hivers 设置中已禁用蜂后繁殖。"
 
 msgid "Queen offspring births are disabled in Playable Hivers settings."
 msgstr "Playable Hivers 设置中已禁用繁育新蜂后。"
-
-msgid "Hives Expanded Praetorian births are disabled in Playable Hivers settings."
-msgstr "Playable Hivers 设置中已禁用 Hives Expanded 禁卫繁殖。"
 
 msgid "Give birth requires a Playable Hivers player Queen."
 msgstr "繁殖需要一名 Playable Hivers 玩家蜂后。"
@@ -407,3 +296,239 @@ msgstr "蜂巢建筑"
 
 msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
 msgstr "有机蜂巢住所与设施：公共小屋、蜂后小屋、门与王座。"
+
+# Per-Hive settings, external compatibility & runtime notices
+
+msgid "Acid immunity"
+msgstr "酸液免疫"
+
+msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
+msgstr "Just a Hiver Mod 附加功能：开启（默认）时，将 Just a Hiver Mod 的头盔与衬衣槽位解锁（士兵可戴帽、死蜂巢与蜂后可穿衬衣）同步应用到 Playable Hivers 的原版衍生蜂巢种族。更改后需重启游戏。"
+
+msgid "Allow NPC Hive recruitment"
+msgstr "允许招募 NPC 蜂巢"
+
+msgid "Any Hive caste can recruit"
+msgstr "任意蜂巢阶级均可招募"
+
+msgid "Apply Just a Hiver Mod equipment slot unlocks"
+msgstr "应用 Just a Hiver Mod 装备槽位解锁"
+
+msgid "Ashland Hive"
+msgstr "灰烬之地蜂巢"
+
+msgid "Attacked on sight"
+msgstr "见即攻击"
+
+msgid "Compatibility — Just a Hiver Mod"
+msgstr "兼容性 — Just a Hiver Mod"
+
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
+msgstr "Unlocked Subraces 冲突机制（默认关闭以保留 Playable Hivers 的有机繁殖蜂后）：开启时，将 Unlocked Subraces 的机械零饥饿蜂后生理特性（机械 = 是，饥饿率 = 0，速度 50–100）应用到 Playable Hivers 原版衍生蜂后。机械蜂后无法通过进食恢复繁殖饥饿消耗。更改后需重启游戏。"
+
+msgid "Dark Hive"
+msgstr "暗黑蜂巢"
+
+msgid "Eastern Hive"
+msgstr "东蜂巢"
+
+msgid "Enable Ashland Hive compatibility"
+msgstr "启用灰烬之地蜂巢兼容"
+
+msgid "Enable Dark Hive compatibility"
+msgstr "启用暗黑蜂巢兼容"
+
+msgid "Enable Eastern Hive compatibility"
+msgstr "启用东蜂巢兼容"
+
+msgid "Enable Feral Hive compatibility"
+msgstr "启用野性蜂巢兼容"
+
+msgid "Enable Northern Hive compatibility"
+msgstr "启用北蜂巢兼容"
+
+msgid "Enable Pearl Hive compatibility"
+msgstr "启用珍珠蜂巢兼容"
+
+msgid "Enable Primordial Hive compatibility"
+msgstr "启用原始蜂巢兼容"
+
+msgid "Enable Sandstorm Hive compatibility"
+msgstr "启用沙暴蜂巢兼容"
+
+msgid "Enable Swampland Hive compatibility"
+msgstr "启用沼泽蜂巢兼容"
+
+msgid "Enable Veil Hive compatibility"
+msgstr "启用帷幕蜂巢兼容"
+
+msgid "Feral Hive"
+msgstr "野性蜂巢"
+
+msgid "Hive Factions"
+msgstr "蜂巢阵营"
+
+msgid "Hunger cost for this Hive's Queen to birth a Prince (0–300). Applies live to the birth menu and next birth."
+msgstr "该蜂巢的蜂后繁殖王子的饥饿消耗（0–300）。立即生效于繁殖菜单及下次繁殖。"
+
+msgid "Hunger cost for this Hive's Queen to birth a Queen (0–300). Applies live to the birth menu and next birth."
+msgstr "该蜂巢的蜂后繁殖蜂后的饥饿消耗（0–300）。立即生效于繁殖菜单及下次繁殖。"
+
+msgid "Hunger cost for this Hive's Queen to birth a Soldier Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "该蜂巢的蜂后繁殖士兵工蜂的饥饿消耗（0–300）。立即生效于繁殖菜单及下次繁殖。"
+
+msgid "Hunger cost for this Hive's Queen to birth a Worker Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "该蜂巢的蜂后繁殖工蜂的饥饿消耗（0–300）。立即生效于繁殖菜单及下次繁殖。"
+
+msgid "Hunger cost for this Hive's Queen to birth a giant Praetorian (0–300). Applies live to the birth menu and next birth."
+msgstr "该蜂巢的蜂后繁殖巨型禁卫的饥饿消耗（0–300）。立即生效于繁殖菜单及下次繁殖。"
+
+msgid "Incompatible mod detected: DarkHiveBirthing.mod (RE_Kenshi). Disable it — Playable Hivers handles Dark Hive Queen birthing natively."
+msgstr "检测到不兼容模组：DarkHiveBirthing.mod（RE_Kenshi）。请禁用它——Playable Hivers 已原生支持暗黑蜂后繁殖。"
+
+msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
+msgstr "检测到不兼容模组：QueenBirth.mod（RE_Kenshi）。请禁用它——Playable Hivers 已完全原生替代该模组。"
+
+msgid "Join the Hive (recruit)"
+msgstr "加入蜂巢（招募）"
+
+msgid "Multiplier for how quickly feeding Hivers consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
+msgstr "蜂巢角色进食消耗血肉与肢体的速度倍率（0.05–3.0×，默认 1.0×；约 0.15× 接近原版食人柱速度）。与进食效率相互独立，局内即时生效（含正在进行的进食）。"
+
+msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Hiver (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
+msgstr "进食蜂巢角色沾染受害者血迹的速度倍率（0.25–5.0×，默认 1.0×）。数值越高，每口沾血越快。局内即时生效。"
+
+msgid "NPC Hives recognize matching player Hivers"
+msgstr "NPC 蜂巢认可同类玩家蜂巢"
+
+msgid "Northern Hive"
+msgstr "北蜂巢"
+
+msgid "Pearl Hive"
+msgstr "珍珠蜂巢"
+
+msgid "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact."
+msgstr "Playable Hivers 已从移除或禁用的蜂巢模组中安全恢复 {1} 名角色，属性、肢体与装备均保持完整。"
+
+msgid "Praetorian births are disabled in Playable Hivers settings."
+msgstr "Playable Hivers 设置中已禁用禁卫繁殖。"
+
+msgid "Primordial Hive"
+msgstr "原始蜂巢"
+
+msgid "Sandstorm Hive"
+msgstr "沙暴蜂巢"
+
+msgid "Seconds this Hive's newborns remain unconscious after birth (0–1800 s). Applies live to the next birth."
+msgstr "该蜂巢新生儿出生后保持昏迷的秒数（0–1800 秒）。即时生效于下次繁殖。"
+
+msgid "Southern Hive"
+msgstr "南蜂巢"
+
+msgid "Starter Hive Technology research"
+msgstr "初始解锁“蜂巢科技”研究"
+
+msgid "Swampland Hive"
+msgstr "沼泽蜂巢"
+
+msgid "Veil Hive"
+msgstr "帷幕蜂巢"
+
+msgid "Western Hive"
+msgstr "西蜂巢"
+
+msgid "Western Hivers trade with this Hive"
+msgstr "西蜂巢与该蜂巢交易"
+
+msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
+msgstr "关闭（默认）时，西蜂巢杂货与义肢商人会将该蜂巢视为无巢者并拒绝交易。开启后将其视为蜂巢正常交易。局内即时生效。"
+
+msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
+msgstr "开启（默认）时，蜂巢开局将默认解锁“蜂巢建筑”研究。关闭后需按原版蓝图流程逐步解锁。立即生效于新游戏。"
+
+msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
+msgstr "开启（默认）时，Playable Hivers 会克隆并整合该外部蜂巢模组，完整支持蜂后繁殖、对话、装备及分蜂巢行为设置。关闭后不克隆原种族（存档中角色会安全恢复至原种族）。更改后需重启游戏。"
+
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
+msgstr "开启（默认）时，已加载巨型禁卫阶级的蜂巢蜂后会获得“繁殖：禁卫”菜单动作。局内即时生效。"
+
+msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
+msgstr "开启（默认）时，Playable Hivers 的全部种族（西蜂后、南蜂巢、死蜂巢、克隆禁卫及已启用的外部蜂巢种族）均可食用生肉与腐烂生肉。关闭后从特殊食物列表移除。更改后需重启游戏。"
+
+msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
+msgstr "开启（默认）时，来自 Hives Expanded 或外部禁卫补丁的克隆巨型禁卫会出现在角色创建与蜂巢开局中。关闭后仅在创建界面隐藏，不影响已有存档中的禁卫。即时生效。"
+
+msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
+msgstr "开启（默认）时，进食中的蜂巢角色会通过血迹着色器在头部、胸部和手臂累积受害者血迹，并随时间干涸淡化或在雨水中更快冲刷干净。局内即时生效。"
+
+msgid "When On (default), newborns start unconscious for their Hive's configured recovery duration (re-applied after closing the recruit editor). When Off, newborns stay conscious. Applies live to the next birth."
+msgstr "开启（默认）时，新生儿会在所属蜂巢设定的恢复时长内保持昏迷（关闭招募编辑器后重新生效）。关闭后保持清醒。即时生效于下次繁殖。"
+
+msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
+msgstr "开启（默认）时，该蜂巢的可玩蜂巢角色免疫酸雨、酸水与酸地。关闭后承受原版酸液伤害。局内即时生效。"
+
+msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
+msgstr "开启（默认）时，所有已启用蜂巢的可玩蜂后均可在角色创建中选择，并显示蜂后开局（流放蜂后、死蜂巢蜂后）。关闭后仅隐藏新建选项，不影响已有存档。即时生效。"
+
+msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
+msgstr "开启时，蜂巢开局会在新游戏中自动解锁 HiveBuildings.mod 的 Hive Technology 与 Campfire Cooking 研究。默认关闭以保持自然科技进度。需加载 HiveBuildings.mod；即时生效于新游戏。"
+
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
+msgstr "开启时，NPC 蜂巢（死蜂巢、南蜂巢、西蜂巢及已加载的外部蜂巢阵营）除非受到挑衅，否则不会攻击、绑架或吞食同类玩家蜂巢，且不改变阵营好感也不豁免非同类队友。默认关闭。局内即时生效。"
+
+msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
+msgstr "开启时，蜂巢的任意可玩阶级（工蜂、士兵、王子、蜂后或禁卫）均可通过对话招募同类 NPC 蜂巢，不再限于王子和蜂后。默认关闭。局内即时生效。"
+
+msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
+msgstr "开启时，未豁免的 NPC 阵营无论阵营同盟关系如何都会见即攻击该蜂巢的单个玩家角色（同蜂巢 NPC、动物及雇佣护卫除外），且不改变阵营关系也不影响非同类队友。局内即时生效。"
+
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
+msgstr "开启时，可玩王子与蜂后与所属蜂巢的非独特、非商人 NPC 蜂巢对话时可将其招募入队（打开招募编辑器）。非同类对话者不会出现招募选项。默认关闭。局内即时生效。"
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
+msgstr "开启时，该蜂巢的玩家角色可长按右键点击符合条件的非机械尸体进食，消耗肢体以恢复饥饿值。局内即时生效。"
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
+msgstr "开启时，该蜂巢的玩家角色可长按右键点击符合条件的昏迷或被束缚非机械目标进食，造成真实肢体伤害并恢复饥饿值。局内即时生效。"
+
+msgid "Ashen Hive"
+msgstr "灰烬蜂巢"
+
+msgid "Enable Ashen Hive compatibility"
+msgstr "启用灰烬蜂巢兼容"
+
+msgid "Visceral Hive"
+msgstr "血肉蜂巢"
+
+msgid "Enable Visceral Hive compatibility"
+msgstr "启用血肉蜂巢兼容"
+
+msgid "Midland Hive"
+msgstr "中土蜂巢"
+
+msgid "Enable Midland Hive compatibility"
+msgstr "启用中土蜂巢兼容"
+
+msgid "Compatibility — Praetorian Fix"
+msgstr "兼容性 — Praetorian Fix"
+
+msgid "Apply Praetorian fix shirt unlocks"
+msgstr "应用 Praetorian fix 衬衣槽位解锁"
+
+msgid "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing."
+msgstr "Praetorian fix 附加功能：开启（默认）时，将 Praetorian fix.mod 的衬衣槽位解锁（允许穿戴衬衣）同步应用到 Playable Hivers 的死蜂巢与 Hives Expanded 禁卫。更改后需重启游戏。"
+
+msgid "All-Hivers test start"
+msgstr "全蜂巢测试开局"
+
+msgid "When On (or when MEITOU_PLAYABLE_HIVERS_DEBUG=1 is set), adds the All Hivers (Test) start to New Game, spawning one character of every loaded Playable Hivers race and sub-race (grouped one squad per Hive) at The Hub. Off by default. Applies live."
+msgstr "开启（或设置 MEITOU_PLAYABLE_HIVERS_DEBUG=1）时，在新游戏中添加“All Hivers (Test)”开局，在枢纽城生成每个已加载的 Playable Hivers 种族与亚种各一名角色（每个蜂巢一队）。默认关闭。即时生效。"
+
+msgid "Compatibility — Ultimate Hive Mod"
+msgstr "兼容性 — Ultimate Hive Mod"
+
+msgid "Normalize Praetorian HP (UHM half-HP balance)"
+msgstr "统一禁卫生命值（UHM 半血平衡）"
+
+msgid "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing."
+msgstr "Ultimate Hive Mod 平衡功能：开启（默认）时，无论加载顺序如何，均将所有已注册的可玩蜂巢禁卫生命值统一为 Ultimate Hive Mod 的约半血标准（常规 头部300/躯体250，死蜂巢 250/200，暗影蜂巢 350/300）。关闭时，将所有禁卫恢复为 Hives Expanded 完整生命值（常规 600/400/350，死蜂巢 400/300/250，暗影蜂巢 500/400/350）。更改后需重启游戏。"

@@ -45,7 +45,7 @@ public sealed class PlayableHiversLocalizationTests
         "Give birth: Praetorian ({1})",
         "Queen births are disabled in Playable Hivers settings.",
         "Queen offspring births are disabled in Playable Hivers settings.",
-        "Hives Expanded Praetorian births are disabled in Playable Hivers settings.",
+        "Praetorian births are disabled in Playable Hivers settings.",
         "Give birth requires a Playable Hivers player Queen.",
         "The Queen must belong to a player squad.",
         "Unknown Queen birth type.",
@@ -56,6 +56,10 @@ public sealed class PlayableHiversLocalizationTests
         "Nothing edible remains on this body.",
         "{1} (recruit)",
         "/WREE/! (recruit)",
+        "Join the Hive (recruit)",
+        "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively.",
+        "Incompatible mod detected: DarkHiveBirthing.mod (RE_Kenshi). Disable it — Playable Hivers handles Dark Hive Queen birthing natively.",
+        "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact.",
     ];
 
     static readonly string[] s_expectedRecordMsgIds =

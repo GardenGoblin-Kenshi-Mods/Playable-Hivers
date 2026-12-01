@@ -117,8 +117,11 @@ public sealed class PlayableHiversTextUi : IUiExtension
         if (_vanillaShopkeeperLines.TryGetValue((context.Key, context.Text), out string? vanillaTranslated))
             return vanillaTranslated;
 
-        if (string.Equals(context.Key, PlayableHiversLocalisation.DeadhiveRecruitReplyLineId, StringComparison.Ordinal))
+        if (string.Equals(context.Key, PlayableHiversLocalisation.DeadhiveRecruitReplyLineId, StringComparison.Ordinal)
+            || string.Equals(context.Key, PlayableHiversLocalisation.GenericHiveRecruitReplyLineId, StringComparison.Ordinal))
+        {
             return _translator.FindOwn(context.Text);
+        }
 
         return null;
     }

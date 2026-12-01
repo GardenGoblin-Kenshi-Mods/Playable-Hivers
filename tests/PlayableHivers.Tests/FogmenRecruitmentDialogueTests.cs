@@ -15,6 +15,7 @@ using Meitou.Simulation.Items;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Perception;
 using Meitou.Simulation.Population;
+using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
 using Xunit;
 
@@ -241,6 +242,65 @@ public sealed class FogmenRecruitmentDialogueTests
             recruitFogman.Slot, recruitFogman.Cold, bystanderFogman.Slot, bystanderFogman.Cold));
     }
 
+    [Fact]
+    public void PausedDialogueRecruitmentSwapsRaceAndInvalidatesSensesWithoutJoinHarmonyPatch()
+    {
+        using var env = new RecruitmentEnvironment(withAggroAndRecognition: true);
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
+
+        var fogQueen = env.SpawnPlayer("Fog Queen", FogmenRaces.PlayableQueenId, new Vector3(0f, 0f, 0f));
+        var playerHuman = env.SpawnPlayer("Human", GreenlanderRaceId, new Vector3(2f, 0f, 6f));
+        var npcFogman = env.SpawnNpc("Paused Recruit", FogmanCharId, FogmenRaces.NpcWorkerId, new Vector3(6f, 0f, 0f));
+
+        // Seed stale SenseTag.Enemy on playerHuman before paused recruitment.
+        int scanInterval = env.Aggro!.Settings.ScanEveryTicks;
+        env.World.RunTicks(scanInterval * AggroSystem.FarLooks);
+        Assert.True(env.Aggro.SensesOf(playerHuman.Slot)!.TryGet(npcFogman.Id, out var entryBefore));
+        Assert.True((entryBefore.Tags & SenseTag.Enemy) != 0);
+
+        // Open conversation (the dialogue UI pauses the game).
+        env.Talk(fogQueen.Id, npcFogman.Id);
+        Assert.NotNull(env.Dialogue.PublishConversation());
+
+        // Apply DialogueChoice while paused — exactly as Meitou's DialogueWindow does before RecruitEditor opens.
+        env.World.Commands.Enqueue(new DialogueChoice(0) { Tick = env.World.Tick });
+        env.World.ApplyPausedInterfaceCommands();
+
+        // Race swap and sense invalidation must complete synchronously before PublishPaused / RecruitEditor!
+        Assert.True(npcFogman.Cold.IsPlayer);
+        Assert.Equal(env.Data.PlayerFaction, npcFogman.Cold.Faction);
+        Assert.Equal(FogmenRaces.PlayableWorkerId, npcFogman.Cold.Race?.StringId);
+        Assert.Equal(DialogueRequestKind.RecruitEditor, env.Dialogue.PublishRequest()?.Kind);
+        Assert.True(env.Aggro.SensesOf(playerHuman.Slot)!.TryGet(npcFogman.Id, out var entryAfter));
+        Assert.False((entryAfter.Tags & SenseTag.Enemy) != 0);
+    }
+
+    [Fact]
+    public void DismissedCharacterClearedByRecruitObserverReNormalizesOnReJoin()
+    {
+        using var env = new RecruitmentEnvironment();
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
+
+        var fogQueen = env.SpawnPlayer("Fog Queen", FogmenRaces.PlayableQueenId);
+        var npcFogman = env.SpawnNpc("Recruit", FogmanCharId, FogmenRaces.NpcWorkerId, new Vector3(10f, 0f, 0f));
+
+        env.Normalizer.Ready(env.World, fromSave: false);
+        env.Talk(fogQueen.Id, npcFogman.Id);
+        env.World.Commands.Enqueue(new DialogueChoice(0) { Tick = env.World.Tick });
+        env.World.ApplyPausedInterfaceCommands();
+        Assert.Equal(FogmenRaces.PlayableWorkerId, npcFogman.Cold.Race?.StringId);
+
+        // Simulate dismissal via IRecruitObserver (Joined: false), revert to NPC race, and re-join via SlowWorld.
+        int deadhiveFaction = env.Data.FactionIndex(FogmenRaces.DeadhiveFactionId);
+        env.Normalizer.RecruitChanged(env.World, new RecruitChange(env.World.Tick, npcFogman.Id, deadhiveFaction, Joined: false));
+        npcFogman.Cold.Race = new RaceData { StringId = FogmenRaces.NpcWorkerId, Name = "Fogman" };
+        env.World.RunTicks(1);
+
+        Assert.Equal(FogmenRaces.PlayableWorkerId, npcFogman.Cold.Race?.StringId);
+    }
+
     sealed class RecruitmentEnvironment : IDisposable
     {
         readonly string _tempDir;
@@ -256,6 +316,7 @@ public sealed class FogmenRecruitmentDialogueTests
         public DialogueSystem Dialogue { get; }
         public AggroSystem? Aggro { get; }
         public FogmenRecognitionSystem? Recognition { get; }
+        public HiverCompatNormalizationSystem Normalizer { get; }
 
         public RecruitmentEnvironment(bool withAggroAndRecognition = false)
         {
@@ -289,6 +350,8 @@ public sealed class FogmenRecruitmentDialogueTests
             FogmenAggroRuntime.Bind(Bridge);
             FogmenCaptiveSpareRuntime.Bind(Bridge);
             _harmony = new Harmony($"ph-recruit-test-{Guid.NewGuid():N}");
+            var talkOrderTaker = new HiveTalkOrderTaker(Data, Dialogue, Bridge);
+            Normalizer = new HiverCompatNormalizationSystem(Data, _ => { });
             if (withAggroAndRecognition)
             {
                 Aggro = new AggroSystem(Data.Relations, new AggroSettings { ScanEveryTicks = 15, AttackOnSight = true })
@@ -300,14 +363,12 @@ public sealed class FogmenRecruitmentDialogueTests
             }
             else
             {
-                _harmony.Patch(FogmenGiveTalkPatch.TargetMethod(), prefix: new HarmonyMethod(typeof(FogmenGiveTalkPatch), "Prefix"));
                 _harmony.Patch(FogmenOfferScreamMirrorPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenOfferScreamMirrorPatch), "Postfix"));
-                _harmony.Patch(FogmenRecruitRaceSwapPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenRecruitRaceSwapPatch), "Postfix"));
             }
 
             ITickSystem[] systems = withAggroAndRecognition
-                ? [_movement, Dialogue, Aggro!, Recognition!]
-                : [_movement, Dialogue];
+                ? [_movement, talkOrderTaker, Dialogue, Normalizer, Aggro!, Recognition!]
+                : [_movement, talkOrderTaker, Dialogue, Normalizer];
 
             World = new World(
                 new WorldSettings { Seed = 19, Threads = 1, PublishSnapshots = false },

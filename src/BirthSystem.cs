@@ -12,7 +12,7 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
 {
     const uint SaveMagic = 0x50484231; // "PHB1"
     const int SaveFormatVersion = 1;
-    const int MaxSavedCooldowns = 512;
+    internal const int MaxSavedCooldowns = 512;
 
     readonly Func<World, int, string, Vector2, CharacterId>? _spawnIntoPlayerSquad;
     readonly Action<CharacterId, float> _openCharacterEditor;
@@ -60,6 +60,8 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
 
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
+        PruneExpiredCooldowns(world);
+
         foreach (var command in commands.OfType<QueenBirthCommand>())
             GiveBirth(world, command);
 
@@ -83,11 +85,22 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
 
     public void Write(Stream stream)
     {
+        // Cap serialized entries to MaxSavedCooldowns (keeping most recent timestamps) so Read never drops the entire block.
+        var entries = _lastBirthGameHours.Count <= MaxSavedCooldowns
+            ? _lastBirthGameHours.Keys.OrderBy(id => id.Value).ToList()
+            : _lastBirthGameHours
+                .OrderByDescending(kv => kv.Value)
+                .ThenBy(kv => kv.Key.Value)
+                .Take(MaxSavedCooldowns)
+                .Select(kv => kv.Key)
+                .OrderBy(id => id.Value)
+                .ToList();
+
         using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
         writer.Write(SaveMagic);
         writer.Write(SaveFormatVersion);
-        writer.Write(_lastBirthGameHours.Count);
-        foreach (var queenLastingId in _lastBirthGameHours.Keys.OrderBy(id => id.Value))
+        writer.Write(entries.Count);
+        foreach (var queenLastingId in entries)
         {
             writer.Write(queenLastingId.Value);
             writer.Write(_lastBirthGameHours[queenLastingId]);
@@ -128,6 +141,35 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         }
     }
 
+    void PruneExpiredCooldowns(World world)
+    {
+        if (_lastBirthGameHours.Count == 0)
+            return;
+
+        int cooldownHours = _settings.LiveBirthCooldownHours();
+        List<LastingId>? toRemove = null;
+        foreach (var (lastingId, lastHours) in _lastBirthGameHours)
+        {
+            bool isExpired = cooldownHours > 0 && world.GameHours - lastHours >= cooldownHours;
+            bool isDead = false;
+            var id = world.LastingIds.Find(lastingId);
+            if (!id.IsNone && world.Characters.TryResolveNext(id, out int slot))
+                isDead = world.Characters.Cold(slot)?.Medical?.Dead == true;
+
+            if (isExpired || isDead)
+            {
+                toRemove ??= [];
+                toRemove.Add(lastingId);
+            }
+        }
+
+        if (toRemove is null)
+            return;
+
+        foreach (var id in toRemove)
+            _lastBirthGameHours.Remove(id);
+    }
+
     void GiveBirth(World world, QueenBirthCommand command)
     {
         _log(FormattableString.Invariant($"birth requested: queen {command.Queen}, kind {command.Kind}, tick {command.Tick}"));
@@ -145,7 +187,7 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
 
         if (command.Kind == BirthKind.GiantPraetorian && !_settings.LiveAllowHivesExpandedPraetorianBirths())
         {
-            world.Post(_translator.Tr("Hives Expanded Praetorian births are disabled in Playable Hivers settings."));
+            world.Post(_translator.Tr("Praetorian births are disabled in Playable Hivers settings."));
             return;
         }
 
@@ -226,8 +268,6 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
         }
 
         newbornMedical.Hunger = _settings.LiveNewbornStartingHunger() / 100f;
-        // Default: configurable timed KO (600s / Fog 300s), re-applied when the recruit editor closes.
-        // Bridge suppresses this so Kenshi Kids' Infant stage owns unconsciousness for child births.
         float editorKo = 0f;
         if (!suppressKo && _settings.LiveNewbornUnconsciousAfterBirth() && birth.NewbornKnockOutSeconds > 0f)
         {
@@ -242,7 +282,7 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
             ? FormattableString.Invariant($"{editorKo:0} s (editor re-applies on close)")
             : "off";
         _log(suppressKo
-            ? FormattableString.Invariant($"birth spawned: newborn {newborn}, record {recordId}, queen KO {queenKoLabel}, timed newborn KO suppressed (child stage owns unconsciousness)")
+            ? FormattableString.Invariant($"birth spawned: newborn {newborn}, record {recordId}, queen KO {queenKoLabel}, timed newborn KO suppressed")
             : FormattableString.Invariant($"birth spawned: newborn {newborn}, record {recordId}, queen KO {queenKoLabel}, newborn KO {newbornKoLabel}"));
     }
 
@@ -281,14 +321,15 @@ public sealed class BirthSystem : ITickSystem, IStateHashed, IModSaveData
             if (QueenProfile.Of(queenRace) is not { } queen)
                 return null;
 
-            float newbornKo = settings.LiveNewbornKnockOutSeconds(queen.IsDeadhive);
+            float newbornKo = settings.LiveNewbornKnockOutSeconds(queen.Hive);
             return kind switch
             {
                 BirthKind.Worker => new(queen.Worker, queen.HungerCost(kind, settings), newbornKo),
                 BirthKind.Soldier => new(queen.Soldier, queen.HungerCost(kind, settings), newbornKo),
                 BirthKind.Prince => new(queen.Prince, queen.HungerCost(kind, settings), newbornKo),
                 BirthKind.Queen => new(queen.Queen, queen.HungerCost(kind, settings), newbornKo),
-                BirthKind.GiantPraetorian => new(queen.GiantPraetorian, queen.HungerCost(kind, settings), newbornKo),
+                BirthKind.GiantPraetorian when queen.GiantPraetorian is not null =>
+                    new(queen.GiantPraetorian, queen.HungerCost(kind, settings), newbornKo),
                 _ => null,
             };
         }

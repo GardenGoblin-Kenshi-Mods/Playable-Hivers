@@ -7,22 +7,24 @@ using Meitou.Simulation;
 using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Dialogue;
+using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
 /// <summary>
 /// Shared state and pre-compiled field accessors for <see cref="AggroSystem"/>, <c>LookCensus</c>,
-/// and <see cref="CharacterFacts"/> Harmony patches.
+/// and <see cref="CharacterFacts"/> Harmony patches. Uses a per-Hive bitmask (<c>PresentPlayerHiveMask</c>)
+/// so neutral factions only wake when a present player Hive has <c>Attacked on sight</c> enabled.
 /// </summary>
 static class FogmenAggroRuntime
 {
     internal sealed class CensusFlags
     {
-        public int HasPlayerFogman;
+        public uint PresentPlayerHiveMask;
         public int PlayerFaction = -1;
     }
 
-    delegate int EmployerOfDelegate(World world, CharacterCold lookerCold, bool bodyguardOnly, bool ignoreDistance);
+    delegate int EmployerOfDelegate(World world, CharacterCold lookerCold, out bool allies, out bool defending);
 
     static SettingsBridge? _bridge;
     static readonly ConditionalWeakTable<object, CensusFlags> s_censusFlags = new();
@@ -33,9 +35,12 @@ static class FogmenAggroRuntime
         var method = AccessTools.DeclaredMethod(
             typeof(AggroSystem),
             "EmployerOf",
-            [typeof(World), typeof(CharacterCold), typeof(bool), typeof(bool)]);
+            [typeof(World), typeof(CharacterCold), typeof(bool).MakeByRefType(), typeof(bool).MakeByRefType()]);
         return method is null ? null : (EmployerOfDelegate)Delegate.CreateDelegate(typeof(EmployerOfDelegate), method);
     }
+
+    /// <summary>True when <c>AggroSystem.EmployerOf(World, CharacterCold, out bool, out bool)</c> resolved cleanly.</summary>
+    internal static bool IsEmployerOfResolved => s_employerOf is not null;
 
     internal static SettingsBridge? Bridge => _bridge;
 
@@ -116,7 +121,7 @@ static class FogmenAggroRuntime
         if (s_employerOf is null || lookerCold.Ai is null)
             return -1;
 
-        return s_employerOf(world, lookerCold, false, false);
+        return s_employerOf(world, lookerCold, out _, out _);
     }
 
     internal static void AdjustCharacterFactsEnemyResult(
@@ -160,9 +165,9 @@ static class FogmenAggroRuntime
         SettingsBridge bridge,
         ref bool isEnemy)
     {
-        bool isHostilityOn = bridge.LiveDeadhiveAttackedOnSight();
+        uint attackedMask = bridge.LiveAttackedOnSightHiveMask();
         bool isRecognitionOn = bridge.LiveNpcDeadhiveRecognizePlayerDeadhive();
-        if (!isHostilityOn && !isRecognitionOn)
+        if (attackedMask == 0u && !isRecognitionOn)
             return;
 
         var characters = world.Characters;
@@ -177,20 +182,20 @@ static class FogmenAggroRuntime
 
         if (isRecognitionOn)
         {
-            if (FogmenAggroPolicy.ShouldDeadhiveSparePlayerFogman(world, relations, memory, lookerCold, targetId, targetCold, bridge))
+            if (FogmenAggroPolicy.ShouldNpcHiveSparePlayerHiver(world, relations, memory, lookerCold, targetId, targetCold, bridge))
             {
                 isEnemy = false;
                 return;
             }
 
-            if (FogmenAggroPolicy.ShouldPlayerFogmanSpareDeadhive(world, relations, memory, lookerId, lookerCold, targetCold, bridge))
+            if (FogmenAggroPolicy.ShouldPlayerHiverSpareNpcHive(world, relations, memory, lookerId, lookerCold, targetCold, bridge))
             {
                 isEnemy = false;
                 return;
             }
         }
 
-        if (!isHostilityOn || isEnemy || lookerCold is null)
+        if (attackedMask == 0u || isEnemy || lookerCold is null)
             return;
 
         // CharacterFacts.RegardsEnemy does not pre-filter TempAlly the way AggroSystem.Scan does.
@@ -203,12 +208,12 @@ static class FogmenAggroRuntime
         }
 
         int resolvedEmployer = employerFaction ?? ResolveEmployerFaction(world, lookerCold);
-        if (FogmenAggroPolicy.ShouldNpcAttackPlayerFogman(world, relations, lookerCold, targetCold, resolvedEmployer, bridge))
+        if (FogmenAggroPolicy.ShouldNpcAttackPlayerHiver(world, relations, lookerCold, targetCold, resolvedEmployer, bridge))
             isEnemy = true;
     }
 }
 
-/// <summary>Resets per-tick playable-Fogman census tracking at <c>LookCensus.Begin</c>.</summary>
+/// <summary>Resets per-tick playable-Hiver census bitmask at <c>LookCensus.Begin</c>.</summary>
 [HarmonyPatch]
 static class FogmenCensusBeginPatch
 {
@@ -223,12 +228,12 @@ static class FogmenCensusBeginPatch
     static void Postfix(object __instance)
     {
         var flags = FogmenAggroRuntime.FlagsFor(__instance);
-        Volatile.Write(ref flags.HasPlayerFogman, 0);
+        Volatile.Write(ref flags.PresentPlayerHiveMask, 0u);
         Volatile.Write(ref flags.PlayerFaction, -1);
     }
 }
 
-/// <summary>Tracks whether any living player-faction playable Fogman is present in <c>LookCensus.Add</c>.</summary>
+/// <summary>Tracks which living player-faction playable Hives are present in <c>LookCensus.Add</c> via a bitmask.</summary>
 [HarmonyPatch]
 static class FogmenCensusAddPatch
 {
@@ -253,14 +258,18 @@ static class FogmenCensusAddPatch
             Volatile.Write(ref flags.PlayerFaction, relations.PlayerFaction);
 
         bool isPlayerSide = cold.IsPlayer || (relations.PlayerFaction >= 0 && cold.Faction == relations.PlayerFaction);
-        if (isPlayerSide && FogmenRaces.IsPlayableFogman(cold.Race))
-            Volatile.Write(ref flags.HasPlayerFogman, 1);
+        if (isPlayerSide && HiveLineageRegistry.TryGetPlayableHive(cold.Race?.StringId, out var hive))
+        {
+            uint bit = HiveLineageRegistry.MaskBit(hive);
+            uint current = Volatile.Read(ref flags.PresentPlayerHiveMask);
+            Volatile.Write(ref flags.PresentPlayerHiveMask, current | bit);
+        }
     }
 }
 
 /// <summary>
-/// Wakes neutral NPC factions in <c>LookCensus.HasEnemy</c> when <see cref="HiveSettings.DeadhiveAttackedOnSight"/>
-/// is On and a living player Fogman is present in the world.
+/// Wakes neutral NPC factions in <c>LookCensus.HasEnemy</c> only when at least one living player Hive
+/// present in the world currently has <c>Attacked on sight</c> enabled.
 /// </summary>
 [HarmonyPatch]
 static class FogmenCensusHasEnemyPatch
@@ -279,11 +288,16 @@ static class FogmenCensusHasEnemyPatch
             return;
 
         var bridge = FogmenAggroRuntime.Bridge;
-        if (bridge is null || !bridge.LiveDeadhiveAttackedOnSight())
+        if (bridge is null)
+            return;
+
+        uint attackedMask = bridge.LiveAttackedOnSightHiveMask();
+        if (attackedMask == 0u)
             return;
 
         var flags = FogmenAggroRuntime.FlagsFor(__instance);
-        if (Volatile.Read(ref flags.HasPlayerFogman) == 0)
+        uint presentMask = Volatile.Read(ref flags.PresentPlayerHiveMask);
+        if ((presentMask & attackedMask) == 0u)
             return;
 
         if (faction == Volatile.Read(ref flags.PlayerFaction))
@@ -293,7 +307,7 @@ static class FogmenCensusHasEnemyPatch
     }
 }
 
-/// <summary>Applies per-character Fogmen attack-on-sight and Deadhive recognition in <c>AggroSystem.RegardsEnemy</c>.</summary>
+/// <summary>Applies per-character Hiver attack-on-sight and same-Hive recognition in <c>AggroSystem.RegardsEnemy</c>.</summary>
 [HarmonyPatch]
 static class FogmenRegardsEnemyPatch
 {
@@ -306,10 +320,7 @@ static class FogmenRegardsEnemyPatch
         FogmenAggroRuntime.AdjustEnemyResult(s, slot, c, ref __result);
 }
 
-/// <summary>
-/// Applies per-character Fogmen attack-on-sight and Deadhive recognition in <c>AggroSystem.TakenAsEnemy</c>,
-/// including Deadhive's <see cref="AggroSystem.FoeFinder.EnemiesAndNeutrals"/> goal.
-/// </summary>
+/// <summary>Applies per-character Hiver attack-on-sight and same-Hive recognition in <c>AggroSystem.TakenAsEnemy</c>.</summary>
 [HarmonyPatch]
 static class FogmenTakenAsEnemyPatch
 {
@@ -323,9 +334,8 @@ static class FogmenTakenAsEnemyPatch
 }
 
 /// <summary>
-/// Applies per-character Deadhive recognition and Fogmen attack-on-sight to
-/// <see cref="CharacterFacts.RegardsEnemy(World, SquadMemory?, FactionRelations?, int, CharacterCold, int, CharacterCold)"/>
-/// so melee cleave, ranged friendly-fire checks, and combat target steering stay consistent with aggro scans.
+/// Applies per-character same-Hive recognition and Hiver attack-on-sight to
+/// <see cref="CharacterFacts.RegardsEnemy(World, SquadMemory?, FactionRelations?, int, CharacterCold, int, CharacterCold)"/>.
 /// </summary>
 [HarmonyPatch]
 static class FogmenCharacterFactsRegardsEnemyPatch

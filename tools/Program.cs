@@ -32,6 +32,13 @@ const int DeadhiveStartQueen = 64;
 const int DeadhiveStartSoldier = 65;
 const int DeadhiveQueenSquadId = 66;
 const int DeadhiveQueenStartId = 67;
+// 68-73 are reserved for runtime-cloned Hives Expanded Praetorian races (68-70) & birth chars (71-73).
+const int GenericHiveRecruitCondition = 74;
+const int GenericHiveRecruitRootLine = 75;
+const int GenericHiveRecruitReplyLine = 76;
+const int GenericHiveRecruitAcceptLine = 77;
+const int GenericHiveRecruitLeaveLine = 78;
+const int GenericHiveRecruitDialogue = 79;
 const int FogIslandsStartX = -71560;
 const int FogIslandsStartZ = -40153;
 const float DeadhiveQueenStartStatLevel = 14f;
@@ -83,7 +90,7 @@ var mod = new FcsFile
 {
     Author = "Garden Goblin",
     Description = "Meitou-native clean-room port for Queen Start with Birthing.",
-    NextId = 68,
+    NextId = 80,
 };
 mod.Records.Add(Character(10, "Hive Soldier Drone", BaseHiveSoldier));
 mod.Records.Add(Character(11, "Hive Prince", BaseHivePrince));
@@ -166,6 +173,12 @@ mod.Records.Add(DeadhiveRecruitLeaveLineRecord());
 mod.Records.Add(DeadhiveRecruitRootLineRecord());
 mod.Records.Add(DeadhiveRecruitDialogueRecord());
 mod.Records.Add(DialoguePackageAddTalk(FogmanDialoguePackage, "fogman", Id(DeadhiveRecruitDialogue)));
+mod.Records.Add(GenericHiveRecruitConditionRecord());
+mod.Records.Add(GenericHiveRecruitAcceptLineRecord());
+mod.Records.Add(GenericHiveRecruitReplyLineRecord());
+mod.Records.Add(GenericHiveRecruitLeaveLineRecord());
+mod.Records.Add(GenericHiveRecruitRootLineRecord());
+mod.Records.Add(GenericHiveRecruitDialogueRecord());
 FcsWriter.WriteFile(mod, args[0]);
 return 0;
 
@@ -705,6 +718,91 @@ static FcsRecord DeadhiveRecruitDialogueRecord()
     record.Ints.Add("score bonus", 0);
     record.Ints.Add("target is type", 0);
     References(record, "lines", Id(DeadhiveRecruitRootLine));
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitConditionRecord()
+{
+    var record = Record(FcsRecordType.DialogAction, GenericHiveRecruitCondition, "Hive speaker can recruit same Hive");
+    record.Ints.Add("condition name", FogmanSpeakerRecruitmentConditionCode);
+    record.Ints.Add("compare by", 0);
+    record.Ints.Add("who", 1);
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitAcceptLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, GenericHiveRecruitAcceptLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "...");
+    References(record, "effects", Id(DeadhiveRecruitJoinEffect));
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitReplyLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, GenericHiveRecruitReplyLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 1);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "Join the Hive (recruit)");
+    References(record, "lines", Id(GenericHiveRecruitAcceptLine));
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitLeaveLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, GenericHiveRecruitLeaveLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 1);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "...");
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitRootLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, GenericHiveRecruitRootLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "...");
+    References(record, "conditions", Id(GenericHiveRecruitCondition), 1);
+    record.References.Add("lines",
+    [
+        new FcsReference(Id(GenericHiveRecruitReplyLine), 0, 0, 0),
+        new FcsReference(Id(GenericHiveRecruitLeaveLine), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitDialogueRecord()
+{
+    var record = Record(FcsRecordType.Dialogue, GenericHiveRecruitDialogue, "Hive recruit talk");
+    record.Bools.Add("for enemies", true);
+    record.Bools.Add("locked", false);
+    record.Bools.Add("monologue", false);
+    record.Bools.Add("one at a time", false);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("target is type", 0);
+    References(record, "lines", Id(GenericHiveRecruitRootLine));
     return record;
 }
 

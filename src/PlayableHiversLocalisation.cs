@@ -97,6 +97,9 @@ public static class PlayableHiversLocalisation
     /// <summary>Playable Hivers Deadhive recruitment reply line ID (<c>/WREE/! (recruit)</c>).</summary>
     internal const string DeadhiveRecruitReplyLineId = "58-PlayableHivers.mod";
 
+    /// <summary>Playable Hivers generic non-Deadhive Hive recruitment reply line ID (<c>Join the Hive (recruit)</c>).</summary>
+    internal const string GenericHiveRecruitReplyLineId = "76-PlayableHivers.mod";
+
     /// <summary>Mod-owned FCS record IDs whose displayed <c>name</c> translates through Playable Hivers' gettext catalog.</summary>
     internal static readonly HashSet<string> TranslatableNameRecordIds = new(StringComparer.Ordinal)
     {

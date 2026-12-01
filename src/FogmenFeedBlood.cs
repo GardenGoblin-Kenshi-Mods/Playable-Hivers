@@ -243,11 +243,21 @@ internal sealed class FogmenFeedBloodTracker
             _activeByCharacter.Clear();
     }
 
-    /// <summary>Writes persisted display-only spatter state in deterministic <see cref="LastingId"/> order.</summary>
+    /// <summary>Writes persisted display-only spatter state in deterministic <see cref="LastingId"/> order, capped at <see cref="MaxSavedSpatters"/>.</summary>
     internal void Write(BinaryWriter writer)
     {
-        writer.Write(_byFeeder.Count);
-        foreach (var feederLastingId in _byFeeder.Keys.OrderBy(id => id.Value))
+        var keys = _byFeeder.Count <= MaxSavedSpatters
+            ? _byFeeder.Keys.OrderBy(id => id.Value).ToList()
+            : _byFeeder
+                .OrderByDescending(kv => kv.Value.Intensity)
+                .ThenBy(kv => kv.Key.Value)
+                .Take(MaxSavedSpatters)
+                .Select(kv => kv.Key)
+                .OrderBy(id => id.Value)
+                .ToList();
+
+        writer.Write(keys.Count);
+        foreach (var feederLastingId in keys)
         {
             var entry = _byFeeder[feederLastingId];
             writer.Write(feederLastingId.Value);

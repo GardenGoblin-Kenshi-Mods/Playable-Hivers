@@ -1,23 +1,24 @@
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
 /// <summary>
 /// Host-thread snapshot index updated from <c>ModContext.AddFrame</c> so UI extensions can inspect
-/// selected characters' races and availability without touching simulation state.
+/// selected characters' Hives and feeding availability without touching simulation state.
 /// </summary>
 sealed class FogmenSnapshotCache
 {
     readonly Lock _sync = new();
-    readonly HashSet<CharacterId> _availableFogmen = [];
+    readonly Dictionary<CharacterId, HiveId> _availableHivers = [];
 
-    /// <summary>Refreshes the cache of available player Fogmen from <paramref name="snapshot"/>.</summary>
+    /// <summary>Refreshes the cache of available player Hivers from <paramref name="snapshot"/>.</summary>
     public void Update(WorldSnapshot? snapshot)
     {
         lock (_sync)
         {
-            _availableFogmen.Clear();
+            _availableHivers.Clear();
             if (snapshot is null)
                 return;
 
@@ -27,7 +28,7 @@ sealed class FogmenSnapshotCache
                     continue;
 
                 string raceId = character.Appearance?.Race?.StringId ?? "";
-                if (!FogmenRaces.IsPlayableFogman(raceId))
+                if (!HiveLineageRegistry.TryGetPlayableHive(raceId, out var hive))
                     continue;
 
                 bool isAvailable = character.Body is { Dead: false, Unconscious: false } body
@@ -38,15 +39,51 @@ sealed class FogmenSnapshotCache
                     && character.Carrying.IsNone
                     && character.Prison is null;
                 if (isAvailable)
-                    _availableFogmen.Add(character.Id);
+                    _availableHivers[character.Id] = hive;
             }
         }
     }
 
     /// <summary>
-    /// Collects every eligible selected playable Fogman (in selection order, deduplicated,
-    /// excluding <paramref name="targetId"/> itself).
+    /// Collects every eligible selected playable Hiver whose individual <see cref="HiveId"/> currently permits
+    /// feeding on a corpse (<paramref name="isDeadTarget"/> = <c>true</c>) or incapacitated/restrained victim
+    /// (<paramref name="isDeadTarget"/> = <c>false</c>), in selection order, deduplicated, excluding <paramref name="targetId"/>.
     /// </summary>
+    public IReadOnlyList<CharacterId> CollectEligibleFeeders(
+        IReadOnlyList<CharacterId> selected,
+        CharacterId targetId,
+        SettingsBridge settings,
+        bool isDeadTarget)
+    {
+        List<CharacterId>? feeders = null;
+        HashSet<CharacterId>? seen = null;
+
+        lock (_sync)
+        {
+            foreach (var candidateId in selected)
+            {
+                if (candidateId == targetId || !_availableHivers.TryGetValue(candidateId, out var hive))
+                    continue;
+
+                bool canFeed = isDeadTarget
+                    ? settings.LiveConsumeCorpses(hive)
+                    : settings.LiveFeedOnIncapacitated(hive);
+                if (!canFeed)
+                    continue;
+
+                seen ??= [];
+                if (!seen.Add(candidateId))
+                    continue;
+
+                feeders ??= [];
+                feeders.Add(candidateId);
+            }
+        }
+
+        return feeders ?? (IReadOnlyList<CharacterId>)[];
+    }
+
+    /// <summary>Legacy overload used by unit tests filtering for Deadhive corpse consumption.</summary>
     public IReadOnlyList<CharacterId> CollectEligibleFeeders(
         IReadOnlyList<CharacterId> selected,
         CharacterId targetId)
@@ -58,7 +95,7 @@ sealed class FogmenSnapshotCache
         {
             foreach (var candidateId in selected)
             {
-                if (candidateId == targetId || !_availableFogmen.Contains(candidateId))
+                if (candidateId == targetId || !_availableHivers.ContainsKey(candidateId))
                     continue;
 
                 seen ??= [];
@@ -75,23 +112,43 @@ sealed class FogmenSnapshotCache
 }
 
 /// <summary>
-/// Exposes the hold-right-click <c>Feed</c> verb when one or more selected playable Fogmen target an
-/// eligible non-robot corpse, unconscious victim, or restrained captive under live Fogmen settings.
+/// Exposes the hold-right-click <c>Feed</c> verb when one or more selected playable Hivers whose Hive
+/// permits feeding target an eligible non-robot corpse, unconscious victim, or restrained captive.
 /// </summary>
 public sealed class FogmenFeedUi : IUiExtension
 {
     readonly SettingsBridge _settings;
-    readonly Func<IReadOnlyList<CharacterId>, CharacterId, IReadOnlyList<CharacterId>> _collectFeeders;
+    readonly Func<IReadOnlyList<CharacterId>, CharacterId, bool, IReadOnlyList<CharacterId>> _collectFeeders;
     readonly Action<string> _log;
 
     internal FogmenFeedUi(SettingsBridge settings, FogmenSnapshotCache cache, Action<string> log)
-        : this(settings, cache.CollectEligibleFeeders, log)
+        : this(
+            settings,
+            (selected, targetId, isDeadTarget) => cache.CollectEligibleFeeders(selected, targetId, settings, isDeadTarget),
+            log)
     {
     }
 
     internal FogmenFeedUi(
         SettingsBridge settings,
         Func<IReadOnlyList<CharacterId>, CharacterId, IReadOnlyList<CharacterId>> collectFeeders,
+        Action<string> log)
+        : this(
+            settings,
+            (selected, targetId, isDeadTarget) =>
+            {
+                bool allowed = isDeadTarget
+                    ? settings.LiveDeadhiveConsumeCorpses()
+                    : settings.LiveDeadhiveFeedOnIncapacitated();
+                return allowed ? collectFeeders(selected, targetId) : [];
+            },
+            log)
+    {
+    }
+
+    internal FogmenFeedUi(
+        SettingsBridge settings,
+        Func<IReadOnlyList<CharacterId>, CharacterId, bool, IReadOnlyList<CharacterId>> collectFeeders,
         Action<string> log)
     {
         _settings = settings;
@@ -108,10 +165,10 @@ public sealed class FogmenFeedUi : IUiExtension
     internal IEnumerable<UiMenuVerb> Verbs(UiMenuContext context)
     {
         var target = context.Target;
-        if (!IsTargetEligible(target))
+        if (!TryClassifyEligibleTarget(target, out bool isDeadTarget))
             return [];
 
-        var feeders = _collectFeeders(context.Selected, target.Id);
+        var feeders = _collectFeeders(context.Selected, target.Id, isDeadTarget);
         if (feeders.Count == 0)
             return [];
 
@@ -126,8 +183,9 @@ public sealed class FogmenFeedUi : IUiExtension
         ];
     }
 
-    bool IsTargetEligible(CharacterSnapshot target)
+    static bool TryClassifyEligibleTarget(CharacterSnapshot target, out bool isDeadTarget)
     {
+        isDeadTarget = false;
         if (!target.CarriedBy.IsNone)
             return false;
 
@@ -135,12 +193,11 @@ public sealed class FogmenFeedUi : IUiExtension
         if (isRobot)
             return false;
 
-        bool isDead = target.Body is { Dead: true };
-        if (isDead)
-            return _settings.LiveDeadhiveConsumeCorpses();
-
-        if (!_settings.LiveDeadhiveFeedOnIncapacitated())
-            return false;
+        if (target.Body is { Dead: true })
+        {
+            isDeadTarget = true;
+            return true;
+        }
 
         // Exclude living player-faction squadmates from accidental feeding.
         if (target.IsPlayer)

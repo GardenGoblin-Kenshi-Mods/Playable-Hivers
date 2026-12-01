@@ -42,6 +42,14 @@ static class HiveCreationAndStartsRuntime
     internal static bool ShouldHideStart(string startId)
     {
         var bridge = _bridge;
+        if (string.Equals(startId, AllHiversTestStart.StartId, StringComparison.Ordinal))
+        {
+            if (DebugLog.IsEnabled)
+                return false;
+
+            return bridge is null || !bridge.LiveEnableAllHiversTestStart();
+        }
+
         if (bridge is null)
             return false;
 
@@ -58,9 +66,11 @@ static class HiveCreationAndStartsRuntime
     {
         var bridge = _bridge;
         if (bridge is null)
-            return 3;
+            return DebugLog.IsEnabled ? 7 : 3;
 
-        return (bridge.LivePlayableQueens() ? 1 : 0) | (bridge.LiveEnableCustomStarts() ? 2 : 0);
+        return (bridge.LivePlayableQueens() ? 1 : 0)
+            | (bridge.LiveEnableCustomStarts() ? 2 : 0)
+            | ((DebugLog.IsEnabled || bridge.LiveEnableAllHiversTestStart()) ? 4 : 0);
     }
 
     /// <summary>
@@ -80,16 +90,19 @@ static class HiveCreationAndStartsRuntime
         var filtered = new List<EditorRaceGroup>(groups.Count);
         foreach (var group in groups)
         {
+            if (HiverRaceRegistry.IsSuppressedRaceGroup(db, group.Group.StringId))
+                continue;
+
             var races = new List<GameRecord>(group.Races.Count);
             foreach (var race in group.Races)
             {
                 if (HiverRaceRegistry.IsSuppressedInCreation(db, race.StringId))
                     continue;
 
-                if (hideQueens && QueenProfile.IsQueen(race))
+                if (hideQueens && QueenProfile.IsQueen(db, race))
                     continue;
 
-                if (hidePraetorians && HiverRaceRegistry.IsPlayablePraetorian(race.StringId))
+                if (hidePraetorians && HiverRaceRegistry.IsPlayablePraetorian(race.StringId, db))
                     continue;
 
                 races.Add(race);
@@ -209,9 +222,10 @@ static class FrontendScreensRefreshStartsPatch
 }
 
 /// <summary>
-/// Removes starter <c>Hive Buildings</c> research from new-game starts when
-/// <see cref="HiveSettings.StarterHiveBuildingsResearch"/> is Off (live, without altering
-/// <c>_Default Start</c> or <c>Small House</c>).
+/// Manages starter Hive research live on New Game (<see cref="HiveSettings.StarterHiveBuildingsResearch"/>
+/// and optional <c>HiveBuildings.mod</c> <see cref="HiveSettings.StarterHiveTechnologyResearch"/>) across
+/// built-in and registered external Hive starts without mutating empty <c>research</c> lists in FCS
+/// (preserving <c>_Default Start</c>).
 /// </summary>
 [HarmonyPatch]
 static class StarterHiveResearchPatch
@@ -224,12 +238,39 @@ static class StarterHiveResearchPatch
 
     static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(ref List<string> __result)
+    static void Postfix(GameDatabase db, NewGameStart start, ref List<string> __result)
     {
         var bridge = HiveCreationAndStartsRuntime.Bridge;
-        if (bridge is null || bridge.LiveStarterHiveBuildingsResearch())
+        if (bridge is null)
             return;
 
-        __result.RemoveAll(id => string.Equals(id, HiveBlueprintIds.ResearchId, StringComparison.Ordinal));
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        bool isHiveStart = lineages.IsHiveStart(start.Id) || HiveLineageRegistry.Active.IsHiveStart(start.Id);
+
+        if (!bridge.LiveStarterHiveBuildingsResearch())
+        {
+            __result.RemoveAll(id => string.Equals(id, HiveBlueprintIds.ResearchId, StringComparison.Ordinal));
+        }
+        else if (isHiveStart
+            && db.Find(HiveBlueprintIds.ResearchId) is { Type: Meitou.Data.Fcs.FcsRecordType.Research }
+            && !__result.Contains(HiveBlueprintIds.ResearchId, StringComparer.Ordinal))
+        {
+            __result.Add(HiveBlueprintIds.ResearchId);
+        }
+
+        if (isHiveStart && bridge.LiveStarterHiveTechnologyResearch())
+        {
+            if (db.Find(BuildingModsCompat.HiveTechnologyResearchId) is { Type: Meitou.Data.Fcs.FcsRecordType.Research }
+                && !__result.Contains(BuildingModsCompat.HiveTechnologyResearchId, StringComparer.Ordinal))
+            {
+                __result.Add(BuildingModsCompat.HiveTechnologyResearchId);
+            }
+
+            if (db.Find(BuildingModsCompat.CampfireCookingResearchId) is { Type: Meitou.Data.Fcs.FcsRecordType.Research }
+                && !__result.Contains(BuildingModsCompat.CampfireCookingResearchId, StringComparer.Ordinal))
+            {
+                __result.Add(BuildingModsCompat.CampfireCookingResearchId);
+            }
+        }
     }
 }

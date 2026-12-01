@@ -47,23 +47,23 @@ public sealed class HiveSettingsAndCreationTests
         var group = (Meitou.Modding.ModSettingsGroup)ctor.Invoke(["playable-hivers", "Playable Hivers", settings]);
         var feedingSpeed = Assert.Single(group.Settings, s => s.Key == nameof(HiveSettings.DeadhiveFeedingSpeed));
         Assert.Equal("Feeding speed", feedingSpeed.Label);
-        Assert.Equal("Deadhive", feedingSpeed.SubGroup);
+        Assert.Equal("Feeding", feedingSpeed.SubGroup);
         Assert.Equal(Meitou.Modding.ModSettingKind.Slider, feedingSpeed.Kind);
         Assert.Equal(0.05, feedingSpeed.Min);
         Assert.Equal(3.0, feedingSpeed.Max);
         Assert.Equal(0.05, feedingSpeed.Step);
         Assert.True(feedingSpeed.Visible);
 
+        Assert.True(settings.DeadhiveAttackedOnSight);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.PlayableQueens) && s.Visible);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.BirthCooldownHours) && s.Visible);
 
-        // Compatibility SubGroups: QueenRetexture visible here, UnlockedSubraces & HivesExpanded hidden when absent.
+        // Compatibility & global SubGroups: QueenRetexture visible here, UnlockedSubraces & Praetorians hidden when absent.
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.UseAlternateQueenMeshes) && s.SubGroup == "Compatibility — Queen Retexture" && s.Visible);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.UnlockedSubracesHumanTeethDiet) && s.SubGroup == "Compatibility — Unlocked Subraces" && !s.Visible);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.UseUnlockedSubracesRoboticQueen) && s.SubGroup == "Compatibility — Unlocked Subraces" && !s.Visible);
-        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.PlayableHivesExpandedPraetorians) && s.SubGroup == "Compatibility — Hives Expanded" && !s.Visible);
-        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.AllowHivesExpandedPraetorianBirths) && s.SubGroup == "Compatibility — Hives Expanded" && !s.Visible);
-        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.HivesExpandedPraetorianBirthHungerCost) && s.SubGroup == "Compatibility — Hives Expanded" && !s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.PlayableHivesExpandedPraetorians) && s.SubGroup == "Races" && !s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.AllowHivesExpandedPraetorianBirths) && s.SubGroup == "Birth" && !s.Visible);
 
         // Defaults obey 3-way policy: additive On, conflicting Off, Praetorian cost 230.
         Assert.True(settings.UnlockedSubracesHumanTeethDiet);
@@ -234,7 +234,7 @@ public sealed class HiveSettingsAndCreationTests
             NewbornStartingHunger = 210,
             BirthCooldownHours = 6,
             DroneBirthHungerCost = 50,
-            DeadhiveBirthCostPercent = 100,
+            DeadhiveDroneBirthHungerCost = 50,
         };
         var bridge = new SettingsBridge(settings);
         var offspring = new OffspringHub();

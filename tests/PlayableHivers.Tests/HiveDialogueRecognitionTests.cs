@@ -41,13 +41,14 @@ public sealed class HiveDialogueRecognitionTests
         var expectReject = new DialogueCondition(HiveDialogueConditions.WesternHiveRejectsOtherHivesCode, 0, 1, 1);
         var expectAllow = new DialogueCondition(HiveDialogueConditions.WesternHiveRejectsOtherHivesCode, 0, 1, 0);
 
-        Assert.False(settings.WesternHiversTradeWithOtherHives);
+        Assert.False(settings.SouthernTradeWithWestern);
+        Assert.False(settings.DeadhiveTradeWithWestern);
         Assert.True(HiveDialogueConditions.EvaluateWesternHiveRejectsOtherHives(
             bridge, new DialogueCheck(null!, CharacterId.None, CharacterId.None, expectReject)));
         Assert.False(HiveDialogueConditions.EvaluateWesternHiveRejectsOtherHives(
             bridge, new DialogueCheck(null!, CharacterId.None, CharacterId.None, expectAllow)));
 
-        settings.WesternHiversTradeWithOtherHives = true;
+        settings.SouthernTradeWithWestern = true;
 
         Assert.False(HiveDialogueConditions.EvaluateWesternHiveRejectsOtherHives(
             bridge, new DialogueCheck(null!, CharacterId.None, CharacterId.None, expectReject)));
@@ -63,7 +64,8 @@ public sealed class HiveDialogueRecognitionTests
     public void SouthernHiversAndFogmenAreAddressedAsHiveNeverHumanWhenTradeIsEnabled(string playerRaceId)
     {
         using var env = new HiveShopEnvironment();
-        env.Settings.WesternHiversTradeWithOtherHives = true;
+        env.Settings.SouthernTradeWithWestern = true;
+        env.Settings.DeadhiveTradeWithWestern = true;
 
         var player = env.SpawnPlayer("Queen", playerRaceId);
         env.Talk(player, env.GeneralShopkeeper);
@@ -120,7 +122,8 @@ public sealed class HiveDialogueRecognitionTests
         Assert.Contains(roboRejection, ExpectedRejectionLines);
 
         // Toggle On live midgame: both shopkeepers open trade and address the player as Hive.
-        env.Settings.WesternHiversTradeWithOtherHives = true;
+        env.Settings.SouthernTradeWithWestern = true;
+        env.Settings.DeadhiveTradeWithWestern = true;
 
         env.Talk(player, env.GeneralShopkeeper);
         var generalTrade = env.Dialogue.PublishConversation();
@@ -133,7 +136,8 @@ public sealed class HiveDialogueRecognitionTests
         Assert.Equal("Let us trade, Hive", roboTrade.Text);
 
         // Toggle Off live midgame: general shopkeeper immediately rejects again.
-        env.Settings.WesternHiversTradeWithOtherHives = false;
+        env.Settings.SouthernTradeWithWestern = false;
+        env.Settings.DeadhiveTradeWithWestern = false;
 
         env.Talk(player, env.GeneralShopkeeper);
         Assert.Null(env.Dialogue.PublishConversation());
@@ -144,7 +148,8 @@ public sealed class HiveDialogueRecognitionTests
     public void WesternHiveQueenRemainsRejectedAsWesternHiveEvenWhenOtherHiveTradeIsEnabled()
     {
         using var env = new HiveShopEnvironment();
-        env.Settings.WesternHiversTradeWithOtherHives = true;
+        env.Settings.SouthernTradeWithWestern = true;
+        env.Settings.DeadhiveTradeWithWestern = true;
 
         var westernQueen = env.SpawnPlayer("Western Queen", WesternQueenRaceId);
 

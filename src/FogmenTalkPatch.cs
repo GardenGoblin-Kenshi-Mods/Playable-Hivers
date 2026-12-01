@@ -1,24 +1,22 @@
 using System.Numerics;
 using System.Reflection;
 using HarmonyLib;
-using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Game.Host;
-using Meitou.Localisation;
 using Meitou.Simulation;
 using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Dialogue;
-using Meitou.Simulation.Factions;
 using Meitou.Simulation.Perception;
-using Meitou.Simulation.Player;
-using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
 /// <summary>
-/// Shared constants and runtime state for Fogman speaker-aware talk unblocking,
-/// pointer hostility override, and exact vanilla <c>/WREE/!</c> scream mirroring.
+/// Shared constants and runtime state for pointer hostility override, exact vanilla <c>/WREE/!</c>
+/// scream mirroring, and recruitment sense-tag invalidation.
+/// (Wild same-Hive <see cref="TalkOrder"/> unblocking is handled natively by
+/// <see cref="HiveTalkOrderTaker"/> via API v4 <see cref="Meitou.Simulation.Player.IOrderTaker"/>;
+/// recruitment race-swapping is handled natively by <see cref="HiverCompatNormalizationSystem"/>.)
 /// </summary>
 static class FogmenTalkRuntime
 {
@@ -46,11 +44,6 @@ static class FogmenTalkRuntime
     internal static string TranslateRecruitChoice(string npcScream) =>
         _translator.TrFormat("{1} (recruit)", npcScream);
 
-    internal static readonly FieldInfo? s_dialogueDataField = AccessTools.Field(typeof(DialogueSystem), "_data");
-    internal static readonly FieldInfo? s_dialogueOrdersField = AccessTools.Field(typeof(DialogueSystem), "_orders");
-    internal static readonly MethodInfo? s_talkableMethod = AccessTools.DeclaredMethod(typeof(DialogueSystem), "Talkable");
-    internal static readonly MethodInfo? s_sleepsThroughMethod = AccessTools.DeclaredMethod(typeof(DialogueSystem), "SleepsThrough");
-
     static readonly Type? s_conversationType = AccessTools.Inner(typeof(DialogueSystem), "Conversation");
     internal static readonly FieldInfo? s_conversationTextField =
         s_conversationType is null ? null : AccessTools.Field(s_conversationType, "Text");
@@ -63,6 +56,17 @@ static class FogmenTalkRuntime
     static readonly FieldInfo? s_playerSessionField = ResolvePlayerSessionField();
     static readonly FieldInfo? s_senseEntryListField = AccessTools.Field(typeof(SenseBlock), "EntryList");
     static readonly FieldInfo? s_senseEntryBaseField = AccessTools.Field(typeof(SenseEntry), "Base");
+
+    internal static bool IsConversationAccessorReady =>
+        s_conversationTextField is not null && s_conversationChoicesField is not null;
+
+    internal static bool IsPointerAccessorReady =>
+        s_pointerPlayerField is not null
+        && s_playerSelectedMethod is not null
+        && s_playerSessionField is not null;
+
+    internal static bool IsSenseAccessorReady =>
+        s_senseEntryListField is not null && s_senseEntryBaseField is not null;
 
     const SenseTag RelationSenseTags = SenseTag.Enemy | SenseTag.Neutral | SenseTag.Ally;
 
@@ -138,7 +142,7 @@ static class FogmenTalkRuntime
     /// <summary>
     /// Returns whether hover/standing pointer hostility should be suppressed on <paramref name="target"/>
     /// because <see cref="HiveSettings.NpcDeadhiveRecognizePlayerDeadhive"/> is On, <paramref name="target"/>
-    /// is an unprovoked wild NPC Fogman, and the nearest lead character is a playable Deadhive.
+    /// is an unprovoked wild NPC Hiver, and the nearest lead character belongs to the same <see cref="HiveId"/>.
     /// </summary>
     internal static bool ShouldSuppressPointerHostility(object pointerView, CharacterSnapshot target)
     {
@@ -149,25 +153,24 @@ static class FogmenTalkRuntime
             return false;
 
         string targetRaceId = target.Appearance?.Race?.StringId ?? "";
-        if (!FogmenRaces.IsNpcFogman(targetRaceId))
+        if (!HiveLineageRegistry.TryGetNpcHive(relations: null, factionIndex: -1, targetRaceId, out var targetHive))
             return false;
 
         var nearestLead = ResolveNearestLead(pointerView, target);
         string leadRaceId = nearestLead?.Appearance?.Race?.StringId ?? "";
-        return FogmenRaces.IsPlayableFogman(leadRaceId);
+        return HiveLineageRegistry.TryGetPlayableHive(leadRaceId, out var leadHive) && leadHive == targetHive;
     }
 
     /// <summary>
     /// Clears cached <see cref="SenseEntry"/> relation tags involving a newly recruited character so nearby
-    /// characters (including mixed-squad teammates and wild Fogmen) recompute hostility on their next scan
-    /// instead of holding stale <c>SenseEntry.Base</c> tags until the next <c>FullTags</c> cadence.
+    /// characters recompute hostility on their next scan instead of holding stale <c>SenseEntry.Base</c> tags.
     /// </summary>
     internal static void InvalidateRecruitSenseTags(World world, int recruitSlot)
     {
         if (s_senseEntryListField is null || s_senseEntryBaseField is null)
             return;
 
-        if (world.Systems.OfType<AggroSystem>().FirstOrDefault() is not { } aggro)
+        if (world.SystemOf<AggroSystem>() is not { } aggro)
             return;
 
         var characters = world.Characters;
@@ -218,75 +221,6 @@ static class FogmenTalkRuntime
 }
 
 /// <summary>
-/// Allows a recognized, eligible player Fogman to initiate <see cref="TalkOrder"/> with a non-combat wild
-/// Deadhive NPC without <c>DialogueSystem.GiveTalk</c> redirecting the order into an <c>AttackOrder</c>
-/// (because Deadhive faction relations remain <c>-100</c>). Non-Fogman talkers and un-recognized Fogmen
-/// keep vanilla hostile redirect behavior; caged Fogmen already pass vanilla <c>GiveTalk</c>.
-/// </summary>
-[HarmonyPatch]
-static class FogmenGiveTalkPatch
-{
-    internal static MethodInfo? TargetMethod() =>
-        AccessTools.DeclaredMethod(typeof(DialogueSystem), "GiveTalk", [typeof(World), typeof(TalkOrder)]);
-
-    static bool Prepare() => TargetMethod() is not null;
-
-    static bool Prefix(DialogueSystem __instance, World world, TalkOrder order)
-    {
-        var bridge = FogmenTalkRuntime.Bridge;
-        if (bridge is null
-            || !bridge.LiveNpcDeadhiveRecognizePlayerDeadhive()
-            || !bridge.LiveAllowDeadhiveRecruitment())
-        {
-            return true;
-        }
-
-        if (FogmenTalkRuntime.s_dialogueDataField?.GetValue(__instance) is not PopulationData data
-            || FogmenTalkRuntime.s_dialogueOrdersField?.GetValue(__instance) is not IOrderOwner talkOrders)
-        {
-            return true;
-        }
-
-        var characters = world.Characters;
-        bool hasPlayerSlot = characters.TryResolveNext(order.Talker, out int playerSlot);
-        bool hasNpcSlot = characters.TryResolveNext(order.Target, out int npcSlot);
-        CharacterCold? playerCold = hasPlayerSlot ? characters.Cold(playerSlot) : null;
-        CharacterCold? npcCold = hasNpcSlot ? characters.Cold(npcSlot) : null;
-        if (!hasPlayerSlot || !hasNpcSlot || playerCold is null || npcCold is null)
-            return true;
-
-        if (!HiveDialogueConditions.CanSpeakerRecruitFogman(bridge, playerCold))
-            return true;
-
-        if (npcCold.IsImprisoned || npcCold.InCombat)
-            return true;
-
-        if (!FogmenAggroPolicy.ShouldDeadhiveSparePlayerFogman(
-                world, data.Relations, __instance.Memory, npcCold, order.Talker, playerCold, bridge))
-        {
-            return true;
-        }
-
-        if (data.Db.Find(playerCold.RecordId)?.GetBool("dumb") == true)
-        {
-            world.Post(Loc.Tr("{1} can't talk to people", playerCold.Name));
-            return false;
-        }
-
-        bool isTalkable = FogmenTalkRuntime.s_talkableMethod?.Invoke(null, [characters, npcSlot]) is true;
-        bool sleepsThrough = FogmenTalkRuntime.s_sleepsThroughMethod?.Invoke(null, [characters, npcSlot, DialogueEvents.PlayerTalkToMe]) is true;
-        if (!isTalkable || sleepsThrough)
-            return false;
-
-        if (!__instance.CanTalk(world, npcSlot, order.Talker))
-            return true;
-
-        PlayerOrders.Give(world, playerSlot, new OrderEntry(TaskType.PlayerTalkTo, talkOrders) { Target = order.Target }, order.Queued);
-        return false;
-    }
-}
-
-/// <summary>
 /// Mirrors the NPC Fogman's exact rolled <c>/WREE/!</c> scream onto the player's <c>(recruit)</c> reply choice
 /// (for example <c>WWRRREEEEEEE!</c> → <c>WWRRREEEEEEE! (recruit)</c>) with zero invented prose.
 /// </summary>
@@ -329,9 +263,9 @@ static class FogmenOfferScreamMirrorPatch
 }
 
 /// <summary>
-/// Makes unprovoked NPC Fogmen appear non-hostile to a playable Deadhive lead when
+/// Makes unprovoked same-Hive wild NPC Hivers appear non-hostile to a matching playable Hiver lead when
 /// <see cref="HiveSettings.NpcDeadhiveRecognizePlayerDeadhive"/> is On so hover/right-click yields the Talk
-/// or neutral cursor instead of Attack, while Human and other non-Fogman leads still see Attack.
+/// or neutral cursor instead of Attack.
 /// </summary>
 [HarmonyPatch]
 static class FogmenPointerHostilePatch
@@ -352,8 +286,7 @@ static class FogmenPointerHostilePatch
 
 /// <summary>
 /// Mirrors <see cref="FogmenPointerHostilePatch"/> on <c>PointerView.StandingHostile</c> so hovering an
-/// unprovoked wild Fogman with a non-recruiting playable Deadhive (or empty selection) does not flash the
-/// red attack sword/outline or sweep recognized Fogmen into <c>Attack All</c>.
+/// unprovoked same-Hive wild NPC Hiver does not flash the red attack sword/outline or sweep them into <c>Attack All</c>.
 /// </summary>
 [HarmonyPatch]
 static class FogmenPointerStandingHostilePatch
@@ -370,32 +303,4 @@ static class FogmenPointerStandingHostilePatch
         if (__result && FogmenTalkRuntime.ShouldSuppressPointerHostility(__instance, c))
             __result = false;
     }
-}
-
-/// <summary>
-/// Race-swaps recruited mapped external/vanilla NPC Hivers (including Deadhive, Southern Hive, Queens,
-/// and Hives Expanded Praetorians) to their matching Playable Hivers playable race during
-/// <c>DialogueSystem.Join</c>, before <c>DialogueSystem.Recruit</c> queues <see cref="DialogueRequestKind.RecruitEditor"/>.
-/// Also invalidates stale <c>SenseEntry</c> relation tags for the recruit across nearby characters.
-/// Preserves the recruit's existing stats, medical state, prosthetics, inventory, and sliders.
-/// </summary>
-[HarmonyPatch]
-static class FogmenRecruitRaceSwapPatch
-{
-    internal static MethodInfo? TargetMethod() =>
-        AccessTools.DeclaredMethod(
-            typeof(DialogueSystem),
-            "Join",
-            [typeof(World), typeof(PopulationData), typeof(int), typeof(Squad)]);
-
-    static bool Prepare() => TargetMethod() is not null;
-
-    static void Postfix(World world, PopulationData data, int slot)
-    {
-        TrySwapRecruitedFogmanRace(world, data, slot);
-        FogmenTalkRuntime.InvalidateRecruitSenseTags(world, slot);
-    }
-
-    internal static bool TrySwapRecruitedFogmanRace(World world, PopulationData data, int slot) =>
-        HiverRaceSwap.TrySwapPlayerCharacter(world, data, slot, FogmenTalkRuntime.Log);
 }

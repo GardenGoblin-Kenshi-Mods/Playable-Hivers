@@ -52,8 +52,12 @@ static class UnlockedSubraces
         if (!IsPresent(session.Data))
             return;
 
-        bool enableHumanTeeth = enableHumanTeethOverride ?? SavedHumanTeethOrDefault(session.ModId);
-        bool useRoboticQueen = useRoboticQueenOverride ?? SavedRoboticQueenOrDefault(session.ModId);
+        bool enableHumanTeeth = enableHumanTeethOverride ?? session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.UnlockedSubracesHumanTeethDiet),
+            defaultValue: true);
+        bool useRoboticQueen = useRoboticQueenOverride ?? session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.UseUnlockedSubracesRoboticQueen),
+            defaultValue: false);
 
         int humanTeethApplied = 0;
         if (session.Data.Find(HumanTeethItemId) is not null)

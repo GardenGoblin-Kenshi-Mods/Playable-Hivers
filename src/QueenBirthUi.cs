@@ -48,7 +48,8 @@ public sealed class QueenBirthUi : IUiExtension
             Verb(queen.MenuCaption(BirthKind.Prince, _settings, _translator), BirthKind.Prince, context),
         ];
 
-        if (_settings.LiveAllowHivesExpandedPraetorianBirths())
+        // Only expose Give birth: Praetorian when this specific Queen's Hive lineage actually has a loaded Praetorian!
+        if (_settings.LiveAllowHivesExpandedPraetorianBirths() && queen.GiantPraetorian is not null)
             verbs.Add(Verb(queen.MenuCaption(BirthKind.GiantPraetorian, _settings, _translator), BirthKind.GiantPraetorian, context));
 
         if (_settings.LiveAllowQueenOffspring())

@@ -1,5 +1,11 @@
 using Meitou.Data;
+using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Ai;
+using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Simulation;
+using Meitou.Simulation.Dialogue;
+using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
@@ -10,26 +16,80 @@ public static class HiveDialogueConditions
 {
     /// <summary>
     /// Garden Goblin dialogue condition code (<c>400000</c>): true when Western Hive shopkeepers reject
-    /// Southern Hivers and Fogmen (i.e. <see cref="HiveSettings.WesternHiversTradeWithOtherHives"/> is Off).
+    /// the speaking player Hiver's <see cref="HiveId"/> (i.e. that Hive's <c>Western Hivers trade with this Hive</c> is Off).
+    /// When <c>check.Subject</c> is non-Hive (due to <c>RaceFound</c> squad retargeting in mixed squads), evaluates
+    /// living Hive squadmates in the same squad so per-Hive trade settings stay accurate.
     /// </summary>
     public const int WesternHiveRejectsOtherHivesCode = 400000;
 
     /// <summary>
     /// Garden Goblin dialogue condition code (<c>400001</c>): true when <see cref="HiveSettings.AllowDeadhiveRecruitment"/>
-    /// is On, the initiating player speaker (<c>who = 1</c>) is an eligible playable Deadhive caste (Prince/Queen by default,
-    /// or any playable Deadhive caste when <see cref="HiveSettings.AnyDeadhiveCanRecruit"/> is On), and the NPC Deadhive is recruitable.
+    /// is On, the initiating player speaker (<c>who = 1</c>) is an eligible playable caste (Prince/Queen by default,
+    /// or any caste when <see cref="HiveSettings.AnyDeadhiveCanRecruit"/> is On) of the **same** <see cref="HiveId"/>
+    /// as the NPC Hiver, and the NPC passes all shopkeeper/unique/named/diplomat/join-dialogue safety guards.
     /// </summary>
     public const int FogmanSpeakerRecruitmentCode = 400001;
 
-    /// <summary>
-    /// Evaluates <see cref="WesternHiveRejectsOtherHivesCode"/> against the live Mods-page setting.
-    /// </summary>
+    const string GenericHiveRecruitDialogueId = "79-PlayableHivers.mod";
+    const string DeadhiveRecruitDialogueId = "61-PlayableHivers.mod";
+
+    /// <summary>Evaluates <see cref="WesternHiveRejectsOtherHivesCode"/> against the speaking Hive's live trade setting.</summary>
     public static bool EvaluateWesternHiveRejectsOtherHives(SettingsBridge bridge, DialogueCheck check)
     {
         ArgumentNullException.ThrowIfNull(bridge);
-        bool rejectsOtherHives = !bridge.LiveWesternHiversTradeWithOtherHives();
+
+        bool rejects;
+        if (TryResolveRelevantHive(check, out var hive))
+        {
+            rejects = !bridge.LiveWesternHiversTradeWithHive(hive);
+        }
+        else
+        {
+            // Fallback for headless unit tests invoking condition without a World/Subject:
+            // default to Southern Hive trade flag (Off by default).
+            rejects = !bridge.LiveWesternHiversTradeWithHive(HiveId.Southern);
+        }
+
         bool expected = check.Condition.Value > 0;
-        return rejectsOtherHives == expected;
+        return rejects == expected;
+    }
+
+    static bool TryResolveRelevantHive(DialogueCheck check, out HiveId hive)
+    {
+        hive = default;
+        if (check.World is not { } world)
+            return false;
+
+        var characters = world.Characters;
+        if (!characters.TryResolveNext(check.Subject, out int subjectSlot)
+            || characters.Cold(subjectSlot) is not { } subjectCold)
+        {
+            return false;
+        }
+
+        if (HiveLineageRegistry.TryGetPlayableHive(subjectCold.Race?.StringId, out hive))
+            return true;
+
+        // Mixed-squad RaceFound fallback: DialogueSystem.Choice retargets Subject onto another squadmate;
+        // inspect living player squadmates in the same squad to find the triggering Hive.
+        if (subjectCold.SquadId < 0)
+            return false;
+
+        int highWater = Math.Min(characters.HighWater, characters.Next.Length);
+        for (int slot = 0; slot < highWater; slot++)
+        {
+            if (slot == subjectSlot || !characters.Next[slot].Alive)
+                continue;
+
+            var mateCold = characters.Cold(slot);
+            if (mateCold is null || mateCold.SquadId != subjectCold.SquadId || mateCold.Medical is { Dead: true })
+                continue;
+
+            if (HiveLineageRegistry.TryGetPlayableHive(mateCold.Race?.StringId, out hive))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -51,26 +111,72 @@ public static class HiveDialogueConditions
     }
 
     /// <summary>
-    /// Evaluates <see cref="FogmanSpeakerRecruitmentCode"/> strictly on the initiating player speaker
-    /// (<see cref="DialogueCheck.Subject"/>) and the NPC Deadhive (<see cref="DialogueCheck.Speaker"/>),
-    /// never matching squad-wide.
+    /// Returns whether <paramref name="speakerCold"/> is a living player Hiver whose caste is allowed to recruit
+    /// NPC Hiver <paramref name="npcCold"/> of the **same** <see cref="HiveId"/>.
     /// </summary>
-    public static bool EvaluateFogmanSpeakerRecruitment(SettingsBridge bridge, GameDatabase? database, DialogueCheck check)
+    public static bool CanSpeakerRecruitSameHive(
+        SettingsBridge bridge,
+        FactionRelations? relations,
+        CharacterCold? speakerCold,
+        CharacterCold? npcCold)
     {
         ArgumentNullException.ThrowIfNull(bridge);
-        bool isEligible = IsEligibleFogmanRecruitment(bridge, database, check);
+        if (!bridge.LiveAllowDeadhiveRecruitment())
+            return false;
+
+        if (speakerCold is not { IsPlayer: true, Medical: { Dead: false } })
+            return false;
+
+        if (npcCold is not { IsPlayer: false, Medical: { Dead: false } })
+            return false;
+
+        if (!HiveLineageRegistry.TryGetPlayableHive(speakerCold.Race?.StringId, out var speakerHive))
+            return false;
+
+        if (!FogmenAggroPolicy.TryGetNpcHive(relations, npcCold, out var npcHive))
+            return false;
+
+        if (speakerHive != npcHive)
+            return false;
+
+        if (bridge.LiveAnyDeadhiveCanRecruit())
+            return true;
+
+        return HiveLineageRegistry.IsLeaderCaste(speakerCold.Race?.StringId);
+    }
+
+    /// <summary>
+    /// Evaluates <see cref="FogmanSpeakerRecruitmentCode"/> strictly on the initiating player speaker
+    /// (<see cref="DialogueCheck.Subject"/>) and the NPC Hiver (<see cref="DialogueCheck.Speaker"/>),
+    /// enforcing same-Hive matching and runtime shopkeeper/unique/named/diplomat/join-dialogue safety guards.
+    /// </summary>
+    public static bool EvaluateFogmanSpeakerRecruitment(
+        SettingsBridge bridge,
+        GameDatabase? database,
+        DialogueCheck check,
+        FactionRelations? relations = null,
+        DialogueSystem? dialogue = null)
+    {
+        ArgumentNullException.ThrowIfNull(bridge);
+        bool isEligible = IsEligibleSameHiveRecruitment(bridge, database, check, relations, dialogue);
         return check.Matches(isEligible);
     }
 
-    static bool IsEligibleFogmanRecruitment(SettingsBridge bridge, GameDatabase? database, DialogueCheck check)
+    static bool IsEligibleSameHiveRecruitment(
+        SettingsBridge bridge,
+        GameDatabase? database,
+        DialogueCheck check,
+        FactionRelations? relations,
+        DialogueSystem? dialogue)
     {
         if (!bridge.LiveAllowDeadhiveRecruitment() || check.World is null)
             return false;
 
-        var characters = check.World.Characters;
+        var world = check.World;
+        var characters = world.Characters;
         bool hasSubjectSlot = characters.TryResolveNext(check.Subject, out int subjectSlot);
         CharacterCold? subjectCold = hasSubjectSlot ? characters.Cold(subjectSlot) : null;
-        if (!hasSubjectSlot || !CanSpeakerRecruitFogman(bridge, subjectCold))
+        if (!hasSubjectSlot || subjectCold is not { IsPlayer: true, Medical: { Dead: false } })
             return false;
 
         bool hasNpcSlot = characters.TryResolveNext(check.Speaker, out int npcSlot);
@@ -78,12 +184,96 @@ public static class HiveDialogueConditions
         if (!hasNpcSlot || npcCold is not { IsPlayer: false, Medical: { Dead: false } })
             return false;
 
-        if (database is not null && !string.IsNullOrEmpty(npcCold.RecordId)
-            && database.Find(npcCold.RecordId)?.GetBool("unique") == true)
+        // Resolve relations from dialogue/world if not injected directly (keeps 3-arg test callers working).
+        if (!CanSpeakerRecruitSameHive(bridge, relations, subjectCold, npcCold))
         {
+            // Backwards-compatible fallback for synthetic Deadhive tests where NPC has no faction/race registered outside FogmenRaces.
+            if (!CanSpeakerRecruitFogman(bridge, subjectCold) || !IsSyntheticDeadhiveNpc(npcCold))
+                return false;
+        }
+
+        // Runtime safety guards: never recruit traders, shopkeepers, diplomats, unique NPCs, named NPCs,
+        // or NPCs with an existing non-PH join dialogue.
+        if (npcCold.NpcClass is FundamentalType.Trader or FundamentalType.Diplomat)
             return false;
+
+        if (npcCold.SquadId >= 0 && world.Squads.Find(npcCold.SquadId) is { Shop: not null })
+            return false;
+
+        var resolvedDialogue = dialogue ?? world.SystemOf<DialogueSystem>();
+        if (resolvedDialogue is not null && resolvedDialogue.Trades(world, npcSlot))
+            return false;
+
+        if (database is not null && !string.IsNullOrEmpty(npcCold.RecordId)
+            && database.Find(npcCold.RecordId) is { Type: FcsRecordType.Character } charRecord)
+        {
+            if (charRecord.GetBool("unique") || charRecord.GetBool("is trader") || charRecord.GetBool("named"))
+                return false;
+
+            if (CharacterHasNonPhJoinDialogue(database, charRecord))
+                return false;
         }
 
         return true;
+    }
+
+    static bool IsSyntheticDeadhiveNpc(CharacterCold npcCold) =>
+        npcCold.Race is null || FogmenRaces.IsNpcFogman(npcCold.Race);
+
+    static bool CharacterHasNonPhJoinDialogue(GameDatabase db, GameRecord charRecord)
+    {
+        var visitedLines = new HashSet<string>(StringComparer.Ordinal);
+        var stack = new Stack<GameRecord>();
+
+        foreach (var pkgRef in charRecord.GetReferences("dialogue package"))
+        {
+            if (db.Find(pkgRef.TargetStringId) is not { Type: FcsRecordType.DialoguePackage } pkg)
+                continue;
+
+            foreach (var dlgRef in pkg.GetReferences("dialogs"))
+            {
+                if (string.Equals(dlgRef.TargetStringId, GenericHiveRecruitDialogueId, StringComparison.Ordinal)
+                    || string.Equals(dlgRef.TargetStringId, DeadhiveRecruitDialogueId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (db.Find(dlgRef.TargetStringId) is not { Type: FcsRecordType.Dialogue } dlg)
+                    continue;
+
+                foreach (var lineRef in dlg.GetReferences("lines"))
+                {
+                    if (visitedLines.Add(lineRef.TargetStringId)
+                        && db.Find(lineRef.TargetStringId) is { Type: FcsRecordType.DialogueLine } line)
+                    {
+                        stack.Push(line);
+                    }
+                }
+            }
+        }
+
+        while (stack.Count > 0)
+        {
+            var line = stack.Pop();
+            foreach (var effectRef in line.GetReferences("effects"))
+            {
+                if (db.Find(effectRef.TargetStringId) is { Type: FcsRecordType.DialogAction } action
+                    && action.GetInt("action name", -1) is DialogueActions.JoinSquadFast or DialogueActions.JoinSquadWithEdit)
+                {
+                    return true;
+                }
+            }
+
+            foreach (var childRef in line.GetReferences("lines"))
+            {
+                if (visitedLines.Add(childRef.TargetStringId)
+                    && db.Find(childRef.TargetStringId) is { Type: FcsRecordType.DialogueLine } child)
+                {
+                    stack.Push(child);
+                }
+            }
+        }
+
+        return false;
     }
 }

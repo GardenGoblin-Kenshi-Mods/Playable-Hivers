@@ -13,7 +13,7 @@ internal sealed class CompatTestHarness : IDisposable
 {
     public const string VanillaHiveWorkerId = "18960-gamedata.base";
     public const string VanillaHiveSoldierId = "18961-gamedata.base";
-    public const string VanillaHivePrinceId = "5346-gamedata.base";
+    public const string VanillaHivePrinceId = "5346-stick_people.mod";
     public const string VanillaGreenlanderId = "17-gamedata.quack";
     public const string VanillaCannibalId = "1786-gamedata.base";
     public const string VanillaFishmanId = "1533880-rebirth.mod";
@@ -73,60 +73,113 @@ internal sealed class CompatTestHarness : IDisposable
         GameDatabase db,
         bool allowRawMeatDiet = true,
         bool? unlockedSubracesHumanTeeth = null,
-        bool? unlockedSubracesRoboticQueen = null)
+        bool? unlockedSubracesRoboticQueen = null,
+        bool? applyJustAHiverModUnlocks = null,
+        IReadOnlyDictionary<HiveId, bool>? externalHiveEnables = null,
+        bool? applyPraetorianFixShirtUnlocks = null,
+        bool? useUhmPraetorianHealth = null)
     {
         var logs = new List<string>();
         var errors = new List<string>();
-        var edits = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
-        var added = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        var allEdits = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        var allAdded = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
 
-        FcsRecord Edit(string stringId)
-        {
-            if (edits.TryGetValue(stringId, out var existing))
-                return existing;
-            var target = db.Find(stringId)
-                ?? throw new InvalidOperationException($"Record '{stringId}' not found for edit.");
-            var record = new FcsRecord { StringId = stringId, RecordType = target.Type, Name = target.Name };
-            edits[stringId] = record;
-            return record;
-        }
+        // Pass 1: EditData (producer pass) + deterministic commit, mirroring Meitou's ModHost.
+        var edits1 = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        var added1 = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        FcsRecord Edit1(string stringId) => QueueEdit(db, edits1, stringId);
+        FcsRecord Add1(string stringId, FcsRecordType type, string name) => QueueAdd(added1, stringId, type, name);
 
-        FcsRecord Add(string stringId, FcsRecordType type, string name)
-        {
-            if (added.TryGetValue(stringId, out var existing))
-                return existing;
-            var record = new FcsRecord { StringId = stringId, RecordType = type, Name = name };
-            added[stringId] = record;
-            return record;
-        }
+        PopulatePlayableHiverStubs(db, Edit1, allowRawMeatDiet);
 
-        // Mirror HiverRaceData.Populate on PH stubs from vanilla donor races.
-        PopulatePlayableHiverStubs(db, Edit, allowRawMeatDiet);
-
-        var session = new CompatEditSession(
+        var session1 = new CompatEditSession(
             "playable-hivers",
             db,
-            Edit,
-            Add,
+            Edit1,
+            Add1,
             logs.Add,
             errors.Add,
-            edits);
+            edits1,
+            UserSettingsSnapshot.Empty);
 
-        QueenRetexture.EditData(session);
-        PlayableRacesUnlocked.EditData(session);
-        UnlockedSubraces.EditData(session, unlockedSubracesHumanTeeth, unlockedSubracesRoboticQueen);
-        HivesExpanded.EditData(session, allowRawMeatDiet);
-        DialogueCompat.EditData(session);
-        EquipmentCompat.EditData(session);
-        StartCompat.EditData(session);
+        session1.TryRunPass("IncompatibleModDetector", () => IncompatibleModDetector.EditData(session1));
+        session1.TryRunPass("ExternalHiveCompat", () => ExternalHiveCompat.EditData(session1, allowRawMeatDiet, externalHiveEnables));
+        session1.TryRunPass("QueenRetexture", () => QueenRetexture.EditData(session1));
+        session1.TryRunPass("PlayableRacesUnlocked", () => PlayableRacesUnlocked.EditData(session1));
+        session1.TryRunPass("UnlockedSubraces", () => UnlockedSubraces.EditData(session1, unlockedSubracesHumanTeeth, unlockedSubracesRoboticQueen));
+        session1.TryRunPass("HivesExpanded", () => HivesExpanded.EditData(session1, allowRawMeatDiet));
+        session1.TryRunPass("PraetorianFixCompat", () => PraetorianFixCompat.EditData(session1, applyPraetorianFixShirtUnlocks));
+        session1.TryRunPass("JustAHiverModCompat", () => JustAHiverModCompat.EditData(session1, applyJustAHiverModUnlocks));
+        session1.TryRunPass("UhmPraetorianHealthCompat", () => UhmPraetorianHealthCompat.EditData(session1, useUhmPraetorianHealth));
 
-        // Commit deterministically in ordinal ID order (matching Meitou's ModDataPhase).
+        CommitPass(db, added1, edits1, allAdded, allEdits);
+
+        // Pass 2: EditLateData (consumer/reconciliation pass on a fresh CompatEditSession) + deterministic commit.
+        var edits2 = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        var added2 = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        FcsRecord Edit2(string stringId) => QueueEdit(db, edits2, stringId);
+        FcsRecord Add2(string stringId, FcsRecordType type, string name) => QueueAdd(added2, stringId, type, name);
+
+        var session2 = new CompatEditSession(
+            "playable-hivers",
+            db,
+            Edit2,
+            Add2,
+            logs.Add,
+            errors.Add,
+            initialEdits: null,
+            UserSettingsSnapshot.Empty);
+
+        session2.TryRunPass("EquipmentCompat", () => EquipmentCompat.EditLateData(session2));
+        session2.TryRunPass("DialogueCompat", () => DialogueCompat.EditLateData(session2));
+        session2.TryRunPass("StartCompat", () => StartCompat.EditLateData(session2));
+        session2.TryRunPass("BuildingModsCompat", () => BuildingModsCompat.EditLateData(session2));
+        session2.TryRunPass("AllHiversTestStart", () => AllHiversTestStart.EditLateData(session2));
+        session2.TryRunPass("DuplicateRaceChecker", () => DuplicateRaceChecker.AuditCreationDuplicates(session2));
+
+        CommitPass(db, added2, edits2, allAdded, allEdits);
+
+        return new CompatRunResult(logs, errors, allEdits, allAdded);
+    }
+
+    static FcsRecord QueueEdit(GameDatabase db, Dictionary<string, FcsRecord> edits, string stringId)
+    {
+        if (edits.TryGetValue(stringId, out var existing))
+            return existing;
+        var target = db.Find(stringId)
+            ?? throw new InvalidOperationException($"Record '{stringId}' not found for edit.");
+        var record = new FcsRecord { StringId = stringId, RecordType = target.Type, Name = target.Name };
+        edits[stringId] = record;
+        return record;
+    }
+
+    static FcsRecord QueueAdd(Dictionary<string, FcsRecord> added, string stringId, FcsRecordType type, string name)
+    {
+        if (added.TryGetValue(stringId, out var existing))
+            return existing;
+        var record = new FcsRecord { StringId = stringId, RecordType = type, Name = name };
+        added[stringId] = record;
+        return record;
+    }
+
+    static void CommitPass(
+        GameDatabase db,
+        Dictionary<string, FcsRecord> added,
+        Dictionary<string, FcsRecord> edits,
+        Dictionary<string, FcsRecord> allAdded,
+        Dictionary<string, FcsRecord> allEdits)
+    {
         foreach (string id in added.Keys.OrderBy(static k => k, StringComparer.Ordinal))
+        {
             db.Change(added[id], "playable-hivers");
-        foreach (string id in edits.Keys.OrderBy(static k => k, StringComparer.Ordinal))
-            db.Change(edits[id], "playable-hivers");
+            allAdded[id] = added[id];
+        }
 
-        return new CompatRunResult(logs, errors, edits, added);
+        foreach (string id in edits.Keys.OrderBy(static k => k, StringComparer.Ordinal))
+        {
+            db.Change(edits[id], "playable-hivers");
+            allEdits[id] = edits[id];
+        }
     }
 
     static void PopulatePlayableHiverStubs(GameDatabase db, Func<string, FcsRecord> edit, bool allowRawMeatDiet)

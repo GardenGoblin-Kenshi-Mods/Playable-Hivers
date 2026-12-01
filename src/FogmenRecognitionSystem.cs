@@ -6,8 +6,8 @@ using Meitou.Simulation.Dialogue;
 namespace PlayableHivers;
 
 /// <summary>
-/// Blocks unprovoked Deadhive combat engagements against recognized player Fogmen via Meitou's
-/// <see cref="ICombatEngageFilter"/>, while still allowing defensive retaliation and explicit player attack orders.
+/// Blocks unprovoked same-Hive NPC combat engagements against recognized matching-Hive player Hivers
+/// via Meitou's <see cref="ICombatEngageFilter"/>, while still allowing defensive retaliation and explicit player attack orders.
 /// </summary>
 public sealed class FogmenRecognitionSystem(
     FactionRelations? relations,
@@ -33,10 +33,10 @@ public sealed class FogmenRecognitionSystem(
             return true;
 
         var memory = dialogue?.Memory;
-        if (FogmenAggroPolicy.ShouldDeadhiveSparePlayerFogman(world, relations, memory, attackerCold, ask.Target, targetCold, settings))
+        if (FogmenAggroPolicy.ShouldNpcHiveSparePlayerHiver(world, relations, memory, attackerCold, ask.Target, targetCold, settings))
             return false;
 
-        if (FogmenAggroPolicy.ShouldPlayerFogmanSpareDeadhive(world, relations, memory, ask.Attacker, attackerCold, targetCold, settings))
+        if (FogmenAggroPolicy.ShouldPlayerHiverSpareNpcHive(world, relations, memory, ask.Attacker, attackerCold, targetCold, settings))
             return false;
 
         return true;

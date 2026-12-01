@@ -24,19 +24,30 @@ public sealed class BirthCostSettingsTests
     public void BirthAndDeadhiveSlidersDeclareExpectedRangesStepsSubGroupsAndDefaults()
     {
         var settings = new HiveSettings();
+        // Western & Southern default to 100/180/230/230/230; Deadhive defaults to 50% (50/90/115/115/115).
         Assert.Equal(100, settings.DroneBirthHungerCost);
         Assert.Equal(180, settings.SoldierDroneBirthHungerCost);
         Assert.Equal(230, settings.PrinceBirthHungerCost);
         Assert.Equal(230, settings.QueenBirthHungerCost);
         Assert.Equal(230, settings.HivesExpandedPraetorianBirthHungerCost);
-        Assert.Equal(33, settings.DeadhiveBirthCostPercent);
 
-        AssertSlider(nameof(HiveSettings.DroneBirthHungerCost), "Birth", 0, 300, 5);
-        AssertSlider(nameof(HiveSettings.SoldierDroneBirthHungerCost), "Birth", 0, 300, 5);
-        AssertSlider(nameof(HiveSettings.PrinceBirthHungerCost), "Birth", 0, 300, 5);
-        AssertSlider(nameof(HiveSettings.QueenBirthHungerCost), "Birth", 0, 300, 5);
-        AssertSlider(nameof(HiveSettings.HivesExpandedPraetorianBirthHungerCost), "Compatibility — Hives Expanded", 0, 300, 5);
-        AssertSlider(nameof(HiveSettings.DeadhiveBirthCostPercent), "Deadhive", 10, 100, 1);
+        Assert.Equal(50, settings.DeadhiveDroneBirthHungerCost);
+        Assert.Equal(90, settings.DeadhiveSoldierBirthHungerCost);
+        Assert.Equal(115, settings.DeadhivePrinceBirthHungerCost);
+        Assert.Equal(115, settings.DeadhiveQueenBirthHungerCost);
+        Assert.Equal(115, settings.DeadhivePraetorianBirthHungerCost);
+
+        AssertSlider(nameof(HiveSettings.DroneBirthHungerCost), "Western Hive", 0, 300, 5);
+        AssertSlider(nameof(HiveSettings.SoldierDroneBirthHungerCost), "Western Hive", 0, 300, 5);
+        AssertSlider(nameof(HiveSettings.PrinceBirthHungerCost), "Western Hive", 0, 300, 5);
+        AssertSlider(nameof(HiveSettings.QueenBirthHungerCost), "Western Hive", 0, 300, 5);
+        AssertSlider(nameof(HiveSettings.HivesExpandedPraetorianBirthHungerCost), "Western Hive", 0, 300, 5);
+
+        AssertSlider(nameof(HiveSettings.DeadhiveDroneBirthHungerCost), "Deadhive", 0, 300, 5);
+        AssertSlider(nameof(HiveSettings.DeadhiveSoldierBirthHungerCost), "Deadhive", 0, 300, 5);
+        AssertSlider(nameof(HiveSettings.DeadhivePrinceBirthHungerCost), "Deadhive", 0, 300, 5);
+        AssertSlider(nameof(HiveSettings.DeadhiveQueenBirthHungerCost), "Deadhive", 0, 300, 5);
+        AssertSlider(nameof(HiveSettings.DeadhivePraetorianBirthHungerCost), "Deadhive", 0, 300, 5);
     }
 
     [Fact]
@@ -47,17 +58,16 @@ public sealed class BirthCostSettingsTests
             DroneBirthHungerCost = -25,
             SoldierDroneBirthHungerCost = 450,
             HivesExpandedPraetorianBirthHungerCost = 500,
-            DeadhiveBirthCostPercent = 3,
+            DeadhiveDroneBirthHungerCost = -10,
+            DeadhiveQueenBirthHungerCost = 999,
         };
         var bridge = new SettingsBridge(settings);
 
         Assert.Equal(0, bridge.LiveBirthHungerCost(BirthKind.Worker));
         Assert.Equal(300, bridge.LiveBirthHungerCost(BirthKind.Soldier));
         Assert.Equal(300, bridge.LiveBirthHungerCost(BirthKind.GiantPraetorian));
-        Assert.Equal(10, bridge.LiveDeadhiveBirthCostPercent());
-
-        settings.DeadhiveBirthCostPercent = 250;
-        Assert.Equal(100, bridge.LiveDeadhiveBirthCostPercent());
+        Assert.Equal(0, bridge.LiveBirthHungerCost(PlayableHivers.Compatibility.HiveId.Deadhive, BirthKind.Worker));
+        Assert.Equal(300, bridge.LiveBirthHungerCost(PlayableHivers.Compatibility.HiveId.Deadhive, BirthKind.Queen));
     }
 
     [Fact]
@@ -102,10 +112,10 @@ public sealed class BirthCostSettingsTests
 
         Assert.Equal(
             [
-                "Give birth: Drone (33)",
-                "Give birth: Soldier Drone (59)",
-                "Give birth: Prince (76)",
-                "Give birth: Queen (76)",
+                "Give birth: Drone (50)",
+                "Give birth: Soldier Drone (90)",
+                "Give birth: Prince (115)",
+                "Give birth: Queen (115)",
             ],
             birthUi.Verbs(deadhiveContext).Select(verb => verb.Caption).ToArray());
 
@@ -114,7 +124,10 @@ public sealed class BirthCostSettingsTests
         settings.SoldierDroneBirthHungerCost = 120;
         settings.PrinceBirthHungerCost = 200;
         settings.QueenBirthHungerCost = 280;
-        settings.DeadhiveBirthCostPercent = 50;
+        settings.DeadhiveDroneBirthHungerCost = 25;
+        settings.DeadhiveSoldierBirthHungerCost = 60;
+        settings.DeadhivePrinceBirthHungerCost = 100;
+        settings.DeadhiveQueenBirthHungerCost = 140;
 
         var updatedWesternVerbs = birthUi.Verbs(westernContext).ToArray();
         Assert.Equal(
@@ -198,9 +211,8 @@ public sealed class BirthCostSettingsTests
     {
         var settings = new HiveSettings
         {
-            DroneBirthHungerCost = 0,
-            SoldierDroneBirthHungerCost = 200,
-            DeadhiveBirthCostPercent = 60,
+            DeadhiveDroneBirthHungerCost = 0,
+            DeadhiveSoldierBirthHungerCost = 120,
             QueenUnconsciousAfterBirth = false,
         };
         var bridge = new SettingsBridge(settings);
@@ -227,15 +239,15 @@ public sealed class BirthCostSettingsTests
                 race: new RaceData { StringId = DeadhiveQueenRaceId, Name = "Deadhive Queen" });
             deadhiveQueen.Cold.Medical!.Hunger = 1.00f;
 
-            // Soldier Drone 200 * 60% = 120 hunger > 100 available -> rejected.
+            // Deadhive Soldier cost 120 hunger > 100 available -> rejected.
             testWorld.World.Commands.Enqueue(new QueenBirthCommand(deadhiveQueen.Id, BirthKind.Soldier) { Tick = testWorld.World.Tick });
             testWorld.RunTicks(1);
 
             Assert.Empty(spawnedRecords);
             Assert.Equal(1.00f, deadhiveQueen.Cold.Medical.Hunger, precision: 3);
 
-            // Lower Deadhive scaling live to 25% (200 * 25% = 50 hunger) -> succeeds and deducts 0.50.
-            settings.DeadhiveBirthCostPercent = 25;
+            // Lower Deadhive Soldier cost live to 50 -> succeeds and deducts 0.50.
+            settings.DeadhiveSoldierBirthHungerCost = 50;
             testWorld.World.Commands.Enqueue(new QueenBirthCommand(deadhiveQueen.Id, BirthKind.Soldier) { Tick = testWorld.World.Tick });
             testWorld.RunTicks(1);
 

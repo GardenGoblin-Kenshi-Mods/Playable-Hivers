@@ -4,17 +4,29 @@ using Meitou.Data.Fcs;
 namespace PlayableHivers.Compatibility;
 
 /// <summary>
-/// Compatibility adapter for <c>Hives Expanded</c> (<c>Hiver_Expansion.mod</c>, Workshop <c>1688546539</c>).
-/// Clones its three genuinely new giant Praetorian castes (<c>1535109</c>, <c>1535117</c>, <c>1535116</c>)
-/// into distinct runtime Playable Hivers races (<c>68</c>–<c>70-PlayableHivers.mod</c>) and birth-spawn
-/// characters (<c>71</c>–<c>73-PlayableHivers.mod</c>), preserving all unique Praetorian stats, meshes,
-/// editor limits, and equipment-slot restrictions while keeping original NPC records untouched.
+/// Compatibility adapter for <c>Hives Expanded</c> (<c>Hiver_Expansion.mod</c>, Workshop <c>1688546539</c>)
+/// and <c>Universal Wasteland Expansion</c> (<c>Universal Wasteland Expansion.mod</c>, Workshop <c>2142406806</c>,
+/// which bundles the same Hives Expanded Praetorian records and editor XML assets).
+/// Header-gated on <c>Hiver_Expansion.mod</c> or <c>Universal Wasteland Expansion.mod</c> (preventing false
+/// positives from <c>Pearl Hive.mod</c>'s embedded records). Clones the three giant Praetorian castes
+/// (<c>1535109</c>, <c>1535117</c>, <c>1535116</c>) into distinct runtime Playable Hivers races
+/// (<c>68</c>–<c>70-PlayableHivers.mod</c>) and birth-spawn characters (<c>71</c>–<c>73-PlayableHivers.mod</c>),
+/// preserving unique stats, meshes, editor limits, and equipment-slot restrictions while keeping original NPC
+/// records untouched.
 /// </summary>
 static class HivesExpanded
 {
+    public const string ModFileName = "Hiver_Expansion.mod";
+    public const string UniversalWastelandExpansionModFileName = "Universal Wasteland Expansion.mod";
     public const string WesternPraetorianSpawnCharId = "71-PlayableHivers.mod";
     public const string SouthernPraetorianSpawnCharId = "72-PlayableHivers.mod";
     public const string DeadhivePraetorianSpawnCharId = "73-PlayableHivers.mod";
+
+    static readonly string[] ProviderModFiles =
+    [
+        ModFileName,
+        UniversalWastelandExpansionModFileName,
+    ];
 
     const string WesternHiveGroupId = "42901-rebirth.mod";
     const string SouthernHiveGroupId = "1533856-rebirth.mod";
@@ -25,12 +37,19 @@ static class HivesExpanded
     const string DeadhiveQueenStartId = "67-PlayableHivers.mod";
     const string TheHiveExileStartId = "1533657-rebirth.mod";
 
-    const string RawMeatId = "42243-rebirth.mod";
-    const string FoulRawMeatId = "50567-rebirth.mod";
     const string HiverDialoguePackageId = "18104-Dialogue.mod";
     const string HiverPersonalityId = "48770-Dialogue.mod";
 
+    // hivelife.mod (2041421799) hijacks vanilla Western Soldier head 18920-small_changes_otto.mod
+    // for Ashland Hive's pale red-eyed head (albinoheavyfixed.dds) and redirects vanilla Western Soldier
+    // onto 5007397/5007398-hivelife.mod, leaving Hives Expanded's Western Praetorian pointing at 18920.
+    const string VanillaWesternSoldierHeadId = "18920-small_changes_otto.mod";
+    const string HiveLifeRestoredWesternHeadMaleId = "5007397-hivelife.mod";
+    const string HiveLifeRestoredWesternHeadFemaleId = "5007398-hivelife.mod";
+    const string HiveLifeHijackedTextureMarker = "albinoheavyfixed.dds";
+
     readonly record struct PraetorianSpec(
+        HiveId Hive,
         string SourceRaceId,
         string PlayableRaceId,
         string SpawnCharacterId,
@@ -41,6 +60,7 @@ static class HivesExpanded
     static readonly PraetorianSpec[] Specs =
     [
         new(
+            HiveId.Western,
             HiverRaceRegistry.HivesExpandedWesternPraetorianId,
             HiverRaceRegistry.WesternPraetorianId,
             WesternPraetorianSpawnCharId,
@@ -48,6 +68,7 @@ static class HivesExpanded
             WesternHiveGroupId,
             IncludeInDeadhiveStart: false),
         new(
+            HiveId.Southern,
             HiverRaceRegistry.HivesExpandedSouthernPraetorianId,
             HiverRaceRegistry.SouthernPraetorianId,
             SouthernPraetorianSpawnCharId,
@@ -55,6 +76,7 @@ static class HivesExpanded
             SouthernHiveGroupId,
             IncludeInDeadhiveStart: false),
         new(
+            HiveId.Deadhive,
             HiverRaceRegistry.HivesExpandedDeadhivePraetorianId,
             HiverRaceRegistry.DeadhivePraetorianId,
             DeadhivePraetorianSpawnCharId,
@@ -70,9 +92,17 @@ static class HivesExpanded
         TheHiveExileStartId,
     ];
 
-    /// <summary>Returns whether any <c>Hiver_Expansion.mod</c> Praetorian race is loaded in <paramref name="data"/>.</summary>
+    /// <summary>
+    /// Returns whether <c>Hiver_Expansion.mod</c> or <c>Universal Wasteland Expansion.mod</c> is actually loaded
+    /// in <paramref name="data"/>. Gates on <see cref="GameDatabase.Headers"/> (with headerless fallback for
+    /// synthetic unit tests) so mods like <c>Pearl Hive.mod</c> that embed copied Hives Expanded records do not
+    /// trigger false positives.
+    /// </summary>
     public static bool IsPresent(GameDatabase data) =>
-        Specs.Any(spec => data.Find(spec.SourceRaceId) is { Type: FcsRecordType.Race });
+        CompatEditSession.HasAnyModHeaderOrFallback(
+            data,
+            ProviderModFiles,
+            static db => Specs.Any(spec => db.Find(spec.SourceRaceId) is { Type: FcsRecordType.Race }));
 
     /// <summary>
     /// Data-phase: validates and clones each present <c>Hiver_Expansion.mod</c> Praetorian race from the
@@ -85,8 +115,7 @@ static class HivesExpanded
         if (!IsPresent(session.Data))
             return 0;
 
-        bool allowRawMeatDiet = allowRawMeatDietOverride ?? UserSettingsFile.ReadBoolOrDefault(
-            session.ModId,
+        bool allowRawMeatDiet = allowRawMeatDietOverride ?? session.UserSettings.ReadBoolOrDefault(
             nameof(HiveSettings.PlayableHiversRawMeatDiet),
             defaultValue: true);
 
@@ -107,17 +136,10 @@ static class HivesExpanded
                 var clone = session.AddRecord(spec.PlayableRaceId, FcsRecordType.Race, spec.DisplayName);
                 HiverRaceData.CopyFields(source, clone);
                 clone.Bools["playable"] = true;
-
-                if (allowRawMeatDiet)
-                {
-                    HiverRaceData.EnsureSpecialFood(clone, FoulRawMeatId);
-                    HiverRaceData.EnsureSpecialFood(clone, RawMeatId);
-                }
-                else
-                {
-                    HiverRaceData.RemoveSpecialFood(clone, FoulRawMeatId);
-                    HiverRaceData.RemoveSpecialFood(clone, RawMeatId);
-                }
+                if (spec.Hive == HiveId.Western)
+                    RepairHiveLifeHijackedWesternHead(session, clone);
+                HiverRaceData.EnsureAcidWeatherImmunity(clone);
+                HiverRaceData.ApplyRawMeatDiet(clone, allowRawMeatDiet);
             }
 
             if (session.Data.Find(spec.SpawnCharacterId) is null)
@@ -134,6 +156,7 @@ static class HivesExpanded
             if (spec.IncludeInDeadhiveStart)
                 session.TryAppendReference(DeadhiveQueenStartId, "force race", spec.PlayableRaceId);
 
+            session.Lineages.RegisterBuiltInPraetorian(spec.Hive, spec.SourceRaceId, spec.PlayableRaceId);
             cloned++;
         }
 
@@ -162,6 +185,49 @@ static class HivesExpanded
             HiverRaceRegistry.DeadhivePraetorianId,
             isLeaderCaste: false);
         return true;
+    }
+
+    static void RepairHiveLifeHijackedWesternHead(CompatEditSession session, FcsRecord clone)
+    {
+        if (session.Data.Find(VanillaWesternSoldierHeadId) is not { } vanillaHead
+            || !vanillaHead.GetPath("texture map").Contains(HiveLifeHijackedTextureMarker, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (session.Data.Find(HiveLifeRestoredWesternHeadMaleId) is null)
+            return;
+
+        string femaleReplacement = session.Data.Find(HiveLifeRestoredWesternHeadFemaleId) is not null
+            ? HiveLifeRestoredWesternHeadFemaleId
+            : HiveLifeRestoredWesternHeadMaleId;
+
+        bool swappedMale = ReplaceHeadReference(clone, "heads male", VanillaWesternSoldierHeadId, HiveLifeRestoredWesternHeadMaleId);
+        bool swappedFemale = ReplaceHeadReference(clone, "heads female", VanillaWesternSoldierHeadId, femaleReplacement);
+        if (swappedMale || swappedFemale)
+        {
+            session.Log(
+                "compat HivesExpanded: repaired Western Praetorian head (swapped hivelife.mod hijacked 18920-small_changes_otto.mod -> 5007397-hivelife.mod)");
+        }
+    }
+
+    static bool ReplaceHeadReference(FcsRecord clone, string category, string oldId, string newId)
+    {
+        if (!clone.References.TryGetValue(category, out var list) || list.Count == 0)
+            return false;
+
+        bool replaced = false;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var entry = list[i];
+            if (!string.Equals(entry.TargetStringId, oldId, StringComparison.Ordinal))
+                continue;
+
+            list[i] = new FcsReference(newId, entry.Value0, entry.Value1, entry.Value2);
+            replaced = true;
+        }
+
+        return replaced;
     }
 
     static bool IsValidPraetorianSource(GameRecord source, out string reason)
