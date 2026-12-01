@@ -1,0 +1,262 @@
+using System.Numerics;
+using HarmonyLib;
+using Meitou.Data;
+using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.Gameplay.Dialogue;
+using Meitou.Data.World;
+using Meitou.Simulation;
+using PlayableHivers.Compatibility;
+using PlayableHivers.Tests.Harness;
+using Xunit;
+
+namespace PlayableHivers.Tests.Compatibility;
+
+/// <summary>
+/// Verifies standardized per-Hive lore defaults, bidirectional per-Hive acid immunity, bitmask
+/// <c>AttackedOnSight</c> with same-Hive NPC exemption &amp; resolved <c>AggroSystem.EmployerOf</c>,
+/// mixed-Hive feeding filtering, Western robotics trade gate fix (<c>96267</c>), and guarded
+/// same-Hive NPC recruitment sparing traders/unique/named/diplomat NPCs.
+/// </summary>
+[Collection("HarmonyTests")]
+public sealed class PerHiveBehaviorAndGeneralRecruitmentTests
+{
+    [Fact]
+    public void StandardizedDefaultsMatchLoreForDeadhiveVsWesternSouthernAndExternalHives()
+    {
+        var settings = new HiveSettings();
+        var bridge = new SettingsBridge(settings);
+
+        // Deadhive defaults: AttackedOnSight=On, Feeding=On, Acid=On, Trade=Off, KO=300s, 50% birth costs.
+        Assert.True(bridge.LiveAttackedOnSight(HiveId.Deadhive));
+        Assert.True(bridge.LiveConsumeCorpses(HiveId.Deadhive));
+        Assert.True(bridge.LiveFeedOnIncapacitated(HiveId.Deadhive));
+        Assert.True(bridge.LiveAcidImmunity(HiveId.Deadhive));
+        Assert.False(bridge.LiveWesternHiversTradeWithHive(HiveId.Deadhive));
+        Assert.Equal(300, bridge.LiveNewbornKnockOutSeconds(HiveId.Deadhive));
+        Assert.Equal(50, bridge.LiveBirthHungerCost(HiveId.Deadhive, BirthKind.Worker));
+        Assert.Equal(90, bridge.LiveBirthHungerCost(HiveId.Deadhive, BirthKind.Soldier));
+        Assert.Equal(115, bridge.LiveBirthHungerCost(HiveId.Deadhive, BirthKind.Prince));
+        Assert.Equal(115, bridge.LiveBirthHungerCost(HiveId.Deadhive, BirthKind.Queen));
+        Assert.Equal(115, bridge.LiveBirthHungerCost(HiveId.Deadhive, BirthKind.GiantPraetorian));
+
+        // Western, Southern, and every external Hive default: AttackedOnSight=Off, Feeding=Off, Acid=On, Trade=Off, KO=600s, 100/180/230.
+        foreach (var hive in HiveLineageRegistry.AllHives)
+        {
+            if (hive == HiveId.Deadhive)
+                continue;
+
+            Assert.False(bridge.LiveAttackedOnSight(hive));
+            Assert.False(bridge.LiveConsumeCorpses(hive));
+            Assert.False(bridge.LiveFeedOnIncapacitated(hive));
+            Assert.True(bridge.LiveAcidImmunity(hive));
+            Assert.False(bridge.LiveWesternHiversTradeWithHive(hive));
+            Assert.Equal(600, bridge.LiveNewbornKnockOutSeconds(hive));
+            Assert.Equal(100, bridge.LiveBirthHungerCost(hive, BirthKind.Worker));
+            Assert.Equal(180, bridge.LiveBirthHungerCost(hive, BirthKind.Soldier));
+            Assert.Equal(230, bridge.LiveBirthHungerCost(hive, BirthKind.Prince));
+            Assert.Equal(230, bridge.LiveBirthHungerCost(hive, BirthKind.Queen));
+        }
+
+        // AggroSystem.EmployerOf reflection delegate must resolve cleanly on Meitou v0.25.0!
+        Assert.True(FogmenAggroRuntime.IsEmployerOfResolved);
+    }
+
+    [Fact]
+    public void AcidImmunityPatchIsBidirectionalPerHive()
+    {
+        var settings = new HiveSettings { SouthernAcidImmunity = true, WesternAcidImmunity = false };
+        var bridge = new SettingsBridge(settings);
+        var harmony = new Harmony($"ph-bidir-acid-{Guid.NewGuid():N}");
+        try
+        {
+            FogmenAcidImmunityPatch.Bind(bridge);
+            harmony.Patch(FogmenAcidImmunityPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+
+            // Southern Worker with NO Acid in base WeatherImmunity still gets Acid immunity when SouthernAcidImmunity=On!
+            var southernNoAcid = new RaceData { StringId = HiverRaceRegistry.SouthernWorkerId, Name = "Southern Worker", WeatherImmunity = [] };
+            Assert.True(southernNoAcid.ImmuneTo(WeatherAffecting.Acid));
+
+            settings.SouthernAcidImmunity = false;
+            Assert.False(southernNoAcid.ImmuneTo(WeatherAffecting.Acid));
+
+            // Western Worker with Acid in base WeatherImmunity loses Acid immunity when WesternAcidImmunity=Off!
+            var westernWithAcid = new RaceData { StringId = HiveLineageRegistry.VanillaHiveWorkerId, Name = "Western Worker", WeatherImmunity = [WeatherAffecting.Acid] };
+            Assert.False(westernWithAcid.ImmuneTo(WeatherAffecting.Acid));
+        }
+        finally
+        {
+            harmony.UnpatchAll(harmony.Id);
+        }
+    }
+
+    [Fact]
+    public void WesternRoboticsTradeLineStripsSameRaceGateInEditLateData()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = CompatTestHarness.BuildVanillaBase();
+        var roboTrade = new FcsRecord { StringId = "96267-__Southern hive.mod", RecordType = FcsRecordType.DialogueLine, Name = "Trade" };
+        roboTrade.References["conditions"] = [new FcsReference("96282-__Southern hive.mod", 0, 0, 0)];
+        var roboReject = new FcsRecord { StringId = "96271-__Southern hive.mod", RecordType = FcsRecordType.DialogueLine, Name = "Reject" };
+        roboReject.References["conditions"] = [new FcsReference("96272-__Southern hive.mod", 1, 0, 0)];
+        var roboDialogue = new FcsRecord { StringId = "96266-__Southern hive.mod", RecordType = FcsRecordType.Dialogue, Name = "Hive robo shopkeep talk to" };
+        roboDialogue.References["lines"] = [new FcsReference("96267-__Southern hive.mod", 0, 0, 0), new FcsReference("96271-__Southern hive.mod", 0, 0, 0)];
+        baseMod.Records.AddRange([roboTrade, roboReject, roboDialogue]);
+        var phStub = CompatTestHarness.BuildPlayableHiversStub();
+        phStub.Records.Add(new FcsRecord { StringId = "50-PlayableHivers.mod", RecordType = FcsRecordType.DialogAction, Name = "WesternRejectCond" });
+
+        var db = harness.Load(
+            ("gamedata.base", baseMod),
+            ("PlayableHivers.mod", phStub));
+
+        CompatTestHarness.RunDataPhase(db);
+
+        var updated = db.Find("96267-__Southern hive.mod")!;
+        Assert.DoesNotContain(updated.GetReferences("conditions"), r => r.TargetStringId == "96282-__Southern hive.mod");
+        var updatedReject = db.Find("96271-__Southern hive.mod")!;
+        Assert.Contains(updatedReject.GetReferences("conditions"), r => r.TargetStringId == "50-PlayableHivers.mod");
+    }
+
+    [Fact]
+    public void GenericHiveRecruitmentSparesTradersUniqueNamedAndDiplomats()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = CompatTestHarness.BuildVanillaBase();
+        var soldierChar = new FcsRecord { StringId = "south-grunt", RecordType = FcsRecordType.Character, Name = "Southern Drone" };
+        var traderChar = new FcsRecord { StringId = "south-trader", RecordType = FcsRecordType.Character, Name = "Southern Trader" };
+        traderChar.Bools["is trader"] = true;
+        var uniqueChar = new FcsRecord { StringId = "south-unique", RecordType = FcsRecordType.Character, Name = "King" };
+        uniqueChar.Bools["unique"] = true;
+        var namedChar = new FcsRecord { StringId = "south-named", RecordType = FcsRecordType.Character, Name = "Eyegore" };
+        namedChar.Bools["named"] = true;
+        baseMod.Records.AddRange([soldierChar, traderChar, uniqueChar, namedChar]);
+
+        var db = harness.Load(("gamedata.base", baseMod), ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var settings = new HiveSettings { AllowDeadhiveRecruitment = true, AnyDeadhiveCanRecruit = false };
+        var bridge = new SettingsBridge(settings);
+        using var testWorld = new MeitouTestWorld();
+
+        var southPrince = testWorld.SpawnPlayer("South Prince", Vector3.Zero, race: new RaceData { StringId = HiverRaceRegistry.SouthernPrinceId, Name = "Southern Prince" });
+        var westernPrince = testWorld.SpawnPlayer("West Prince", Vector3.Zero, race: new RaceData { StringId = HiveLineageRegistry.VanillaHivePrinceId, Name = "Western Prince" });
+
+        var southNpc = testWorld.SpawnNpc("South Grunt", new Vector3(2f, 0f, 0f));
+        southNpc.Cold.RecordId = "south-grunt";
+        southNpc.Cold.Race = new RaceData { StringId = HiverRaceRegistry.VanillaSouthernWorkerId, Name = "South Worker" };
+
+        var southTrader = testWorld.SpawnNpc("South Trader", new Vector3(3f, 0f, 0f));
+        southTrader.Cold.RecordId = "south-trader";
+        southTrader.Cold.Race = new RaceData { StringId = HiverRaceRegistry.VanillaSouthernWorkerId, Name = "South Worker" };
+
+        var southUnique = testWorld.SpawnNpc("King", new Vector3(4f, 0f, 0f));
+        southUnique.Cold.RecordId = "south-unique";
+        southUnique.Cold.Race = new RaceData { StringId = HiverRaceRegistry.VanillaSouthernWorkerId, Name = "South Worker" };
+
+        var southNamed = testWorld.SpawnNpc("Eyegore", new Vector3(5f, 0f, 0f));
+        southNamed.Cold.RecordId = "south-named";
+        southNamed.Cold.Race = new RaceData { StringId = HiverRaceRegistry.VanillaSouthernWorkerId, Name = "South Worker" };
+
+        var cond = new Meitou.Data.Gameplay.Dialogue.DialogueCondition(HiveDialogueConditions.FogmanSpeakerRecruitmentCode, 0, 1, 1);
+
+        // Matching Southern Prince can recruit generic Southern NPC grunt.
+        Assert.True(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
+            bridge, db, new DialogueCheck(testWorld.World, southNpc.Id, southPrince.Id, cond)));
+
+        // Cross-Hive Western Prince CANNOT recruit Southern NPC.
+        Assert.False(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
+            bridge, db, new DialogueCheck(testWorld.World, southNpc.Id, westernPrince.Id, cond)));
+
+        // Traders, unique NPCs, and named NPCs are ALWAYS protected!
+        Assert.False(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
+            bridge, db, new DialogueCheck(testWorld.World, southTrader.Id, southPrince.Id, cond)));
+        Assert.False(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
+            bridge, db, new DialogueCheck(testWorld.World, southUnique.Id, southPrince.Id, cond)));
+        Assert.False(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
+            bridge, db, new DialogueCheck(testWorld.World, southNamed.Id, southPrince.Id, cond)));
+    }
+
+    [Fact]
+    public void DialogueCompatAndConditionsUseEngineDialogueActionAndNpcClassConstants()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = CompatTestHarness.BuildVanillaBase();
+
+        static void AddNpcWithPackage(
+            FcsFile file,
+            string idPrefix,
+            int actionName,
+            int npcClass = 0)
+        {
+            var action = new FcsRecord { StringId = $"{idPrefix}-act", RecordType = FcsRecordType.DialogAction, Name = $"{idPrefix}-act" };
+            action.Ints["action name"] = actionName;
+
+            var line = new FcsRecord { StringId = $"{idPrefix}-line", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+            line.References["effects"] = [new FcsReference(action.StringId, 0, 0, 0)];
+
+            var dlg = new FcsRecord { StringId = $"{idPrefix}-dlg", RecordType = FcsRecordType.Dialogue, Name = $"{idPrefix}-dlg" };
+            dlg.References["lines"] = [new FcsReference(line.StringId, 0, 0, 0)];
+
+            var pkg = new FcsRecord { StringId = $"{idPrefix}-pkg", RecordType = FcsRecordType.DialoguePackage, Name = $"{idPrefix}-pkg" };
+            pkg.References["dialogs"] = [new FcsReference(dlg.StringId, 0, 0, 0)];
+
+            var ch = new FcsRecord { StringId = $"{idPrefix}-char", RecordType = FcsRecordType.Character, Name = $"{idPrefix}-char" };
+            ch.Ints["NPC class"] = npcClass;
+            ch.References["race"] = [new FcsReference(HiverRaceRegistry.VanillaSouthernWorkerId, 0, 0, 0)];
+            ch.References["dialogue package"] = [new FcsReference(pkg.StringId, 0, 0, 0)];
+
+            file.Records.AddRange([action, line, dlg, pkg, ch]);
+        }
+
+        // Must be disqualified: Trade (1), JoinSquadFast (18), CharacterEditor (11), Trader NPC class (3), Diplomat NPC class (5).
+        AddNpcWithPackage(baseMod, "trade", DialogueActions.Trade);
+        AddNpcWithPackage(baseMod, "joinfast", DialogueActions.JoinSquadFast);
+        AddNpcWithPackage(baseMod, "surgeon", DialogueActions.CharacterEditor);
+        AddNpcWithPackage(baseMod, "classtrader", DialogueActions.None, (int)FundamentalType.Trader);
+        AddNpcWithPackage(baseMod, "classdiplomat", DialogueActions.None, (int)FundamentalType.Diplomat);
+
+        // Must NOT be falsely disqualified: None (0), TalkToLeader (2), FollowWhileTalking (16).
+        AddNpcWithPackage(baseMod, "none", DialogueActions.None);
+        AddNpcWithPackage(baseMod, "talkleader", DialogueActions.TalkToLeader);
+        AddNpcWithPackage(baseMod, "followtalk", DialogueActions.FollowWhileTalking);
+
+        var phStub = CompatTestHarness.BuildPlayableHiversStub();
+        phStub.Records.Add(new FcsRecord { StringId = "79-PlayableHivers.mod", RecordType = FcsRecordType.Dialogue, Name = "Hive recruit talk" });
+
+        var db = harness.Load(("gamedata.base", baseMod), ("PlayableHivers.mod", phStub));
+        CompatTestHarness.RunDataPhase(db);
+
+        static bool HasGenericRecruit(GameDatabase database, string idPrefix) =>
+            database.Find($"{idPrefix}-pkg")!.GetReferences("dialogs").Any(r => r.TargetStringId == "79-PlayableHivers.mod");
+
+        Assert.False(HasGenericRecruit(db, "trade"));
+        Assert.False(HasGenericRecruit(db, "joinfast"));
+        Assert.False(HasGenericRecruit(db, "surgeon"));
+        Assert.False(HasGenericRecruit(db, "classtrader"));
+        Assert.False(HasGenericRecruit(db, "classdiplomat"));
+
+        Assert.True(HasGenericRecruit(db, "none"));
+        Assert.True(HasGenericRecruit(db, "talkleader"));
+        Assert.True(HasGenericRecruit(db, "followtalk"));
+
+        // Runtime HiveDialogueConditions check: JoinSquadFast (18) is blocked, TalkToLeader (2) is allowed.
+        var settings = new HiveSettings { AllowDeadhiveRecruitment = true, AnyDeadhiveCanRecruit = false };
+        var bridge = new SettingsBridge(settings);
+        using var testWorld = new MeitouTestWorld();
+        var southPrince = testWorld.SpawnPlayer("South Prince", Vector3.Zero, race: new RaceData { StringId = HiverRaceRegistry.SouthernPrinceId, Name = "Southern Prince" });
+        var cond = new DialogueCondition(HiveDialogueConditions.FogmanSpeakerRecruitmentCode, 0, 1, 1);
+
+        var joinFastNpc = testWorld.SpawnNpc("JoinFast", new Vector3(2f, 0f, 0f));
+        joinFastNpc.Cold.RecordId = "joinfast-char";
+        joinFastNpc.Cold.Race = new RaceData { StringId = HiverRaceRegistry.VanillaSouthernWorkerId, Name = "South Worker" };
+
+        var talkLeaderNpc = testWorld.SpawnNpc("TalkLeader", new Vector3(3f, 0f, 0f));
+        talkLeaderNpc.Cold.RecordId = "talkleader-char";
+        talkLeaderNpc.Cold.Race = new RaceData { StringId = HiverRaceRegistry.VanillaSouthernWorkerId, Name = "South Worker" };
+
+        Assert.False(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
+            bridge, db, new DialogueCheck(testWorld.World, joinFastNpc.Id, southPrince.Id, cond)));
+        Assert.True(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
+            bridge, db, new DialogueCheck(testWorld.World, talkLeaderNpc.Id, southPrince.Id, cond)));
+    }
+}

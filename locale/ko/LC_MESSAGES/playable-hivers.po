@@ -1,0 +1,582 @@
+# Playable Hivers — Korean localization.
+# Machine-translated strings; native-speaker corrections are welcome.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ko\n"
+
+# Settings — SubGroups & Labels & Hints
+
+msgid "Races"
+msgstr "종족"
+
+msgid "Playable Queens"
+msgstr "플레이 가능한 여왕"
+
+msgid "Playable Hiver raw meat diet"
+msgstr "플레이 가능한 하이브 생고기 식단"
+
+msgid "Starts"
+msgstr "시작 시나리오"
+
+msgid "Enable custom Hive starts"
+msgstr "사용자 지정 하이브 시작 활성화"
+
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "켜짐(기본값)일 때 Playable Hivers의 사용자 지정 시작(추방된 여왕, 추방된 무리, 데드하이브 여왕)이 새 게임에 표시됩니다. 꺼짐일 때 기본 '하이브 추방자' 시작은 유지하면서 사용자 지정 시작만 숨깁니다. 즉시 적용."
+
+msgid "Starter Hive Buildings research"
+msgstr "초기 하이브 건물 연구"
+
+msgid "Blueprints"
+msgstr "설계도"
+
+msgid "Sell Hive Buildings blueprint"
+msgstr "하이브 건물 설계도 판매"
+
+msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "켜짐일 때 희귀한 하이브 건물 설계도(모든 하이브 주거지 및 설비)가 도시 기술·모험·건설 상점과 일부 하이브 상단에 등장할 수 있습니다. 기본값은 꺼짐이며, 새로 생성되거나 갱신되는 상점 재고에만 적용됩니다."
+
+msgid "Hive Buildings blueprint weight"
+msgstr "하이브 건물 설계도 등장 가중치"
+
+msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
+msgstr "도시 및 상단 상인의 하이브 건물 설계도 등장 가중치 배율(0.25–5.0×, 기본값 1.0×). 신규 또는 갱신 재고에 즉시 적용됩니다."
+
+msgid "Birth"
+msgstr "출산"
+
+msgid "Allow Queen births"
+msgstr "여왕 출산 허용"
+
+msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "켜짐(기본값)일 때 선택된 플레이어 여왕을 우클릭 길게 누르면 출산 메뉴가 표시됩니다. 꺼짐일 때 기존 여왕을 제거하지 않고 출산 메뉴와 명령을 비활성화합니다. 즉시 적용."
+
+msgid "Allow Queen offspring"
+msgstr "여왕 출산 허용(후계자)"
+
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
+msgstr "켜짐(기본값)일 때 여왕이 일꾼 드론, 병사 드론, 왕자 외에 새 여왕도 낳을 수 있습니다. 꺼짐일 때 '출산: 여왕' 항목이 숨겨지고 차단됩니다. 즉시 적용."
+
+msgid "Queen unconscious after birth"
+msgstr "출산 후 여왕 기절"
+
+msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
+msgstr "켜짐(기본값)일 때 출산에 성공하면 여왕이 설정된 회복 시간 동안 기절합니다. 꺼짐일 때 의식을 유지합니다. 다음 출산부터 즉시 적용."
+
+msgid "Queen recovery duration (s)"
+msgstr "여왕 회복 시간 (초)"
+
+msgid "Seconds a Queen remains unconscious after giving birth when Queen unconscious after birth is On (1–300 s, default 10 s). Applies live to the next birth."
+msgstr "'출산 후 여왕 기절'이 켜져 있을 때 출산 후 여왕이 기절하는 시간(1–300초, 기본값 10초). 다음 출산부터 즉시 적용."
+
+msgid "Newborn unconscious after birth"
+msgstr "출산 후 신생아 기절"
+
+msgid "Newborn recovery duration (s)"
+msgstr "신생아 회복 시간 (초)"
+
+msgid "Newborn starting hunger"
+msgstr "신생아 초기 배고픔"
+
+msgid "Starting hunger level of newly birthed Hivers (50–300, default 175). Applies live to the next birth."
+msgstr "갓 태어난 하이브의 초기 배고픔 수치(50–300, 기본값 175). 다음 출산부터 즉시 적용."
+
+msgid "Birth cooldown (hours)"
+msgstr "출산 재사용 대기시간 (시간)"
+
+msgid "Minimum in-game hours a Queen must wait between births (0–72 hours, default 0 = no cooldown). Persists across saves and applies live midgame."
+msgstr "여왕이 다음 출산까지 기다려야 하는 최소 게임 내 시간(0–72시간, 기본값 0 = 대기 없음). 세이브에 저장되며 즉시 적용됩니다."
+
+msgid "Drone birth hunger cost"
+msgstr "드론 출산 배고픔 비용"
+
+msgid "Soldier Drone birth hunger cost"
+msgstr "병사 드론 출산 배고픔 비용"
+
+msgid "Prince birth hunger cost"
+msgstr "왕자 출산 배고픔 비용"
+
+msgid "Queen birth hunger cost"
+msgstr "여왕 출산 배고픔 비용"
+
+msgid "Deadhive"
+msgstr "데드하이브"
+
+msgid "Consume corpses"
+msgstr "시체 포식"
+
+msgid "Feed on incapacitated"
+msgstr "무력화된 대상 포식"
+
+msgid "Feeding efficiency"
+msgstr "포식 효율"
+
+msgid "Multiplier for hunger restored per unit of consumed flesh (0.25–3.0×, default 1.0×). Independent of feeding speed. Applies live midgame."
+msgstr "소모한 살 단위당 회복되는 배고픔 배율(0.25–3.0×, 기본값 1.0×). 포식 속도와 독립적입니다. 즉시 적용."
+
+msgid "Feeding speed"
+msgstr "포식 속도"
+
+msgid "Feeding bloodspatter"
+msgstr "포식 혈흔 효과"
+
+msgid "Feeding bloodspatter buildup"
+msgstr "포식 혈흔 누적 속도"
+
+msgid "Feeding bloodspatter decay"
+msgstr "포식 혈흔 소멸 속도"
+
+msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
+msgstr "혈흔이 마르고 흐려지며 비나 물에 씻겨 나가는 속도 배율(0.25–5.0×, 기본값 1.0×). 낮을수록 오래 남고 높을수록 빨리 지워집니다. 즉시 적용."
+
+msgid "Compatibility — Queen Retexture"
+msgstr "호환성 — Queen Retexture"
+
+msgid "Use alternate Queen meshes"
+msgstr "대체 여왕 메시 사용"
+
+msgid "When On (default), copy Southern Hive Queen and Fog Queen body textures/heads onto Playable Hivers' matching Queens. Off keeps every Queen on the Western Hive Queen mesh. Requires QueenRetexture.mod in the load order and a game restart after changing."
+msgstr "켜짐(기본값)일 때 남부 하이브 여왕과 안개 여왕의 신체 텍스처 및 머리를 Playable Hivers의 해당 여왕에 적용합니다. 꺼짐일 때 모든 여왕이 서부 하이브 여왕 메시를 사용합니다. 로드 순서에 QueenRetexture.mod가 필요하며 변경 후 재시작해야 합니다."
+
+msgid "Compatibility — Unlocked Subraces"
+msgstr "호환성 — Unlocked Subraces"
+
+msgid "Southern & Deadhive eat Human Teeth"
+msgstr "남부·데드하이브 인간 치아 섭취"
+
+msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
+msgstr "Unlocked Subraces 추가 기능: 켜짐(기본값)일 때 외부 NPC 레코드를 수정하지 않고 플레이 가능한 남부 하이브와 데드하이브 일꾼·병사가 인간 치아를 먹을 수 있습니다. 변경 후 재시작이 필요합니다."
+
+msgid "Use Unlocked Subraces robotic Queen"
+msgstr "Unlocked Subraces 로봇 여왕 사용"
+
+msgid "Playable Praetorians"
+msgstr "플레이 가능한 프레토리안"
+
+msgid "Queen Praetorian births"
+msgstr "여왕 프레토리안 출산"
+
+msgid "Praetorian birth hunger cost"
+msgstr "프레토리안 출산 배고픔 비용"
+
+# Right-click menu verbs, task bar & recruitment choice
+
+msgid "Feed"
+msgstr "포식"
+
+msgid "Feeding"
+msgstr "포식 중"
+
+msgid "Give birth: Drone ({1})"
+msgstr "출산: 드론 ({1})"
+
+msgid "Give birth: Soldier Drone ({1})"
+msgstr "출산: 병사 드론 ({1})"
+
+msgid "Give birth: Prince ({1})"
+msgstr "출산: 왕자 ({1})"
+
+msgid "Give birth: Queen ({1})"
+msgstr "출산: 여왕 ({1})"
+
+msgid "Give birth: Praetorian ({1})"
+msgstr "출산: 프레토리안 ({1})"
+
+msgid "Give birth"
+msgstr "출산"
+
+msgid "Give birth — {1}"
+msgstr "출산 — {1}"
+
+msgid "Drone"
+msgstr "드론"
+
+msgid "Soldier Drone"
+msgstr "병사 드론"
+
+msgid "Prince"
+msgstr "왕자"
+
+msgid "Queen"
+msgstr "여왕"
+
+msgid "Praetorian"
+msgstr "프레토리안"
+
+msgid "Queen hunger: {1} / {2}"
+msgstr "여왕 허기: {1} / {2}"
+
+msgid "Cooldown: {1,num=fix,p=1} h remaining"
+msgstr "재사용 대기시간: {1,num=fix,p=1}시간 남음"
+
+msgid "Select one caste to give birth."
+msgstr "출산할 계급을 하나 선택하세요."
+
+msgid "Hunger cost: {1}"
+msgstr "허기 소모: {1}"
+
+msgid "After birth: {1}"
+msgstr "출산 후: {1}"
+
+msgid "Need {1} more hunger"
+msgstr "허기가 {1} 더 필요합니다"
+
+msgid "[X] Selected"
+msgstr "[X] 선택됨"
+
+msgid "Selected: {1} — Cost: {2} (Queen: {3})"
+msgstr "선택됨: {1} — 소모: {2} (여왕: {3})"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "{1} (recruit)"
+msgstr "{1} (영입)"
+
+msgid "/WREE/! (recruit)"
+msgstr "/WREE/! (영입)"
+
+# Simulation notices
+
+msgid "Queen births are disabled in Playable Hivers settings."
+msgstr "Playable Hivers 설정에서 여왕 출산이 비활성화되어 있습니다."
+
+msgid "Queen offspring births are disabled in Playable Hivers settings."
+msgstr "Playable Hivers 설정에서 여왕 후계자 출산이 비활성화되어 있습니다."
+
+msgid "Give birth requires a Playable Hivers player Queen."
+msgstr "출산하려면 Playable Hivers 플레이어 여왕이 필요합니다."
+
+msgid "The Queen must belong to a player squad."
+msgstr "여왕은 플레이어 분대에 속해 있어야 합니다."
+
+msgid "Unknown Queen birth type."
+msgstr "알 수 없는 여왕 출산 유형입니다."
+
+msgid "The Queen must wait {1,num=fix,p=1} more hour(s) before giving birth again."
+msgstr "여왕이 다시 출산하려면 {1,num=fix,p=1}시간 더 기다려야 합니다."
+
+msgid "The Queen needs {1} hunger to give birth."
+msgstr "출산하려면 여왕의 배고픔이 {1} 이상 필요합니다."
+
+msgid "Birth failed: the squad, faction, terrain or character record cannot accept the newborn."
+msgstr "출산 실패: 분대, 세력, 지형 또는 캐릭터 레코드가 신생아를 수용할 수 없습니다."
+
+msgid "Already full."
+msgstr "이미 배부릅니다."
+
+msgid "Nothing edible remains on this body."
+msgstr "이 시신에는 더 이상 먹을 만한 부위가 남아 있지 않습니다."
+
+# FCS Races, Characters, Starts & Research (ShownText)
+
+msgid "Hive Queen"
+msgstr "하이브 여왕"
+
+msgid "Southern Hive Worker Drone"
+msgstr "남부 하이브 일꾼 드론"
+
+msgid "Southern Hive Soldier Drone"
+msgstr "남부 하이브 병사 드론"
+
+msgid "Southern Hive Prince"
+msgstr "남부 하이브 왕자"
+
+msgid "Southern Hive Queen"
+msgstr "남부 하이브 여왕"
+
+msgid "Deadhive Worker"
+msgstr "데드하이브 일꾼"
+
+msgid "Deadhive Soldier"
+msgstr "데드하이브 병사"
+
+msgid "Deadhive Prince"
+msgstr "데드하이브 왕자"
+
+msgid "Deadhive Queen"
+msgstr "데드하이브 여왕"
+
+msgid "Hive Praetorian"
+msgstr "하이브 프레토리안"
+
+msgid "Southern Hive Praetorian"
+msgstr "남부 하이브 프레토리안"
+
+msgid "Deadhive Praetorian"
+msgstr "데드하이브 프레토리안"
+
+msgid "Worker Drone"
+msgstr "일꾼 드론"
+
+msgid "Hive Soldier Drone"
+msgstr "하이브 병사 드론"
+
+msgid "Hive Prince"
+msgstr "하이브 왕자"
+
+msgid "Exiled Queen"
+msgstr "추방된 여왕"
+
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
+msgstr "단 한 마리의 수행 드론과 함께 무리에서 추방되어 황무지에 버려졌습니다. 새 제국을 세우거나 멸망하십시오."
+
+msgid "Exiled Troupe"
+msgstr "추방된 무리"
+
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
+msgstr "일꾼, 병사 드론, 왕자 세 하이브 추방자가 황무지에서 새 군체를 일구려 합니다. 서부·남부·데드하이브의 모든 형태를 선택할 수 있습니다(Kenshi Kids 및 브리지 적용 시 아동 포함)."
+
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
+msgstr "안개 제도에서 데드하이브 여왕 1명, 데드하이브 병사 1명, 데드하이브 일꾼 3명으로 시작합니다."
+
+msgctxt "start difficulty"
+msgid "Default"
+msgstr "기본"
+
+msgctxt "start style"
+msgid "RPG"
+msgstr "롤플레잉"
+
+msgid "Hive Buildings"
+msgstr "하이브 건물"
+
+msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
+msgstr "유기적인 하이브 주거지와 설비: 공동 오두막, 여왕의 오두막, 문, 왕좌."
+
+# Per-Hive settings, external compatibility & runtime notices
+
+msgid "Acid immunity"
+msgstr "산성 면역"
+
+msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
+msgstr "Just a Hiver Mod 추가 기능: 켜면(기본값) Just a Hiver Mod의 모자 및 셔츠 슬롯 해금(솔저 모자 허용, 데드하이브 및 여왕 셔츠 허용)을 Playable Hivers의 바닐라 기반 하이브에 적용합니다. 변경 후 재시작이 필요합니다."
+
+msgid "Allow NPC Hive recruitment"
+msgstr "NPC 하이브 영입 허용"
+
+msgid "Any Hive caste can recruit"
+msgstr "모든 하이브 계급 영입 가능"
+
+msgid "Apply Just a Hiver Mod equipment slot unlocks"
+msgstr "Just a Hiver Mod 장비 슬롯 해금 적용"
+
+msgid "Ashland Hive"
+msgstr "애쉬랜드 하이브"
+
+msgid "Attacked on sight"
+msgstr "발견 시 즉시 공격"
+
+msgid "Compatibility — Just a Hiver Mod"
+msgstr "호환성 — Just a Hiver Mod"
+
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
+msgstr "Unlocked Subraces 충돌 동작(Playable Hivers의 유기체 출산 여왕을 유지하기 위해 기본 꺼짐): 켜면 Unlocked Subraces의 기계식 무허기 여왕 생리(로봇 = 참, 허기율 = 0, 속도 50–100)를 Playable Hivers 바닐라 기반 여왕에 적용합니다. 기계 여왕은 음식을 먹어 출산 허기 비용을 채울 수 없습니다. 변경 후 재시작이 필요합니다."
+
+msgid "Dark Hive"
+msgstr "다크 하이브"
+
+msgid "Eastern Hive"
+msgstr "동부 하이브"
+
+msgid "Enable Ashland Hive compatibility"
+msgstr "애쉬랜드 하이브 호환 활성화"
+
+msgid "Enable Dark Hive compatibility"
+msgstr "다크 하이브 호환 활성화"
+
+msgid "Enable Eastern Hive compatibility"
+msgstr "동부 하이브 호환 활성화"
+
+msgid "Enable Feral Hive compatibility"
+msgstr "야생 하이브 호환 활성화"
+
+msgid "Enable Northern Hive compatibility"
+msgstr "북부 하이브 호환 활성화"
+
+msgid "Enable Pearl Hive compatibility"
+msgstr "진주 하이브 호환 활성화"
+
+msgid "Enable Primordial Hive compatibility"
+msgstr "원시 하이브 호환 활성화"
+
+msgid "Enable Sandstorm Hive compatibility"
+msgstr "모래폭풍 하이브 호환 활성화"
+
+msgid "Enable Swampland Hive compatibility"
+msgstr "늪지대 하이브 호환 활성화"
+
+msgid "Enable Veil Hive compatibility"
+msgstr "베일 하이브 호환 활성화"
+
+msgid "Feral Hive"
+msgstr "야생 하이브"
+
+msgid "Hive Factions"
+msgstr "하이브 세력"
+
+msgid "Hunger cost for this Hive's Queen to birth a Prince (0–300). Applies live to the birth menu and next birth."
+msgstr "이 하이브 여왕이 프린스를 출산할 때 소모하는 허기 비용(0–300). 출산 메뉴와 다음 출산에 즉시 적용됩니다."
+
+msgid "Hunger cost for this Hive's Queen to birth a Queen (0–300). Applies live to the birth menu and next birth."
+msgstr "이 하이브 여왕이 여왕을 출산할 때 소모하는 허기 비용(0–300). 출산 메뉴와 다음 출산에 즉시 적용됩니다."
+
+msgid "Hunger cost for this Hive's Queen to birth a Soldier Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "이 하이브 여왕이 솔저 드론을 출산할 때 소모하는 허기 비용(0–300). 출산 메뉴와 다음 출산에 즉시 적용됩니다."
+
+msgid "Hunger cost for this Hive's Queen to birth a Worker Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "이 하이브 여왕이 워커 드론을 출산할 때 소모하는 허기 비용(0–300). 출산 메뉴와 다음 출산에 즉시 적용됩니다."
+
+msgid "Hunger cost for this Hive's Queen to birth a giant Praetorian (0–300). Applies live to the birth menu and next birth."
+msgstr "이 하이브 여왕이 거대 프레토리안을 출산할 때 소모하는 허기 비용(0–300). 출산 메뉴와 다음 출산에 즉시 적용됩니다."
+
+msgid "Incompatible mod detected: DarkHiveBirthing.mod (RE_Kenshi). Disable it — Playable Hivers handles Dark Hive Queen birthing natively."
+msgstr "호환되지 않는 모드 감지됨: DarkHiveBirthing.mod (RE_Kenshi). 비활성화하세요 — Playable Hivers가 다크 하이브 여왕 출산을 기본으로 처리합니다."
+
+msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
+msgstr "호환되지 않는 모드 감지됨: QueenBirth.mod (RE_Kenshi). 비활성화하세요 — Playable Hivers가 이를 완전히 대체합니다."
+
+msgid "Join the Hive (recruit)"
+msgstr "하이브에 합류하기 (영입)"
+
+msgid "Multiplier for how quickly feeding Hivers consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
+msgstr "포식 중인 하이브가 살과 사지를 섭취하는 속도 배율(0.05–3.0×, 기본 1.0×; ~0.15×가 바닐라 기둥 속도와 유사). 포식 효율과 무관하며 진행 중인 포식에도 즉시 적용됩니다."
+
+msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Hiver (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
+msgstr "포식 중인 하이브에게 희생자의 혈흔이 묻는 속도 배율(0.25–5.0×, 기본 1.0×). 값이 높을수록 한 입당 더 빠르게 피가 묻습니다. 게임 중 즉시 적용됩니다."
+
+msgid "NPC Hives recognize matching player Hivers"
+msgstr "NPC 하이브가 같은 하이브 플레이어 인식"
+
+msgid "Northern Hive"
+msgstr "북부 하이브"
+
+msgid "Pearl Hive"
+msgstr "진주 하이브"
+
+msgid "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact."
+msgstr "Playable Hivers가 제거되거나 비활성화된 하이브 모드에서 캐릭터 {1}명의 능력치, 사지, 장비를 온전히 복구했습니다."
+
+msgid "Praetorian births are disabled in Playable Hivers settings."
+msgstr "Playable Hivers 설정에서 프레토리안 출산이 비활성화되어 있습니다."
+
+msgid "Primordial Hive"
+msgstr "원시 하이브"
+
+msgid "Sandstorm Hive"
+msgstr "모래폭풍 하이브"
+
+msgid "Seconds this Hive's newborns remain unconscious after birth (0–1800 s). Applies live to the next birth."
+msgstr "이 하이브 신생아가 출산 후 기절 상태를 유지하는 시간(0–1800초). 다음 출산에 즉시 적용됩니다."
+
+msgid "Southern Hive"
+msgstr "남부 하이브"
+
+msgid "Starter Hive Technology research"
+msgstr "초기 하이브 기술 연구"
+
+msgid "Swampland Hive"
+msgstr "늪지대 하이브"
+
+msgid "Veil Hive"
+msgstr "베일 하이브"
+
+msgid "Western Hive"
+msgstr "서부 하이브"
+
+msgid "Western Hivers trade with this Hive"
+msgstr "서부 하이브가 이 하이브와 거래"
+
+msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
+msgstr "꺼짐(기본값)일 때 서부 하이브 일반 및 로보틱스 상인은 이 하이브를 하이브리스로 취급해 거래를 거부합니다. 켜면 하이브로 인식하면서 정상 거래합니다. 게임 중 즉시 적용됩니다."
+
+msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
+msgstr "켜짐(기본값)일 때 하이브 시작 시나리오는 하이브 건물 연구가 해금된 채 시작합니다. 끄면 바닐라 설계도 진행을 위해 미해금 상태로 시작합니다. 새 게임에 즉시 적용됩니다."
+
+msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
+msgstr "켜짐(기본값)일 때 Playable Hivers가 이 외부 하이브 모드를 복제 통합하여 여왕 출산, 대화, 장비 및 하이브별 행동을 완전히 지원합니다. 끄면 원본 종족을 복제하지 않습니다(저장된 캐릭터는 원본 종족으로 안전하게 복구됩니다). 변경 후 재시작이 필요합니다."
+
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
+msgstr "켜짐(기본값)일 때 거대 프레토리안 계급이 로드된 하이브의 여왕에게 출산: 프레토리안 행동이 추가됩니다. 게임 중 즉시 적용됩니다."
+
+msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
+msgstr "켜짐(기본값)일 때 모든 Playable Hivers 종족(서부 여왕, 남부 하이브, 데드하이브, 복제 프레토리안 및 활성화된 외부 하이브 종족)이 생고기와 상한 생고기를 먹을 수 있습니다. 끄면 특수 식단 목록에서 제거됩니다. 변경 후 재시작이 필요합니다."
+
+msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
+msgstr "켜짐(기본값)일 때 Hives Expanded 또는 외부 패치의 복제 거대 프레토리안이 캐릭터 생성과 하이브 시작에 표시됩니다. 끄면 기존 저장 파일의 프레토리안에 영향을 주지 않고 숨겨집니다. 즉시 적용됩니다."
+
+msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
+msgstr "켜짐(기본값)일 때 포식 중인 하이브의 머리, 가슴, 팔에 혈액 셰이더로 희생자의 피가 묻으며, 시간이 지나면 마르고 옅어지거나 비와 물에서 더 빠르게 씻겨 나갑니다. 게임 중 즉시 적용됩니다."
+
+msgid "When On (default), newborns start unconscious for their Hive's configured recovery duration (re-applied after closing the recruit editor). When Off, newborns stay conscious. Applies live to the next birth."
+msgstr "켜짐(기본값)일 때 신생아는 소속 하이브의 회복 시간 동안 기절 상태로 태어납니다(영입 편집기를 닫은 후 재적용). 끄면 의식을 유지합니다. 다음 출산에 즉시 적용됩니다."
+
+msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
+msgstr "켜짐(기본값)일 때 이 하이브의 플레이어블 하이브는 산성비, 산성수, 산성 지형에 면역입니다. 끄면 바닐라 산성 피해를 입습니다. 게임 중 즉시 적용됩니다."
+
+msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
+msgstr "켜짐(기본값)일 때 활성화된 모든 하이브의 플레이어블 여왕을 캐릭터 생성에서 선택할 수 있으며 여왕 시작(추방된 여왕, 데드하이브 여왕)이 표시됩니다. 끄면 기존 저장 파일에 영향을 주지 않고 숨겨집니다. 즉시 적용됩니다."
+
+msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
+msgstr "켜면 새 게임의 하이브 시작 시 HiveBuildings.mod의 Hive Technology 및 Campfire Cooking 연구도 자동으로 해금됩니다. 자연스러운 연구 진행을 위해 기본 꺼짐입니다. HiveBuildings.mod가 필요하며 새 게임에 즉시 적용됩니다."
+
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
+msgstr "켜면 NPC 하이브 세력(데드하이브, 남부 하이브, 서부 하이브 및 로드된 외부 하이브)이 도발하지 않는 한 같은 하이브의 플레이어 캐릭터를 공격, 납치 또는 포식하지 않습니다(세력 관계는 변경되지 않으며 다른 종족 동료는 제외). 기본 꺼짐. 게임 중 즉시 적용됩니다."
+
+msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
+msgstr "켜면 프린스와 여왕뿐 아니라 하이브의 모든 플레이어블 계급(워커, 솔저, 프린스, 여왕, 프레토리안)이 대화로 같은 하이브의 NPC를 영입할 수 있습니다. 기본 꺼짐. 게임 중 즉시 적용됩니다."
+
+msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
+msgstr "켜면 예외 대상을 제외한 NPC 세력이 동맹 여부와 관계없이 이 하이브의 개별 플레이어 캐릭터를 발견 즉시 공격합니다(같은 하이브 NPC, 동물, 고용 용병 제외; 세력 관계나 다른 동료는 영향 없음). 게임 중 즉시 적용됩니다."
+
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
+msgstr "켜면 플레이어블 프린스와 여왕이 같은 하이브의 비고유·비상인 NPC 하이브와 대화할 때 플레이어 분대로 영입할 수 있습니다(영입 편집기 열림). 다른 종족 화자에게는 영입 대사가 나타나지 않습니다. 기본 꺼짐. 게임 중 즉시 적용됩니다."
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
+msgstr "켜면 이 하이브의 플레이어 캐릭터가 비로봇 시체를 우클릭 유지하여 포식할 수 있으며, 신체 부위를 소모해 허기를 회복합니다. 게임 중 즉시 적용됩니다."
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
+msgstr "켜면 이 하이브의 플레이어 캐릭터가 기절하거나 구속된 비로봇 대상을 우클릭 유지하여 포식할 수 있으며, 실제 사지 피해를 입히며 허기를 회복합니다. 게임 중 즉시 적용됩니다."
+
+msgid "Ashen Hive"
+msgstr "애션 하이브"
+
+msgid "Enable Ashen Hive compatibility"
+msgstr "애션 하이브 호환 활성화"
+
+msgid "Visceral Hive"
+msgstr "비세럴 하이브"
+
+msgid "Enable Visceral Hive compatibility"
+msgstr "비세럴 하이브 호환 활성화"
+
+msgid "Midland Hive"
+msgstr "미들랜드 하이브"
+
+msgid "Enable Midland Hive compatibility"
+msgstr "미들랜드 하이브 호환 활성화"
+
+msgid "Compatibility — Praetorian Fix"
+msgstr "호환성 — Praetorian Fix"
+
+msgid "Apply Praetorian fix shirt unlocks"
+msgstr "Praetorian fix 셔츠 슬롯 해금 적용"
+
+msgid "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing."
+msgstr "Praetorian fix 추가 기능: 켜면(기본값) Praetorian fix.mod의 셔츠 슬롯 해금(셔츠 착용 허용)을 Playable Hivers의 데드하이브 및 Hives Expanded 프레토리안에 적용합니다. 변경 후 재시작이 필요합니다."
+
+msgid "All-Hivers test start"
+msgstr "전체 하이브 테스트 시작"
+
+msgid "When On (or when MEITOU_PLAYABLE_HIVERS_DEBUG=1 is set), adds the All Hivers (Test) start to New Game, spawning one character of every loaded Playable Hivers race and sub-race (grouped one squad per Hive) at The Hub. Off by default. Applies live."
+msgstr "켜면(또는 MEITOU_PLAYABLE_HIVERS_DEBUG=1 설정 시) 새 게임에 'All Hivers (Test)' 시작을 추가하여 로드된 모든 Playable Hivers 종족 및 아종을 각 1명씩(하이브당 1분대) 허브에 스폰합니다. 기본값은 끔. 즉시 적용됩니다."
+
+msgid "Compatibility — Ultimate Hive Mod"
+msgstr "호환성 — Ultimate Hive Mod"
+
+msgid "Normalize Praetorian HP (UHM half-HP balance)"
+msgstr "프레토리안 체력 정규화 (UHM 절반 체력 밸런스)"
+
+msgid "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing."
+msgstr "Ultimate Hive Mod 밸런스 기능: 켜면(기본값) 로드 순서와 무관하게 등록된 모든 플레이어블 프레토리안의 체력을 Ultimate Hive Mod의 약 절반 기준(기본 머리 300/신체 250, 데드하이브 250/200, 다크 하이브 350/300)으로 정규화합니다. 끄면 모든 프레토리안의 체력을 Hives Expanded 원본 기준(기본 600/400/350, 데드하이브 400/300/250, 다크 하이브 500/400/350)으로 복원합니다. 변경 후 재시작이 필요합니다."

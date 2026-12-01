@@ -1,0 +1,100 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.4.1
+_src_path: gh:GardenGoblin-Kenshi-Mods/mod-template
+api_version: 4
+assembly_name: PlayableHivers
+author: Garden Goblin
+description: 'Play as Hive, Southern Hive, and Deadhive — including organic Queens
+    who give birth directly into your squad, with built-in compatibility for major
+    Hiver Workshop mods.
+
+    '
+game_version: '>=0.25.0'
+include_agents_md: true
+include_ci: true
+include_release_please: true
+license_spdx: GPL-3.0
+mod_name: Playable Hivers
+mod_slug: playable-hivers
+nexus_url: ''
+readme_extra_docs: '- `docs/wiki/mod-compatibility.md`: public Mod Compatibility Guide
+    (supported mods, incompatible/redundant mods, per-Hive defaults, save-safety).
+
+    - `docs/source-behavior.md`: inspected source behavior.
+
+    - `docs/implementation-notes.md`: port mapping, design decisions, and runtime
+    invariants.
+
+    '
+readme_features: '- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate
+    race groups with Worker, Soldier Drone, Prince, and organic Queen races (live
+    **Races → Playable Queens** and **Playable Praetorians** toggles).
+
+    - Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts
+    alongside `The Hive Exile` (live **Starts** toggles for custom starts, `Hive
+    Buildings` starter research, and optional `HiveBuildings.mod` `Hive Technology`
+    starter research, plus 16-material hive structures).
+
+    - Optionally sells the `Hive Buildings` blueprint across town and caravan vendors
+    via a live toggle (Off by default) with a configurable roll weight (`0.25`–`5.0×`).
+
+    - Hold right-click a selected Queen for `Give birth` to open a single-select birth
+    picker showing the Queen''s current hunger, cooldown status, and caste cards (`Drone`,
+    `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` when that Hive''s
+    Praetorian is loaded) with 3D portraits and live per-Hive hunger costs (Deadhive
+    defaults to 50% of Western/Southern/external Hives and `300 s` KO), save-persisted
+    cooldown (`0`–`72` h), newborn hunger (`50`–`300`), API v4 recruit editor, and
+    Queen/newborn recovery KO durations.
+
+    - Built-in, load-order-independent compatibility for **24 Hiver Workshop mods
+    & companion patches** — including `QueenRetexture.mod`, `Hives Expanded`, `Praetorian
+    fix`, `Hive Prosthetics`, `Just a Hiver Mod`, `Playable Races Unlocked`, `Unlocked
+    Subraces`, `Pearl Hive`, `Radiant Primordial Hive`, `Northern Hive Race`, `Dark
+    Hive`, `Veil Hive`, `Hive Life`, `Ashen Hive`, `Visceral Hive`, `Universal Wasteland
+    Expansion`, `Ultimate Hive Mod`, `HiveBuildings.mod`, and `Hoser''s Hive Buildings`
+    — with collapsible per-Hive toggles and automatic mid-save recovery ([Mod Compatibility
+    Guide](docs/wiki/mod-compatibility.md)).
+
+    - Grants Raw Meat / Foul Raw Meat diets (**Races → Playable Hiver raw meat diet**)
+    and per-Hive bidirectional acid immunity, with racial dialogue recognition, vanilla
+    Hive shirt wearability, and per-Hive **Western Hivers trade with this Hive** toggles
+    (Off by default; fixes Western robotics shopkeepers too).
+
+    - Standardized per-Hive gameplay toggles (**Deadhive** defaults to **Attacked
+    on sight = On** and **Feeding = On**; others **Off**): predatory feeding on corpses
+    and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured
+    bloodspatter shader with buildup/decay sliders and rain/water wash-off, limb degradation,
+    efficiency/speed sliders, sneak break/resume, crime rules), per-character attack-on-sight,
+    NPC Hive recognition, and guarded same-Hive NPC recruitment.
+
+    - Full localization across all 9 non-English Kenshi languages (settings, menus,
+    notices, races, starts, and research).
+
+    '
+readme_languages: |-
+    - Chinese (Simplified)/简体中文 (AI)
+    - French/Français (AI)
+    - German/Deutsch (AI)
+    - Italian/Italiano (AI)
+    - Japanese/日本語 (AI)
+    - Korean/한국어 (AI)
+    - Portuguese (Brazil)/Português (Brasil) (AI)
+    - Russian/Русский (AI)
+    - Spanish/Español (AI)
+readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)**
+    (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive
+    Queen visuals (load-order-independent; falls back to Western Queen visuals if
+    absent).
+
+    ### Optional Compatibility Layers
+
+    - Built-in, load-order-independent compatibility for **24 Hiver Workshop mods
+    & companion patches** (external Hiver races, Praetorian/Queen patches, UWE, equipment,
+    and Hive building mods) — see the full [Mod Compatibility Guide](docs/wiki/mod-compatibility.md).
+
+    '
+readme_screenshots: '![Screenshot placeholder](assets/screenshots/placeholder_1080p.png)
+
+    '
+repo_url: https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers
+steam_url: ''

@@ -1,0 +1,582 @@
+# Playable Hivers — German localization.
+# Machine-translated strings; native-speaker corrections are welcome.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: de\n"
+
+# Settings — SubGroups & Labels & Hints
+
+msgid "Races"
+msgstr "Völker"
+
+msgid "Playable Queens"
+msgstr "Spielbare Königinnen"
+
+msgid "Playable Hiver raw meat diet"
+msgstr "Rohfleisch-Ernährung für spielbare Schwarmwesen"
+
+msgid "Starts"
+msgstr "Spielstarts"
+
+msgid "Enable custom Hive starts"
+msgstr "Eigene Schwarm-Spielstarts aktivieren"
+
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Wenn Ein (Standard), erscheinen die eigenen Spielstarts von Playable Hivers (Verbannte Königin, Verbannte Truppe und Königin des Toten Schwarms) unter Neues Spiel. Wenn Aus, werden diese ausgeblendet, während der Vanilla-Start Der Schwarm-Verbannte verfügbar bleibt. Wirkt sofort."
+
+msgid "Starter Hive Buildings research"
+msgstr "Startforschung Schwarmgebäude"
+
+msgid "Blueprints"
+msgstr "Baupläne"
+
+msgid "Sell Hive Buildings blueprint"
+msgstr "Bauplan „Schwarmgebäude“ verkaufen"
+
+msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Wenn Ein, kann ein seltener Bauplan für Schwarmgebäude (alle Schwarmbehausungen und Einrichtungen) in Technik-, Abenteuer- und Bauläden in Städten sowie bei einigen Schwarm-Karawanen erscheinen. Standardmäßig Aus. Änderungen wirken sich nur auf neue oder aufgefrischte Händlerbestände aus, nicht auf bereits vorhandene Ware."
+
+msgid "Hive Buildings blueprint weight"
+msgstr "Häufigkeitsfaktor für Bauplan „Schwarmgebäude“"
+
+msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
+msgstr "Multiplikator für das Händler-Wurfgewicht des Bauplans „Schwarmgebäude“ bei Stadt- und Karawanenhändlern (0,25–5,0×, Standard 1,0×). Wirkt sofort auf neue oder aufgefrischte Händlerbestände."
+
+msgid "Birth"
+msgstr "Geburt"
+
+msgid "Allow Queen births"
+msgstr "Königinnen-Geburten erlauben"
+
+msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Wenn Ein (Standard), zeigen ausgewählte Spieler-Königinnen beim Gedrückthalten der rechten Maustaste Geburtsaktionen an. Wenn Aus, sind Geburtsmenüs und -befehle deaktiviert, ohne bestehende Königinnen zu entfernen. Wirkt sofort im laufenden Spiel."
+
+msgid "Allow Queen offspring"
+msgstr "Königinnen-Nachkommen erlauben"
+
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
+msgstr "Wenn Ein (Standard), können Königinnen neben Drohnen, Soldatendrohnen und Prinzen auch neue Königinnen gebären. Wenn Aus, wird die Option „Gebären: Königin“ ausgeblendet und gesperrt. Wirkt sofort im laufenden Spiel."
+
+msgid "Queen unconscious after birth"
+msgstr "Königin nach Geburt bewusstlos"
+
+msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
+msgstr "Wenn Ein (Standard), wird die Königin nach einer erfolgreichen Geburt für die eingestellte Erholungsdauer bewusstlos. Wenn Aus, bleibt sie bei Bewusstsein. Im laufenden Spiel umschaltbar; gilt ab der nächsten Geburt."
+
+msgid "Queen recovery duration (s)"
+msgstr "Erholungsdauer der Königin (s)"
+
+msgid "Seconds a Queen remains unconscious after giving birth when Queen unconscious after birth is On (1–300 s, default 10 s). Applies live to the next birth."
+msgstr "Sekunden, die eine Königin nach der Geburt bewusstlos bleibt, wenn „Königin nach Geburt bewusstlos“ Ein ist (1–300 s, Standard 10 s). Gilt sofort für die nächste Geburt."
+
+msgid "Newborn unconscious after birth"
+msgstr "Neugeborene nach Geburt bewusstlos"
+
+msgid "Newborn recovery duration (s)"
+msgstr "Erholungsdauer für Neugeborene (s)"
+
+msgid "Newborn starting hunger"
+msgstr "Starthunger von Neugeborenen"
+
+msgid "Starting hunger level of newly birthed Hivers (50–300, default 175). Applies live to the next birth."
+msgstr "Anfänglicher Hungerwert frisch geborener Schwarmwesen (50–300, Standard 175). Gilt sofort für die nächste Geburt."
+
+msgid "Birth cooldown (hours)"
+msgstr "Geburts-Abklingzeit (Stunden)"
+
+msgid "Minimum in-game hours a Queen must wait between births (0–72 hours, default 0 = no cooldown). Persists across saves and applies live midgame."
+msgstr "Mindestanzahl an Spielstunden, die eine Königin zwischen Geburten warten muss (0–72 Stunden, Standard 0 = keine Abklingzeit). Bleibt über Spielstände hinweg erhalten und wirkt sofort im laufenden Spiel."
+
+msgid "Drone birth hunger cost"
+msgstr "Hungerkosten für Drohnen-Geburt"
+
+msgid "Soldier Drone birth hunger cost"
+msgstr "Hungerkosten für Soldatendrohnen-Geburt"
+
+msgid "Prince birth hunger cost"
+msgstr "Hungerkosten für Prinzen-Geburt"
+
+msgid "Queen birth hunger cost"
+msgstr "Hungerkosten für Königinnen-Geburt"
+
+msgid "Deadhive"
+msgstr "Toter Schwarm"
+
+msgid "Consume corpses"
+msgstr "Leichen verzehren"
+
+msgid "Feed on incapacitated"
+msgstr "An Handlungsunfähigen fressen"
+
+msgid "Feeding efficiency"
+msgstr "Fresseffizienz"
+
+msgid "Multiplier for hunger restored per unit of consumed flesh (0.25–3.0×, default 1.0×). Independent of feeding speed. Applies live midgame."
+msgstr "Multiplikator für den wiederhergestellten Hunger pro Einheit verzehrten Fleisches (0,25–3,0×, Standard 1,0×). Unabhängig von der Fressgeschwindigkeit. Wirkt sofort im laufenden Spiel."
+
+msgid "Feeding speed"
+msgstr "Fressgeschwindigkeit"
+
+msgid "Feeding bloodspatter"
+msgstr "Blutspritzer beim Fressen"
+
+msgid "Feeding bloodspatter buildup"
+msgstr "Blutspritzer-Aufbau beim Fressen"
+
+msgid "Feeding bloodspatter decay"
+msgstr "Blutspritzer-Abklingen beim Fressen"
+
+msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
+msgstr "Multiplikator dafür, wie schnell Blutspritzer trocknen, verblassen und sich in Regen oder Wasser abwaschen (0,25–5,0×, Standard 1,0×). Niedrigere Werte lassen Spuren länger bleiben; höhere entfernen sie schneller. Wirkt sofort im laufenden Spiel."
+
+msgid "Compatibility — Queen Retexture"
+msgstr "Kompatibilität — Queen Retexture"
+
+msgid "Use alternate Queen meshes"
+msgstr "Alternative Königinnen-Meshes verwenden"
+
+msgid "When On (default), copy Southern Hive Queen and Fog Queen body textures/heads onto Playable Hivers' matching Queens. Off keeps every Queen on the Western Hive Queen mesh. Requires QueenRetexture.mod in the load order and a game restart after changing."
+msgstr "Wenn Ein (Standard), werden Körpertexturen und Köpfe der Südschwarm- und Nebelkönigin auf die entsprechenden Königinnen von Playable Hivers kopiert. Wenn Aus, nutzen alle Königinnen das Mesh der West-Schwarmkönigin. Erfordert QueenRetexture.mod in der Ladereihenfolge und einen Neustart nach Änderung."
+
+msgid "Compatibility — Unlocked Subraces"
+msgstr "Kompatibilität — Unlocked Subraces"
+
+msgid "Southern & Deadhive eat Human Teeth"
+msgstr "Südschwarm & Toter Schwarm essen Menschenzähne"
+
+msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
+msgstr "Zusätzliche Funktion aus Unlocked Subraces: Wenn Ein (Standard), können spielbare Arbeiter und Soldaten des Südschwarms und Toten Schwarms Menschenzähne essen (entsprechend Unlocked Subraces), ohne fremde NSC-Datensätze zu verändern. Erfordert nach Änderung einen Neustart."
+
+msgid "Use Unlocked Subraces robotic Queen"
+msgstr "Robotische Königin aus Unlocked Subraces verwenden"
+
+msgid "Playable Praetorians"
+msgstr "Spielbare Prätorianer"
+
+msgid "Queen Praetorian births"
+msgstr "Prätorianer-Geburten durch Königinnen"
+
+msgid "Praetorian birth hunger cost"
+msgstr "Hungerkosten für Prätorianer-Geburt"
+
+# Right-click menu verbs, task bar & recruitment choice
+
+msgid "Feed"
+msgstr "Fressen"
+
+msgid "Feeding"
+msgstr "Frisst"
+
+msgid "Give birth: Drone ({1})"
+msgstr "Gebären: Drohne ({1})"
+
+msgid "Give birth: Soldier Drone ({1})"
+msgstr "Gebären: Soldatendrohne ({1})"
+
+msgid "Give birth: Prince ({1})"
+msgstr "Gebären: Prinz ({1})"
+
+msgid "Give birth: Queen ({1})"
+msgstr "Gebären: Königin ({1})"
+
+msgid "Give birth: Praetorian ({1})"
+msgstr "Gebären: Prätorianer ({1})"
+
+msgid "Give birth"
+msgstr "Gebären"
+
+msgid "Give birth — {1}"
+msgstr "Gebären — {1}"
+
+msgid "Drone"
+msgstr "Drohne"
+
+msgid "Soldier Drone"
+msgstr "Soldatendrohne"
+
+msgid "Prince"
+msgstr "Prinz"
+
+msgid "Queen"
+msgstr "Königin"
+
+msgid "Praetorian"
+msgstr "Prätorianer"
+
+msgid "Queen hunger: {1} / {2}"
+msgstr "Hunger der Königin: {1} / {2}"
+
+msgid "Cooldown: {1,num=fix,p=1} h remaining"
+msgstr "Abklingzeit: noch {1,num=fix,p=1} Std."
+
+msgid "Select one caste to give birth."
+msgstr "Wähle eine Kaste zum Gebären."
+
+msgid "Hunger cost: {1}"
+msgstr "Hungerkosten: {1}"
+
+msgid "After birth: {1}"
+msgstr "Nach Geburt: {1}"
+
+msgid "Need {1} more hunger"
+msgstr "Benötigt {1} mehr Hunger"
+
+msgid "[X] Selected"
+msgstr "[X] Ausgewählt"
+
+msgid "Selected: {1} — Cost: {2} (Queen: {3})"
+msgstr "Ausgewählt: {1} — Kosten: {2} (Königin: {3})"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "{1} (recruit)"
+msgstr "{1} (rekrutieren)"
+
+msgid "/WREE/! (recruit)"
+msgstr "/WREE/! (rekrutieren)"
+
+# Simulation notices
+
+msgid "Queen births are disabled in Playable Hivers settings."
+msgstr "Königinnen-Geburten sind in den Einstellungen von Playable Hivers deaktiviert."
+
+msgid "Queen offspring births are disabled in Playable Hivers settings."
+msgstr "Königinnen-Nachkommen sind in den Einstellungen von Playable Hivers deaktiviert."
+
+msgid "Give birth requires a Playable Hivers player Queen."
+msgstr "Zum Gebären ist eine Spieler-Königin aus Playable Hivers erforderlich."
+
+msgid "The Queen must belong to a player squad."
+msgstr "Die Königin muss zu einem Spielertrupp gehören."
+
+msgid "Unknown Queen birth type."
+msgstr "Unbekannter Königinnen-Geburtstyp."
+
+msgid "The Queen must wait {1,num=fix,p=1} more hour(s) before giving birth again."
+msgstr "Die Königin muss noch {1,num=fix,p=1} Stunde(n) warten, bevor sie erneut gebären kann."
+
+msgid "The Queen needs {1} hunger to give birth."
+msgstr "Die Königin benötigt {1} Hunger zum Gebären."
+
+msgid "Birth failed: the squad, faction, terrain or character record cannot accept the newborn."
+msgstr "Geburt fehlgeschlagen: Trupp, Fraktion, Gelände oder Charakterdatensatz können das Neugeborene nicht aufnehmen."
+
+msgid "Already full."
+msgstr "Bereits satt."
+
+msgid "Nothing edible remains on this body."
+msgstr "An diesem Körper ist nichts Essbares mehr übrig."
+
+# FCS Races, Characters, Starts & Research (ShownText)
+
+msgid "Hive Queen"
+msgstr "Schwarmkönigin"
+
+msgid "Southern Hive Worker Drone"
+msgstr "Südschwarm-Arbeiterdrohne"
+
+msgid "Southern Hive Soldier Drone"
+msgstr "Südschwarm-Soldatendrohne"
+
+msgid "Southern Hive Prince"
+msgstr "Südschwarm-Prinz"
+
+msgid "Southern Hive Queen"
+msgstr "Südschwarm-Königin"
+
+msgid "Deadhive Worker"
+msgstr "Arbeiter des Toten Schwarms"
+
+msgid "Deadhive Soldier"
+msgstr "Soldat des Toten Schwarms"
+
+msgid "Deadhive Prince"
+msgstr "Prinz des Toten Schwarms"
+
+msgid "Deadhive Queen"
+msgstr "Königin des Toten Schwarms"
+
+msgid "Hive Praetorian"
+msgstr "Schwarm-Prätorianer"
+
+msgid "Southern Hive Praetorian"
+msgstr "Südschwarm-Prätorianer"
+
+msgid "Deadhive Praetorian"
+msgstr "Prätorianer des Toten Schwarms"
+
+msgid "Worker Drone"
+msgstr "Arbeiterdrohne"
+
+msgid "Hive Soldier Drone"
+msgstr "Schwarm-Soldatendrohne"
+
+msgid "Hive Prince"
+msgstr "Schwarmprinz"
+
+msgid "Exiled Queen"
+msgstr "Verbannte Königin"
+
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
+msgstr "Mit einer einzelnen begleitenden Drohne aus deiner Brut verstoßen und in der Ödnis zurückgelassen. Errichte ein neues Reich oder geh zugrunde."
+
+msgid "Exiled Troupe"
+msgstr "Verbannte Truppe"
+
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
+msgstr "Drei Verstoßene des Schwarms — Arbeiter, Soldatendrohne und Prinz — auf sich allein gestellt, um in der Ödnis eine neue Brut aufzubauen. Jede Form von Schwarm, Südschwarm oder Totem Schwarm ist wählbar (auch Kinder, wenn Kenshi Kids und die Brücke geladen sind)."
+
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
+msgstr "Königin des Toten Schwarms, Soldat des Toten Schwarms und drei Arbeiter des Toten Schwarms mit Start in den Nebelinseln."
+
+msgctxt "start difficulty"
+msgid "Default"
+msgstr "Standard"
+
+msgctxt "start style"
+msgid "RPG"
+msgstr "Rollenspiel"
+
+msgid "Hive Buildings"
+msgstr "Schwarmgebäude"
+
+msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
+msgstr "Organische Schwarmbehausungen und Einrichtungen: Gemeinschaftshütte, Königinnenhütte, Türen und Thron."
+
+# Per-Hive settings, external compatibility & runtime notices
+
+msgid "Acid immunity"
+msgstr "Säureimmunität"
+
+msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
+msgstr "Zusätzliche Funktion aus Just a Hiver Mod: Wenn Ein (Standard), werden die freigeschalteten Hut- und Hemd-Slots aus Just a Hiver Mod (keine Hüte = falsch bei Soldaten, keine Hemden = falsch bei Totem Schwarm und Königinnen) auf die Vanilla-abgeleiteten Schwarmwesen von Playable Hivers übertragen. Erfordert nach Änderung einen Neustart."
+
+msgid "Allow NPC Hive recruitment"
+msgstr "NSC-Schwarm-Rekrutierung erlauben"
+
+msgid "Any Hive caste can recruit"
+msgstr "Jede Schwarmkaste kann rekrutieren"
+
+msgid "Apply Just a Hiver Mod equipment slot unlocks"
+msgstr "Ausrüstungsslot-Freischaltungen aus Just a Hiver Mod anwenden"
+
+msgid "Ashland Hive"
+msgstr "Aschland-Schwarm"
+
+msgid "Attacked on sight"
+msgstr "Bei Sichtkontakt angegriffen"
+
+msgid "Compatibility — Just a Hiver Mod"
+msgstr "Kompatibilität — Just a Hiver Mod"
+
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
+msgstr "Konfliktverhalten aus Unlocked Subraces (standardmäßig Aus, um die organische gebärende Königin von Playable Hivers zu bewahren): Wenn Ein, erhalten Vanilla-abgeleitete Königinnen von Playable Hivers die robotische Null-Hunger-Physiologie aus Unlocked Subraces (Roboter = ja, Hungerrate = 0, Tempo 50–100). Robotische Königinnen können nicht essen, um Geburts-Hungerkosten auszugleichen. Erfordert nach Änderung einen Neustart."
+
+msgid "Dark Hive"
+msgstr "Dunkler Schwarm"
+
+msgid "Eastern Hive"
+msgstr "Ostschwarm"
+
+msgid "Enable Ashland Hive compatibility"
+msgstr "Kompatibilität für Aschland-Schwarm aktivieren"
+
+msgid "Enable Dark Hive compatibility"
+msgstr "Kompatibilität für Dunklen Schwarm aktivieren"
+
+msgid "Enable Eastern Hive compatibility"
+msgstr "Kompatibilität für Ostschwarm aktivieren"
+
+msgid "Enable Feral Hive compatibility"
+msgstr "Kompatibilität für Wilden Schwarm aktivieren"
+
+msgid "Enable Northern Hive compatibility"
+msgstr "Kompatibilität für Nordschwarm aktivieren"
+
+msgid "Enable Pearl Hive compatibility"
+msgstr "Kompatibilität für Perlenschwarm aktivieren"
+
+msgid "Enable Primordial Hive compatibility"
+msgstr "Kompatibilität für Urschwarm aktivieren"
+
+msgid "Enable Sandstorm Hive compatibility"
+msgstr "Kompatibilität für Sandsturm-Schwarm aktivieren"
+
+msgid "Enable Swampland Hive compatibility"
+msgstr "Kompatibilität für Sumpfland-Schwarm aktivieren"
+
+msgid "Enable Veil Hive compatibility"
+msgstr "Kompatibilität für Schleier-Schwarm aktivieren"
+
+msgid "Feral Hive"
+msgstr "Wilder Schwarm"
+
+msgid "Hive Factions"
+msgstr "Schwarmfraktionen"
+
+msgid "Hunger cost for this Hive's Queen to birth a Prince (0–300). Applies live to the birth menu and next birth."
+msgstr "Hungerkosten für die Königin dieses Schwarms zur Geburt eines Prinzen (0–300). Wirkt sofort im Geburtsmenü und bei der nächsten Geburt."
+
+msgid "Hunger cost for this Hive's Queen to birth a Queen (0–300). Applies live to the birth menu and next birth."
+msgstr "Hungerkosten für die Königin dieses Schwarms zur Geburt einer Königin (0–300). Wirkt sofort im Geburtsmenü und bei der nächsten Geburt."
+
+msgid "Hunger cost for this Hive's Queen to birth a Soldier Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "Hungerkosten für die Königin dieses Schwarms zur Geburt einer Soldatendrohne (0–300). Wirkt sofort im Geburtsmenü und bei der nächsten Geburt."
+
+msgid "Hunger cost for this Hive's Queen to birth a Worker Drone (0–300). Applies live to the birth menu and next birth."
+msgstr "Hungerkosten für die Königin dieses Schwarms zur Geburt einer Arbeiterdrohne (0–300). Wirkt sofort im Geburtsmenü und bei der nächsten Geburt."
+
+msgid "Hunger cost for this Hive's Queen to birth a giant Praetorian (0–300). Applies live to the birth menu and next birth."
+msgstr "Hungerkosten für die Königin dieses Schwarms zur Geburt eines Riesen-Prätorianers (0–300). Wirkt sofort im Geburtsmenü und bei der nächsten Geburt."
+
+msgid "Incompatible mod detected: DarkHiveBirthing.mod (RE_Kenshi). Disable it — Playable Hivers handles Dark Hive Queen birthing natively."
+msgstr "Inkompatible Mod erkannt: DarkHiveBirthing.mod (RE_Kenshi). Bitte deaktivieren — Playable Hivers übernimmt Geburten der Dunklen Schwarmkönigin nativ."
+
+msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
+msgstr "Inkompatible Mod erkannt: QueenBirth.mod (RE_Kenshi). Bitte deaktivieren — Playable Hivers ersetzt sie vollständig nativ."
+
+msgid "Join the Hive (recruit)"
+msgstr "Dem Schwarm beitreten (rekrutieren)"
+
+msgid "Multiplier for how quickly feeding Hivers consume flesh and limbs (0.05–3.0×, default 1.0×; ~0.15× matches vanilla pole speed). Independent of feeding efficiency (hunger per HP of flesh). Applies live midgame, including ongoing feeding sessions."
+msgstr "Multiplikator dafür, wie schnell fressende Schwarmwesen Fleisch und Gliedmaßen verzehren (0,05–3,0×, Standard 1,0×; ~0,15× entspricht der Vanilla-Pfahlgeschwindigkeit). Unabhängig von der Fresseffizienz. Wirkt sofort, auch bei laufendem Fressen."
+
+msgid "Multiplier for how quickly victim bloodspatter builds up on a feeding Hiver (0.25–5.0×, default 1.0×). Higher values coat the feeder faster per bite. Applies live midgame."
+msgstr "Multiplikator dafür, wie schnell sich Blutspritzer des Opfers auf einem fressenden Schwarmwesen ansammeln (0,25–5,0×, Standard 1,0×). Höhere Werte bedecken den Fresser pro Biss schneller. Wirkt sofort im laufenden Spiel."
+
+msgid "NPC Hives recognize matching player Hivers"
+msgstr "NSC-Schwärme erkennen passende Spieler-Schwarmwesen"
+
+msgid "Northern Hive"
+msgstr "Nordschwarm"
+
+msgid "Pearl Hive"
+msgstr "Perlenschwarm"
+
+msgid "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact."
+msgstr "Playable Hivers hat {1} Charakter(e) aus einer entfernten oder deaktivierten Schwarm-Mod mit intakten Werten, Gliedmaßen und Ausrüstung wiederhergestellt."
+
+msgid "Praetorian births are disabled in Playable Hivers settings."
+msgstr "Prätorianer-Geburten sind in den Einstellungen von Playable Hivers deaktiviert."
+
+msgid "Primordial Hive"
+msgstr "Urschwarm"
+
+msgid "Sandstorm Hive"
+msgstr "Sandsturm-Schwarm"
+
+msgid "Seconds this Hive's newborns remain unconscious after birth (0–1800 s). Applies live to the next birth."
+msgstr "Sekunden, die Neugeborene dieses Schwarms nach der Geburt bewusstlos bleiben (0–1800 s). Gilt sofort für die nächste Geburt."
+
+msgid "Southern Hive"
+msgstr "Südschwarm"
+
+msgid "Starter Hive Technology research"
+msgstr "Startforschung Schwarmtechnologie"
+
+msgid "Swampland Hive"
+msgstr "Sumpfland-Schwarm"
+
+msgid "Veil Hive"
+msgstr "Schleier-Schwarm"
+
+msgid "Western Hive"
+msgstr "Westschwarm"
+
+msgid "Western Hivers trade with this Hive"
+msgstr "Westschwarm handelt mit diesem Schwarm"
+
+msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
+msgstr "Wenn Aus (Standard), lehnen Händler und Robotikläden des Westschwarms diesen Schwarm als Schwarmlose ab. Wenn Ein, handeln sie normal und erkennen ihn als Schwarm. Wirkt sofort im laufenden Spiel."
+
+msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
+msgstr "Wenn Ein (Standard), beginnen Schwarm-Starts mit freigeschalteter Forschung „Schwarmgebäude“. Wenn Aus, starten sie ohne diese Forschung für den regulären Bauplan-Fortschritt. Wirkt sofort für neue Spiele."
+
+msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), klont und integriert Playable Hivers diese externe Schwarm-Mod vollständig mit Königinnen-Geburten, Dialogen, Ausrüstung und schwarmbezogenem Verhalten. Wenn Aus, bleiben die Originalvölker ungeklont (gespeicherte Charaktere werden sauber auf ihr Quellvolk wiederhergestellt). Erfordert nach Änderung einen Neustart."
+
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
+msgstr "Wenn Ein (Standard), erhalten Königinnen eines Schwarms mit geladener Riesen-Prätorianer-Kaste die Aktion „Gebären: Prätorianer“. Wirkt sofort im laufenden Spiel."
+
+msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), können alle Völker von Playable Hivers (West-Königin, Südschwarm, Toter Schwarm, geklonte Prätorianer und aktivierte externe Schwarm-Völker) Rohes Fleisch und Verdorbenes rohes Fleisch essen. Wenn Aus, werden beide aus ihrer Sondernahrungsliste entfernt. Erfordert nach Änderung einen Neustart."
+
+msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
+msgstr "Wenn Ein (Standard), erscheinen geklonte Riesen-Prätorianer aus Hives Expanded oder externen Prätorianer-Patches in der Charaktererstellung und in Schwarm-Starts. Wenn Aus, werden sie dort ausgeblendet, ohne bestehende Prätorianer in laufenden Spielständen zu beeinflussen. Wirkt sofort."
+
+msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
+msgstr "Wenn Ein (Standard), sammeln fressende Schwarmwesen beim Fressen das Blut des Opfers über den Blut-Shader an Kopf, Brust und Armen an; es trocknet und verblasst mit der Zeit oder wäscht sich in Regen und Wasser schneller ab. Wirkt sofort im laufenden Spiel."
+
+msgid "When On (default), newborns start unconscious for their Hive's configured recovery duration (re-applied after closing the recruit editor). When Off, newborns stay conscious. Applies live to the next birth."
+msgstr "Wenn Ein (Standard), starten Neugeborene für die eingestellte Erholungsdauer ihres Schwarms bewusstlos (wird nach dem Schließen des Rekruten-Editors erneut angewendet). Wenn Aus, bleiben sie bei Bewusstsein. Gilt sofort für die nächste Geburt."
+
+msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
+msgstr "Wenn Ein (Standard), sind spielbare Schwarmwesen dieses Schwarms gegen Säureregen, Säurewasser und Säureboden immun. Wenn Aus, erleiden sie Vanilla-Säureschaden. Wirkt sofort im laufenden Spiel."
+
+msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
+msgstr "Wenn Ein (Standard), sind spielbare Königinnen aller aktivierten Schwärme in der Charaktererstellung wählbar und Königinnen-Starts (Verbannte Königin, Königin des Toten Schwarms) werden angezeigt. Wenn Aus, werden sie ausgeblendet, ohne bestehende Königinnen oder Geburtsaktionen in laufenden Spielständen zu beeinflussen. Wirkt sofort."
+
+msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
+msgstr "Wenn Ein, schalten Schwarm-Starts bei einem neuen Spiel automatisch die Forschungen „Hive Technology“ und „Campfire Cooking“ aus HiveBuildings.mod frei. Standardmäßig Aus für natürlichen Forschungsfortschritt. Erfordert HiveBuildings.mod in der Ladereihenfolge; wirkt sofort für neue Spiele."
+
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
+msgstr "Wenn Ein, greifen NSC-Schwärme (Toter Schwarm, Südschwarm, Westschwarm und geladene externe Schwarmfraktionen) passende Spieler-Schwarmwesen ohne Provokation nicht an, entführen oder fressen sie nicht, ohne das Fraktionsverhältnis zu ändern oder andere Truppmitglieder zu verschonen. Standardmäßig Aus. Wirkt sofort im laufenden Spiel."
+
+msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
+msgstr "Wenn Ein, kann jede spielbare Kaste eines Schwarms (Arbeiter, Soldat, Prinz, Königin oder Prätorianer) passende NSC-Schwarmwesen per Dialog rekrutieren statt nur Prinzen und Königinnen. Standardmäßig Aus. Wirkt sofort im laufenden Spiel."
+
+msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
+msgstr "Wenn Ein, greifen nicht ausgenommene NSC-Fraktionen einzelne Spieler-Schwarmwesen dieses Schwarms unabhängig von Bündnissen bei Sichtkontakt an (ausgenommen NSCs desselben Schwarms, Tiere und angeheuerte Söldner), ohne Fraktionsbeziehungen zu ändern oder andere Truppmitglieder als feindlich zu markieren. Wirkt sofort im laufenden Spiel."
+
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
+msgstr "Wenn Ein, können spielbare Prinzen und Königinnen im Gespräch mit geeigneten nicht-einzigartigen, nicht-handelnden NSC-Schwarmwesen ihres eigenen Schwarms diese in den Spielertrupp rekrutieren (öffnet den Rekruten-Editor). Unpassende Sprecher erhalten nie Rekrutierungszeilen. Standardmäßig Aus. Wirkt sofort im laufenden Spiel."
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
+msgstr "Wenn Ein, können Spieler-Schwarmwesen dieses Schwarms durch Gedrückthalten der rechten Maustaste auf geeignete nicht-robotische Leichen diese verzehren und dabei Körperteile abbauen, um Hunger zu stillen. Wirkt sofort im laufenden Spiel."
+
+msgid "When On, player Hivers of this Hive can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame."
+msgstr "Wenn Ein, können Spieler-Schwarmwesen dieses Schwarms durch Gedrückthalten der rechten Maustaste auf bewusstlose oder gefesselte nicht-robotische Opfer an ihnen fressen, was echten Gliedmaßenschaden verursacht und Hunger stillt. Wirkt sofort im laufenden Spiel."
+
+msgid "Ashen Hive"
+msgstr "Aschen-Schwarm"
+
+msgid "Enable Ashen Hive compatibility"
+msgstr "Kompatibilität für Aschen-Schwarm aktivieren"
+
+msgid "Visceral Hive"
+msgstr "Viszeraler Schwarm"
+
+msgid "Enable Visceral Hive compatibility"
+msgstr "Kompatibilität für Viszeralen Schwarm aktivieren"
+
+msgid "Midland Hive"
+msgstr "Mittelland-Schwarm"
+
+msgid "Enable Midland Hive compatibility"
+msgstr "Kompatibilität für Mittelland-Schwarm aktivieren"
+
+msgid "Compatibility — Praetorian Fix"
+msgstr "Kompatibilität — Praetorian Fix"
+
+msgid "Apply Praetorian fix shirt unlocks"
+msgstr "Hemd-Freischaltungen aus Praetorian fix anwenden"
+
+msgid "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing."
+msgstr "Zusätzliche Funktion aus Praetorian fix: Wenn Ein (Standard), werden die freigeschalteten Hemd-Slots aus Praetorian fix.mod (keine Hemden = falsch) auf den Toten Schwarm und die Hives-Expanded-Prätorianer von Playable Hivers übertragen. Erfordert nach Änderung einen Neustart."
+
+msgid "All-Hivers test start"
+msgstr "Alle-Schwarmwesen-Teststart"
+
+msgid "When On (or when MEITOU_PLAYABLE_HIVERS_DEBUG=1 is set), adds the All Hivers (Test) start to New Game, spawning one character of every loaded Playable Hivers race and sub-race (grouped one squad per Hive) at The Hub. Off by default. Applies live."
+msgstr "Wenn Ein (oder wenn MEITOU_PLAYABLE_HIVERS_DEBUG=1 gesetzt ist), fügt den Start „All Hivers (Test)“ zu Neues Spiel hinzu, der im Hub je einen Charakter jeder geladenen Playable-Hivers-Rasse und -Unterrasse spawnt (gruppiert in einen Trupp pro Schwarm). Standardmäßig Aus. Wirkt sofort."
+
+msgid "Compatibility — Ultimate Hive Mod"
+msgstr "Kompatibilität — Ultimate Hive Mod"
+
+msgid "Normalize Praetorian HP (UHM half-HP balance)"
+msgstr "Prätorianer-TP normalisieren (UHM-Halb-TP-Balance)"
+
+msgid "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing."
+msgstr "Balance-Funktion aus Ultimate Hive Mod: Wenn Ein (Standard), werden alle registrierten spielbaren Schwarm-Prätorianer ladereihenfolgeunabhängig auf die ~Halb-TP-Skala von Ultimate Hive Mod normalisiert (300 Kopf / 250 Körper Standard, 250/200 Toter Schwarm, 350/300 Dunkler Schwarm). Wenn Aus, werden die vollen Hives-Expanded-Prätorianer-TP (600/400/350 Standard, 400/300/250 Toter Schwarm, 500/400/350 Dunkler Schwarm) für alle Prätorianer wiederhergestellt. Erfordert nach Änderung einen Neustart."

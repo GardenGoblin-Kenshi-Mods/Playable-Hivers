@@ -1,0 +1,45 @@
+{
+  "nodes": {
+    "meitou-client": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796109881,
+        "narHash": "sha256-JBTVW6VTKxAal90Pj2Ftshufh9+XWQqaZF8tkKwbhiU=",
+        "owner": "VlcekM",
+        "repo": "MeitouClient",
+        "rev": "449397806f9a5d7fa2ff58873d6be47e8015bb65",
+        "type": "github"
+      },
+      "original": {
+        "owner": "VlcekM",
+        "ref": "v0.25.0",
+        "repo": "MeitouClient",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1795234589,
+        "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "meitou-client": "meitou-client",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

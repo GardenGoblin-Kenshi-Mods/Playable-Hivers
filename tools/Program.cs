@@ -1,0 +1,835 @@
+using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.Gameplay.Construction;
+
+const int WesternQueen = 33;
+const int SouthernWorker = 34;
+const int SouthernSoldier = 35;
+const int SouthernPrince = 36;
+const int SouthernQueen = 37;
+const int DeadhiveWorker = 38;
+const int DeadhiveSoldier = 39;
+const int DeadhivePrince = 40;
+const int DeadhiveQueen = 41;
+const int HiveBuildings = 47;
+const int ExiledTroupeSquad = 48;
+const int ExiledTroupeStart = 49;
+const int RejectOtherHivesCondition = 50;
+const int HiveShopSeeRejectOtherHives = 51;
+const int HiveShopTalkRejectOtherHives = 52;
+const int HiveRoboShopSeeRejectOtherHives = 53;
+const int HiveRoboShopTalkRejectOtherHives = 54;
+const int DeadhiveRecruitCondition = 55;
+const int DeadhiveRecruitJoinEffect = 56;
+const int DeadhiveRecruitRootLine = 57;
+const int DeadhiveRecruitReplyLine = 58;
+const int DeadhiveRecruitAcceptLine = 59;
+const int DeadhiveRecruitLeaveLine = 60;
+const int DeadhiveRecruitDialogue = 61;
+const int DeadhiveStartQueenStats = 62;
+const int DeadhiveStartSoldierStats = 63;
+const int DeadhiveStartQueen = 64;
+const int DeadhiveStartSoldier = 65;
+const int DeadhiveQueenSquadId = 66;
+const int DeadhiveQueenStartId = 67;
+// 68-73 are reserved for runtime-cloned Hives Expanded Praetorian races (68-70) & birth chars (71-73).
+const int GenericHiveRecruitCondition = 74;
+const int GenericHiveRecruitRootLine = 75;
+const int GenericHiveRecruitReplyLine = 76;
+const int GenericHiveRecruitAcceptLine = 77;
+const int GenericHiveRecruitLeaveLine = 78;
+const int GenericHiveRecruitDialogue = 79;
+const int FogIslandsStartX = -71560;
+const int FogIslandsStartZ = -40153;
+const float DeadhiveQueenStartStatLevel = 14f;
+const float DeadhiveSoldierStartStatLevel = 33f;
+const int RejectOtherHivesConditionCode = 400000;
+const int FogmanSpeakerRecruitmentConditionCode = 400001;
+const int DialogueActionJoinSquadWithEdit = 3;
+const int DialogueEventPlayerTalkToMe = 1;
+const string FogmanDialoguePackage = "42043-rebirth.mod";
+const string PlayerFaction = "204-gamedata.base";
+const string RaceNameHiveLine = "43342-rebirth.mod";
+const string RaceNameHiveHivelessLine = "47135-Dialogue.mod";
+const string HiveShopkeepSees = "43329-rebirth.mod";
+const string HiveShopkeepSeesFollowUp = "43347-rebirth.mod";
+const string HiveShopTalk = "43349-rebirth.mod";
+const string HiveRoboShopkeepSees = "96223-__Southern hive.mod";
+const string HiveRoboShopkeepSeesFollowUp = "96258-__Southern hive.mod";
+const string HiveRoboShopTalk = "96266-__Southern hive.mod";
+const string Book = "16855-nodes_otto1.mod";
+const string BlueprintItem = "BLUEPRINT_ITEM";
+const string BaseHiveWorker = "18960-gamedata.base";
+const string BaseHiveSoldier = "18961-gamedata.base";
+const string BaseHivePrince = "5346-stick_people.mod";
+const string HiveCommuneHut = "40599-Newwworld.mod";
+const string HiveQueenHut = "96344-Dialogue.mod";
+const string HiveDoorA = "40615-Newwworld.mod";
+const string HiveDoorB = "40618-Newwworld.mod";
+const string HiveDoorC = "40619-Newwworld.mod";
+const string HiveQueenThrone = "62859-Newwworld.mod";
+const string HiveExileStart = "1533657-rebirth.mod";
+const string SmallHouse = "1892-gamedata.base";
+const int StormHouseBuildMaterials = 16;
+// Vendor lists that sell building / tech blueprints in towns and on hiver caravans.
+const string VendorConstructionGoods = "1502-gamedata.base";
+const string VendorAdventureShop = "50386-rebirth.mod";
+const string VendorAdventureShopLowFood = "1533537-__world reactions Slavers.mod";
+const string VendorRareBlueprints = "56149-rebirth.mod";
+const string VendorHive = "43323-rebirth.mod";
+const string VendorCaravanSurvival = "43971-rebirth.mod";
+const string VendorCaravanMats = "62816-rebirth.mod";
+
+if (args.Length != 1)
+{
+    Console.Error.WriteLine("Usage: QueenBirthPackage <output .mod path>");
+    return 2;
+}
+
+var mod = new FcsFile
+{
+    Author = "Garden Goblin",
+    Description = "Meitou-native clean-room port for Queen Start with Birthing.",
+    NextId = 80,
+};
+mod.Records.Add(Character(10, "Hive Soldier Drone", BaseHiveSoldier));
+mod.Records.Add(Character(11, "Hive Prince", BaseHivePrince));
+mod.Records.Add(Character(12, "Worker Drone", BaseHiveWorker));
+mod.Records.Add(StartQueen());
+mod.Records.Add(Character(16, "Southern Hive Queen", Id(SouthernQueen)));
+mod.Records.Add(Character(17, "Deadhive Queen", Id(DeadhiveQueen)));
+mod.Records.Add(Character(18, "Southern Hive Worker Drone", Id(SouthernWorker)));
+mod.Records.Add(Character(19, "Southern Hive Soldier Drone", Id(SouthernSoldier)));
+mod.Records.Add(Character(20, "Southern Hive Prince", Id(SouthernPrince)));
+mod.Records.Add(Character(22, "Deadhive Worker", Id(DeadhiveWorker)));
+mod.Records.Add(Character(23, "Deadhive Soldier", Id(DeadhiveSoldier)));
+mod.Records.Add(Character(24, "Deadhive Prince", Id(DeadhivePrince)));
+// Stub RACE records: full vanilla race fields + Hiver traits are populated at data-phase load
+// in HiverRaceData.Populate so packaging works without a Kenshi install (CI-safe).
+mod.Records.Add(RaceStub(WesternQueen, "Hive Queen"));
+mod.Records.Add(RaceStub(SouthernWorker, "Southern Hive Worker Drone"));
+mod.Records.Add(RaceStub(SouthernSoldier, "Southern Hive Soldier Drone"));
+mod.Records.Add(RaceStub(SouthernPrince, "Southern Hive Prince"));
+// Southern/Deadhive Queens start from Western Hive Queen; optional QueenRetexture rebind at data load.
+mod.Records.Add(RaceStub(SouthernQueen, "Southern Hive Queen"));
+mod.Records.Add(RaceStub(DeadhiveWorker, "Deadhive Worker"));
+mod.Records.Add(RaceStub(DeadhiveSoldier, "Deadhive Soldier"));
+mod.Records.Add(RaceStub(DeadhivePrince, "Deadhive Prince"));
+mod.Records.Add(RaceStub(DeadhiveQueen, "Deadhive Queen"));
+mod.Records.Add(Squad());
+mod.Records.Add(Start());
+mod.Records.Add(TroupeSquad());
+mod.Records.Add(TroupeStart());
+mod.Records.Add(StartStats(DeadhiveStartQueenStats, "Deadhive Queen start stats", DeadhiveQueenStartStatLevel));
+mod.Records.Add(StartStats(DeadhiveStartSoldierStats, "Deadhive Soldier start stats", DeadhiveSoldierStartStatLevel));
+mod.Records.Add(DeadhiveQueenStartCharacter());
+mod.Records.Add(DeadhiveSoldierStartCharacter());
+mod.Records.Add(DeadhiveQueenSquad());
+mod.Records.Add(DeadhiveQueenStart());
+mod.Records.Add(HiveExileStartUnlock());
+mod.Records.Add(HiveBuildingsResearch());
+mod.Records.Add(BuildingCost(HiveCommuneHut, "Hive Commune Hut", StormHouseBuildMaterials));
+mod.Records.Add(BuildingCost(HiveQueenHut, "Hive Queen Hut", StormHouseBuildMaterials));
+mod.Records.Add(BuildingCost(HiveDoorA, "HIVE Door A", StormHouseBuildMaterials));
+mod.Records.Add(BuildingCost(HiveDoorB, "HIVE Door B", StormHouseBuildMaterials));
+mod.Records.Add(BuildingCost(HiveDoorC, "HIVE Door C", StormHouseBuildMaterials));
+mod.Records.Add(BuildingCost(HiveQueenThrone, "Hive Queen Throne", StormHouseBuildMaterials));
+// Rare weights: common building BPs sit at 25; adventure tents at 6–8; rare BPs at 100.
+mod.Records.Add(VendorListAddBlueprint(VendorConstructionGoods, "construction goods", Id(HiveBuildings), 5));
+mod.Records.Add(VendorListAddBlueprint(VendorAdventureShop, "adventure shop", Id(HiveBuildings), 4));
+mod.Records.Add(VendorListAddBlueprint(VendorAdventureShopLowFood, "adventure shop low food", Id(HiveBuildings), 4));
+mod.Records.Add(VendorListAddBlueprint(VendorRareBlueprints, "rare blueprints", Id(HiveBuildings), 20));
+mod.Records.Add(VendorListAddBlueprint(VendorHive, "hive", Id(HiveBuildings), 5));
+mod.Records.Add(VendorListAddBlueprint(VendorCaravanSurvival, "caravan survival", Id(HiveBuildings), 3));
+mod.Records.Add(VendorListAddBlueprint(VendorCaravanMats, "caravan mats", Id(HiveBuildings), 3));
+// Hive = western base forms + organic Queen. Southern and Deadhive keep their own groups.
+// Original NPC race memberships stay intact for DC_IS_SAME_RACE_AS_ME; PlayableRaces.Of hides duplicates.
+mod.Records.Add(HiveRaceGroup());
+mod.Records.Add(SouthernHiveRaceGroup());
+mod.Records.Add(RaceGroup(44, "Deadhive", DeadhiveWorker, DeadhiveSoldier, DeadhivePrince, DeadhiveQueen));
+// Word-swap racial recognition: include Southern Hive and Deadhive in /RACENAME/ ("Hive") and
+// /RACENAMEHIVE/ ("Hiveless" / "no-hive") so NPCs never fall through to the "Human" default.
+mod.Records.Add(WordSwapAddOtherHives(RaceNameHiveLine, "DIALOGUE_LINE"));
+mod.Records.Add(WordSwapAddOtherHives(RaceNameHiveHivelessLine, "DIALOGUE_LINE"));
+// Western Hive shopkeeper rejection lines for Southern Hive and Deadhive, gated on the live
+// Mods-page setting via custom DialogueCondition 400000 (default: reject trade like Western Hivers).
+mod.Records.Add(RejectOtherHivesConditionRecord());
+mod.Records.Add(HiveShopSeeRejectLine(HiveShopSeeRejectOtherHives, ["....Hive!", "Gaah!"], HiveShopkeepSeesFollowUp));
+mod.Records.Add(HiveShopTalkRejectLine(HiveShopTalkRejectOtherHives));
+mod.Records.Add(HiveShopSeeRejectLine(HiveRoboShopSeeRejectOtherHives, ["....You are Hive...?"], HiveRoboShopkeepSeesFollowUp));
+mod.Records.Add(HiveShopTalkRejectLine(HiveRoboShopTalkRejectOtherHives));
+mod.Records.Add(DialogueAddLine(HiveShopkeepSees, "hive shopkeep sees", Id(HiveShopSeeRejectOtherHives)));
+mod.Records.Add(DialogueAddLine(HiveShopTalk, "hive shop talk", Id(HiveShopTalkRejectOtherHives)));
+mod.Records.Add(DialogueAddLine(HiveRoboShopkeepSees, "Robotics hive i see neutral", Id(HiveRoboShopSeeRejectOtherHives)));
+mod.Records.Add(DialogueAddLine(HiveRoboShopTalk, "Hive robo shopkeep talk to", Id(HiveRoboShopTalkRejectOtherHives)));
+// Optional Deadhive-speaker-only recruitment dialogue on vanilla fogman package (42043-rebirth.mod).
+// Uses vanilla /WREE/! word swap (42048-rebirth.mod) verbatim with zero invented prose; FogmenTalkPatch
+// mirrors the exact rolled NPC scream onto line 58 as "<scream> (recruit)".
+mod.Records.Add(DeadhiveRecruitConditionRecord());
+mod.Records.Add(DeadhiveRecruitJoinEffectRecord());
+mod.Records.Add(DeadhiveRecruitAcceptLineRecord());
+mod.Records.Add(DeadhiveRecruitReplyLineRecord());
+mod.Records.Add(DeadhiveRecruitLeaveLineRecord());
+mod.Records.Add(DeadhiveRecruitRootLineRecord());
+mod.Records.Add(DeadhiveRecruitDialogueRecord());
+mod.Records.Add(DialoguePackageAddTalk(FogmanDialoguePackage, "fogman", Id(DeadhiveRecruitDialogue)));
+mod.Records.Add(GenericHiveRecruitConditionRecord());
+mod.Records.Add(GenericHiveRecruitAcceptLineRecord());
+mod.Records.Add(GenericHiveRecruitReplyLineRecord());
+mod.Records.Add(GenericHiveRecruitLeaveLineRecord());
+mod.Records.Add(GenericHiveRecruitRootLineRecord());
+mod.Records.Add(GenericHiveRecruitDialogueRecord());
+FcsWriter.WriteFile(mod, args[0]);
+return 0;
+
+static FcsRecord RaceStub(int id, string name)
+{
+    var record = Record(FcsRecordType.Race, id, name);
+    record.Bools["playable"] = true;
+    return record;
+}
+
+static FcsRecord Character(int id, string name, string race)
+{
+    var record = Record(FcsRecordType.Character, id, name);
+    record.Bools.Add("assigns bounties", false);
+    record.Bools.Add("dumb", false);
+    record.Bools.Add("is trader", false);
+    record.Bools.Add("named", false);
+    record.Bools.Add("shaved", false);
+    record.Bools.Add("unique", false);
+    record.Bools.Add("wears uniform", false);
+    record.Floats.Add("faction importance", 0.05f);
+    record.Floats.Add("money item prob", 0);
+    record.Ints.Add("NPC class", 4);
+    References(record, "dialogue package", "18104-Dialogue.mod");
+    References(record, "personality", "48770-Dialogue.mod");
+    References(record, "race", race, 100);
+    return record;
+}
+
+static FcsRecord StartQueen()
+{
+    var record = Record(FcsRecordType.Character, 13, "Hive Queen");
+    record.Bools.Add("assigns bounties", false);
+    record.Bools.Add("dumb", false);
+    record.Bools.Add("is trader", false);
+    record.Bools.Add("named", false);
+    record.Bools.Add("shaved", false);
+    record.Bools.Add("unique", false);
+    record.Bools.Add("wears uniform", false);
+    record.Floats.Add("faction importance", 1);
+    record.Ints.Add("armour grade", 1);
+    record.Ints.Add("combat stats", 1);
+    record.Ints.Add("female chance", 100);
+    record.Ints.Add("NPC class", 9);
+    record.Ints.Add("wages", 2500);
+    References(record, "dialogue package", "96109-Dialogue.mod");
+    References(record, "dialogue package player", "96109-Dialogue.mod");
+    References(record, "personality", "17196-Dialogue.mod");
+    References(record, "race", Id(WesternQueen), 100);
+    return record;
+}
+
+static FcsRecord Squad()
+{
+    var record = Record(FcsRecordType.SquadTemplate, 14, "startoff- Wanderer squad queen");
+    record.Bools.Add("dont multiply", true);
+    record.Bools.Add("regenerates", false);
+    record.Ints.Add("num random chars", 0);
+    record.Ints.Add("num random chars max", 0);
+    References(record, "leader", Id(13), 1);
+    References(record, "squad", Id(12), 1);
+    return record;
+}
+
+static FcsRecord Start()
+{
+    var record = Record(FcsRecordType.NewGameStartoff, 15, "Exiled Queen");
+    record.Bools.Add("force start pos", false);
+    record.Ints.Add("money", 0);
+    record.Ints.Add("start pos X", 4000);
+    record.Ints.Add("start pos Z", 4000);
+    record.Strings.Add("description",
+        "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish.");
+    record.Strings.Add("difficulty", "Default");
+    record.Strings.Add("style", "RPG");
+    record.References.Add("force race", AdultHiveForceRaces());
+    record.References.Add("research", HiveStartResearch());
+    References(record, "squad", Id(14));
+    References(record, "town", "40631-Newwworld.mod");
+    return record;
+}
+
+/// <summary>
+/// Mixed western Hive starter squad: Worker leader with Praetorian and Prince attendants.
+/// Character creation may use any adult Hive / Southern Hive / Fogmen form; the Kenshi Kids bridge
+/// appends child races when that package is loaded.
+/// </summary>
+static FcsRecord TroupeSquad()
+{
+    var record = Record(FcsRecordType.SquadTemplate, ExiledTroupeSquad, "startoff- Exiled Troupe squad");
+    record.Bools.Add("dont multiply", true);
+    record.Bools.Add("regenerates", false);
+    record.Ints.Add("num random chars", 0);
+    record.Ints.Add("num random chars max", 0);
+    References(record, "leader", Id(12), 1);
+    record.References.Add("squad",
+    [
+        new FcsReference(Id(10), 1, 0, 0),
+        new FcsReference(Id(11), 1, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord TroupeStart()
+{
+    var record = Record(FcsRecordType.NewGameStartoff, ExiledTroupeStart, "Exiled Troupe");
+    record.Bools.Add("force start pos", false);
+    record.Ints.Add("money", 0);
+    record.Ints.Add("start pos X", 4000);
+    record.Ints.Add("start pos Z", 4000);
+    record.Strings.Add("description",
+        "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. " +
+        "Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded).");
+    record.Strings.Add("difficulty", "Default");
+    record.Strings.Add("style", "RPG");
+    record.References.Add("force race", AdultHiveForceRaces());
+    record.References.Add("research", HiveStartResearch());
+    References(record, "squad", Id(ExiledTroupeSquad));
+    References(record, "town", "40631-Newwworld.mod");
+    return record;
+}
+
+static FcsRecord StartStats(int id, string name, float level)
+{
+    var record = Record(FcsRecordType.Stats, id, name);
+    foreach (var stat in StatsInfo.RecordStats)
+    {
+        if (StatsInfo.FieldName(stat) is { } field)
+            record.Floats.Add(field, level);
+    }
+
+    return record;
+}
+
+static FcsRecord DeadhiveQueenStartCharacter()
+{
+    var record = Record(FcsRecordType.Character, DeadhiveStartQueen, "Deadhive Queen");
+    record.Bools.Add("assigns bounties", false);
+    record.Bools.Add("dumb", false);
+    record.Bools.Add("is trader", false);
+    record.Bools.Add("named", false);
+    record.Bools.Add("shaved", false);
+    record.Bools.Add("unique", false);
+    record.Bools.Add("wears uniform", false);
+    record.Floats.Add("faction importance", 1);
+    record.Ints.Add("armour grade", 1);
+    record.Ints.Add("female chance", 100);
+    record.Ints.Add("NPC class", 9);
+    record.Ints.Add("stats randomise", 1);
+    record.Ints.Add("wages", 2500);
+    References(record, "dialogue package", "96109-Dialogue.mod");
+    References(record, "dialogue package player", "96109-Dialogue.mod");
+    References(record, "personality", "17196-Dialogue.mod");
+    References(record, "race", Id(DeadhiveQueen), 100);
+    record.References.Add("stats", [new FcsReference(Id(DeadhiveStartQueenStats), 0, 100, 0)]);
+    return record;
+}
+
+static FcsRecord DeadhiveSoldierStartCharacter()
+{
+    var record = Character(DeadhiveStartSoldier, "Deadhive Soldier", Id(DeadhiveSoldier));
+    record.Ints.Add("stats randomise", 1);
+    record.References.Add("stats", [new FcsReference(Id(DeadhiveStartSoldierStats), 0, 100, 0)]);
+    return record;
+}
+
+static FcsRecord DeadhiveQueenSquad()
+{
+    var record = Record(FcsRecordType.SquadTemplate, DeadhiveQueenSquadId, "startoff- Deadhive Queen squad");
+    record.Bools.Add("dont multiply", true);
+    record.Bools.Add("regenerates", false);
+    record.Ints.Add("num random chars", 0);
+    record.Ints.Add("num random chars max", 0);
+    References(record, "leader", Id(DeadhiveStartQueen), 1);
+    record.References.Add("squad",
+    [
+        new FcsReference(Id(DeadhiveStartSoldier), 1, 0, 0),
+        new FcsReference(Id(22), 3, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord DeadhiveQueenStart()
+{
+    var record = Record(FcsRecordType.NewGameStartoff, DeadhiveQueenStartId, "Deadhive Queen");
+    record.Bools.Add("force start pos", true);
+    record.Ints.Add("money", 0);
+    record.Ints.Add("start pos X", FogIslandsStartX);
+    record.Ints.Add("start pos Z", FogIslandsStartZ);
+    record.Strings.Add("description",
+        "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands.");
+    record.Strings.Add("difficulty", "Default");
+    record.Strings.Add("style", "RPG");
+    record.References.Add("force race", DeadhiveForceRaces());
+    record.References.Add("research", HiveStartResearch());
+    References(record, "squad", Id(DeadhiveQueenSquadId));
+    return record;
+}
+
+/// <summary>Playable Deadhive forms offered on the Deadhive Queen start.</summary>
+static List<FcsReference> DeadhiveForceRaces() =>
+[
+    new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
+    new FcsReference(Id(DeadhiveSoldier), 0, 0, 0),
+    new FcsReference(Id(DeadhivePrince), 0, 0, 0),
+    new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
+];
+
+/// <summary>Adult western / Southern / Deadhive forms offered on Exiled Queen and Exiled Troupe.</summary>
+static List<FcsReference> AdultHiveForceRaces() =>
+[
+    new FcsReference(BaseHiveWorker, 0, 0, 0),
+    new FcsReference(BaseHiveSoldier, 0, 0, 0),
+    new FcsReference(BaseHivePrince, 0, 0, 0),
+    new FcsReference(Id(WesternQueen), 0, 0, 0),
+    new FcsReference(Id(SouthernWorker), 0, 0, 0),
+    new FcsReference(Id(SouthernSoldier), 0, 0, 0),
+    new FcsReference(Id(SouthernPrince), 0, 0, 0),
+    new FcsReference(Id(SouthernQueen), 0, 0, 0),
+    new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
+    new FcsReference(Id(DeadhiveSoldier), 0, 0, 0),
+    new FcsReference(Id(DeadhivePrince), 0, 0, 0),
+    new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
+];
+
+static FcsRecord HiveExileStartUnlock()
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.NewGameStartoff,
+        StringId = HiveExileStart,
+        Name = "The Hive Exile",
+        Flags = 1,
+    };
+    // Vanilla lists western Worker/Soldier/Prince only. Append Queen + Southern/Deadhive adults so all
+    // exile starts share the same adult Hive / Southern Hive / Deadhive palette (kids come from KK/bridge).
+    record.References.Add("force race",
+    [
+        new FcsReference(Id(WesternQueen), 0, 0, 0),
+        new FcsReference(Id(SouthernWorker), 0, 0, 0),
+        new FcsReference(Id(SouthernSoldier), 0, 0, 0),
+        new FcsReference(Id(SouthernPrince), 0, 0, 0),
+        new FcsReference(Id(SouthernQueen), 0, 0, 0),
+        new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
+        new FcsReference(Id(DeadhiveSoldier), 0, 0, 0),
+        new FcsReference(Id(DeadhivePrince), 0, 0, 0),
+        new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
+    ]);
+    record.References.Add("research", HiveStartResearch());
+    return record;
+}
+
+static List<FcsReference> HiveStartResearch() =>
+[
+    // Explicit list replaces the empty-list Default Start fallback, so include it and Small House
+    // (Storm House) alongside Hive Buildings — same outdoor shell options Freedom Seekers get, plus hive.
+    new FcsReference(ResearchGate.DefaultStartId, 0, 0, 0),
+    new FcsReference(SmallHouse, 0, 0, 0),
+    new FcsReference(Id(HiveBuildings), 0, 0, 0),
+];
+
+static FcsRecord HiveBuildingsResearch()
+{
+    var record = Record(FcsRecordType.Research, HiveBuildings, "Hive Buildings");
+    record.Bools.Add("blueprint only", true);
+    record.Bools.Add("is level upgrade", false);
+    record.Ints.Add("level", 1);
+    record.Ints.Add("money", 1200);
+    record.Ints.Add("power capacity increase", 0);
+    record.Ints.Add("power increase", 0);
+    record.Ints.Add("repeats", 0);
+    record.Ints.Add("time", 6);
+    record.Floats.Add("production mult", 1);
+    record.Floats.Add("repeat mult", 1);
+    record.Strings.Add("category", "Core");
+    record.Strings.Add("description",
+        "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne.");
+    References(record, "cost", Book, 2);
+    References(record, "blueprint item", BlueprintItem);
+    record.References.Add("enable buildings",
+    [
+        new FcsReference(HiveCommuneHut, 0, 0, 0),
+        new FcsReference(HiveQueenHut, 0, 0, 0),
+        new FcsReference(HiveDoorA, 0, 0, 0),
+        new FcsReference(HiveDoorB, 0, 0, 0),
+        new FcsReference(HiveDoorC, 0, 0, 0),
+        new FcsReference(HiveQueenThrone, 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord BuildingCost(string stringId, string name, int buildMaterials)
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.Building,
+        StringId = stringId,
+        Name = name,
+        Flags = 1,
+    };
+    record.Ints.Add("build materials", buildMaterials);
+    return record;
+}
+
+/// <summary>
+/// Pure Flags=1 merge that appends Hive Buildings onto an existing VENDOR_LIST's <c>blueprints</c> list
+/// without clobbering existing entries or needing vanilla base data at package time.
+/// The Mods-page option strips this entry from live rolls when Off.
+/// </summary>
+static FcsRecord VendorListAddBlueprint(string vendorListId, string name, string researchId, int weight)
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.VendorList,
+        StringId = vendorListId,
+        Name = name,
+        Flags = 1,
+    };
+    record.References.Add("blueprints", [new FcsReference(researchId, weight, 0, 0)]);
+    return record;
+}
+
+static FcsRecord HiveRaceGroup()
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.RaceGroup,
+        StringId = "42901-rebirth.mod",
+        Name = "Hive",
+        Flags = 1,
+    };
+    // Faces+ (and similar) shove Southern / Deadhive NPC races into western Hive. Strip those cross-group
+    // leaks while preserving native Western Hive NPCs (including Hives Expanded's 1535109) for dialogue.
+    record.References.Add("races",
+    [
+        FcsReference.Removed("57770-Newwworld.mod"),
+        FcsReference.Removed("57771-Newwworld.mod"),
+        FcsReference.Removed("57772-Newwworld.mod"),
+        FcsReference.Removed("18915-small_changes_otto.mod"),
+        FcsReference.Removed("42031-rebirth.mod"),
+        FcsReference.Removed("42027-rebirth.mod"),
+        new FcsReference(Id(WesternQueen), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord SouthernHiveRaceGroup()
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.RaceGroup,
+        StringId = "1533856-rebirth.mod",
+        Name = "Southern Hive",
+        Flags = 1,
+    };
+    // Preserve vanilla NPC Southern Hive races (57770–57772) in Southern Hive for DC_IS_SAME_RACE_AS_ME
+    // dialogue parity; PlayableRaces.Of visibility filtering hides non-PH duplicates in character creation.
+    record.References.Add("races",
+    [
+        new FcsReference(Id(SouthernWorker), 0, 0, 0),
+        new FcsReference(Id(SouthernSoldier), 0, 0, 0),
+        new FcsReference(Id(SouthernPrince), 0, 0, 0),
+        new FcsReference(Id(SouthernQueen), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord RaceGroup(int id, string name, params int[] races)
+{
+    var record = Record(FcsRecordType.RaceGroup, id, name);
+    record.References.Add("races", [.. races.Select(race => new FcsReference(Id(race), 0, 0, 0))]);
+    return record;
+}
+
+static FcsRecord WordSwapAddOtherHives(string lineId, string name)
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.DialogueLine,
+        StringId = lineId,
+        Name = name,
+        Flags = 1,
+    };
+    record.References.Add("target race",
+    [
+        new FcsReference(Id(SouthernWorker), 0, 0, 0),
+        new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord RejectOtherHivesConditionRecord()
+{
+    var record = Record(FcsRecordType.DialogAction, RejectOtherHivesCondition, "Western Hive rejects other Hives");
+    record.Ints.Add("condition name", RejectOtherHivesConditionCode);
+    record.Ints.Add("compare by", 0);
+    record.Ints.Add("who", 1);
+    return record;
+}
+
+static FcsRecord HiveShopSeeRejectLine(int id, string[] texts, string followUpLineId)
+{
+    var record = HiveShopRejectLineBase(id, texts);
+    References(record, "lines", followUpLineId);
+    return record;
+}
+
+static FcsRecord HiveShopTalkRejectLine(int id) => HiveShopRejectLineBase(id,
+[
+    "You are lost! No trade for lost ones!!",
+    "Go away, Hiveless!",
+    "Get out!",
+    "Lost ones breed madness!",
+    "Madness!",
+]);
+
+static FcsRecord HiveShopRejectLineBase(int id, string[] texts)
+{
+    var record = Record(FcsRecordType.DialogueLine, id, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    for (int i = 0; i < texts.Length; i++)
+        record.Strings.Add($"text{i}", texts[i]);
+    References(record, "conditions", Id(RejectOtherHivesCondition), 1);
+    References(record, "target faction", PlayerFaction);
+    record.References.Add("target race",
+    [
+        new FcsReference(Id(SouthernWorker), 0, 0, 0),
+        new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord DialogueAddLine(string dialogueId, string name, string lineId)
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.Dialogue,
+        StringId = dialogueId,
+        Name = name,
+        Flags = 1,
+    };
+    References(record, "lines", lineId);
+    return record;
+}
+
+static FcsRecord DeadhiveRecruitConditionRecord()
+{
+    var record = Record(FcsRecordType.DialogAction, DeadhiveRecruitCondition, "Deadhive speaker can recruit");
+    record.Ints.Add("condition name", FogmanSpeakerRecruitmentConditionCode);
+    record.Ints.Add("compare by", 0);
+    record.Ints.Add("who", 1);
+    return record;
+}
+
+static FcsRecord DeadhiveRecruitJoinEffectRecord()
+{
+    var record = Record(FcsRecordType.DialogAction, DeadhiveRecruitJoinEffect, "Join squad with edit");
+    record.Ints.Add("action name", DialogueActionJoinSquadWithEdit);
+    return record;
+}
+
+static FcsRecord DeadhiveRecruitAcceptLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, DeadhiveRecruitAcceptLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "/WREE/!");
+    References(record, "effects", Id(DeadhiveRecruitJoinEffect));
+    return record;
+}
+
+static FcsRecord DeadhiveRecruitReplyLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, DeadhiveRecruitReplyLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 1);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "/WREE/! (recruit)");
+    References(record, "lines", Id(DeadhiveRecruitAcceptLine));
+    return record;
+}
+
+static FcsRecord DeadhiveRecruitLeaveLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, DeadhiveRecruitLeaveLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 1);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "...");
+    return record;
+}
+
+static FcsRecord DeadhiveRecruitRootLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, DeadhiveRecruitRootLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "/WREE/!");
+    References(record, "conditions", Id(DeadhiveRecruitCondition), 1);
+    record.References.Add("lines",
+    [
+        new FcsReference(Id(DeadhiveRecruitReplyLine), 0, 0, 0),
+        new FcsReference(Id(DeadhiveRecruitLeaveLine), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord DeadhiveRecruitDialogueRecord()
+{
+    var record = Record(FcsRecordType.Dialogue, DeadhiveRecruitDialogue, "Deadhive recruit talk");
+    record.Bools.Add("for enemies", true);
+    record.Bools.Add("locked", false);
+    record.Bools.Add("monologue", false);
+    record.Bools.Add("one at a time", false);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("target is type", 0);
+    References(record, "lines", Id(DeadhiveRecruitRootLine));
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitConditionRecord()
+{
+    var record = Record(FcsRecordType.DialogAction, GenericHiveRecruitCondition, "Hive speaker can recruit same Hive");
+    record.Ints.Add("condition name", FogmanSpeakerRecruitmentConditionCode);
+    record.Ints.Add("compare by", 0);
+    record.Ints.Add("who", 1);
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitAcceptLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, GenericHiveRecruitAcceptLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "...");
+    References(record, "effects", Id(DeadhiveRecruitJoinEffect));
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitReplyLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, GenericHiveRecruitReplyLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 1);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "Join the Hive (recruit)");
+    References(record, "lines", Id(GenericHiveRecruitAcceptLine));
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitLeaveLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, GenericHiveRecruitLeaveLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 1);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "...");
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitRootLineRecord()
+{
+    var record = Record(FcsRecordType.DialogueLine, GenericHiveRecruitRootLine, "DIALOGUE_LINE");
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("speaker", 0);
+    record.Ints.Add("target is type", 0);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Strings.Add("text0", "...");
+    References(record, "conditions", Id(GenericHiveRecruitCondition), 1);
+    record.References.Add("lines",
+    [
+        new FcsReference(Id(GenericHiveRecruitReplyLine), 0, 0, 0),
+        new FcsReference(Id(GenericHiveRecruitLeaveLine), 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord GenericHiveRecruitDialogueRecord()
+{
+    var record = Record(FcsRecordType.Dialogue, GenericHiveRecruitDialogue, "Hive recruit talk");
+    record.Bools.Add("for enemies", true);
+    record.Bools.Add("locked", false);
+    record.Bools.Add("monologue", false);
+    record.Bools.Add("one at a time", false);
+    record.Floats.Add("chance permanent", 100);
+    record.Floats.Add("chance temporary", 100);
+    record.Ints.Add("repetition limit", 0);
+    record.Ints.Add("score bonus", 0);
+    record.Ints.Add("target is type", 0);
+    References(record, "lines", Id(GenericHiveRecruitRootLine));
+    return record;
+}
+
+static FcsRecord DialoguePackageAddTalk(string packageId, string name, string dialogueId)
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.DialoguePackage,
+        StringId = packageId,
+        Name = name,
+        Flags = 1,
+    };
+    References(record, "dialogs", dialogueId, DialogueEventPlayerTalkToMe);
+    return record;
+}
+
+static FcsRecord Record(FcsRecordType type, int id, string name) => new()
+{
+    RecordType = type,
+    Id = id,
+    Name = name,
+    StringId = Id(id),
+};
+
+static string Id(int id) => $"{id}-PlayableHivers.mod";
+
+static void References(FcsRecord record, string category, string target, int value0 = 0)
+{
+    record.References.Add(category, [new FcsReference(target, value0, 0, 0)]);
+}

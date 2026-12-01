@@ -1,0 +1,10 @@
+{
+  "id": "playable-hivers",
+  "apiVersion": 4,
+  "version": "0.0.1",
+  "assemblies": [
+    "PlayableHivers.dll"
+  ],
+  "entry": "PlayableHivers.PlayableHiversMod",
+  "gameVersion": ">=0.25.0"
+}
