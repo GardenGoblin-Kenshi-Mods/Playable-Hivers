@@ -13,9 +13,6 @@ msgstr "Races"
 msgid "Playable Queens"
 msgstr "Reines jouables"
 
-msgid "Playable Hiver raw meat diet"
-msgstr "Régime de viande crue pour Rucheurs jouables"
-
 msgid "Starts"
 msgstr "Départs"
 
@@ -141,12 +138,6 @@ msgstr "Activé (par défaut) : copie les textures corporelles et têtes de la R
 
 msgid "Compatibility — Unlocked Subraces"
 msgstr "Compatibilité — Unlocked Subraces"
-
-msgid "Southern & Deadhive eat Human Teeth"
-msgstr "Ruche du Sud et Ruche morte mangent les dents humaines"
-
-msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
-msgstr "Fonction ajoutée d'Unlocked Subraces : activé (par défaut), les Ouvriers et Soldats jouables de la Ruche du Sud et de la Ruche morte peuvent manger des dents humaines (comme dans Unlocked Subraces) sans modifier les fiches PNJ externes. Nécessite un redémarrage du jeu."
 
 msgid "Use Unlocked Subraces robotic Queen"
 msgstr "Utiliser la Reine robotique d'Unlocked Subraces"
@@ -350,8 +341,14 @@ msgstr "Habitations et aménagements organiques de la Ruche : hutte commune, hut
 msgid "Acid immunity"
 msgstr "Immunité à l'acide"
 
-msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
-msgstr "Fonctionnalité additive de Just a Hiver Mod : lorsqu'activée (par défaut), propage les déverrouillages d'emplacements chapeau et chemise de Just a Hiver Mod (sans chapeaux = faux sur les Soldats, sans chemises = faux sur la Ruche morte et les Reines) aux Rucheux dérivés du jeu de base de Playable Hivers. Nécessite un redémarrage."
+msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
+msgstr "Fonctionnalité additive de Just a Hiver Mod : lorsqu'activée (par défaut), propage les déverrouillages d'emplacements chemise de Just a Hiver Mod (sans chemises = faux sur la Ruche morte et les Reines) aux Rucheux dérivés du jeu de base de Playable Hivers. Les emplacements de casque Hiver Shell des Soldats et Prétoriens sont contrôlés séparément ci-dessous. Nécessite un redémarrage."
+
+msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
+msgstr "Autoriser les casques Hiver Shell sur les Soldats et Prétoriens"
+
+msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing."
+msgstr "Fonctionnalité additive de Just a Hiver Mod / Ultimate Hive Mod : lorsqu'activée (par défaut), déverrouille l'emplacement de casque (no hats = false) et étend la compatibilité Hiver Shell à tous les Soldats et Prétoriens jouables tout en gardant les casques normaux exclus. Lorsque désactivée, normalise tous les Soldats et Prétoriens vers no hats = true de base. Nécessite un redémarrage."
 
 msgid "Allow NPC Hive recruitment"
 msgstr "Autoriser le recrutement des Ruches PNJ"
@@ -500,9 +497,6 @@ msgstr "Lorsqu'actif (par défaut), Playable Hivers clone et intègre ce mod de 
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
 msgstr "Lorsqu'actif (par défaut), les Reines dont la Ruche dispose d'une caste de Prétorien géant chargée obtiennent l'action Donner naissance : Prétorien. S'applique immédiatement."
 
-msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
-msgstr "Lorsqu'actif (par défaut), toutes les races de Playable Hivers (Reine de l'Ouest, Ruche du Sud, Ruche morte, Prétoriens clonés et races externes activées) peuvent manger de la Viande crue et de la Viande crue avariée. Lorsqu'inactif, ces aliments sont retirés de leur régime spécial. Nécessite un redémarrage."
-
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "Lorsqu'actif (par défaut), les Prétoriens géants clonés de Hives Expanded ou des patchs externes apparaissent dans la création de personnage et les départs de Ruche. Lorsqu'inactif, ils sont masqués sans affecter les Prétoriens existants dans les sauvegardes. S'applique immédiatement."
 
@@ -514,6 +508,12 @@ msgstr "Lorsqu'actif (par défaut), les nouveau-nés commencent inconscients pen
 
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "Lorsqu'actif (par défaut), les Rucheux jouables de cette Ruche sont immunisés contre la pluie acide, l'eau acide et le sol acide. Lorsqu'inactif, ils subissent les dégâts d'acide du jeu de base. S'applique immédiatement."
+
+msgid "Consume raw foods (meat, teeth, fish)"
+msgstr "Consommer des aliments crus (viande, dents, poisson)"
+
+msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
+msgstr "Lorsqu'activée (par défaut), les Rucheux jouables de cette Ruche peuvent manger des aliments crus (Viande crue, Viande crue avariée, Dents humaines, poisson cru d'UWE/mods comme Grand poisson et Poisson fin, et tout autre aliment spécial cru ajouté par des mods). Lorsque désactivée, les aliments crus sont retirés du régime jouable de cette Ruche. Nécessite un redémarrage."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Lorsqu'actif (par défaut), les Reines jouables de toutes les Ruches activées sont sélectionnables dans la création de personnage et les départs de Reine (Reine exilée, Reine de la Ruche morte) sont affichés. Lorsqu'inactif, elles sont masquées sans affecter les Reines ou naissances dans les sauvegardes. S'applique immédiatement."
@@ -580,3 +580,96 @@ msgstr "Normaliser les PV des Prétoriens (équilibrage demi-PV UHM)"
 
 msgid "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing."
 msgstr "Fonctionnalité d'équilibrage d'Ultimate Hive Mod : lorsqu'activée (par défaut), normalise tous les Prétoriens jouables enregistrés sur l'échelle ~demi-PV d'Ultimate Hive Mod (300 Tête / 250 Corps standard, 250/200 Ruche morte, 350/300 Ruche Sombre) quel que soit l'ordre de chargement. Désactivée, restaure les PV complets de Hives Expanded (600/400/350 standard, 400/300/250 Ruche morte, 500/400/350 Ruche Sombre) sur tous les Prétoriens. Nécessite un redémarrage."
+
+msgid "Compatibility — Universal Wasteland Expansion"
+msgstr "Compatibilité — Universal Wasteland Expansion"
+
+msgid "Propagate Pearl traits to Queen & Praetorian"
+msgstr "Propager les traits Perle à la Reine et au Prétorien"
+
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
+msgstr "Lorsqu'activé (par défaut), propage l'immunité aux tempêtes de poussière, la guérison rapide (4,0) et le faible saignement (0,15) de la Ruche Perle aux clones Reine et Prétorien Perle. Nécessite un redémarrage."
+
+msgid "Propagate Primordial swim speed to Praetorian"
+msgstr "Propager la vitesse de nage Primordiale au Prétorien"
+
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
+msgstr "Lorsqu'activé (par défaut), propage la vitesse de nage amphibie 3,0× de la Ruche Primordiale Radieuse au clone Prétorien Primordial. Nécessite un redémarrage."
+
+msgid "Use Queen Retexture stats & traits"
+msgstr "Utiliser les stats et traits de Queen Retexture"
+
+msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
+msgstr "Lorsqu'activé (par défaut), propage les statistiques organiques de Reine de QueenRetexture.mod (faim 1,5, vitesse 70–140, saignement 0,1, sang max 75), les couleurs de sang et les membres sectionnés aux Reines du Sud et de la Ruche morte de Playable Hivers. Nécessite un redémarrage."
+
+msgid "Apply Hive Queen natural armour"
+msgstr "Appliquer l'armure naturelle de Reine de Ruche"
+
+msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), propagates Hiver Exoskeleton and Hiver Shell natural armour onto Playable Hivers' vanilla-derived Queens. Requires a game restart after changing."
+msgstr "Fonctionnalité additionnelle de Just a Hiver Mod / Ultimate Hive Mod : lorsqu'activée (par défaut), propage l'armure naturelle Exosquelette et Carapace aux Reines issues du jeu de base de Playable Hivers. Nécessite un redémarrage."
+
+msgid "Apply Praetorian fix body morph"
+msgstr "Appliquer la morphologie corporelle de Praetorian fix"
+
+msgid "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing."
+msgstr "Fonctionnalité additionnelle de Praetorian fix : lorsqu'activée (par défaut), applique la morphologie robuste fixed_prae.bod2 de Praetorian fix.mod aux Prétoriens nés des Reines de Playable Hivers. Nécessite un redémarrage."
+
+msgid "Apply UHM per-Hive weather immunities"
+msgstr "Appliquer les immunités météo par Ruche d'UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing."
+msgstr "Fonctionnalité d'Ultimate Hive Mod : lorsqu'activée (par défaut), propage les immunités météo d'UHM (Gaz pour l'Ouest, Brûlure pour le Sud, Gaz/Brûlure/Poussière pour les Reines, Poussière pour Sombre, Gaz/Brûlure pour Primordiale) aux clones Playable Hivers. Désactivée, retire les immunités non acides ajoutées par UHM tout en préservant celles du mod d'origine. Nécessite un redémarrage."
+
+msgid "Apply UHM Hive & Queen stat rebalance"
+msgstr "Appliquer le rééquilibrage des stats Ruche et Reine d'UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
+msgstr "Fonctionnalité d'Ultimate Hive Mod : lorsqu'activée (par défaut), propage l'auto-guérison/physiologie des Reines et le rééquilibrage Sud/Ruche morte/Prétoriens/externes d'UHM aux clones Playable Hivers. Désactivée, restaure les valeurs de base du jeu et des mods d'origine (dont l'auto-guérison du Prétorien Sombre et la guérison Perle). Nécessite un redémarrage."
+
+msgid "Apply UHM equipment slot unlocks"
+msgstr "Appliquer les déverrouillages d'emplacements d'équipement d'UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing."
+msgstr "Fonctionnalité d'Ultimate Hive Mod : lorsqu'activée (par défaut), propage les déverrouillages de chemise d'UHM (no shirts = false) à la Ruche morte, aux Reines et aux Prétoriens de Playable Hivers. Les emplacements de casque Hiver Shell des Soldats et Prétoriens sont contrôlés dans Compatibilité — Just a Hiver Mod. Nécessite un redémarrage."
+
+msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
+msgstr "Appliquer l'arme à mains nues Ruche d'UWE (FISTS- hiver)"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
+msgstr "Fonctionnalité de Universal Wasteland Expansion : lorsqu'activée (par défaut), propage l'arme à mains nues FISTS- hiver d'UWE aux lignées modifiées par UWE dans Playable Hivers. Désactivée, revient aux poings de base. Nécessite un redémarrage."
+
+msgid "Apply UWE Soldier & Deadhive gas immunity"
+msgstr "Appliquer l'immunité au gaz d'UWE pour Soldats et Ruche morte"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing."
+msgstr "Fonctionnalité de Universal Wasteland Expansion : lorsqu'activée (par défaut), propage l'immunité météo au gaz d'UWE aux Soldats du Sud et à la Ruche morte de Playable Hivers. Nécessite un redémarrage."
+
+msgid "Apply UWE Hiver stat & anatomy overhaul"
+msgstr "Appliquer la refonte des stats et de l'anatomie d'UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
+msgstr "Fonctionnalité de Universal Wasteland Expansion : lorsqu'activée (par défaut), propage la plage de sang, la vision, les PV/chances de touche anatomiques, la faim/compétences de la Ruche morte et les chemises Ruche morte/Reines d'UWE aux membres de la Ruche issus du jeu de base. Nécessite un redémarrage."
+
+msgid "Apply UWE Praetorian extra attack slots"
+msgstr "Appliquer les emplacements d'attaque supplémentaires des Prétoriens d'UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), preserves UWE's 2 extra attack slots across UWE-supported playable Praetorians. When Off, resets UWE Praetorian extra attack slots to 0. Requires a game restart after changing."
+msgstr "Fonctionnalité de Universal Wasteland Expansion : lorsqu'activée (par défaut), conserve les 2 emplacements d'attaque supplémentaires d'UWE sur les Prétoriens jouables pris en charge. Désactivée, les réinitialise à 0. Nécessite un redémarrage."
+
+msgid "Apply UWE Hiver heads, Leisure anims & bed AI"
+msgstr "Appliquer têtes, animations Leisure et IA de lit d'UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's expanded Hiver head variants, body mask, Leisure Objects animations, and get-out-of-bed AI goal onto Playable Hivers' UWE-touched Hivers. Requires a game restart after changing."
+msgstr "Fonctionnalité de Universal Wasteland Expansion : lorsqu'activée (par défaut), propage les variantes de tête étendues, le masque corporel, les animations Leisure Objects et l'objectif d'IA de sortie du lit d'UWE aux lignées modifiées par UWE dans Playable Hivers. Nécessite un redémarrage."
+
+msgid "Apply UWE Hive trader & Wrath of the Fog hooks"
+msgstr "Appliquer les crochets marchands Ruche et Wrath of the Fog d'UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), gates UWE's expanded Hive traders/bars/caravans with per-Hive Western trade toggles, registers The Southern Hive Exile for starter research, and aligns Deadhive race-group parity for Wrath of the Fog recruitment. Requires a game restart after changing."
+msgstr "Fonctionnalité de Universal Wasteland Expansion : lorsqu'activée (par défaut), soumet les marchands/bars/caravanes de la Ruche d'UWE aux options de commerce occidental par Ruche, enregistre The Southern Hive Exile pour la recherche de départ et aligne le groupe racial Ruche morte pour le recrutement de Wrath of the Fog. Nécessite un redémarrage."
+
+msgid "Extend UWE universal mechanics to external Hive mods"
+msgstr "Étendre les mécaniques universelles d'UWE aux mods de Ruche externes"
+
+msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
+msgstr "Harmonisation inter-mods optionnelle (désactivée par défaut) : lorsqu'activée, étend les mécaniques universelles activées de combat, d'animation et d'IA d'UWE (FISTS- hiver, animations Leisure Objects, objectif d'IA de sortie du lit et emplacements d'attaque supplémentaires des Prétoriens) aux autres mods de Ruche externes chargés sans modifier leurs statistiques de lignée. Nécessite un redémarrage."

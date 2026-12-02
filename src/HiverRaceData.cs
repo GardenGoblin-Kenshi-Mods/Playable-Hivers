@@ -47,7 +47,7 @@ static class HiverRaceData
             ?? throw new InvalidOperationException($"Base Hive Worker Drone race not found: {BaseHiveWorker}.");
         var settings = userSettings ?? UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
         bool allowRawMeatDiet = settings.ReadBoolOrDefault(
-            nameof(HiveSettings.PlayableHiversRawMeatDiet),
+            "PlayableHiversRawMeatDiet",
             defaultValue: true);
 
         var edits = new Dictionary<string, FcsRecord>(Specs.Length, StringComparer.Ordinal);
@@ -59,6 +59,9 @@ static class HiverRaceData
             var edit = context.Edit(raceId);
             CopyFields(source, edit);
             edit.Bools["playable"] = true;
+
+            if (raceId is "35-PlayableHivers.mod" or "39-PlayableHivers.mod")
+                edit.Bools["no hats"] = true;
 
             if (isQueen)
             {

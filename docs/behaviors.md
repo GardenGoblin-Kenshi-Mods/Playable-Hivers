@@ -270,6 +270,19 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
   - **100% of `CharacterStats`, `MedicalState` injuries, fitted prosthetics, and `Inventory` remain intact** (preventing `SavedPopulation`'s empty Greenlander ghost fallback), an error is logged via `LogError`, and a localized one-time recovery warning is posted in `IWorldReady.Ready`.
   - `UserSettingsFile` reads `[Directory.GetCurrentDirectory(), AppContext.BaseDirectory]` stopping at the first existing file, validates `JsonValueKind.Object`, catches malformed JSON/IO errors safely, and `EditData`/`EditLateData` isolate per-mod faults so one broken mod never aborts loading.
 
+### `B-28` Compatibility mod race-mechanic propagation, companion lineage parity & faction/dialogue hooks
+
+- **Given** any supported overhaul, patch, or external Hive mod (`Universal Wasteland Expansion`, `Ultimate Hive Mod`, `Just a Hiver Mod`, `QueenRetexture.mod`, `Praetorian fix.mod`, `Pearl Hive` + Queen/Praetorian, `Radiant Primordial Hive` + Praetorian, `Dark Hive`) is loaded alongside `PlayableHivers.mod` in either load order,
+- **When** `EditData` (`QueenRetexture`, `JustAHiverModCompat`, `PraetorianFixCompat`, `ExternalHiveCompat`, `UniversalWastelandExpansionCompat`, `UltimateHiveModCompat`, `UhmPraetorianHealthCompat`) and `EditLateData` (`DialogueCompat`, `StartCompat`) execute,
+- **Then**
+  - **Every propagated mod mechanic is gated by a mod setting toggle defaulted to `true`** (hidden when the source mod is absent; restart required; never clamping persisted user values when absent) and never mutates external NPC records or NPC Queen campaign characters:
+    - **`Universal Wasteland Expansion` (`Compatibility — Universal Wasteland Expansion`):** `UseUweHiverFists` (`FISTS- hiver` `5037670`), `UseUweGasImmunity` (`Gas` on Southern Soldier & Deadhive), `UseUweHiveRebalance` (blood `35/65–90`, vision, anatomy HP/hit%, Deadhive hunger/skills & Deadhive/Queen shirts), `UseUwePraetorianAttackSlots` (`extra attack slots = 2`), `UseUweHiverCosmeticsAndAi` (extra heads, body mask, `Leisure Objects` animations `14`, `get out of bed` AI goal `12607`), `UseUweTradeAndFactionHooks` (`DC 400000` on UWE Hive traders/bars/caravans, `The Southern Hive Exile` `5037173` starter research, and load-order-independent `Wrath of the Fog` `DC 65 == 1` Deadhive `RACE_GROUP` parity), plus opt-in `ExtendUweMechanicsToExternalHives` (**default `false`**) extending enabled universal combat/animation/AI mechanics (`FISTS- hiver`, `Leisure Objects`, `get out of bed`, Praetorian `extra attack slots = 2`) to other external playable Hive mods without altering their lineage stats. Raw foods (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, UWE `Grand Fish`/`Thinfish`, and any `item function = 15` mod raw food) are handled natively per Hive via `<Hive> → Consume raw foods (meat, teeth, fish)` (default `true`).
+    - **`Ultimate Hive Mod` (`Compatibility — Ultimate Hive Mod`):** `UseUhmWeatherImmunities` (Western/Praetorian `Gas`, Southern/Praetorian `Burning`, Queens `Gas+Burning+DustStorm`, Dark `DustStorm`, Primordial `Gas+Burning`), `UseUhmHiveRebalance` (Queen self-healing/100 blood/100 HP/vision + Southern/Deadhive/Praetorian/external stat rebalance, restoring Dark Praetorian `self healing = true`, Pearl `4.0–5.0` heal/`0.15` bleed, and Primordial baseline when Off), `UseUhmSlotUnlocks` (`no shirts = false` unlocks on Deadhive, Queens & Praetorians), `UseUhmPraetorianHealth` (half-HP balance), and shared `ApplyHiverShellHelmets` & `ApplyHiverQueenNaturalArmour`.
+    - **`Just a Hiver Mod` / `Ultimate Hive Mod` (`Compatibility — Just a Hiver Mod`):** Base Playable Hivers standardizes every playable Hive Soldier and Praetorian (`18961`, `35`, `39`, `68`–`70`, and all external Soldiers/Praetorians including `114`) to vanilla `no hats = true` (head protection comes from Soldier Plate chest armor). When `Just a Hiver Mod` or `Ultimate Hive Mod` supplies `Hiver Shell` (`1532526`), `ApplyHiverShellHelmets` (default `true`) unlocks `no hats = false` and extends `Hiver Shell` across all playable Soldiers & Praetorians while excluding them from all other head-slot (`slot = 3`) headgear (both exclude-based and allowlist-based helmets); turning it Off normalizes all Soldiers & Praetorians (including `18961`) back to `no hats = true`. `ApplyHiverQueenNaturalArmour` propagates `Hiver Exoskeleton` (`1532525`) & `Hiver Shell` (`1532526`) onto vanilla-derived Queens (`33`, `37`, `41`).
+    - **`QueenRetexture.mod` (`Compatibility — Queen Retexture`):** `UseQueenRetextureStatsAndTraits` propagates organic Queen stats (`hunger 1.5`, `speed 70/140`, `bleed 0.1`, `max blood 75`), lineage blood colours, and Southern/Deadhive `severed limbs` onto `37`/`41`; `"QUEENIE!"` (`4999116`) propagates to `37`/`41`.
+    - **`Praetorian fix.mod` (`Compatibility — Praetorian Fix`):** `ApplyPraetorianFixBodyMorph` propagates `./data/character/bodies/fixed_prae.bod2` onto birth-spawn Praetorian characters (`71`–`73-PlayableHivers.mod`).
+    - **Companion lineage parity & hooks:** `PropagatePearlTraitsToCompanions` (`Pearl Hive`) propagates `DustStorm` immunity, `heal rate = 4.0`, and `bleed = 0.15` onto `103`/`104`; `PropagatePrimordialSwimToPraetorian` (`Primordial Hive`) propagates `swim speed mult = 3.0` onto `114`; `Radiant Primordial Hive` / `UHM` Western shopkeeper rejection lines (`5011818`, `5011824`, `5011835`) are gated with `DC 400000`; and hostile rogue Hive bandit factions (`Savage Hive` `2759716`, `Dark Reavers` `5131014`, `Steel Raiders` `5131935`, `Traitors` `5132544`) are excluded before the race fallback in `HiveLineageRegistry.TryGetNpcHive`.
+
 ---
 
 ## Settings & defaults
@@ -279,7 +292,6 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | SubGroup | Setting Label | Property | Type | Default | Visibility / Scope |
 | --- | --- | --- | --- | --- | --- |
 | `Races` | `Playable Queens` | `PlayableQueens` | `bool` | `true` | Always visible; live (`PlayableRaces.Of` + Queen starts) |
-| `Races` | `Playable Hiver raw meat diet` | `PlayableHiversRawMeatDiet` | `bool` | `true` | Always visible; data phase across all PH races (requires restart) |
 | `Races` | `Playable Praetorians` | `PlayableHivesExpandedPraetorians` | `bool` | `true` | Visible when any Hive has a Praetorian loaded; live (`PlayableRaces.Of`) |
 | `Starts` | `Enable custom Hive starts` | `EnableCustomStarts` | `bool` | `true` | Always visible; live (`NewGameStart.LoadAll` / `FrontendScreens`) |
 | `Starts` | `Starter Hive Buildings research` | `StarterHiveBuildingsResearch` | `bool` | `true` | Always visible; live on New Game (`StarterHiveResearchPatch`) |
@@ -303,10 +315,26 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | `Hive Factions` | `Allow NPC Hive recruitment` | `AllowDeadhiveRecruitment` | `bool` | `false` | Always visible; live midgame (`DialogueCondition` `400001`) |
 | `Hive Factions` | `Any Hive caste can recruit` | `AnyDeadhiveCanRecruit` | `bool` | `false` | Visible when `Allow NPC Hive recruitment` is On; live midgame |
 | `Compatibility — Queen Retexture` | `Use alternate Queen meshes` | `UseAlternateQueenMeshes` | `bool` | `true` | Visible when `QueenRetexture.mod` loaded; requires restart |
-| `Compatibility — Unlocked Subraces` | `Southern & Deadhive eat Human Teeth` | `UnlockedSubracesHumanTeethDiet` | `bool` | `true` | Visible when `UnlockedSubraces.mod` loaded; requires restart |
+| `Compatibility — Queen Retexture` | `Use Queen Retexture stats & traits` | `UseQueenRetextureStatsAndTraits` | `bool` | `true` | Visible when `QueenRetexture.mod` loaded; requires restart |
 | `Compatibility — Unlocked Subraces` | `Use Unlocked Subraces robotic Queen` | `UseUnlockedSubracesRoboticQueen` | `bool` | `false` | Visible when `UnlockedSubraces.mod` loaded; requires restart |
 | `Compatibility — Just a Hiver Mod` | `Apply Just a Hiver Mod equipment slot unlocks` | `ApplyJustAHiverModSlotUnlocks` | `bool` | `true` | Visible when `Just a Hiver Mod.mod` loaded; requires restart |
+| `Compatibility — Just a Hiver Mod` | `Allow Hiver Shell helmets on Soldiers & Praetorians` | `ApplyHiverShellHelmets` | `bool` | `true` | Visible when `Just a Hiver Mod.mod` or `Ultimate Hive Mod.mod` loaded; requires restart |
+| `Compatibility — Just a Hiver Mod` | `Apply Hive Queen natural armour` | `ApplyHiverQueenNaturalArmour` | `bool` | `true` | Visible when `Just a Hiver Mod.mod` or `Ultimate Hive Mod.mod` loaded; requires restart |
 | `Compatibility — Praetorian Fix` | `Apply Praetorian fix shirt unlocks` | `ApplyPraetorianFixShirtUnlocks` | `bool` | `true` | Visible when `Praetorian fix.mod` loaded; requires restart |
+| `Compatibility — Praetorian Fix` | `Apply Praetorian fix body morph` | `ApplyPraetorianFixBodyMorph` | `bool` | `true` | Visible when `Praetorian fix.mod` loaded; requires restart |
+| `Compatibility — Ultimate Hive Mod` | `Apply UHM per-Hive weather immunities` | `UseUhmWeatherImmunities` | `bool` | `true` | Visible when `Ultimate Hive Mod.mod` loaded; requires restart |
+| `Compatibility — Ultimate Hive Mod` | `Apply UHM Hive & Queen stat rebalance` | `UseUhmHiveRebalance` | `bool` | `true` | Visible when `Ultimate Hive Mod.mod` loaded; requires restart |
+| `Compatibility — Ultimate Hive Mod` | `Apply UHM equipment slot unlocks` | `UseUhmSlotUnlocks` | `bool` | `true` | Visible when `Ultimate Hive Mod.mod` loaded; requires restart |
+| `Compatibility — Ultimate Hive Mod` | `Normalize Praetorian HP (UHM half-HP balance)` | `UseUhmPraetorianHealth` | `bool` | `true` | Visible when `Ultimate Hive Mod.mod` & any Praetorian loaded; requires restart |
+| `Compatibility — Universal Wasteland Expansion` | `Apply UWE Hiver unarmed weapon (FISTS- hiver)` | `UseUweHiverFists` | `bool` | `true` | Visible when `Universal Wasteland Expansion.mod` loaded; requires restart |
+| `Compatibility — Universal Wasteland Expansion` | `Apply UWE Soldier & Deadhive gas immunity` | `UseUweGasImmunity` | `bool` | `true` | Visible when `Universal Wasteland Expansion.mod` loaded; requires restart |
+| `Compatibility — Universal Wasteland Expansion` | `Apply UWE Hiver stat & anatomy overhaul` | `UseUweHiveRebalance` | `bool` | `true` | Visible when `Universal Wasteland Expansion.mod` loaded; requires restart |
+| `Compatibility — Universal Wasteland Expansion` | `Apply UWE Praetorian extra attack slots` | `UseUwePraetorianAttackSlots` | `bool` | `true` | Visible when `Universal Wasteland Expansion.mod` & any Praetorian loaded; requires restart |
+| `Compatibility — Universal Wasteland Expansion` | `Apply UWE Hiver heads, Leisure anims & bed AI` | `UseUweHiverCosmeticsAndAi` | `bool` | `true` | Visible when `Universal Wasteland Expansion.mod` loaded; requires restart |
+| `Compatibility — Universal Wasteland Expansion` | `Apply UWE Hive trader & Wrath of the Fog hooks` | `UseUweTradeAndFactionHooks` | `bool` | `true` | Visible when `Universal Wasteland Expansion.mod` loaded; requires restart |
+| `Compatibility — Universal Wasteland Expansion` | `Extend UWE universal mechanics to external Hive mods` | `ExtendUweMechanicsToExternalHives` | `bool` | `false` | Visible when `Universal Wasteland Expansion.mod` loaded; requires restart |
+| `Pearl Hive` | `Propagate Pearl traits to Queen & Praetorian` | `PropagatePearlTraitsToCompanions` | `bool` | `true` | Visible when Pearl compat On & Queen or Praetorian loaded; requires restart |
+| `Primordial Hive` | `Propagate Primordial swim speed to Praetorian` | `PropagatePrimordialSwimToPraetorian` | `bool` | `true` | Visible when Primordial compat On & Praetorian loaded; requires restart |
 
 ### Standardized per-Hive settings (`Western Hive`, `Southern Hive`, `Deadhive`, and each loaded external Hive)
 
@@ -325,6 +353,7 @@ External mod Hives (`Pearl Hive`, `Primordial Hive`, `Northern Hive`, `Dark Hive
 | `Consume corpses` | `false` | `false` | **`true`** | `false` | Live (`FogmenFeedUi` / `FogmenFeedSystem`) |
 | `Feed on incapacitated` | `false` | `false` | **`true`** | `false` | Live (`FogmenFeedUi` / `FogmenFeedSystem`) |
 | `Acid immunity` | `true` | `true` | **`true`** | `true` | Live (`RaceData.ImmuneTo`) |
+| `Consume raw foods (meat, teeth, fish)` | `true` | `true` | `true` | `true` | Restart (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, UWE `Grand Fish`/`Thinfish`, & all `item function = 15` raw foods) |
 
 ---
 
@@ -352,6 +381,7 @@ External mod Hives (`Pearl Hive`, `Primordial Hive`, `Northern Hive`, `Dark Hive
 | `B-25` | `BuildingModsCompatTests`, multi-mod `--data-check` | `mod-check` | `Hoser_Hive_Buildings.mod` works out of the box; `HiveBuildings.mod` (`4999122`/`4999301`) defaults Off and grants starter research via `StarterHiveResearchPatch` postfix when opted On |
 | `B-26` | `DuplicateAndIncompatibleModTests` | `mod-check` | `QueenBirth.mod` & `DarkHiveBirthing.mod` log actionable errors + one-time warnings and suppress conflicting edits; `1910886039` deduplicates cleanly while keeping NPC armor loadouts |
 | `B-27` | `SavedHiverRecoveryAndSerializationTests`, `PerHiveBehaviorAndGeneralRecruitmentTests` | `mod-check` | Mid-campaign mod removal or toggle-off recovers `68`–`70`/`100`–`199` characters with 100% stats/injuries/prosthetics/inventory intact; `UserSettingsFile` & `EditData`/`EditLateData` fault isolation; `PHB1`/`PHF1` 512 caps; API v4 `ModInterface.OpenScreen`/`IOrderTaker`/`ModClip` |
+| `B-28` | `UniversalWastelandExpansionCompatTests`, `UltimateHiveModCompatTests`, `CompanionAndOverhaulUpliftTests`, `DuplicateAndFallbackProviderTests`, `HiverShellHelmetCompatTests`, multi-mod `--data-check` | `mod-check` | Per-mechanic UWE/UHM/JHM/QueenRetexture/PraetorianFix/Pearl/Primordial propagation toggles (all default `true`, `ExtendUweMechanicsToExternalHives` default `false`), standardized Soldier/Praetorian `no hats = true` + JHM/UHM `Hiver Shell` helmet extension, opt-out baseline restoration, duplicate/fallback provider chains, UWE & Primordial Western trade `DC 400000` gating, `Wrath of the Fog` `DC 65` Deadhive group parity, rogue Hive faction exclusions, and NPC Queen campaign invariance |
 
 ---
 

@@ -72,13 +72,15 @@ internal sealed class CompatTestHarness : IDisposable
     public static CompatRunResult RunDataPhase(
         GameDatabase db,
         bool allowRawMeatDiet = true,
-        bool? unlockedSubracesHumanTeeth = null,
         bool? unlockedSubracesRoboticQueen = null,
         bool? applyJustAHiverModUnlocks = null,
         IReadOnlyDictionary<HiveId, bool>? externalHiveEnables = null,
         bool? applyPraetorianFixShirtUnlocks = null,
-        bool? useUhmPraetorianHealth = null)
+        bool? useUhmPraetorianHealth = null,
+        IReadOnlyDictionary<string, bool>? userSettings = null,
+        GameDatabase? cleanBase = null)
     {
+        var snapshot = UserSettingsSnapshot.FromDictionary(userSettings);
         var logs = new List<string>();
         var errors = new List<string>();
         var allEdits = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
@@ -90,7 +92,7 @@ internal sealed class CompatTestHarness : IDisposable
         FcsRecord Edit1(string stringId) => QueueEdit(db, edits1, stringId);
         FcsRecord Add1(string stringId, FcsRecordType type, string name) => QueueAdd(added1, stringId, type, name);
 
-        PopulatePlayableHiverStubs(db, Edit1, allowRawMeatDiet);
+        PopulatePlayableHiverStubs(db, cleanBase ?? db, Edit1, allowRawMeatDiet);
 
         var session1 = new CompatEditSession(
             "playable-hivers",
@@ -100,17 +102,20 @@ internal sealed class CompatTestHarness : IDisposable
             logs.Add,
             errors.Add,
             edits1,
-            UserSettingsSnapshot.Empty);
+            snapshot);
 
         session1.TryRunPass("IncompatibleModDetector", () => IncompatibleModDetector.EditData(session1));
         session1.TryRunPass("ExternalHiveCompat", () => ExternalHiveCompat.EditData(session1, allowRawMeatDiet, externalHiveEnables));
         session1.TryRunPass("QueenRetexture", () => QueenRetexture.EditData(session1));
         session1.TryRunPass("PlayableRacesUnlocked", () => PlayableRacesUnlocked.EditData(session1));
-        session1.TryRunPass("UnlockedSubraces", () => UnlockedSubraces.EditData(session1, unlockedSubracesHumanTeeth, unlockedSubracesRoboticQueen));
+        session1.TryRunPass("UnlockedSubraces", () => UnlockedSubraces.EditData(session1, unlockedSubracesRoboticQueen));
         session1.TryRunPass("HivesExpanded", () => HivesExpanded.EditData(session1, allowRawMeatDiet));
         session1.TryRunPass("PraetorianFixCompat", () => PraetorianFixCompat.EditData(session1, applyPraetorianFixShirtUnlocks));
         session1.TryRunPass("JustAHiverModCompat", () => JustAHiverModCompat.EditData(session1, applyJustAHiverModUnlocks));
+        session1.TryRunPass("UniversalWastelandExpansionCompat", () => UniversalWastelandExpansionCompat.EditData(session1));
+        session1.TryRunPass("UltimateHiveModCompat", () => UltimateHiveModCompat.EditData(session1));
         session1.TryRunPass("UhmPraetorianHealthCompat", () => UhmPraetorianHealthCompat.EditData(session1, useUhmPraetorianHealth));
+        session1.TryRunPass("RawFoodsDiet", () => CompatRaceMechanics.ApplyRawFoodsDiet(session1, legacyGlobalOverride: allowRawMeatDiet ? null : false));
 
         CommitPass(db, added1, edits1, allAdded, allEdits);
 
@@ -128,9 +133,10 @@ internal sealed class CompatTestHarness : IDisposable
             logs.Add,
             errors.Add,
             initialEdits: null,
-            UserSettingsSnapshot.Empty);
+            snapshot);
 
         session2.TryRunPass("EquipmentCompat", () => EquipmentCompat.EditLateData(session2));
+        session2.TryRunPass("HiverShellEquipment", () => CompatRaceMechanics.ApplyHiverShellEquipmentRules(session2));
         session2.TryRunPass("DialogueCompat", () => DialogueCompat.EditLateData(session2));
         session2.TryRunPass("StartCompat", () => StartCompat.EditLateData(session2));
         session2.TryRunPass("BuildingModsCompat", () => BuildingModsCompat.EditLateData(session2));
@@ -182,9 +188,9 @@ internal sealed class CompatTestHarness : IDisposable
         }
     }
 
-    static void PopulatePlayableHiverStubs(GameDatabase db, Func<string, FcsRecord> edit, bool allowRawMeatDiet)
+    static void PopulatePlayableHiverStubs(GameDatabase db, GameDatabase sourceDb, Func<string, FcsRecord> edit, bool allowRawMeatDiet)
     {
-        var baseHiver = db.Find(VanillaHiveWorkerId);
+        var baseHiver = sourceDb.Find(VanillaHiveWorkerId);
         if (baseHiver is null)
             return;
 
@@ -203,16 +209,20 @@ internal sealed class CompatTestHarness : IDisposable
 
         foreach (var (playableId, sourceId, isQueen) in specs)
         {
-            if (db.Find(playableId) is null || db.Find(sourceId) is not { Type: FcsRecordType.Race } source)
+            if (db.Find(playableId) is null || sourceDb.Find(sourceId) is not { Type: FcsRecordType.Race } source)
                 continue;
 
             var record = edit(playableId);
             HiverRaceData.CopyFields(source, record);
             record.Bools["playable"] = true;
+            if (playableId is HiverRaceRegistry.SouthernSoldierId or HiverRaceRegistry.DeadhiveSoldierId)
+                record.Bools["no hats"] = true;
             if (isQueen)
             {
                 record.Bools["is robot"] = false;
                 record.Floats["hunger rate"] = 3.0f;
+                record.Ints["speed min skill"] = 60;
+                record.Ints["speed max skill"] = 90;
             }
 
             HiverRaceData.ApplyHiverTraits(record, baseHiver, allowRawMeatDiet);

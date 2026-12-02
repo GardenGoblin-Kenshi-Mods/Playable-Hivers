@@ -490,6 +490,50 @@ public sealed class HiveLineageData
             return [.. _playablePraetorianIds.OrderBy(static id => id, StringComparer.Ordinal)];
     }
 
+    public IReadOnlyList<string> GetAllPlayableSoldierAndPraetorianIds()
+    {
+        lock (_sync)
+        {
+            var result = new HashSet<string>(StringComparer.Ordinal)
+            {
+                HiveLineageRegistry.VanillaHiveSoldierId,
+            };
+
+            foreach (var (raceId, caste) in _playableRaceToCaste)
+            {
+                if (caste is HiveCaste.Soldier or HiveCaste.Praetorian)
+                    result.Add(raceId);
+            }
+
+            foreach (string praeId in _playablePraetorianIds)
+                result.Add(praeId);
+
+            return [.. result.OrderBy(static id => id, StringComparer.Ordinal)];
+        }
+    }
+
+    public IReadOnlyList<string> GetPlayableRaceIdsForHive(HiveId hive)
+    {
+        lock (_sync)
+        {
+            var result = new HashSet<string>(StringComparer.Ordinal);
+            if (hive == HiveId.Western)
+            {
+                result.Add(HiveLineageRegistry.VanillaHiveWorkerId);
+                result.Add(HiveLineageRegistry.VanillaHiveSoldierId);
+                result.Add(HiveLineageRegistry.VanillaHivePrinceId);
+            }
+
+            foreach (var (raceId, mappedHive) in _playableRaceToHive)
+            {
+                if (mappedHive == hive)
+                    result.Add(raceId);
+            }
+
+            return [.. result.OrderBy(static id => id, StringComparer.Ordinal)];
+        }
+    }
+
     public IReadOnlyList<string> GetClonedPlayableIdsByCaste(HiveCaste caste)
     {
         lock (_sync)
@@ -1041,6 +1085,28 @@ public static class HiveLineageRegistry
     /// <summary>Returns the bitmask bit (<c>1u &lt;&lt; (int)hive</c>) for <paramref name="hive"/>.</summary>
     public static uint MaskBit(HiveId hive) => 1u << (int)hive;
 
+    /// <summary>Returns the <see cref="HiveSettings"/> property name controlling per-Hive raw food consumption.</summary>
+    public static string ConsumeRawFoodsSettingProperty(HiveId hive) => hive switch
+    {
+        HiveId.Western => nameof(HiveSettings.WesternConsumeRawFoods),
+        HiveId.Southern => nameof(HiveSettings.SouthernConsumeRawFoods),
+        HiveId.Deadhive => nameof(HiveSettings.DeadhiveConsumeRawFoods),
+        HiveId.Pearl => nameof(HiveSettings.PearlConsumeRawFoods),
+        HiveId.Primordial => nameof(HiveSettings.PrimordialConsumeRawFoods),
+        HiveId.Northern => nameof(HiveSettings.NorthernConsumeRawFoods),
+        HiveId.Dark => nameof(HiveSettings.DarkConsumeRawFoods),
+        HiveId.Veil => nameof(HiveSettings.VeilConsumeRawFoods),
+        HiveId.Eastern => nameof(HiveSettings.EasternConsumeRawFoods),
+        HiveId.Ashland => nameof(HiveSettings.AshlandConsumeRawFoods),
+        HiveId.Feral => nameof(HiveSettings.FeralConsumeRawFoods),
+        HiveId.Sandstorm => nameof(HiveSettings.SandstormConsumeRawFoods),
+        HiveId.Swampland => nameof(HiveSettings.SwamplandConsumeRawFoods),
+        HiveId.Ashen => nameof(HiveSettings.AshenConsumeRawFoods),
+        HiveId.Visceral => nameof(HiveSettings.VisceralConsumeRawFoods),
+        HiveId.Midland => nameof(HiveSettings.MidlandConsumeRawFoods),
+        _ => nameof(HiveSettings.WesternConsumeRawFoods),
+    };
+
     /// <summary>Resolves the playable <see cref="HiveId"/> for <paramref name="raceId"/> from the active runtime snapshot (including bridge Fogmen).</summary>
     public static bool TryGetPlayableHive(string? raceId, out HiveId hive)
     {
@@ -1079,6 +1145,19 @@ public static class HiveLineageRegistry
         return false;
     }
 
+    /// <summary>
+    /// Hostile rogue/bandit factions whose squads reuse Hiver races (e.g. UWE's mixed-lineage <c>Savage Hive</c>
+    /// and Dark Hive's <c>Dark Reavers</c>/<c>Steel Raiders</c>/<c>Traitors</c>). Excluded before the race-ID
+    /// fallback in <see cref="TryGetNpcHive"/> so they are never falsely spared or made recruitable.
+    /// </summary>
+    static readonly HashSet<string> s_hostileRogueHiveFactionIds = new(StringComparer.Ordinal)
+    {
+        "2759716-Hiver Expansion.mod", // UWE: Savage Hive
+        "5131014-Dark Hive.mod",       // Dark Hive: Dark Reavers
+        "5131935-Dark Hive.mod",       // Dark Hive: Steel Raiders
+        "5132544-Dark Hive.mod",       // Dark Hive: Traitors
+    };
+
     /// <summary>Resolves the NPC <see cref="HiveId"/> for an NPC character using its faction ID and race ID.</summary>
     public static bool TryGetNpcHive(Meitou.Data.Gameplay.FactionRelations? relations, int factionIndex, string? raceId, out HiveId hive)
     {
@@ -1086,6 +1165,12 @@ public static class HiveLineageRegistry
         if (relations is not null && relations.Contains(factionIndex))
         {
             string factionId = relations.Factions[factionIndex].Id;
+            if (s_hostileRogueHiveFactionIds.Contains(factionId))
+            {
+                hive = default;
+                return false;
+            }
+
             if (active.TryGetFactionHive(factionId, out hive))
                 return true;
         }

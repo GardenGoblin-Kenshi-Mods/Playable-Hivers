@@ -35,6 +35,8 @@ public sealed class HiveSettings
     const string FeedIncapacitatedHint = "When On, player Hivers of this Hive can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame.";
     const string AcidImmunityLabel = "Acid immunity";
     const string AcidImmunityHint = "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame.";
+    const string ConsumeRawFoodsLabel = "Consume raw foods (meat, teeth, fish)";
+    const string ConsumeRawFoodsHint = "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing.";
     const string ExternalMasterHint = "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing.";
 
     // Runtime availability flags populated during IMod.Initialize (drive VisibleWhen; never persisted settings).
@@ -44,6 +46,7 @@ public sealed class HiveSettings
     public bool JustAHiverModAvailable { get; set; }
     public bool PraetorianFixAvailable { get; set; }
     public bool UltimateHiveModAvailable { get; set; }
+    public bool UniversalWastelandExpansionAvailable { get; set; }
     public bool HiveBuildingsAvailable { get; set; }
 
     public bool AnyPraetorianAvailable { get; set; }
@@ -103,7 +106,12 @@ public sealed class HiveSettings
     public bool ShowQueenRecoveryDuration => AllowQueenBirths && QueenUnconsciousAfterBirth;
     public bool ShowNewbornRecoveryDuration => AllowQueenBirths && NewbornUnconsciousAfterBirth;
     public bool ShowAnyPraetorianBirthToggle => AnyQueenWithPraetorianAvailable && AllowQueenBirths;
+    public bool ShowQueenNaturalArmour => JustAHiverModAvailable || UltimateHiveModAvailable;
+    public bool ShowHiverShellCompat => JustAHiverModAvailable || UltimateHiveModAvailable;
     public bool ShowUhmPraetorianHealth => UltimateHiveModAvailable && AnyPraetorianAvailable;
+    public bool ShowUwePraetorianAttackSlots => UniversalWastelandExpansionAvailable && AnyPraetorianAvailable;
+    public bool ShowPearlCompanionTraits => ShowPearlChildren && (PearlQueenAvailable || PearlPraetorianAvailable);
+    public bool ShowPrimordialPraetorianTraits => ShowPrimordialChildren && PrimordialPraetorianAvailable;
 
     public bool ShowWesternPraetorianCost => WesternPraetorianAvailable && AllowQueenBirths && AllowHivesExpandedPraetorianBirths;
     public bool ShowSouthernPraetorianCost => SouthernPraetorianAvailable && AllowQueenBirths && AllowHivesExpandedPraetorianBirths;
@@ -187,6 +195,7 @@ public sealed class HiveSettings
         JustAHiverModAvailable = lineages.HasJustAHiverMod;
         PraetorianFixAvailable = lineages.HasPraetorianFixMod;
         UltimateHiveModAvailable = lineages.HasUltimateHiveMod;
+        UniversalWastelandExpansionAvailable = lineages.HasUniversalWastelandExpansion;
         HiveBuildingsAvailable = lineages.HasHiveBuildingsMod;
 
         AnyPraetorianAvailable = lineages.HasAnyPraetorian();
@@ -248,11 +257,6 @@ public sealed class HiveSettings
         Hint = "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live.",
         SubGroup = "Races")]
     public bool PlayableQueens { get; set; } = true;
-
-    [Setting("Playable Hiver raw meat diet",
-        Hint = "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing.",
-        SubGroup = "Races")]
-    public bool PlayableHiversRawMeatDiet { get; set; } = true;
 
     [Setting("Playable Praetorians",
         Hint = "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live.",
@@ -451,6 +455,9 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Western Hive")]
     public bool WesternAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Western Hive")]
+    public bool WesternConsumeRawFoods { get; set; } = true;
+
     // ==================== Built-in SubGroup: Southern Hive ====================
 
     [Setting(DroneCostLabel, Hint = DroneCostHint, Min = 0, Max = 300, Step = 5, SubGroup = "Southern Hive", VisibleWhen = nameof(AllowQueenBirths))]
@@ -486,6 +493,9 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Southern Hive")]
     public bool SouthernAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Southern Hive")]
+    public bool SouthernConsumeRawFoods { get; set; } = true;
+
     // ==================== Built-in SubGroup: Deadhive (lore-accurate defaults: 50% birth costs, AttackedOnSight=On, Feeding=On, Acid=On, KO=300s) ====================
 
     [Setting(DroneCostLabel, Hint = DroneCostHint, Min = 0, Max = 300, Step = 5, SubGroup = "Deadhive", VisibleWhen = nameof(AllowQueenBirths))]
@@ -520,6 +530,9 @@ public sealed class HiveSettings
 
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Deadhive")]
     public bool DeadhiveAcidImmunity { get; set; } = true;
+
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Deadhive")]
+    public bool DeadhiveConsumeRawFoods { get; set; } = true;
 
     // ==================== External SubGroup: Pearl Hive ====================
 
@@ -559,6 +572,15 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Pearl Hive", VisibleWhen = nameof(ShowPearlChildren))]
     public bool PearlAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Pearl Hive", VisibleWhen = nameof(ShowPearlChildren))]
+    public bool PearlConsumeRawFoods { get; set; } = true;
+
+    [Setting("Propagate Pearl traits to Queen & Praetorian",
+        Hint = "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing.",
+        SubGroup = "Pearl Hive",
+        VisibleWhen = nameof(ShowPearlCompanionTraits))]
+    public bool PropagatePearlTraitsToCompanions { get; set; } = true;
+
     // ==================== External SubGroup: Primordial Hive ====================
 
     [Setting("Enable Primordial Hive compatibility", Hint = ExternalMasterHint, SubGroup = "Primordial Hive", Header = true, VisibleWhen = nameof(PrimordialAvailable))]
@@ -596,6 +618,15 @@ public sealed class HiveSettings
 
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Primordial Hive", VisibleWhen = nameof(ShowPrimordialChildren))]
     public bool PrimordialAcidImmunity { get; set; } = true;
+
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Primordial Hive", VisibleWhen = nameof(ShowPrimordialChildren))]
+    public bool PrimordialConsumeRawFoods { get; set; } = true;
+
+    [Setting("Propagate Primordial swim speed to Praetorian",
+        Hint = "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing.",
+        SubGroup = "Primordial Hive",
+        VisibleWhen = nameof(ShowPrimordialPraetorianTraits))]
+    public bool PropagatePrimordialSwimToPraetorian { get; set; } = true;
 
     // ==================== External SubGroup: Northern Hive ====================
 
@@ -635,6 +666,9 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Northern Hive", VisibleWhen = nameof(ShowNorthernChildren))]
     public bool NorthernAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Northern Hive", VisibleWhen = nameof(ShowNorthernChildren))]
+    public bool NorthernConsumeRawFoods { get; set; } = true;
+
     // ==================== External SubGroup: Dark Hive ====================
 
     [Setting("Enable Dark Hive compatibility", Hint = ExternalMasterHint, SubGroup = "Dark Hive", Header = true, VisibleWhen = nameof(DarkAvailable))]
@@ -672,6 +706,9 @@ public sealed class HiveSettings
 
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Dark Hive", VisibleWhen = nameof(ShowDarkChildren))]
     public bool DarkAcidImmunity { get; set; } = true;
+
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Dark Hive", VisibleWhen = nameof(ShowDarkChildren))]
+    public bool DarkConsumeRawFoods { get; set; } = true;
 
     // ==================== External SubGroup: Veil Hive ====================
 
@@ -711,6 +748,9 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Veil Hive", VisibleWhen = nameof(ShowVeilChildren))]
     public bool VeilAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Veil Hive", VisibleWhen = nameof(ShowVeilChildren))]
+    public bool VeilConsumeRawFoods { get; set; } = true;
+
     // ==================== External SubGroup: Eastern Hive (no Queen/Praetorian in UHM) ====================
 
     [Setting("Enable Eastern Hive compatibility", Hint = ExternalMasterHint, SubGroup = "Eastern Hive", Header = true, VisibleWhen = nameof(EasternAvailable))]
@@ -730,6 +770,9 @@ public sealed class HiveSettings
 
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Eastern Hive", VisibleWhen = nameof(ShowEasternChildren))]
     public bool EasternAcidImmunity { get; set; } = true;
+
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Eastern Hive", VisibleWhen = nameof(ShowEasternChildren))]
+    public bool EasternConsumeRawFoods { get; set; } = true;
 
     // ==================== External SubGroup: Ashland Hive (Hive Life) ====================
 
@@ -766,6 +809,9 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Ashland Hive", VisibleWhen = nameof(ShowAshlandChildren))]
     public bool AshlandAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Ashland Hive", VisibleWhen = nameof(ShowAshlandChildren))]
+    public bool AshlandConsumeRawFoods { get; set; } = true;
+
     // ==================== External SubGroup: Feral Hive (Hive Life) ====================
 
     [Setting("Enable Feral Hive compatibility", Hint = ExternalMasterHint, SubGroup = "Feral Hive", Header = true, VisibleWhen = nameof(FeralAvailable))]
@@ -800,6 +846,9 @@ public sealed class HiveSettings
 
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Feral Hive", VisibleWhen = nameof(ShowFeralChildren))]
     public bool FeralAcidImmunity { get; set; } = true;
+
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Feral Hive", VisibleWhen = nameof(ShowFeralChildren))]
+    public bool FeralConsumeRawFoods { get; set; } = true;
 
     // ==================== External SubGroup: Sandstorm Hive (Hive Life) ====================
 
@@ -836,6 +885,9 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Sandstorm Hive", VisibleWhen = nameof(ShowSandstormChildren))]
     public bool SandstormAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Sandstorm Hive", VisibleWhen = nameof(ShowSandstormChildren))]
+    public bool SandstormConsumeRawFoods { get; set; } = true;
+
     // ==================== External SubGroup: Swampland Hive (Hive Life) ====================
 
     [Setting("Enable Swampland Hive compatibility", Hint = ExternalMasterHint, SubGroup = "Swampland Hive", Header = true, VisibleWhen = nameof(SwamplandAvailable))]
@@ -871,6 +923,9 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Swampland Hive", VisibleWhen = nameof(ShowSwamplandChildren))]
     public bool SwamplandAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Swampland Hive", VisibleWhen = nameof(ShowSwamplandChildren))]
+    public bool SwamplandConsumeRawFoods { get; set; } = true;
+
     // ==================== External SubGroup: Ashen Hive ====================
 
     [Setting("Enable Ashen Hive compatibility", Hint = ExternalMasterHint, SubGroup = "Ashen Hive", Header = true, VisibleWhen = nameof(AshenAvailable))]
@@ -905,6 +960,9 @@ public sealed class HiveSettings
 
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Ashen Hive", VisibleWhen = nameof(ShowAshenChildren))]
     public bool AshenAcidImmunity { get; set; } = true;
+
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Ashen Hive", VisibleWhen = nameof(ShowAshenChildren))]
+    public bool AshenConsumeRawFoods { get; set; } = true;
 
     // ==================== External SubGroup: Visceral Hive ====================
 
@@ -944,6 +1002,9 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Visceral Hive", VisibleWhen = nameof(ShowVisceralChildren))]
     public bool VisceralAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Visceral Hive", VisibleWhen = nameof(ShowVisceralChildren))]
+    public bool VisceralConsumeRawFoods { get; set; } = true;
+
     // ==================== External SubGroup: Midland Hive (UWE) ====================
 
     [Setting("Enable Midland Hive compatibility", Hint = ExternalMasterHint, SubGroup = "Midland Hive", Header = true, VisibleWhen = nameof(MidlandAvailable))]
@@ -982,6 +1043,9 @@ public sealed class HiveSettings
     [Setting(AcidImmunityLabel, Hint = AcidImmunityHint, SubGroup = "Midland Hive", VisibleWhen = nameof(ShowMidlandChildren))]
     public bool MidlandAcidImmunity { get; set; } = true;
 
+    [Setting(ConsumeRawFoodsLabel, Hint = ConsumeRawFoodsHint, SubGroup = "Midland Hive", VisibleWhen = nameof(ShowMidlandChildren))]
+    public bool MidlandConsumeRawFoods { get; set; } = true;
+
     // ==================== Non-race Compatibility SubGroups ====================
 
     [Setting("Use alternate Queen meshes",
@@ -990,11 +1054,11 @@ public sealed class HiveSettings
         VisibleWhen = nameof(QueenRetextureAvailable))]
     public bool UseAlternateQueenMeshes { get; set; } = true;
 
-    [Setting("Southern & Deadhive eat Human Teeth",
-        Hint = "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing.",
-        SubGroup = "Compatibility — Unlocked Subraces",
-        VisibleWhen = nameof(UnlockedSubracesAvailable))]
-    public bool UnlockedSubracesHumanTeethDiet { get; set; } = true;
+    [Setting("Use Queen Retexture stats & traits",
+        Hint = "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Queen Retexture",
+        VisibleWhen = nameof(QueenRetextureAvailable))]
+    public bool UseQueenRetextureStatsAndTraits { get; set; } = true;
 
     [Setting("Use Unlocked Subraces robotic Queen",
         Hint = "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing.",
@@ -1003,10 +1067,22 @@ public sealed class HiveSettings
     public bool UseUnlockedSubracesRoboticQueen { get; set; }
 
     [Setting("Apply Just a Hiver Mod equipment slot unlocks",
-        Hint = "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing.",
+        Hint = "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing.",
         SubGroup = "Compatibility — Just a Hiver Mod",
         VisibleWhen = nameof(JustAHiverModAvailable))]
     public bool ApplyJustAHiverModSlotUnlocks { get; set; } = true;
+
+    [Setting("Allow Hiver Shell helmets on Soldiers & Praetorians",
+        Hint = "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Just a Hiver Mod",
+        VisibleWhen = nameof(ShowHiverShellCompat))]
+    public bool ApplyHiverShellHelmets { get; set; } = true;
+
+    [Setting("Apply Hive Queen natural armour",
+        Hint = "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), propagates Hiver Exoskeleton and Hiver Shell natural armour onto Playable Hivers' vanilla-derived Queens. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Just a Hiver Mod",
+        VisibleWhen = nameof(ShowQueenNaturalArmour))]
+    public bool ApplyHiverQueenNaturalArmour { get; set; } = true;
 
     [Setting("Apply Praetorian fix shirt unlocks",
         Hint = "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing.",
@@ -1014,9 +1090,75 @@ public sealed class HiveSettings
         VisibleWhen = nameof(PraetorianFixAvailable))]
     public bool ApplyPraetorianFixShirtUnlocks { get; set; } = true;
 
+    [Setting("Apply Praetorian fix body morph",
+        Hint = "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Praetorian Fix",
+        VisibleWhen = nameof(PraetorianFixAvailable))]
+    public bool ApplyPraetorianFixBodyMorph { get; set; } = true;
+
+    [Setting("Apply UHM per-Hive weather immunities",
+        Hint = "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Ultimate Hive Mod",
+        VisibleWhen = nameof(UltimateHiveModAvailable))]
+    public bool UseUhmWeatherImmunities { get; set; } = true;
+
+    [Setting("Apply UHM Hive & Queen stat rebalance",
+        Hint = "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing.",
+        SubGroup = "Compatibility — Ultimate Hive Mod",
+        VisibleWhen = nameof(UltimateHiveModAvailable))]
+    public bool UseUhmHiveRebalance { get; set; } = true;
+
+    [Setting("Apply UHM equipment slot unlocks",
+        Hint = "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Ultimate Hive Mod",
+        VisibleWhen = nameof(UltimateHiveModAvailable))]
+    public bool UseUhmSlotUnlocks { get; set; } = true;
+
     [Setting("Normalize Praetorian HP (UHM half-HP balance)",
         Hint = "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing.",
         SubGroup = "Compatibility — Ultimate Hive Mod",
         VisibleWhen = nameof(ShowUhmPraetorianHealth))]
     public bool UseUhmPraetorianHealth { get; set; } = true;
+
+    [Setting("Apply UWE Hiver unarmed weapon (FISTS- hiver)",
+        Hint = "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Universal Wasteland Expansion",
+        VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
+    public bool UseUweHiverFists { get; set; } = true;
+
+    [Setting("Apply UWE Soldier & Deadhive gas immunity",
+        Hint = "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Universal Wasteland Expansion",
+        VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
+    public bool UseUweGasImmunity { get; set; } = true;
+
+    [Setting("Apply UWE Hiver stat & anatomy overhaul",
+        Hint = "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Universal Wasteland Expansion",
+        VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
+    public bool UseUweHiveRebalance { get; set; } = true;
+
+    [Setting("Apply UWE Praetorian extra attack slots",
+        Hint = "Universal Wasteland Expansion feature: when On (default), preserves UWE's 2 extra attack slots across UWE-supported playable Praetorians. When Off, resets UWE Praetorian extra attack slots to 0. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Universal Wasteland Expansion",
+        VisibleWhen = nameof(ShowUwePraetorianAttackSlots))]
+    public bool UseUwePraetorianAttackSlots { get; set; } = true;
+
+    [Setting("Apply UWE Hiver heads, Leisure anims & bed AI",
+        Hint = "Universal Wasteland Expansion feature: when On (default), propagates UWE's expanded Hiver head variants, body mask, Leisure Objects animations, and get-out-of-bed AI goal onto Playable Hivers' UWE-touched Hivers. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Universal Wasteland Expansion",
+        VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
+    public bool UseUweHiverCosmeticsAndAi { get; set; } = true;
+
+    [Setting("Apply UWE Hive trader & Wrath of the Fog hooks",
+        Hint = "Universal Wasteland Expansion feature: when On (default), gates UWE's expanded Hive traders/bars/caravans with per-Hive Western trade toggles, registers The Southern Hive Exile for starter research, and aligns Deadhive race-group parity for Wrath of the Fog recruitment. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Universal Wasteland Expansion",
+        VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
+    public bool UseUweTradeAndFactionHooks { get; set; } = true;
+
+    [Setting("Extend UWE universal mechanics to external Hive mods",
+        Hint = "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Universal Wasteland Expansion",
+        VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
+    public bool ExtendUweMechanicsToExternalHives { get; set; }
 }

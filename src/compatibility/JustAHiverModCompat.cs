@@ -13,15 +13,14 @@ static class JustAHiverModCompat
 {
     public const string ModFileName = "Just a Hiver Mod.mod";
 
-    static readonly (string PlayableRaceId, string SourceRaceId, bool UnlockHats, bool UnlockShirts)[] SlotUnlockPairs =
+    static readonly (string PlayableRaceId, string SourceRaceId)[] ShirtUnlockPairs =
     [
-        (HiverRaceRegistry.WesternQueenId, HiverRaceRegistry.VanillaHiveQueenId, false, true),
-        (HiverRaceRegistry.SouthernSoldierId, HiverRaceRegistry.VanillaSouthernSoldierId, true, false),
-        (HiverRaceRegistry.SouthernQueenId, HiverRaceRegistry.VanillaHiveQueenId, false, true),
-        (HiverRaceRegistry.DeadhiveWorkerId, HiverRaceRegistry.VanillaDeadhiveWorkerId, false, true),
-        (HiverRaceRegistry.DeadhiveSoldierId, HiverRaceRegistry.VanillaDeadhiveSoldierId, true, true),
-        (HiverRaceRegistry.DeadhivePrinceId, HiverRaceRegistry.VanillaDeadhivePrinceId, false, true),
-        (HiverRaceRegistry.DeadhiveQueenId, HiverRaceRegistry.VanillaHiveQueenId, false, true),
+        (HiverRaceRegistry.WesternQueenId, HiverRaceRegistry.VanillaHiveQueenId),
+        (HiverRaceRegistry.SouthernQueenId, HiverRaceRegistry.VanillaHiveQueenId),
+        (HiverRaceRegistry.DeadhiveWorkerId, HiverRaceRegistry.VanillaDeadhiveWorkerId),
+        (HiverRaceRegistry.DeadhiveSoldierId, HiverRaceRegistry.VanillaDeadhiveSoldierId),
+        (HiverRaceRegistry.DeadhivePrinceId, HiverRaceRegistry.VanillaDeadhivePrinceId),
+        (HiverRaceRegistry.DeadhiveQueenId, HiverRaceRegistry.VanillaHiveQueenId),
     ];
 
     /// <summary>Returns whether <c>Just a Hiver Mod.mod</c> is loaded in <paramref name="data"/>.</summary>
@@ -33,8 +32,11 @@ static class JustAHiverModCompat
                 && southSoldier.ModifiedBy.Any(m => string.Equals(m, ModFileName, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
-    /// Data-phase: mirrors <c>Just a Hiver Mod.mod</c>'s <c>no hats = false</c> / <c>no shirts = false</c>
-    /// unlocks onto Playable Hivers' vanilla-derived races when enabled.
+    /// Data-phase: mirrors <c>Just a Hiver Mod.mod</c>'s shirt-slot unlocks (<c>no shirts = false</c>) onto
+    /// Playable Hivers' vanilla-derived Deadhive and Queens when <see cref="HiveSettings.ApplyJustAHiverModSlotUnlocks"/>
+    /// is On (default), applies standardized Soldier/Praetorian <c>Hiver Shell</c> helmet compatibility via
+    /// <see cref="HiveSettings.ApplyHiverShellHelmets"/>, and propagates Hive Queen <c>natural armour</c>
+    /// (<c>Hiver Exoskeleton</c> &amp; <c>Hiver Shell</c>) via <see cref="HiveSettings.ApplyHiverQueenNaturalArmour"/>.
     /// </summary>
     public static int EditData(CompatEditSession session, bool? applyUnlocksOverride = null)
     {
@@ -45,37 +47,33 @@ static class JustAHiverModCompat
         bool applyUnlocks = applyUnlocksOverride ?? session.UserSettings.ReadBoolOrDefault(
             nameof(HiveSettings.ApplyJustAHiverModSlotUnlocks),
             defaultValue: true);
-        if (!applyUnlocks)
-        {
-            session.Log("compat JustAHiverMod: slot unlocks disabled by setting; preserving vanilla no hats / no shirts");
-            return 0;
-        }
 
         int updated = 0;
-        foreach (var (playableId, sourceId, unlockHats, unlockShirts) in SlotUnlockPairs)
+        if (applyUnlocks)
         {
-            if (!session.HasRace(playableId) || session.Data.Find(sourceId) is not { Type: FcsRecordType.Race } source)
-                continue;
-
-            bool modified = false;
-            if (unlockHats && !source.GetBool("no hats", true))
+            foreach (var (playableId, sourceId) in ShirtUnlockPairs)
             {
-                session.GetOrEdit(playableId).Bools["no hats"] = false;
-                modified = true;
-            }
+                if (!session.HasRace(playableId) || session.Data.Find(sourceId) is not { Type: FcsRecordType.Race } source)
+                    continue;
 
-            if (unlockShirts && !source.GetBool("no shirts", true))
-            {
-                session.GetOrEdit(playableId).Bools["no shirts"] = false;
-                modified = true;
+                if (!source.GetBool("no shirts", true))
+                {
+                    session.GetOrEdit(playableId).Bools["no shirts"] = false;
+                    updated++;
+                }
             }
-
-            if (modified)
-                updated++;
+        }
+        else
+        {
+            session.Log("compat JustAHiverMod: shirt slot unlocks disabled by setting; preserving vanilla no shirts");
         }
 
+        int hiverShellUpdated = CompatRaceMechanics.ApplyHiverShellHelmetCompatibility(session);
+        int naturalArmourUpdated = CompatRaceMechanics.ApplyQueenNaturalArmourIfEnabled(session);
+        updated += hiverShellUpdated + naturalArmourUpdated;
+
         session.Log(FormattableString.Invariant(
-            $"compat JustAHiverMod: applied equipment slot unlocks to {updated} Playable Hivers race(s)"));
+            $"compat JustAHiverMod: applied slot unlocks/Hiver Shell/natural armour ({updated} update(s); shirts={applyUnlocks}, hiverShell={hiverShellUpdated}, queenNaturalArmour={naturalArmourUpdated})"));
         return updated;
     }
 }

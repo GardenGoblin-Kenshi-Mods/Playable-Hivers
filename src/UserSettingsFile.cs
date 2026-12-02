@@ -17,6 +17,12 @@ internal sealed class UserSettingsSnapshot
     /// <summary>Empty snapshot returning defaults for every property.</summary>
     public static UserSettingsSnapshot Empty { get; } = new(new Dictionary<string, bool>(StringComparer.Ordinal));
 
+    /// <summary>Creates an in-memory snapshot from explicit boolean property overrides (used by tests).</summary>
+    public static UserSettingsSnapshot FromDictionary(IReadOnlyDictionary<string, bool>? values) =>
+        values is null || values.Count == 0
+            ? Empty
+            : new UserSettingsSnapshot(new Dictionary<string, bool>(values, StringComparer.Ordinal));
+
     /// <summary>Loads the first existing <c>meitou.user.json</c> matching <c>UserConfig.Load()</c>.</summary>
     public static UserSettingsSnapshot Load(string modId, IEnumerable<string>? candidatePaths = null, Action<string>? logError = null)
     {
@@ -31,6 +37,10 @@ internal sealed class UserSettingsSnapshot
 
         return Empty;
     }
+
+    /// <summary>Tries to read a saved boolean property from this snapshot without applying a default.</summary>
+    public bool TryGetBool(string propertyName, out bool value) =>
+        _booleans.TryGetValue(propertyName, out value);
 
     /// <summary>Reads a saved boolean property from this snapshot, or <paramref name="defaultValue"/> if absent.</summary>
     public bool ReadBoolOrDefault(string propertyName, bool defaultValue) =>

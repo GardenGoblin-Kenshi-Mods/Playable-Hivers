@@ -27,11 +27,10 @@ public sealed class UnlockedSubracesCompatTests
             ? harness.Load(("vanilla.mod", vanilla), ("UnlockedSubraces.mod", us), ("PlayableHivers.mod", ph))
             : harness.Load(("vanilla.mod", vanilla), ("PlayableHivers.mod", ph), ("UnlockedSubraces.mod", us));
 
-        // Defaults: additive Human Teeth = On, conflicting Robotic Queen = Off.
+        // Defaults: base PH raw foods (including Human Teeth) = On, conflicting Robotic Queen = Off.
         var run = CompatTestHarness.RunDataPhase(
             db,
             allowRawMeatDiet: true,
-            unlockedSubracesHumanTeeth: true,
             unlockedSubracesRoboticQueen: false);
         Assert.Empty(run.Errors);
         Assert.True(UnlockedSubraces.IsPresent(db));
@@ -96,7 +95,6 @@ public sealed class UnlockedSubracesCompatTests
         var secondRun = CompatTestHarness.RunDataPhase(
             db,
             allowRawMeatDiet: true,
-            unlockedSubracesHumanTeeth: true,
             unlockedSubracesRoboticQueen: false);
         Assert.Empty(secondRun.Errors);
     }
@@ -110,12 +108,17 @@ public sealed class UnlockedSubracesCompatTests
             ("UnlockedSubraces.mod", CompatTestHarness.BuildUnlockedSubracesMod()),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
 
-        // Opt-out of Human Teeth, opt-in to Unlocked Subraces robotic Queen.
+        // Opt-out of raw foods (including Human Teeth) via base PH per-Hive settings, opt-in to Unlocked Subraces robotic Queen.
+        var userSettings = new Dictionary<string, bool>
+        {
+            [nameof(HiveSettings.SouthernConsumeRawFoods)] = false,
+            [nameof(HiveSettings.DeadhiveConsumeRawFoods)] = false,
+        };
         var run = CompatTestHarness.RunDataPhase(
             db,
             allowRawMeatDiet: true,
-            unlockedSubracesHumanTeeth: false,
-            unlockedSubracesRoboticQueen: true);
+            unlockedSubracesRoboticQueen: true,
+            userSettings: userSettings);
         Assert.Empty(run.Errors);
 
         foreach (string id in new[]

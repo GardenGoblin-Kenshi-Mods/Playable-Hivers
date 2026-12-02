@@ -1,0 +1,431 @@
+using Meitou.Data;
+using Meitou.Data.Fcs;
+using Meitou.Data.World;
+
+namespace PlayableHivers.Compatibility;
+
+/// <summary>
+/// Compatibility adapter for <c>Universal Wasteland Expansion</c> (<c>Universal Wasteland Expansion.mod</c>,
+/// Workshop <c>2142406806</c>). Propagates UWE's race-specific Hiver mechanics onto Playable Hivers'
+/// vanilla-derived Hivers (<c>33</c>–<c>41</c>) and exposes clean opt-out toggles on UWE-cloned Hivers
+/// (<c>68</c>–<c>70</c>, <c>120</c>–<c>124</c>, <c>220</c>–<c>224</c>), plus an explicit opt-in
+/// (<see cref="HiveSettings.ExtendUweMechanicsToExternalHives"/>, default <c>false</c>) to extend UWE's
+/// universal combat/animation/AI mechanics to other external playable Hive mods.
+/// Never mutates external NPC records.
+/// </summary>
+static class UniversalWastelandExpansionCompat
+{
+    public const string ModFileName = "Universal Wasteland Expansion.mod";
+    public const string FistsHiverWeaponId = "5037670-Universal Wasteland Expansion.mod";
+    public const string GrandFishId = "50514-Newwworld.mod";
+    public const string ThinfishId = "50517-Newwworld.mod";
+    public const string HumanTeethId = "51372-rebirth.mod";
+    public const string LeisureAnimationFileId = "14-CBT Leisure Objects and Furniture.mod";
+    public const string GetOutOfBedGoalId = "12607-gamedata.base";
+    public const string DeadhiveGroupId = "44-PlayableHivers.mod";
+    public const string UweDeadhiveGroupId = "5022194-Universal Wasteland Expansion.mod";
+    public const string UweSouthernExileStartId = "5037173-Universal Wasteland Expansion.mod";
+    public const string UweSavageHiveFactionId = "2759716-Hiver Expansion.mod";
+
+    /// <summary>UWE expanded Hive trader/barman/animal-boss/bribe-trader rejection lines gated by <c>DC 400000</c>.</summary>
+    public static readonly string[] UweHiveShopRejectLineIds =
+    [
+        "5061232-Universal Wasteland Expansion.mod",
+        "5007731-Universal Wasteland Expansion.mod",
+        "2757377-Hiver Bars.mod",
+        "2757384-Hiver Bars.mod",
+        "5055880-Universal Wasteland Expansion.mod",
+        "5064611-Universal Wasteland Expansion.mod",
+    ];
+
+    static readonly string[] VanillaDerivedAllIds =
+    [
+        HiverRaceRegistry.WesternQueenId,
+        HiverRaceRegistry.SouthernWorkerId,
+        HiverRaceRegistry.SouthernSoldierId,
+        HiverRaceRegistry.SouthernPrinceId,
+        HiverRaceRegistry.SouthernQueenId,
+        HiverRaceRegistry.DeadhiveWorkerId,
+        HiverRaceRegistry.DeadhiveSoldierId,
+        HiverRaceRegistry.DeadhivePrinceId,
+        HiverRaceRegistry.DeadhiveQueenId,
+    ];
+
+    static readonly (string PlayableId, string VanillaSourceId, bool IsQueen, bool IsDeadhive)[] VanillaPairs =
+    [
+        (HiverRaceRegistry.WesternQueenId, HiverRaceRegistry.VanillaHiveQueenId, true, false),
+        (HiverRaceRegistry.SouthernWorkerId, HiverRaceRegistry.VanillaSouthernWorkerId, false, false),
+        (HiverRaceRegistry.SouthernSoldierId, HiverRaceRegistry.VanillaSouthernSoldierId, false, false),
+        (HiverRaceRegistry.SouthernPrinceId, HiverRaceRegistry.VanillaSouthernPrinceId, false, false),
+        (HiverRaceRegistry.SouthernQueenId, HiverRaceRegistry.VanillaHiveQueenId, true, false),
+        (HiverRaceRegistry.DeadhiveWorkerId, HiverRaceRegistry.VanillaDeadhiveWorkerId, false, true),
+        (HiverRaceRegistry.DeadhiveSoldierId, HiverRaceRegistry.VanillaDeadhiveSoldierId, false, true),
+        (HiverRaceRegistry.DeadhivePrinceId, HiverRaceRegistry.VanillaDeadhivePrinceId, false, true),
+        (HiverRaceRegistry.DeadhiveQueenId, HiverRaceRegistry.VanillaHiveQueenId, true, true),
+    ];
+
+    static readonly string[] UweClonedPraetorianIds =
+    [
+        HiverRaceRegistry.WesternPraetorianId,
+        HiverRaceRegistry.SouthernPraetorianId,
+        HiverRaceRegistry.DeadhivePraetorianId,
+        "124-PlayableHivers.mod",
+        "224-PlayableHivers.mod",
+    ];
+
+    static readonly string[] UweClonedAllIds =
+    [
+        HiverRaceRegistry.WesternPraetorianId,
+        HiverRaceRegistry.SouthernPraetorianId,
+        HiverRaceRegistry.DeadhivePraetorianId,
+        "120-PlayableHivers.mod",
+        "121-PlayableHivers.mod",
+        "122-PlayableHivers.mod",
+        "123-PlayableHivers.mod",
+        "124-PlayableHivers.mod",
+        "220-PlayableHivers.mod",
+        "221-PlayableHivers.mod",
+        "222-PlayableHivers.mod",
+        "223-PlayableHivers.mod",
+        "224-PlayableHivers.mod",
+    ];
+
+    /// <summary>Returns whether <c>Universal Wasteland Expansion.mod</c> is loaded in <paramref name="data"/>.</summary>
+    public static bool IsPresent(GameDatabase data) =>
+        CompatEditSession.HasModHeaderOrFallback(
+            data,
+            ModFileName,
+            static db => db.Find(FistsHiverWeaponId) is { Type: FcsRecordType.Weapon });
+
+    /// <summary>
+    /// Data-phase (<c>EditData</c>): propagates enabled UWE Hiver mechanics onto PH vanilla-derived
+    /// races (<c>33</c>–<c>41</c>), strips opted-out UWE mechanics from UWE-cloned races, optionally extends
+    /// universal mechanics to non-UWE external playable Hives when <see cref="HiveSettings.ExtendUweMechanicsToExternalHives"/>
+    /// is On, and aligns <c>Wrath of the Fog</c> <c>DC 65</c> Deadhive group parity.
+    /// </summary>
+    public static int EditData(CompatEditSession session)
+    {
+        if (!IsPresent(session.Data))
+            return 0;
+
+        session.Lineages.HasUniversalWastelandExpansion = true;
+
+        bool useFists = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweHiverFists), defaultValue: true);
+        bool useGasImmunity = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweGasImmunity), defaultValue: true);
+        bool useRebalance = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweHiveRebalance), defaultValue: true);
+        bool useAttackSlots = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUwePraetorianAttackSlots), defaultValue: true);
+        bool useCosmeticsAndAi = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweHiverCosmeticsAndAi), defaultValue: true);
+        bool useTradeAndFactionHooks = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweTradeAndFactionHooks), defaultValue: true);
+        bool extendToExternal = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.ExtendUweMechanicsToExternalHives), defaultValue: false);
+
+        // Register The Southern Hive Exile start when present so StarterHiveResearchPatch grants starter research.
+        if (useTradeAndFactionHooks && session.Data.Find(UweSouthernExileStartId) is { Type: FcsRecordType.NewGameStartoff })
+            session.Lineages.RegisterHiveStart(UweSouthernExileStartId);
+
+        int touched = 0;
+
+        // 1. FISTS- hiver unarmed weapon
+        if (session.Data.Find(FistsHiverWeaponId) is { Type: FcsRecordType.Weapon })
+        {
+            if (useFists)
+            {
+                foreach (string raceId in VanillaDerivedAllIds)
+                {
+                    if (CompatRaceMechanics.SetFistsWeapon(session, raceId, FistsHiverWeaponId))
+                        touched++;
+                }
+
+                if (extendToExternal)
+                {
+                    foreach (string raceId in GetNonUweExternalPlayableRaceIds(session))
+                    {
+                        if (CompatRaceMechanics.SetFistsWeapon(session, raceId, FistsHiverWeaponId))
+                            touched++;
+                    }
+                }
+            }
+            else
+            {
+                foreach (string raceId in UweClonedAllIds)
+                {
+                    if (CompatRaceMechanics.RemoveFistsWeapon(session, raceId, FistsHiverWeaponId))
+                        touched++;
+                }
+            }
+        }
+
+        // 2. Fish & Human Teeth raw-food diet is handled natively by per-Hive ConsumeRawFoods (CompatRaceMechanics.ApplyRawFoodsDiet).
+
+        // 3. Soldier & Deadhive Gas immunity
+        if (useGasImmunity)
+        {
+            foreach (var (playableId, sourceId, isQueen, _) in VanillaPairs)
+            {
+                if (isQueen || !session.HasRace(playableId))
+                    continue;
+                if (session.Data.Find(sourceId) is not { Type: FcsRecordType.Race } source)
+                    continue;
+
+                if (SourceHasWeather(source, WeatherAffecting.Gas)
+                    && CompatRaceMechanics.AppendWeatherImmunity(session, playableId, WeatherAffecting.Gas))
+                {
+                    touched++;
+                }
+            }
+        }
+        else
+        {
+            foreach (string raceId in new[]
+            {
+                HiverRaceRegistry.DeadhivePraetorianId,
+                "121-PlayableHivers.mod",
+                "221-PlayableHivers.mod",
+            })
+            {
+                if (CompatRaceMechanics.RemoveWeatherImmunity(session, raceId, WeatherAffecting.Gas))
+                    touched++;
+            }
+        }
+
+        // 4. Stat, blood, vision, anatomy, Deadhive hunger/skills & Deadhive/Queen shirt unlock
+        if (useRebalance)
+        {
+            foreach (var (playableId, sourceId, isQueen, isDeadhive) in VanillaPairs)
+            {
+                if (!session.HasRace(playableId)
+                    || session.Data.Find(sourceId) is not { Type: FcsRecordType.Race } source)
+                {
+                    continue;
+                }
+
+                var edit = session.GetOrEdit(playableId);
+                bool modified = false;
+
+                if (source.Floats.TryGetValue("vision range mult", out float vision) && vision > 0f)
+                {
+                    edit.Floats["vision range mult"] = vision;
+                    modified = true;
+                }
+
+                if (!isQueen)
+                {
+                    if (source.Floats.TryGetValue("min blood", out float minBlood) && minBlood > 0f)
+                    {
+                        edit.Floats["min blood"] = minBlood;
+                        modified = true;
+                    }
+
+                    if (source.Floats.TryGetValue("max blood", out float maxBlood) && maxBlood > 0f)
+                    {
+                        edit.Floats["max blood"] = maxBlood;
+                        modified = true;
+                    }
+
+                    if (isDeadhive && source.Floats.TryGetValue("hunger rate", out float hunger) && hunger > 0f)
+                    {
+                        edit.Floats["hunger rate"] = hunger;
+                        modified = true;
+                    }
+
+                    if (isDeadhive && CompatRaceMechanics.CopyStatBonusLists(session, playableId, source))
+                        modified = true;
+                }
+
+                if ((isQueen || isDeadhive) && !source.GetBool("no shirts", true))
+                {
+                    edit.Bools["no shirts"] = false;
+                    modified = true;
+                }
+
+                if (CompatRaceMechanics.MergeAnatomyFrom(session, playableId, source))
+                    modified = true;
+
+                if (modified)
+                    touched++;
+            }
+        }
+
+        // 5. Praetorian extra attack slots = 2
+        if (useAttackSlots)
+        {
+            foreach (string praeId in UweClonedPraetorianIds)
+            {
+                if (!session.HasRace(praeId))
+                    continue;
+
+                var edit = session.GetOrEdit(praeId);
+                int current = ReadEffectiveExtraAttackSlots(session, praeId);
+                if (current < 2)
+                {
+                    edit.Ints["extra attack slots"] = 2;
+                    touched++;
+                }
+            }
+
+            if (extendToExternal)
+            {
+                foreach (string praeId in session.Lineages.GetAllPlayablePraetorianIds())
+                {
+                    if (!session.HasRace(praeId) || UweClonedPraetorianIds.Contains(praeId, StringComparer.Ordinal))
+                        continue;
+
+                    int current = ReadEffectiveExtraAttackSlots(session, praeId);
+                    if (current < 2)
+                    {
+                        session.GetOrEdit(praeId).Ints["extra attack slots"] = 2;
+                        touched++;
+                    }
+                }
+            }
+        }
+        else
+        {
+            foreach (string praeId in UweClonedPraetorianIds)
+            {
+                if (!session.HasRace(praeId))
+                    continue;
+
+                // Only zero UWE's own cloned Praetorians (never touch standalone Northern Praetorian if standalone won).
+                if (string.Equals(praeId, "124-PlayableHivers.mod", StringComparison.Ordinal)
+                    && session.Lineages.TryGetSourceModForClone(praeId, out string? srcMod)
+                    && !string.Equals(srcMod, ModFileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                session.GetOrEdit(praeId).Ints["extra attack slots"] = 0;
+                touched++;
+            }
+        }
+
+        // 6. Expanded heads, body masks, Leisure animations & get-out-of-bed AI goal
+        bool hasLeisure = session.Data.Find(LeisureAnimationFileId) is { Type: FcsRecordType.AnimationFile };
+        bool hasBedGoal = session.Data.Find(GetOutOfBedGoalId) is not null;
+        if (useCosmeticsAndAi)
+        {
+            foreach (var (playableId, sourceId, isQueen, _) in VanillaPairs)
+            {
+                if (!session.HasRace(playableId)
+                    || session.Data.Find(sourceId) is not { Type: FcsRecordType.Race } source)
+                {
+                    continue;
+                }
+
+                if (!isQueen)
+                {
+                    if (CompatRaceMechanics.AppendHeadsFrom(session, playableId, source))
+                        touched++;
+                    if (CompatRaceMechanics.CopyBodyMasks(session, playableId, source))
+                        touched++;
+                }
+
+                if (hasLeisure && session.TryAppendReference(playableId, "animation files", LeisureAnimationFileId))
+                    touched++;
+                if (hasBedGoal && session.TryAppendReference(playableId, "AI Goals", GetOutOfBedGoalId, value0: 1, value1: 100))
+                    touched++;
+            }
+
+            if (extendToExternal)
+            {
+                foreach (string raceId in GetNonUweExternalPlayableRaceIds(session))
+                {
+                    if (hasLeisure && session.TryAppendReference(raceId, "animation files", LeisureAnimationFileId))
+                        touched++;
+                    if (hasBedGoal && session.TryAppendReference(raceId, "AI Goals", GetOutOfBedGoalId, value0: 1, value1: 100))
+                        touched++;
+                }
+            }
+        }
+        else
+        {
+            foreach (string raceId in UweClonedAllIds)
+            {
+                if (!session.HasRace(raceId))
+                    continue;
+
+                if (session.TryRemoveReference(raceId, "animation files", LeisureAnimationFileId))
+                    touched++;
+                if (session.TryRemoveReference(raceId, "AI Goals", GetOutOfBedGoalId))
+                    touched++;
+            }
+        }
+
+        // 7. Wrath of the Fog DC 65 (IS_SAME_RACE) Deadhive RACE_GROUP parity (load-order-independent)
+        if (useTradeAndFactionHooks
+            && session.Data.Find(DeadhiveGroupId) is { Type: FcsRecordType.RaceGroup }
+            && session.Data.Find(UweDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup })
+        {
+            string[] allDeadhiveRaces =
+            [
+                HiverRaceRegistry.DeadhiveWorkerId,
+                HiverRaceRegistry.DeadhiveSoldierId,
+                HiverRaceRegistry.DeadhivePrinceId,
+                HiverRaceRegistry.DeadhiveQueenId,
+                HiverRaceRegistry.DeadhivePraetorianId,
+                HiverRaceRegistry.VanillaDeadhiveWorkerId,
+                HiverRaceRegistry.VanillaDeadhiveSoldierId,
+                HiverRaceRegistry.VanillaDeadhivePrinceId,
+                HiverRaceRegistry.HivesExpandedDeadhivePraetorianId,
+            ];
+
+            foreach (string raceId in allDeadhiveRaces)
+            {
+                if (!session.HasRace(raceId))
+                    continue;
+
+                if (session.TryAppendReference(DeadhiveGroupId, "races", raceId))
+                    touched++;
+                if (session.TryAppendReference(UweDeadhiveGroupId, "races", raceId))
+                    touched++;
+            }
+        }
+
+        session.Log(FormattableString.Invariant(
+            $"compat UWE: applied {touched} update(s) (fists={useFists}, gas={useGasImmunity}, rebalance={useRebalance}, attackSlots={useAttackSlots}, cosmeticsAi={useCosmeticsAndAi}, hooks={useTradeAndFactionHooks}, extendExternal={extendToExternal})"));
+        return touched;
+    }
+
+    static IEnumerable<string> GetNonUweExternalPlayableRaceIds(CompatEditSession session)
+    {
+        foreach (string raceId in session.Lineages.GetAllActivePlayableRaceIds()
+                     .OrderBy(static id => id, StringComparer.Ordinal))
+        {
+            if (!session.HasRace(raceId))
+                continue;
+            if (!session.Lineages.TryGetPlayableHive(raceId, out var hive))
+                continue;
+            if (hive is HiveId.Western or HiveId.Southern or HiveId.Deadhive or HiveId.Midland or HiveId.Northern)
+                continue;
+
+            yield return raceId;
+        }
+    }
+
+    static bool SourceHasWeather(GameRecord race, WeatherAffecting kind)
+    {
+        for (int i = 0; race.Ints.TryGetValue($"weather immunity{i}", out int value); i++)
+        {
+            if ((WeatherAffecting)value == kind)
+                return true;
+        }
+
+        return false;
+    }
+
+    static int ReadEffectiveExtraAttackSlots(CompatEditSession session, string raceId)
+    {
+        if (session.AddedRecords.TryGetValue(raceId, out var added)
+            && added.Ints.TryGetValue("extra attack slots", out int addedVal))
+        {
+            return addedVal;
+        }
+
+        if (session.PendingEdits.TryGetValue(raceId, out var pending)
+            && pending.Ints.TryGetValue("extra attack slots", out int pendingVal))
+        {
+            return pendingVal;
+        }
+
+        return session.Data.Find(raceId)?.GetInt("extra attack slots", 0) ?? 0;
+    }
+}

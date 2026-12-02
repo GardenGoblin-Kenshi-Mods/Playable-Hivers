@@ -87,7 +87,7 @@ static class ExternalHiveCompat
         IReadOnlyDictionary<HiveId, bool>? enableOverrides = null)
     {
         bool allowRawMeatDiet = allowRawMeatDietOverride ?? session.UserSettings.ReadBoolOrDefault(
-            nameof(HiveSettings.PlayableHiversRawMeatDiet),
+            "PlayableHiversRawMeatDiet",
             defaultValue: true);
 
         session.Lineages.HasUltimateHiveMod = CompatEditSession.HasModHeaderOrFallback(
@@ -220,6 +220,27 @@ static class ExternalHiveCompat
             }
         }
 
+        // Companion patch lineage-trait parity:
+        // - Pearl Hive Queen (103) & Praetorian (104) inherit Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed (0.15).
+        if (spec.Hive == HiveId.Pearl
+            && (hasQueen || hasPraetorian)
+            && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.PropagatePearlTraitsToCompanions), defaultValue: true))
+        {
+            if (hasQueen)
+                ApplyPearlCompanionTraits(session, spec.CloneQueenId);
+            if (hasPraetorian)
+                ApplyPearlCompanionTraits(session, spec.ClonePraetorianId);
+        }
+
+        // - Radiant Primordial Hive Praetorian (114) inherits Primordial Hive's signature amphibious 3.0x swim speed.
+        if (spec.Hive == HiveId.Primordial
+            && hasPraetorian
+            && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.PropagatePrimordialSwimToPraetorian), defaultValue: true))
+        {
+            var praeEdit = session.GetOrEdit(spec.ClonePraetorianId);
+            praeEdit.Floats["swim speed mult"] = 3.0f;
+        }
+
         // Register dynamic QueenProfile only when this Hive actually has a cloned Queen!
         if (hasQueen)
         {
@@ -277,6 +298,8 @@ static class ExternalHiveCompat
             var clone = session.AddRecord(cloneRaceId, FcsRecordType.Race, cleanName);
             HiverRaceData.CopyFields(source, clone);
             clone.Bools["playable"] = true;
+            if (caste is HiveCaste.Soldier or HiveCaste.Praetorian)
+                clone.Bools["no hats"] = true;
 
             if (string.IsNullOrWhiteSpace(clone.Filenames.GetValueOrDefault("editor limits")))
                 clone.Filenames["editor limits"] = FallbackLimitsForCaste(caste);
@@ -417,6 +440,14 @@ static class ExternalHiveCompat
         }
 
         return null;
+    }
+
+    static void ApplyPearlCompanionTraits(CompatEditSession session, string cloneRaceId)
+    {
+        CompatRaceMechanics.AppendWeatherImmunity(session, cloneRaceId, Meitou.Data.World.WeatherAffecting.DustStorm);
+        var edit = session.GetOrEdit(cloneRaceId);
+        edit.Floats["heal rate"] = 4.0f;
+        edit.Floats["bleed rate"] = 0.15f;
     }
 
     static bool HasRace(GameDatabase data, string? id) =>

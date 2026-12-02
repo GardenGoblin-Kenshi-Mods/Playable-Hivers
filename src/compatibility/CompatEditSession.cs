@@ -203,7 +203,7 @@ internal sealed class CompatEditSession
 
     /// <summary>
     /// Appends <paramref name="targetId"/> to <paramref name="category"/> on <paramref name="recordId"/>
-    /// only when not already present in the merged record or pending edit. Idempotent.
+    /// (existing or newly added in this pass) only when not already present. Idempotent.
     /// </summary>
     public bool TryAppendReference(
         string recordId,
@@ -213,6 +213,22 @@ internal sealed class CompatEditSession
         int value1 = 0,
         int value2 = 0)
     {
+        if (_addedRecords.TryGetValue(recordId, out var added))
+        {
+            if (!added.References.TryGetValue(category, out var addedList))
+            {
+                addedList = [];
+                added.References[category] = addedList;
+            }
+
+            if (addedList.Any(entry => string.Equals(entry.TargetStringId, targetId, StringComparison.Ordinal) && !entry.IsRemoved))
+                return false;
+
+            addedList.RemoveAll(entry => string.Equals(entry.TargetStringId, targetId, StringComparison.Ordinal) && entry.IsRemoved);
+            addedList.Add(new FcsReference(targetId, value0, value1, value2));
+            return true;
+        }
+
         if (Data.Find(recordId) is not { } existing)
             return false;
 
@@ -232,10 +248,19 @@ internal sealed class CompatEditSession
 
     /// <summary>
     /// Removes <paramref name="targetId"/> from <paramref name="category"/> on <paramref name="recordId"/>
-    /// when currently present. Idempotent.
+    /// (existing or newly added in this pass) when currently present. Idempotent.
     /// </summary>
     public bool TryRemoveReference(string recordId, string category, string targetId)
     {
+        if (_addedRecords.TryGetValue(recordId, out var added))
+        {
+            if (!added.References.TryGetValue(category, out var addedList))
+                return false;
+
+            int removed = addedList.RemoveAll(entry => string.Equals(entry.TargetStringId, targetId, StringComparison.Ordinal));
+            return removed > 0;
+        }
+
         if (Data.Find(recordId) is not { } existing)
             return false;
 

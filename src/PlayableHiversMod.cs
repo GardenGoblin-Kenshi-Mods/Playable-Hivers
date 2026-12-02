@@ -37,7 +37,10 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         session.TryRunPass("HivesExpanded", () => HivesExpanded.EditData(session));
         session.TryRunPass("PraetorianFixCompat", () => PraetorianFixCompat.EditData(session));
         session.TryRunPass("JustAHiverModCompat", () => JustAHiverModCompat.EditData(session));
+        session.TryRunPass("UniversalWastelandExpansionCompat", () => UniversalWastelandExpansionCompat.EditData(session));
+        session.TryRunPass("UltimateHiveModCompat", () => UltimateHiveModCompat.EditData(session));
         session.TryRunPass("UhmPraetorianHealthCompat", () => UhmPraetorianHealthCompat.EditData(session));
+        session.TryRunPass("RawFoodsDiet", () => CompatRaceMechanics.ApplyRawFoodsDiet(session));
     }
 
     /// <summary>
@@ -51,6 +54,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         var session = new CompatEditSession(context, initialEdits: null, userSettings);
 
         session.TryRunPass("EquipmentCompat", () => EquipmentCompat.EditLateData(session));
+        session.TryRunPass("HiverShellEquipment", () => CompatRaceMechanics.ApplyHiverShellEquipmentRules(session));
         session.TryRunPass("DialogueCompat", () => DialogueCompat.EditLateData(session));
         session.TryRunPass("StartCompat", () => StartCompat.EditLateData(session));
         session.TryRunPass("BuildingModsCompat", () => BuildingModsCompat.EditLateData(session));

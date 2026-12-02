@@ -14,6 +14,24 @@ static class PraetorianFixCompat
 {
     public const string ModFileName = "Praetorian fix.mod";
 
+    const string DefaultFixedPraeBodyPath = "./data/character/bodies/fixed_prae.bod2";
+
+    static readonly string[] SourceBodyCharacterIds =
+    [
+        "1535204-Hiver_Expansion.mod",
+        "1535212-Hiver_Expansion.mod",
+        "1535253-Hiver_Expansion.mod",
+        "1535270-Hiver_Expansion.mod",
+        "1535279-Hiver_Expansion.mod",
+    ];
+
+    static readonly string[] BirthPraetorianCharacterIds =
+    [
+        HivesExpanded.WesternPraetorianSpawnCharId,
+        HivesExpanded.SouthernPraetorianSpawnCharId,
+        HivesExpanded.DeadhivePraetorianSpawnCharId,
+    ];
+
     static readonly string[] TargetPlayableRaceIds =
     [
         HiverRaceRegistry.DeadhiveWorkerId,
@@ -37,9 +55,11 @@ static class PraetorianFixCompat
 
     /// <summary>
     /// Data-phase (runs after <see cref="HivesExpanded.EditData"/> and before <see cref="JustAHiverModCompat.EditData"/>):
-    /// applies or reverts <c>no shirts = false</c> across Playable Hivers' Deadhive and Hives Expanded Praetorians.
+    /// applies or reverts <c>no shirts = false</c> across Playable Hivers' Deadhive and Hives Expanded Praetorians,
+    /// and propagates <c>fixed_prae.bod2</c> onto Playable Hivers' birth-spawn Praetorian characters (<c>71</c>–<c>73</c>)
+    /// when <see cref="HiveSettings.ApplyPraetorianFixBodyMorph"/> is On (default).
     /// </summary>
-    public static int EditData(CompatEditSession session, bool? applyUnlocksOverride = null)
+    public static int EditData(CompatEditSession session, bool? applyUnlocksOverride = null, bool? applyBodyMorphOverride = null)
     {
         if (!IsPresent(session.Data))
             return 0;
@@ -47,6 +67,9 @@ static class PraetorianFixCompat
         session.Lineages.HasPraetorianFixMod = true;
         bool applyUnlocks = applyUnlocksOverride ?? session.UserSettings.ReadBoolOrDefault(
             nameof(HiveSettings.ApplyPraetorianFixShirtUnlocks),
+            defaultValue: true);
+        bool applyBodyMorph = applyBodyMorphOverride ?? session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.ApplyPraetorianFixBodyMorph),
             defaultValue: true);
 
         int updated = 0;
@@ -59,9 +82,37 @@ static class PraetorianFixCompat
             updated++;
         }
 
-        session.Log(applyUnlocks
-            ? FormattableString.Invariant($"compat PraetorianFix: applied shirt slot unlocks (no shirts = false) to {updated} Playable Hivers race(s)")
-            : FormattableString.Invariant($"compat PraetorianFix: shirt slot unlocks disabled by setting; restored no shirts = true on {updated} race(s)"));
-        return updated;
+        int bodyUpdated = 0;
+        if (applyBodyMorph)
+        {
+            string bodyPath = ResolveFixedBodyPath(session.Data);
+            foreach (string spawnId in BirthPraetorianCharacterIds)
+            {
+                if (!session.HasCharacter(spawnId))
+                    continue;
+
+                session.GetOrEdit(spawnId).Filenames["body"] = bodyPath;
+                bodyUpdated++;
+            }
+        }
+
+        session.Log(FormattableString.Invariant(
+            $"compat PraetorianFix: shirtUnlocks={applyUnlocks} ({updated} race(s)), bodyMorph={applyBodyMorph} ({bodyUpdated} birth character(s))"));
+        return updated + bodyUpdated;
+    }
+
+    static string ResolveFixedBodyPath(GameDatabase data)
+    {
+        foreach (string charId in SourceBodyCharacterIds)
+        {
+            if (data.Find(charId) is { Type: FcsRecordType.Character } npc)
+            {
+                string path = npc.GetPath("body");
+                if (path.Length > 0)
+                    return path;
+            }
+        }
+
+        return DefaultFixedPraeBodyPath;
     }
 }

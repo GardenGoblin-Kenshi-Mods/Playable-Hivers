@@ -40,10 +40,12 @@ static class QueenRetexture
         || data.Find(DeadhiveQueenId) is { Type: FcsRecordType.Race };
 
     /// <summary>
-    /// Data-phase: when <c>QueenRetexture.mod</c> is present and <see cref="HiveSettings.UseAlternateQueenMeshes"/>
-    /// is On, borrows alternate meshes/skins/heads onto Playable Hivers' Southern and Deadhive Queens.
+    /// Data-phase: when <c>QueenRetexture.mod</c> is present, borrows alternate meshes/skins/heads when
+    /// <see cref="HiveSettings.UseAlternateQueenMeshes"/> is On (default), and propagates QueenRetexture's
+    /// organic stats, blood colour, and severed limbs onto Southern (<c>37</c>) and Deadhive (<c>41</c>) Queens
+    /// when <see cref="HiveSettings.UseQueenRetextureStatsAndTraits"/> is On (default).
     /// </summary>
-    public static int EditData(CompatEditSession session, bool? useAlternateOverride = null)
+    public static int EditData(CompatEditSession session, bool? useAlternateOverride = null, bool? useStatsOverride = null)
     {
         if (!IsPresent(session.Data))
         {
@@ -54,9 +56,13 @@ static class QueenRetexture
         bool useAlternate = useAlternateOverride ?? session.UserSettings.ReadBoolOrDefault(
             nameof(HiveSettings.UseAlternateQueenMeshes),
             defaultValue: true);
-        if (!useAlternate)
+        bool useStats = useStatsOverride ?? session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.UseQueenRetextureStatsAndTraits),
+            defaultValue: true);
+
+        if (!useAlternate && !useStats)
         {
-            session.Log("compat QueenRetexture: Use alternate Queen meshes is Off — Southern/Deadhive Queens keep Western Hive Queen mesh");
+            session.Log("compat QueenRetexture: alternate meshes and stats are both Off — Southern/Deadhive Queens keep Playable Hivers defaults");
             return 0;
         }
 
@@ -77,23 +83,82 @@ static class QueenRetexture
 
             // Reuse the pending Edit from HiverRaceData so alternate heads replace Western Queen heads cleanly.
             var edit = session.GetOrEdit(oursId);
-            foreach (string field in PathFields)
+            if (useAlternate)
             {
-                string path = theirs.GetPath(field);
-                if (path.Length == 0)
-                    continue;
+                foreach (string field in PathFields)
+                {
+                    string path = theirs.GetPath(field);
+                    if (path.Length == 0)
+                        continue;
 
-                edit.Filenames[field] = path;
+                    edit.Filenames[field] = path;
+                }
+
+                ReplaceHeadLists(edit, ours, theirs);
             }
 
-            ReplaceHeadLists(edit, ours, theirs);
+            if (useStats)
+            {
+                if (theirs.Floats.TryGetValue("hunger rate", out float hunger) && hunger > 0f)
+                    edit.Floats["hunger rate"] = hunger;
+                if (theirs.Floats.TryGetValue("bleed rate", out float bleed) && bleed > 0f)
+                    edit.Floats["bleed rate"] = bleed;
+                if (theirs.Floats.TryGetValue("max blood", out float maxBlood) && maxBlood > 0f)
+                    edit.Floats["max blood"] = maxBlood;
+                if (theirs.Ints.TryGetValue("speed min skill", out int minSpeed) && minSpeed > 0)
+                    edit.Ints["speed min skill"] = Math.Max(minSpeed, 60);
+                if (theirs.Ints.TryGetValue("speed max skill", out int maxSpeed) && maxSpeed > 0)
+                    edit.Ints["speed max skill"] = Math.Max(maxSpeed, 90);
+                if (theirs.Ints.TryGetValue("blood colour", out int bloodColour) && bloodColour != 0)
+                    edit.Ints["blood colour"] = bloodColour;
+
+                ReplaceReferenceList(edit, ours, theirs, "severed limbs");
+            }
+
             copied++;
-            session.Log($"compat QueenRetexture: rebound {oursId} <- {theirsId} ({theirs.Name}) mesh/skins/heads");
+            session.Log(FormattableString.Invariant(
+                $"compat QueenRetexture: updated {oursId} <- {theirsId} ({theirs.Name}) (meshes={useAlternate}, stats={useStats})"));
         }
 
         session.Log(FormattableString.Invariant(
-            $"compat QueenRetexture: rebound {copied} Playable Hivers Queen race(s); Western Hive Queen unchanged"));
+            $"compat QueenRetexture: updated {copied} Playable Hivers Queen race(s); Western Hive Queen unchanged"));
         return copied;
+    }
+
+    static void ReplaceReferenceList(FcsRecord edit, GameRecord existingTarget, GameRecord donor, string category)
+    {
+        var donorRefs = donor.GetReferences(category);
+        if (donorRefs.Count == 0)
+            return;
+
+        var toRemove = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var r in existingTarget.GetReferences(category))
+            toRemove.Add(r.TargetStringId);
+
+        if (edit.References.TryGetValue(category, out var pending))
+        {
+            foreach (var r in pending)
+            {
+                if (!r.IsRemoved)
+                    toRemove.Add(r.TargetStringId);
+            }
+        }
+
+        var donorIds = donorRefs
+            .Select(static r => r.TargetStringId)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var refs = new List<FcsReference>(toRemove.Count + donorRefs.Count);
+        foreach (string removeId in toRemove.OrderBy(static id => id, StringComparer.Ordinal))
+        {
+            if (!donorIds.Contains(removeId))
+                refs.Add(FcsReference.Removed(removeId));
+        }
+
+        foreach (var r in donorRefs)
+            refs.Add(new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2));
+
+        edit.References[category] = refs;
     }
 
     /// <summary>

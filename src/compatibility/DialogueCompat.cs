@@ -35,6 +35,13 @@ static class DialogueCompat
         "54-PlayableHivers.mod",
     ];
 
+    static readonly string[] PrimordialWesternShopRejectLineIds =
+    [
+        "5011818-Radiant Ancient Hive.mod",
+        "5011824-Radiant Ancient Hive.mod",
+        "5011835-Radiant Ancient Hive.mod",
+    ];
+
     static readonly string[] VanillaWesternShopRejectParentDialogues =
     [
         "43329-rebirth.mod",
@@ -106,21 +113,56 @@ static class DialogueCompat
             "conditions",
             WesternRoboticsTradeSameRaceGateId);
 
-        // Gate vanilla Western Hive shopkeeper rejection lines with condition 50-PlayableHivers.mod (DC 400000 == 1)
-        // so Western Hivers also obey their standardized per-Hive "Western Hivers trade with this Hive" setting
-        // (default Off = rejected, preserving 100% vanilla behavior until opted On).
+        // Gate vanilla Western Hive shopkeeper rejection lines (plus Radiant Primordial's custom Western
+        // rejections and UWE's expanded Hive trader rejections when enabled) with condition 50-PlayableHivers.mod
+        // (DC 400000 == 1) so every Hive obeys its live "Western Hivers trade with this Hive" setting.
         int gatedVanillaRejects = GateVanillaWesternShopRejectLines(session);
+        int gatedCompatRejects = GateCompatHiveShopRejectLines(session);
 
         // Attach generic Hive recruitment dialogue (79-PlayableHivers.mod) to eligible non-Deadhive mapped Hive NPC packages.
         int attachedPackages = AttachGenericHiveRecruitment(session);
 
-        if (updatedLines > 0 || addedRefs > 0 || fixedRoboticsGate || gatedVanillaRejects > 0 || attachedPackages > 0)
+        if (updatedLines > 0 || addedRefs > 0 || fixedRoboticsGate || gatedVanillaRejects > 0 || gatedCompatRejects > 0 || attachedPackages > 0)
         {
             session.Log(FormattableString.Invariant(
-                $"compat dialogue: extended {updatedLines} DialogueLine(s) (+{addedRefs} race ref(s)), fixedRoboticsGate={fixedRoboticsGate}, gatedWesternRejects={gatedVanillaRejects}, attachedRecruitPackages={attachedPackages}"));
+                $"compat dialogue: extended {updatedLines} DialogueLine(s) (+{addedRefs} race ref(s)), fixedRoboticsGate={fixedRoboticsGate}, gatedWesternRejects={gatedVanillaRejects}, gatedCompatRejects={gatedCompatRejects}, attachedRecruitPackages={attachedPackages}"));
         }
 
         return updatedLines;
+    }
+
+    static int GateCompatHiveShopRejectLines(CompatEditSession session)
+    {
+        if (session.Data.Find(RejectOtherHivesConditionId) is null)
+            return 0;
+
+        int gated = 0;
+
+        // Radiant Primordial Hive / UHM custom Western Hive shopkeeper rejection lines on 43349 & 43329.
+        foreach (string lineId in PrimordialWesternShopRejectLineIds)
+        {
+            if (session.Data.Find(lineId) is { Type: FcsRecordType.DialogueLine }
+                && session.TryAppendReference(lineId, "conditions", RejectOtherHivesConditionId, value0: 1))
+            {
+                gated++;
+            }
+        }
+
+        // UWE expanded Hive traders, bars, animal boss, and bribe traders (gated when UseUweTradeAndFactionHooks is On).
+        if (session.Lineages.HasUniversalWastelandExpansion
+            && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweTradeAndFactionHooks), defaultValue: true))
+        {
+            foreach (string lineId in UniversalWastelandExpansionCompat.UweHiveShopRejectLineIds)
+            {
+                if (session.Data.Find(lineId) is { Type: FcsRecordType.DialogueLine }
+                    && session.TryAppendReference(lineId, "conditions", RejectOtherHivesConditionId, value0: 1))
+                {
+                    gated++;
+                }
+            }
+        }
+
+        return gated;
     }
 
     static int GateVanillaWesternShopRejectLines(CompatEditSession session)

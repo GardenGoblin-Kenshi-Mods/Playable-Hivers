@@ -13,9 +13,6 @@ msgstr "Raças"
 msgid "Playable Queens"
 msgstr "Rainhas jogáveis"
 
-msgid "Playable Hiver raw meat diet"
-msgstr "Dieta de carne crua para Colmeeiros jogáveis"
-
 msgid "Starts"
 msgstr "Inícios"
 
@@ -141,12 +138,6 @@ msgstr "Quando ativado (padrão), copia as texturas corporais e cabeças da Rain
 
 msgid "Compatibility — Unlocked Subraces"
 msgstr "Compatibilidade — Unlocked Subraces"
-
-msgid "Southern & Deadhive eat Human Teeth"
-msgstr "Colmeia do Sul e Morta comem dentes humanos"
-
-msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
-msgstr "Recurso adicional do Unlocked Subraces: quando ativado (padrão), Operários e Soldados jogáveis da Colmeia do Sul e da Colmeia Morta podem comer dentes humanos (como no Unlocked Subraces) sem modificar registros NPC externos. Requer reiniciar o jogo."
 
 msgid "Use Unlocked Subraces robotic Queen"
 msgstr "Usar Rainha robótica do Unlocked Subraces"
@@ -350,8 +341,14 @@ msgstr "Habitações e estruturas orgânicas da colmeia: cabana comunal, cabana 
 msgid "Acid immunity"
 msgstr "Imunidade a ácido"
 
-msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
-msgstr "Recurso aditivo do Just a Hiver Mod: quando ligado (padrão), propaga os desbloqueios de espaços de chapéu e camisa do Just a Hiver Mod (sem chapéus = falso em Soldados, sem camisas = falso em Colmeia Morta e Rainhas) para os Colmeeiros derivados do jogo base no Playable Hivers. Requer reiniciar o jogo."
+msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
+msgstr "Recurso aditivo do Just a Hiver Mod: quando ligado (padrão), propaga os desbloqueios de espaços de camisa do Just a Hiver Mod (sem camisas = falso em Colmeia Morta e Rainhas) para os Colmeeiros derivados do jogo base no Playable Hivers. Os espaços de capacete Hiver Shell para Soldados e Pretorianos são controlados separadamente abaixo. Requer reiniciar o jogo."
+
+msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
+msgstr "Permitir capacetes Hiver Shell em Soldados e Pretorianos"
+
+msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing."
+msgstr "Recurso aditivo do Just a Hiver Mod / Ultimate Hive Mod: quando ligado (padrão), desbloqueia o espaço de capacete (no hats = false) e estende a compatibilidade do Hiver Shell a todos os Soldados e Pretorianos jogáveis da Colmeia mantendo capacetes normais excluídos. Quando desligado, normaliza todos os Soldados e Pretorianos de volta para no hats = true do jogo base. Requer reiniciar o jogo."
 
 msgid "Allow NPC Hive recruitment"
 msgstr "Permitir recrutamento de Colmeias NPC"
@@ -500,9 +497,6 @@ msgstr "Quando ligado (padrão), o Playable Hivers clona e integra este mod exte
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
 msgstr "Quando ligado (padrão), Rainhas cuja Colmeia possui uma casta de Pretoriano gigante carregada ganham a ação Dar à luz: Pretoriano. Aplica-se imediatamente."
 
-msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
-msgstr "Quando ligado (padrão), todas as raças do Playable Hivers (Rainha do Oeste, Colmeia do Sul, Colmeia Morta, Pretorianos clonados e raças externas ativadas) podem comer Carne Crua e Carne Crua Podre. Quando desligado, são removidas da dieta especial. Requer reiniciar o jogo."
-
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "Quando ligado (padrão), Pretorianos gigantes clonados do Hives Expanded ou de patches externos aparecem na criação de personagem e inícios de Colmeia. Quando desligado, ficam ocultos sem afetar Pretorianos em jogos salvos. Aplica-se imediatamente."
 
@@ -514,6 +508,12 @@ msgstr "Quando ligado (padrão), recém-nascidos começam inconscientes pela dur
 
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "Quando ligado (padrão), Colmeeiros jogáveis desta Colmeia são imunes a chuva ácida, água ácida e solo ácido. Quando desligado, sofrem dano ácido padrão. Aplica-se imediatamente."
+
+msgid "Consume raw foods (meat, teeth, fish)"
+msgstr "Consumir alimentos crus (carne, dentes, peixe)"
+
+msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
+msgstr "Quando ligado (padrão), Colmeeiros jogáveis desta Colmeia podem comer alimentos crus (Carne crua, Carne crua podre, Dentes humanos, peixe cru do UWE/mods como Peixe grande e Peixe fino e quaisquer outros alimentos especiais crus adicionados por mods). Quando desligado, alimentos crus são removidos da dieta jogável desta Colmeia. Requer reiniciar o jogo."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Quando ligado (padrão), Rainhas jogáveis de todas as Colmeias ativadas podem ser escolhidas na criação de personagem e os inícios de Rainha (Rainha Exilada, Rainha da Colmeia Morta) são exibidos. Quando desligado, ficam ocultos sem afetar Rainhas ou partos em jogos salvos. Aplica-se imediatamente."
@@ -580,3 +580,96 @@ msgstr "Normalizar PV de Pretorianos (balanceamento metade de PV do UHM)"
 
 msgid "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing."
 msgstr "Recurso de balanceamento do Ultimate Hive Mod: quando ligado (padrão), normaliza todos os Pretorianos jogáveis registrados para a escala de ~metade dos PV do Ultimate Hive Mod (300 Cabeça / 250 Corpo padrão, 250/200 Colmeia Morta, 350/300 Colmeia Sombria), independentemente da ordem de carregamento. Quando desligado, restaura os PV completos do Hives Expanded (600/400/350 padrão, 400/300/250 Colmeia Morta, 500/400/350 Colmeia Sombria) em todos os Pretorianos. Requer reiniciar o jogo."
+
+msgid "Compatibility — Universal Wasteland Expansion"
+msgstr "Compatibilidade — Universal Wasteland Expansion"
+
+msgid "Propagate Pearl traits to Queen & Praetorian"
+msgstr "Propagar traços Pérola para Rainha e Pretoriano"
+
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
+msgstr "Quando ligado (padrão), propaga a imunidade a tempestades de poeira, cura rápida (4,0) e baixo sangramento (0,15) da Colmeia Pérola aos clones Rainha e Pretoriano Pérola. Requer reiniciar o jogo."
+
+msgid "Propagate Primordial swim speed to Praetorian"
+msgstr "Propagar velocidade de nado Primordial ao Pretoriano"
+
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
+msgstr "Quando ligado (padrão), propaga a velocidade de nado anfíbia de 3,0× da Colmeia Primordial Radiante ao clone Pretoriano Primordial. Requer reiniciar o jogo."
+
+msgid "Use Queen Retexture stats & traits"
+msgstr "Usar atributos e traços de Queen Retexture"
+
+msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
+msgstr "Quando ligado (padrão), propaga os atributos orgânicos de Rainha de QueenRetexture.mod (fome 1,5, velocidade 70–140, sangramento 0,1, sangue máx. 75), cores de sangue e membros decepados às Rainhas do Sul e da Colmeia Morta de Playable Hivers. Requer reiniciar o jogo."
+
+msgid "Apply Hive Queen natural armour"
+msgstr "Aplicar armadura natural da Rainha da Colmeia"
+
+msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), propagates Hiver Exoskeleton and Hiver Shell natural armour onto Playable Hivers' vanilla-derived Queens. Requires a game restart after changing."
+msgstr "Recurso adicional de Just a Hiver Mod / Ultimate Hive Mod: quando ligado (padrão), propaga a armadura natural Exoesqueleto e Carapaça para as Rainhas derivadas do jogo base de Playable Hivers. Requer reiniciar o jogo."
+
+msgid "Apply Praetorian fix body morph"
+msgstr "Aplicar morfologia corporal de Praetorian fix"
+
+msgid "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing."
+msgstr "Recurso adicional de Praetorian fix: quando ligado (padrão), aplica a morfologia robusta fixed_prae.bod2 de Praetorian fix.mod aos Pretorianos nascidos de Rainhas de Playable Hivers. Requer reiniciar o jogo."
+
+msgid "Apply UHM per-Hive weather immunities"
+msgstr "Aplicar imunidades climáticas por Colmeia do UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing."
+msgstr "Recurso do Ultimate Hive Mod: quando ligado (padrão), propaga as imunidades climáticas do UHM (Gás no Oeste, Queimadura no Sul, Gás/Queimadura/Poeira nas Rainhas, Poeira na Sombria, Gás/Queimadura na Primordial) aos clones de Playable Hivers. Quando desligado, remove imunidades não ácidas adicionadas pelo UHM preservando as do mod original. Requer reiniciar o jogo."
+
+msgid "Apply UHM Hive & Queen stat rebalance"
+msgstr "Aplicar rebalanceamento de atributos de Colmeia e Rainha do UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
+msgstr "Recurso do Ultimate Hive Mod: quando ligado (padrão), propaga a autocura/fisiologia das Rainhas e o rebalanceamento Sul/Colmeia Morta/Pretorianos/externos do UHM aos clones de Playable Hivers. Quando desligado, restaura os valores base do jogo e dos mods originais (incluindo autocura do Pretoriano Sombrio e cura da Colmeia Pérola). Requer reiniciar o jogo."
+
+msgid "Apply UHM equipment slot unlocks"
+msgstr "Aplicar desbloqueios de espaços de equipamento do UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing."
+msgstr "Recurso do Ultimate Hive Mod: quando ligado (padrão), propaga os desbloqueios de camisa do UHM (no shirts = false) para Colmeia Morta, Rainhas e Pretorianos de Playable Hivers. Os espaços de capacete Hiver Shell para Soldados e Pretorianos são controlados em Compatibilidade — Just a Hiver Mod. Requer reiniciar o jogo."
+
+msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
+msgstr "Aplicar arma desarmada de colmeia do UWE (FISTS- hiver)"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
+msgstr "Recurso do Universal Wasteland Expansion: quando ligado (padrão), propaga a arma desarmada FISTS- hiver do UWE às linhagens alteradas pelo UWE em Playable Hivers. Quando desligado, restaura os punhos padrão. Requer reiniciar o jogo."
+
+msgid "Apply UWE Soldier & Deadhive gas immunity"
+msgstr "Aplicar imunidade a gás do UWE para Soldados e Colmeia Morta"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing."
+msgstr "Recurso do Universal Wasteland Expansion: quando ligado (padrão), propaga a imunidade climática a gás do UWE para Soldados do Sul e Colmeia Morta de Playable Hivers. Requer reiniciar o jogo."
+
+msgid "Apply UWE Hiver stat & anatomy overhaul"
+msgstr "Aplicar reformulação de atributos e anatomia do UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
+msgstr "Recurso do Universal Wasteland Expansion: quando ligado (padrão), propaga faixa de sangue, visão, PV/chance de acerto anatômicos, fome/habilidades da Colmeia Morta e desbloqueios de camisa da Colmeia Morta/Rainhas do UWE aos colmeias derivados do jogo base. Requer reiniciar o jogo."
+
+msgid "Apply UWE Praetorian extra attack slots"
+msgstr "Aplicar espaços extras de ataque de Pretorianos do UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), preserves UWE's 2 extra attack slots across UWE-supported playable Praetorians. When Off, resets UWE Praetorian extra attack slots to 0. Requires a game restart after changing."
+msgstr "Recurso do Universal Wasteland Expansion: quando ligado (padrão), preserva os 2 espaços extras de ataque do UWE nos Pretorianos jogáveis compatíveis com o UWE. Quando desligado, redefine-os para 0. Requer reiniciar o jogo."
+
+msgid "Apply UWE Hiver heads, Leisure anims & bed AI"
+msgstr "Aplicar cabeças, animações Leisure e IA de cama do UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's expanded Hiver head variants, body mask, Leisure Objects animations, and get-out-of-bed AI goal onto Playable Hivers' UWE-touched Hivers. Requires a game restart after changing."
+msgstr "Recurso do Universal Wasteland Expansion: quando ligado (padrão), propaga as variantes expandidas de cabeça, máscara corporal, animações Leisure Objects e objetivo de IA para sair da cama do UWE aos colmeias alterados pelo UWE em Playable Hivers. Requer reiniciar o jogo."
+
+msgid "Apply UWE Hive trader & Wrath of the Fog hooks"
+msgstr "Aplicar ganchos de comerciantes de Colmeia e Wrath of the Fog do UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), gates UWE's expanded Hive traders/bars/caravans with per-Hive Western trade toggles, registers The Southern Hive Exile for starter research, and aligns Deadhive race-group parity for Wrath of the Fog recruitment. Requires a game restart after changing."
+msgstr "Recurso do Universal Wasteland Expansion: quando ligado (padrão), vincula comerciantes, bares e caravanas de Colmeia do UWE às opções de comércio ocidental por Colmeia, registra The Southern Hive Exile para pesquisa inicial e alinha o grupo racial Colmeia Morta para recrutamento em Wrath of the Fog. Requer reiniciar o jogo."
+
+msgid "Extend UWE universal mechanics to external Hive mods"
+msgstr "Estender mecânicas universais do UWE a mods externos de Colmeia"
+
+msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
+msgstr "Harmonização opcional entre mods (desligada por padrão): quando ligada, estende as mecânicas universais ativadas de combate, animação e IA do UWE (FISTS- hiver, animações Leisure Objects, objetivo de IA para sair da cama e espaços extras de ataque de Pretorianos) a outros mods externos de Colmeia carregados sem alterar seus atributos de linhagem. Requer reiniciar o jogo."

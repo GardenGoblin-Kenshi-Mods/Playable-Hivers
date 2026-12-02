@@ -145,11 +145,13 @@ public sealed class ExternalHivesCompatTests
         using var harness = new CompatTestHarness();
         var baseMod = CompatTestHarness.BuildVanillaBase();
         var justHiver = new FcsFile { Author = "JustHiver", Description = "Just a Hiver Mod", NextId = 300 };
+        var hiverShell = new FcsRecord { StringId = CompatRaceMechanics.HiverShellId, RecordType = FcsRecordType.Armour, Name = "Hiver Shell" };
+        hiverShell.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
         var southSoldier = new FcsRecord { StringId = HiverRaceRegistry.VanillaSouthernSoldierId, RecordType = FcsRecordType.Race, Name = "South Soldier", Flags = 1 };
         southSoldier.Bools["no hats"] = false;
         var deadWorker = new FcsRecord { StringId = HiverRaceRegistry.VanillaDeadhiveWorkerId, RecordType = FcsRecordType.Race, Name = "Dead Worker", Flags = 1 };
         deadWorker.Bools["no shirts"] = false;
-        justHiver.Records.AddRange([southSoldier, deadWorker]);
+        justHiver.Records.AddRange([hiverShell, southSoldier, deadWorker]);
 
         var db = harness.Load(
             ("gamedata.base", baseMod),

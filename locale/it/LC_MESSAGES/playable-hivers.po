@@ -13,9 +13,6 @@ msgstr "Razze"
 msgid "Playable Queens"
 msgstr "Regine giocabili"
 
-msgid "Playable Hiver raw meat diet"
-msgstr "Dieta di carne cruda per gli Alveari giocabili"
-
 msgid "Starts"
 msgstr "Inizi"
 
@@ -141,12 +138,6 @@ msgstr "Se attivo (predefinito), copia texture del corpo e teste della Regina Me
 
 msgid "Compatibility — Unlocked Subraces"
 msgstr "Compatibilità — Unlocked Subraces"
-
-msgid "Southern & Deadhive eat Human Teeth"
-msgstr "Alveare Meridionale e Morto mangiano denti umani"
-
-msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
-msgstr "Funzionalità aggiuntiva di Unlocked Subraces: se attivo (predefinito), Operai e Soldati giocabili dell'Alveare Meridionale e Morto possono mangiare denti umani (come in Unlocked Subraces) senza modificare record PNG esterni. Richiede il riavvio del gioco."
 
 msgid "Use Unlocked Subraces robotic Queen"
 msgstr "Usa Regina robotica di Unlocked Subraces"
@@ -350,8 +341,14 @@ msgstr "Abitazioni e arredi organici dell'alveare: capanna comune, capanna della
 msgid "Acid immunity"
 msgstr "Immunità all'acido"
 
-msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
-msgstr "Funzione aggiuntiva di Just a Hiver Mod: quando attiva (predefinito), propaga gli sblocchi degli slot cappello e camicia di Just a Hiver Mod (niente cappelli = falso sui Soldati, niente camicie = falso su Alveare Morto e Regine) sugli Alveari derivati dal gioco base di Playable Hivers. Richiede il riavvio del gioco."
+msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
+msgstr "Funzione aggiuntiva di Just a Hiver Mod: quando attiva (predefinito), propaga gli sblocchi degli slot camicia di Just a Hiver Mod (senza camicie = falso su Alveare Morto e Regine) agli Alveariani derivati da vanilla di Playable Hivers. Gli slot elmo Hiver Shell per Soldati e Pretoriani sono controllati separatamente sotto. Richiede il riavvio del gioco."
+
+msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
+msgstr "Consenti elmi Hiver Shell su Soldati e Pretoriani"
+
+msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing."
+msgstr "Funzione aggiuntiva di Just a Hiver Mod / Ultimate Hive Mod: quando attiva (predefinito), sblocca lo slot elmo (no hats = false) ed estende la compatibilità di Hiver Shell a tutti i Soldati e Pretoriani giocabili dell'Alveare mantenendo esclusi i caschi normali. Quando disattiva, normalizza tutti i Soldati e Pretoriani su no hats = true di vanilla. Richiede il riavvio del gioco."
 
 msgid "Allow NPC Hive recruitment"
 msgstr "Consenti reclutamento Alveari PNG"
@@ -500,9 +497,6 @@ msgstr "Se attivo (predefinito), Playable Hivers clona e integra questa mod Alve
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
 msgstr "Se attivo (predefinito), le Regine il cui Alveare dispone di una casta di Pretoriano gigante caricata ottengono l'azione Partorisci: Pretoriano. Si applica subito."
 
-msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
-msgstr "Se attivo (predefinito), tutte le razze di Playable Hivers (Regina Occidentale, Alveare Meridionale, Alveare Morto, Pretoriani clonati e razze esterne abilitate) possono mangiare Carne cruda e Carne cruda marcia. Se disattivato, questi alimenti vengono rimossi dalla loro dieta speciale. Richiede il riavvio."
-
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "Se attivo (predefinito), i Pretoriani giganti clonati da Hives Expanded o da patch esterne compaiono nella creazione del personaggio e negli inizi Alveare. Se disattivato, vengono nascosti senza influenzare i Pretoriani esistenti nei salvataggi. Si applica subito."
 
@@ -514,6 +508,12 @@ msgstr "Se attivo (predefinito), i neonati iniziano incoscienti per la durata di
 
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "Se attivo (predefinito), gli Alveari giocabili di questo Alveare sono immuni a pioggia acida, acqua acida e terreno acido. Se disattivato, subiscono il normale danno da acido. Si applica subito."
+
+msgid "Consume raw foods (meat, teeth, fish)"
+msgstr "Consuma cibi crudi (carne, denti, pesce)"
+
+msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
+msgstr "Quando attiva (predefinito), gli Alveariani giocabili di questo Alveare possono mangiare cibi crudi (Carne cruda, Carne cruda marcia, Denti umani, pesce crudo di UWE/mod come Pesce grande e Pesce sottile e qualsiasi altro cibo speciale crudo aggiunto da mod). Quando disattiva, i cibi crudi vengono rimossi dalla dieta giocabile di questo Alveare. Richiede il riavvio del gioco."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Se attivo (predefinito), le Regine giocabili di tutti gli Alveari abilitati sono selezionabili nella creazione del personaggio e compaiono gli inizi Regina (Regina Esiliata, Regina dell'Alveare Morto). Se disattivato, vengono nascoste senza influenzare Regine o parti nei salvataggi. Si applica subito."
@@ -580,3 +580,96 @@ msgstr "Normalizza PV dei Pretoriani (bilanciamento metà PV UHM)"
 
 msgid "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing."
 msgstr "Funzione di bilanciamento di Ultimate Hive Mod: quando attiva (predefinito), normalizza tutti i Pretoriani giocabili registrati alla scala ~metà PV di Ultimate Hive Mod (300 Testa / 250 Corpo standard, 250/200 Alveare Morto, 350/300 Alveare Oscuro) indipendentemente dall'ordine di caricamento. Quando disattiva, ripristina i PV completi di Hives Expanded (600/400/350 standard, 400/300/250 Alveare Morto, 500/400/350 Alveare Oscuro) su tutti i Pretoriani. Richiede il riavvio del gioco."
+
+msgid "Compatibility — Universal Wasteland Expansion"
+msgstr "Compatibilità — Universal Wasteland Expansion"
+
+msgid "Propagate Pearl traits to Queen & Praetorian"
+msgstr "Propaga tratti Perla a Regina e Pretoriano"
+
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
+msgstr "Quando attivo (predefinito), propaga l'immunità alle tempeste di polvere, la guarigione rapida (4.0) e il basso sanguinamento (0.15) dell'Alveare Perla ai cloni Regina e Pretoriano Perla. Richiede il riavvio del gioco."
+
+msgid "Propagate Primordial swim speed to Praetorian"
+msgstr "Propaga velocità di nuoto Primordiale al Pretoriano"
+
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
+msgstr "Quando attivo (predefinito), propaga la velocità di nuoto anfibia 3,0× dell'Alveare Primordiale Radioso al clone Pretoriano Primordiale. Richiede il riavvio del gioco."
+
+msgid "Use Queen Retexture stats & traits"
+msgstr "Usa statistiche e tratti di Queen Retexture"
+
+msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
+msgstr "Quando attivo (predefinito), propaga le statistiche organiche di Regina di QueenRetexture.mod (fame 1.5, velocità 70–140, sanguinamento 0.1, sangue max 75), i colori del sangue e gli arti mozzati alle Regine del Sud e dell'Alveare Morto di Playable Hivers. Richiede il riavvio del gioco."
+
+msgid "Apply Hive Queen natural armour"
+msgstr "Applica armatura naturale della Regina dell'Alveare"
+
+msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), propagates Hiver Exoskeleton and Hiver Shell natural armour onto Playable Hivers' vanilla-derived Queens. Requires a game restart after changing."
+msgstr "Funzione aggiuntiva di Just a Hiver Mod / Ultimate Hive Mod: quando attiva (predefinito), propaga l'armatura naturale Esoscheletro e Guscio alle Regine derivate dal gioco base di Playable Hivers. Richiede il riavvio del gioco."
+
+msgid "Apply Praetorian fix body morph"
+msgstr "Applica morfologia corporea di Praetorian fix"
+
+msgid "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing."
+msgstr "Funzione aggiuntiva di Praetorian fix: quando attiva (predefinito), applica la morfologia robusta fixed_prae.bod2 di Praetorian fix.mod ai Pretoriani nati dalle Regine di Playable Hivers. Richiede il riavvio del gioco."
+
+msgid "Apply UHM per-Hive weather immunities"
+msgstr "Applica immunità meteo per Alveare di UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing."
+msgstr "Funzione di Ultimate Hive Mod: quando attiva (predefinito), propaga le immunità meteo di UHM (Gas Ovest, Bruciatura Sud, Gas/Bruciatura/Polvere Regine, Polvere Oscuro, Gas/Bruciatura Primordiale) ai cloni Playable Hivers. Disattivata, rimuove le immunità non acide aggiunte da UHM preservando quelle della mod sorgente. Richiede il riavvio del gioco."
+
+msgid "Apply UHM Hive & Queen stat rebalance"
+msgstr "Applica ribilanciamento statistiche Alveare e Regina di UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
+msgstr "Funzione di Ultimate Hive Mod: quando attiva (predefinito), propaga l'autoguarigione/fisiologia della Regina e il ribilanciamento Sud/Alveare Morto/Pretoriani/esterni di UHM ai cloni Playable Hivers. Disattivata, ripristina i valori base vanilla e delle mod originali (inclusa l'autoguarigione del Pretoriano Oscuro e la cura Perla). Richiede il riavvio del gioco."
+
+msgid "Apply UHM equipment slot unlocks"
+msgstr "Applica sblocchi slot equipaggiamento di UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing."
+msgstr "Funzione di Ultimate Hive Mod: quando attiva (predefinito), propaga gli sblocchi camicia di UHM (no shirts = false) ad Alveare Morto, Regine e Pretoriani di Playable Hivers. Gli slot elmo Hiver Shell per Soldati e Pretoriani sono controllati in Compatibilità — Just a Hiver Mod. Richiede il riavvio del gioco."
+
+msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
+msgstr "Applica arma disarmata Alveare di UWE (FISTS- hiver)"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
+msgstr "Funzione di Universal Wasteland Expansion: quando attiva (predefinito), propaga l'arma disarmata personalizzata FISTS- hiver di UWE ai lignaggi modificati da UWE in Playable Hivers. Disattivata, ripristina i pugni base. Richiede il riavvio del gioco."
+
+msgid "Apply UWE Soldier & Deadhive gas immunity"
+msgstr "Applica immunità al gas di UWE per Soldati e Alveare Morto"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing."
+msgstr "Funzione di Universal Wasteland Expansion: quando attiva (predefinito), propaga l'immunità meteo al gas di UWE ai Soldati del Sud e all'Alveare Morto di Playable Hivers. Richiede il riavvio del gioco."
+
+msgid "Apply UWE Hiver stat & anatomy overhaul"
+msgstr "Applica revisione statistiche e anatomia Alveare di UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
+msgstr "Funzione di Universal Wasteland Expansion: quando attiva (predefinito), propaga sangue, visione, PV/probabilità di colpo anatomici, fame/abilità dell'Alveare Morto e sblocchi camicia di Alveare Morto/Regine di UWE agli Alveari derivati dal gioco base di Playable Hivers. Richiede il riavvio del gioco."
+
+msgid "Apply UWE Praetorian extra attack slots"
+msgstr "Applica slot d'attacco extra dei Pretoriani di UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), preserves UWE's 2 extra attack slots across UWE-supported playable Praetorians. When Off, resets UWE Praetorian extra attack slots to 0. Requires a game restart after changing."
+msgstr "Funzione di Universal Wasteland Expansion: quando attiva (predefinito), mantiene i 2 slot d'attacco extra di UWE sui Pretoriani giocabili supportati da UWE. Disattivata, li reimposta a 0. Richiede il riavvio del gioco."
+
+msgid "Apply UWE Hiver heads, Leisure anims & bed AI"
+msgstr "Applica teste, animazioni Leisure e IA letto di UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's expanded Hiver head variants, body mask, Leisure Objects animations, and get-out-of-bed AI goal onto Playable Hivers' UWE-touched Hivers. Requires a game restart after changing."
+msgstr "Funzione di Universal Wasteland Expansion: quando attiva (predefinito), propaga le varianti di testa estese, la maschera corporea, le animazioni Leisure Objects e l'obiettivo IA per alzarsi dal letto di UWE agli Alveari modificati da UWE in Playable Hivers. Richiede il riavvio del gioco."
+
+msgid "Apply UWE Hive trader & Wrath of the Fog hooks"
+msgstr "Applica agganci mercanti Alveare e Wrath of the Fog di UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), gates UWE's expanded Hive traders/bars/caravans with per-Hive Western trade toggles, registers The Southern Hive Exile for starter research, and aligns Deadhive race-group parity for Wrath of the Fog recruitment. Requires a game restart after changing."
+msgstr "Funzione di Universal Wasteland Expansion: quando attiva (predefinito), collega mercanti, bar e carovane Alveare di UWE alle opzioni di commercio occidentale per Alveare, registra The Southern Hive Exile per la ricerca iniziale e allinea il gruppo razziale Alveare Morto per il reclutamento di Wrath of the Fog. Richiede il riavvio del gioco."
+
+msgid "Extend UWE universal mechanics to external Hive mods"
+msgstr "Estendi meccaniche universali di UWE alle mod Alveare esterne"
+
+msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
+msgstr "Armonizzazione opzionale tra mod (disattivata di default): quando attiva, estende le meccaniche universali abilitate di combattimento, animazione e IA di UWE (FISTS- hiver, animazioni Leisure Objects, obiettivo IA per alzarsi dal letto e slot d'attacco extra dei Pretoriani) alle altre mod Alveare esterne caricate senza alterarne le statistiche di lignaggio. Richiede il riavvio del gioco."

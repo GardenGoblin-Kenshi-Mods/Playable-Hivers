@@ -60,13 +60,17 @@ public sealed class HiveSettingsAndCreationTests
 
         // Compatibility & global SubGroups: QueenRetexture visible here, UnlockedSubraces & Praetorians hidden when absent.
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.UseAlternateQueenMeshes) && s.SubGroup == "Compatibility — Queen Retexture" && s.Visible);
-        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.UnlockedSubracesHumanTeethDiet) && s.SubGroup == "Compatibility — Unlocked Subraces" && !s.Visible);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.UseUnlockedSubracesRoboticQueen) && s.SubGroup == "Compatibility — Unlocked Subraces" && !s.Visible);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.PlayableHivesExpandedPraetorians) && s.SubGroup == "Races" && !s.Visible);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.AllowHivesExpandedPraetorianBirths) && s.SubGroup == "Birth" && !s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.WesternConsumeRawFoods) && s.SubGroup == "Western Hive" && s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.SouthernConsumeRawFoods) && s.SubGroup == "Southern Hive" && s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.DeadhiveConsumeRawFoods) && s.SubGroup == "Deadhive" && s.Visible);
 
-        // Defaults obey 3-way policy: additive On, conflicting Off, Praetorian cost 230.
-        Assert.True(settings.UnlockedSubracesHumanTeethDiet);
+        // Defaults obey policy: per-Hive raw foods On, conflicting robotic Queen Off, Praetorian cost 230.
+        Assert.True(settings.WesternConsumeRawFoods);
+        Assert.True(settings.SouthernConsumeRawFoods);
+        Assert.True(settings.DeadhiveConsumeRawFoods);
         Assert.False(settings.UseUnlockedSubracesRoboticQueen);
         Assert.True(settings.PlayableHivesExpandedPraetorians);
         Assert.True(settings.AllowHivesExpandedPraetorianBirths);

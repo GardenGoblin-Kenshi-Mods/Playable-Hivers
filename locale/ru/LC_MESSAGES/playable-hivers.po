@@ -13,9 +13,6 @@ msgstr "Расы"
 msgid "Playable Queens"
 msgstr "Играбельные Королевы"
 
-msgid "Playable Hiver raw meat diet"
-msgstr "Питание сырым мясом для играбельных ройцев"
-
 msgid "Starts"
 msgstr "Старты"
 
@@ -141,12 +138,6 @@ msgstr "Если Вкл (по умолчанию), копирует тексту
 
 msgid "Compatibility — Unlocked Subraces"
 msgstr "Совместимость — Unlocked Subraces"
-
-msgid "Southern & Deadhive eat Human Teeth"
-msgstr "Южный и Мёртвый Улей едят человеческие зубы"
-
-msgid "Additive Unlocked Subraces feature: when On (default), playable Southern Hive and Deadhive Workers and Soldiers can eat Human Teeth (matching Unlocked Subraces' special food additions) without modifying external NPC records. Requires a game restart after changing."
-msgstr "Дополнительная функция Unlocked Subraces: если Вкл (по умолчанию), играбельные рабочие и солдаты Южного и Мёртвого Улья могут есть человеческие зубы (как в Unlocked Subraces) без изменения внешних записей НИП. Требует перезапуска игры."
 
 msgid "Use Unlocked Subraces robotic Queen"
 msgstr "Использовать роботизированную Королеву Unlocked Subraces"
@@ -350,8 +341,14 @@ msgstr "Органические постройки и убранство Уль
 msgid "Acid immunity"
 msgstr "Иммунитет к кислоте"
 
-msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's hat and shirt slot unlocks (no hats = false on Soldiers, no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
-msgstr "Дополнительная функция Just a Hiver Mod: при включении (по умолчанию) переносит разблокировку слотов шлема и рубашки из Just a Hiver Mod (шлемы для Солдат, рубашки для Мёртвого Улья и Королев) на ванильно-производных ульевцев Playable Hivers. После изменения требуется перезапуск игры."
+msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
+msgstr "Дополнительная функция Just a Hiver Mod: при включении (по умолчанию) переносит разблокировку слотов рубашки из Just a Hiver Mod (рубашки для Мёртвого Улья и Королев) на ванильно-производных ульевцев Playable Hivers. Слоты шлема Hiver Shell для Солдат и преторианцев управляются отдельно ниже. После изменения требуется перезапуск игры."
+
+msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
+msgstr "Разрешить шлемы Hiver Shell для Солдат и преторианцев"
+
+msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing."
+msgstr "Дополнительная функция Just a Hiver Mod / Ultimate Hive Mod: при включении (по умолчанию) открывает слот шлема (no hats = false) и расширяет совместимость Hiver Shell на всех играбельных Солдат и преторианцев Улья, сохраняя запрет на обычные шлемы. При выключении возвращает всем Солдатам и преторианцам стандартное no hats = true. После изменения требуется перезапуск игры."
 
 msgid "Allow NPC Hive recruitment"
 msgstr "Разрешить вербовку НИП-Ульев"
@@ -500,9 +497,6 @@ msgstr "При включении (по умолчанию) Playable Hivers кл
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
 msgstr "При включении (по умолчанию) Королевы Ульев с загруженной кастой гигантских Преторианцев получают действие «Родить: Преторианец». Применяется сразу."
 
-msgid "When On (default), all Playable Hivers races (Western Queen, Southern Hive, Deadhive, cloned Praetorians, and enabled external Hive races) can eat Raw Meat and Foul Raw Meat. When Off, Raw Meat and Foul Raw Meat are removed from their special food lists. Requires a game restart after changing."
-msgstr "При включении (по умолчанию) все расы Playable Hivers (Королева Западного Улья, Южный Улей, Мёртвый Улей, клонированные Преторианцы и включённые внешние Ульи) могут есть Сырое мясо и Тухлое сырое мясо. При выключении оба продукта удаляются из их особого рациона. Требуется перезапуск."
-
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "При включении (по умолчанию) клонированные гигантские Преторианцы из Hives Expanded или внешних патчей доступны в создании персонажа и стартах Улья. При выключении скрыты без влияния на существующих Преторианцев в сохранениях. Применяется сразу."
 
@@ -514,6 +508,12 @@ msgstr "При включении (по умолчанию) новорождён
 
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "При включении (по умолчанию) играбельные ульевцы этого Улья невосприимчивы к кислотному дождю, кислотной воде и кислотной почве. При выключении получают обычный урон от кислоты. Применяется сразу."
+
+msgid "Consume raw foods (meat, teeth, fish)"
+msgstr "Поедать сырую пищу (мясо, зубы, рыбу)"
+
+msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
+msgstr "При включении (по умолчанию) играбельные ульевцы этого Улья могут есть сырую пищу (Сырое мясо, Тухлое сырое мясо, Человеческие зубы, сырую рыбу из UWE/модов вроде Крупной и Мелкой рыбы, а также любую другую особую сырую пищу из модов). При выключении сырая пища убирается из рациона этого Улья. После изменения требуется перезапуск игры."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "При включении (по умолчанию) играбельные Королевы всех включённых Ульев доступны в создании персонажа, а старты Королев (Изгнанная Королева, Королева Мёртвого Улья) отображаются. При выключении скрываются без влияния на сохранения. Применяется сразу."
@@ -580,3 +580,96 @@ msgstr "Нормализовать ОЗ преторианцев (баланс U
 
 msgid "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing."
 msgstr "Балансировка Ultimate Hive Mod: при включении (по умолчанию) нормализует всех зарегистрированных играбельных преторианцев Улья к ~половинным ОЗ из Ultimate Hive Mod (300 голова / 250 тело базово, 250/200 Мёртвый Улей, 350/300 Тёмный Улей) независимо от порядка загрузки. При выключении восстанавливает полные ОЗ Hives Expanded (600/400/350 базово, 400/300/250 Мёртвый Улей, 500/400/350 Тёмный Улей) для всех преторианцев. После изменения требуется перезапуск игры."
+
+msgid "Compatibility — Universal Wasteland Expansion"
+msgstr "Совместимость — Universal Wasteland Expansion"
+
+msgid "Propagate Pearl traits to Queen & Praetorian"
+msgstr "Переносить черты Жемчужного Улья на Королеву и преторианца"
+
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
+msgstr "При включении (по умолчанию) переносит фирменный иммунитет Жемчужного Улья к пыльным бурям, быстрое исцеление (4.0) и слабое кровотечение (0.15) на клонов Королевы и преторианца Жемчужного Улья. После изменения требуется перезапуск игры."
+
+msgid "Propagate Primordial swim speed to Praetorian"
+msgstr "Переносить скорость плавания Первородных на преторианца"
+
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
+msgstr "При включении (по умолчанию) переносит фирменную амфибийную 3,0× скорость плавания Первородного Улья на клон преторианца Первородного Улья. После изменения требуется перезапуск игры."
+
+msgid "Use Queen Retexture stats & traits"
+msgstr "Использовать характеристики и черты Queen Retexture"
+
+msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
+msgstr "При включении (по умолчанию) переносит органические характеристики Королев из QueenRetexture.mod (голод 1.5, скорость 70–140, кровотечение 0.1, макс. кровь 75), цвет крови и отсечённые конечности на Южную и Мёртвую Королев Playable Hivers. После изменения требуется перезапуск игры."
+
+msgid "Apply Hive Queen natural armour"
+msgstr "Применять природную броню Королевы Улья"
+
+msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), propagates Hiver Exoskeleton and Hiver Shell natural armour onto Playable Hivers' vanilla-derived Queens. Requires a game restart after changing."
+msgstr "Дополнительная функция Just a Hiver Mod / Ultimate Hive Mod: при включении (по умолчанию) переносит природную броню Экзоскелет и Панцирь Улья на базовых Королев Playable Hivers. После изменения требуется перезапуск игры."
+
+msgid "Apply Praetorian fix body morph"
+msgstr "Применять телосложение из Praetorian fix"
+
+msgid "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing."
+msgstr "Дополнительная функция Praetorian fix: при включении (по умолчанию) применяет массивную модель тела fixed_prae.bod2 из Praetorian fix.mod к рождённым Королевой преторианцам Playable Hivers. После изменения требуется перезапуск игры."
+
+msgid "Apply UHM per-Hive weather immunities"
+msgstr "Применять погодные иммунитеты Ульев из UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing."
+msgstr "Функция Ultimate Hive Mod: при включении (по умолчанию) переносит погодные иммунитеты UHM (газ у Западного, ожог у Южного, газ/ожог/пыль у Королев, пыль у Тёмного, газ/ожог у Первородного) на клоны Playable Hivers. При выключении убирает добавленные UHM некислотные иммунитеты, сохраняя исходные. После изменения требуется перезапуск игры."
+
+msgid "Apply UHM Hive & Queen stat rebalance"
+msgstr "Применять ребаланс характеристик Ульев и Королев из UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
+msgstr "Функция Ultimate Hive Mod: при включении (по умолчанию) переносит самоисцеление/физиологию Королев и ребаланс Южного/Мёртвого Улья/преторианцев/внешних Ульев из UHM на клоны Playable Hivers. При выключении восстанавливает исходные характеристики ванили и модов (включая самоисцеление Тёмного преторианца и скорость лечения Жемчужного Улья). После изменения требуется перезапуск игры."
+
+msgid "Apply UHM equipment slot unlocks"
+msgstr "Применять разблокировку слотов снаряжения из UHM"
+
+msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing."
+msgstr "Функция Ultimate Hive Mod: при включении (по умолчанию) переносит разблокировку слотов рубашек из UHM (no shirts = false) на Мёртвый Улей, Королев и преторианцев Playable Hivers. Слоты шлема Hiver Shell для солдат и преторианцев управляются в разделе Совместимость — Just a Hiver Mod. После изменения требуется перезапуск игры."
+
+msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
+msgstr "Применять безоружную атаку Улья из UWE (FISTS- hiver)"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
+msgstr "Функция Universal Wasteland Expansion: при включении (по умолчанию) переносит особую безоружную атаку FISTS- hiver из UWE на затронутые UWE линии Playable Hivers. При выключении возвращает стандартные кулаки. После изменения требуется перезапуск игры."
+
+msgid "Apply UWE Soldier & Deadhive gas immunity"
+msgstr "Применять газовый иммунитет солдат и Мёртвого Улья из UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing."
+msgstr "Функция Universal Wasteland Expansion: при включении (по умолчанию) переносит иммунитет к газу из UWE на Южных солдат и Мёртвый Улей Playable Hivers. После изменения требуется перезапуск игры."
+
+msgid "Apply UWE Hiver stat & anatomy overhaul"
+msgstr "Применять переработку характеристик и анатомии Улья из UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
+msgstr "Функция Universal Wasteland Expansion: при включении (по умолчанию) переносит диапазон крови, обзор, ОЗ/шансы попадания по частям тела, голод/навыки Мёртвого Улья и разблокировку рубашек Мёртвого Улья/Королев из UWE на базовые расы Playable Hivers. После изменения требуется перезапуск игры."
+
+msgid "Apply UWE Praetorian extra attack slots"
+msgstr "Применять доп. слоты атаки преторианцев из UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), preserves UWE's 2 extra attack slots across UWE-supported playable Praetorians. When Off, resets UWE Praetorian extra attack slots to 0. Requires a game restart after changing."
+msgstr "Функция Universal Wasteland Expansion: при включении (по умолчанию) сохраняет 2 доп. слота атаки из UWE для поддерживаемых UWE играбельных преторианцев. При выключении сбрасывает их до 0. После изменения требуется перезапуск игры."
+
+msgid "Apply UWE Hiver heads, Leisure anims & bed AI"
+msgstr "Применять головы, анимации Leisure и ИИ кровати из UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's expanded Hiver head variants, body mask, Leisure Objects animations, and get-out-of-bed AI goal onto Playable Hivers' UWE-touched Hivers. Requires a game restart after changing."
+msgstr "Функция Universal Wasteland Expansion: при включении (по умолчанию) переносит расширенные варианты голов, маску тела, анимации Leisure Objects и цель ИИ вставания с кровати из UWE на затронутые UWE расы Playable Hivers. После изменения требуется перезапуск игры."
+
+msgid "Apply UWE Hive trader & Wrath of the Fog hooks"
+msgstr "Применять хуки торговцев Улья и Wrath of the Fog из UWE"
+
+msgid "Universal Wasteland Expansion feature: when On (default), gates UWE's expanded Hive traders/bars/caravans with per-Hive Western trade toggles, registers The Southern Hive Exile for starter research, and aligns Deadhive race-group parity for Wrath of the Fog recruitment. Requires a game restart after changing."
+msgstr "Функция Universal Wasteland Expansion: при включении (по умолчанию) подчиняет расширенных торговцев/бары/караваны Улья из UWE настройкам торговли с Западным Ульем, регистрирует старт The Southern Hive Exile для стартовых исследований и согласует расовую группу Мёртвого Улья для найма в Wrath of the Fog. После изменения требуется перезапуск игры."
+
+msgid "Extend UWE universal mechanics to external Hive mods"
+msgstr "Распространять общие механики UWE на внешние моды Ульев"
+
+msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
+msgstr "Необязательная межмодовая унификация (по умолчанию выкл.): при включении распространяет активные общие механики боя, анимаций и ИИ из UWE (FISTS- hiver, анимации Leisure Objects, цель ИИ вставания с кровати и доп. слоты атаки преторианцев) на другие загруженные внешние моды Ульев без изменения их базовых характеристик. После изменения требуется перезапуск игры."
