@@ -1,0 +1,42 @@
+---
+title: Deadhive (Fogmen)
+description: Playable Deadhive (Fogmen) castes, lore-accurate survival defaults, predatory feeding, hostility, and recruitment.
+---
+
+The **Deadhive** (`Deadhive` race group) makes Kenshi's Fogmen playable as a full four-caste Hive — **Deadhive Worker**, **Deadhive Soldier**, **Deadhive Prince**, and an organic **Deadhive Queen** — with lore-accurate defaults tuned for an aggressive, predatory swarm playstyle.
+
+## Castes
+
+| Caste | Role & Baseline Notes |
+| --- | --- |
+| **Deadhive Worker** | Fragile, expendable Fogman worker cloned from vanilla Deadhive Worker with Hiver raw-food diet and acid immunity. |
+| **Deadhive Soldier** | Fog Heavy equivalent cloned from vanilla Deadhive Soldier with standardized `no hats = true`. |
+| **Deadhive Prince** | Fog Prince equivalent; qualifies as a default Deadhive recruiter when [Same-Hive Recruitment](../mechanics/recruitment.md) is enabled. |
+| **[Deadhive Queen](./queens.md)** | Playable organic Deadhive Queen (`is robot = false`, `hunger rate = 3.0`, speed skill `60–90`) able to rapidly replenish the swarm at half the default hunger cost of Western/Southern Queens. Uses Western Queen visuals by default unless an optional visual mod is installed (see [Compatibility](../compatibility/equipment-visuals/queen-retexture.md)). |
+
+## Lore-accurate Deadhive defaults
+
+Unlike Western and Southern Hives, Deadhive starts with four distinctive default behaviors active out of the box (every one of which can be adjusted live midgame):
+
+1. **50% birth hunger costs & faster newborn recovery:**
+   - Worker Drone: **`50`** hunger (vs `100`)
+   - Soldier Drone: **`90`** hunger (vs `180`)
+   - Prince: **`115`** hunger (vs `230`)
+   - Queen: **`115`** hunger (vs `230`)
+   - Newborn recovery unconsciousness: **`300 s`** (vs `600 s`)
+2. **Attacked on sight (`On` by default):** Non-exempt NPC factions attack your Deadhive characters on sight regardless of faction alliance — without lowering your faction reputation or pulling non-Deadhive squadmates into automatic aggro. See [Faction Relations & Hostility](../mechanics/faction-relations.md).
+3. **Predatory Feeding (`Consume corpses = On` and `Feed on incapacitated = On` by default):** Deadhive characters can hold right-click eligible non-robot corpses, unconscious victims, and restrained captives to **Feed** — consuming body parts to restore hunger and building up victim-coloured bloodspatter. See [Predatory Feeding](../mechanics/predatory-feeding.md).
+4. **Acid immunity (`On` by default, live toggle) & raw foods (`On` by default, restart):** Protects against acid hazards while allowing raw meat and human teeth diets.
+
+## Wild Fogmen recognition & recruitment
+
+By default, wild Deadhive patrols remain hostile to your squad just like in vanilla Kenshi. If you want a Fog Islands swarm campaign:
+
+- Enable **Hive Factions → NPC Hives recognize matching player Hivers** so unprovoked wild Fogmen stop attacking, kidnapping, or eating your Deadhive characters (non-Deadhive squadmates are still fair game for wild Fogmen!).
+- Enable **Hive Factions → Allow NPC Hive recruitment** so Deadhive Princes and Queens (or any Deadhive caste when **Any Hive caste can recruit** is On) can talk to wild Fogmen and mirror their `/WREE/!` scream (`<scream> (recruit)`) to recruit them directly into your squad.
+
+## Settings & related guides
+
+- Tune Deadhive rules live under **Settings → Mods → Playable Hivers → Deadhive** — see [Per-Hive Settings](../settings/reference.md#per-hive-settings).
+- Play the dedicated Fog Islands start in [Deadhive Queen Scenario](../scenarios/deadhive-queen.md).
+- Master the nutrition formulas, crime rules, and strategies in [Predatory Feeding](../mechanics/predatory-feeding.md).

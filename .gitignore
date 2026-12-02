@@ -19,6 +19,10 @@ workshop-staging/
 meitou.local.json
 meitou.user.json
 /docs/store/*.md
+docs-site/node_modules/
+docs-site/build/
+docs-site/.docusaurus/
+docs-site/.cache-loader/
 *.log
 .DS_Store
 Thumbs.db

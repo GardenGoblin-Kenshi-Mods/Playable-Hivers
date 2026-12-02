@@ -1,0 +1,71 @@
+name: docs-ci
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'docs-site/**'
+      - '.github/workflows/docs-*.yml'
+      - '.github/scripts/docs_snapshot.py'
+      - '.github/scripts/test_docs_snapshot.py'
+  pull_request:
+    paths:
+      - 'docs-site/**'
+      - '.github/workflows/docs-*.yml'
+      - '.github/scripts/docs_snapshot.py'
+      - '.github/scripts/test_docs_snapshot.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run docs snapshot helper unit tests
+        run: python3 -m unittest discover -s .github/scripts -p 'test_docs_*.py' -v
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+
+      - name: Install dependencies
+        working-directory: docs-site
+        run: npm ci
+
+      - name: Typecheck Docusaurus config and sidebars
+        working-directory: docs-site
+        run: npm run typecheck
+
+      - name: Build production docs site (checks links, anchors, MDX, assets)
+        working-directory: docs-site
+        run: npm run build
+
+      - name: Upload rendered docs preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event_name == 'pull_request' && format('docs-preview-pr-{0}', github.event.pull_request.number) || format('docs-preview-{0}', github.sha) }}
+          path: docs-site/build
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Write preview instructions to job summary
+        run: |
+          {
+            echo "## Documentation build & preview"
+            echo ""
+            echo "- Production build succeeded with strict broken-link, broken-anchor, and MDX checks."
+            echo "- Download the uploaded **docs-preview** artifact from this run to inspect the rendered static site locally:"
+            echo ""
+            echo '```bash'
+            echo 'mkdir -p preview/Playable-Hivers && unzip docs-preview-*.zip -d preview/Playable-Hivers'
+            echo 'python3 -m http.server 8000 --directory preview'
+            echo '# Open http://localhost:8000/Playable-Hivers/'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

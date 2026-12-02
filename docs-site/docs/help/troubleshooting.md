@@ -1,0 +1,73 @@
+---
+title: Troubleshooting
+description: General troubleshooting hub for installation, debug logging, birth/feeding issues, and compatibility diagnostics in Playable Hivers.
+---
+
+This page is the central troubleshooting guide for Playable Hivers. For mod-specific compatibility edge cases or mid-campaign mod removal recovery, see [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md) and the relevant integration page under [Compatibility](../compatibility/overview.md).
+
+## Enabling debug logging
+
+When diagnosing unexpected behavior, launch Meitou Client with **`MEITOU_PLAYABLE_HIVERS_DEBUG=1`** set in your environment:
+
+- **Linux / macOS:**
+  ```bash
+  MEITOU_PLAYABLE_HIVERS_DEBUG=1 /path/to/MeitouClient
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  $env:MEITOU_PLAYABLE_HIVERS_DEBUG="1"
+  .\MeitouClient.exe
+  ```
+
+Inspect Meitou's `log.txt` for lines prefixed with `playable-hivers:` or `PlayableHivers:`:
+
+- Startup language detection (`language=<code>; translationsLoaded=<bool>`)
+- Detected external Workshop mods, companion patches, and cloned race IDs (`EditData` / `EditLateData`)
+- Queen birth requests, spawn IDs, editor handoffs, and post-editor KO commands
+- Predatory feeding starts, stops, and target validations
+- **`INCOMPATIBLE MOD DETECTED`** and save-recovery messages (these are logged **unconditionally**, even without `MEITOU_PLAYABLE_HIVERS_DEBUG=1`).
+
+## Common issues
+
+### Mod does not load or fails version check
+
+- Verify you are running **Meitou Client `>=0.25.0`** (API v4).
+- Confirm the extracted folder structure is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod` with `PlayableHivers.dll`, `meitou.json`, and `locale/` sitting directly beside `PlayableHivers.mod`.
+- Confirm `PlayableHivers.mod` is enabled in your launcher or `mods.cfg`.
+
+### Startup warning about `QueenBirth.mod` or `DarkHiveBirthing.mod`
+
+Playable Hivers logs an error and displays a one-time startup warning if either RE_Kenshi native DLL mod is active. Disable `QueenBirth.mod` (`3777203526`) and `DarkHiveBirthing.mod` (`3786129514`) in `mods.cfg` — Playable Hivers replaces both natively.
+
+### `Give birth` does not appear or fails
+
+- Ensure **Settings → Mods → Playable Hivers → Birth → Allow Queen births** is **On**.
+- Ensure the Queen is **alive**, belongs to the player faction, and is **selected** when you **hold right-click** directly on her.
+- If the birth modal confirms but posts an error, check that your squad/faction is not at the member limit, the Queen has enough hunger, and her cooldown has expired. Failed births never consume hunger or knock out the Queen.
+
+### `Feed` does not appear or stops unexpectedly
+
+- Check that the selected Hiver's own Hive has **Consume corpses** (dead targets) or **Feed on incapacitated** (downed/caged targets) enabled.
+- Feeders already at `>= 298 / 300` effective hunger (including stomach food still digesting), in combat, carrying a body, or imprisoned cannot start a new feed order.
+- Robots/Skeletons, carried targets, and living player-faction squadmates cannot be fed on.
+- See [Predatory Feeding — Troubleshooting and limitations](../mechanics/predatory-feeding.md#troubleshooting-and-limitations).
+
+### Settings changes did not take effect
+
+- Settings marked **Live** in the [Settings Reference](../settings/reference.md) apply immediately (or on next New Game for `Starts`, or next vendor restock for `Blueprints`).
+- Settings marked **Restart** (such as **Consume raw foods (meat, teeth, fish)** and all **Compatibility — ...** toggles) are data-phase settings read from `meitou.user.json` on startup — **restart Meitou Client** after changing them.
+
+### Duplicate Hiver races or missing compatibility features
+
+- Check `log.txt` with `MEITOU_PLAYABLE_HIVERS_DEBUG=1` to confirm the external mod's `.mod` file was detected in `EditData`.
+- Verify the external Hive's master toggle (**Enable `<Hive>` compatibility**) is **On** (and restart if you changed it).
+- Verify whether the mod is in the [Supported Mods Matrix](../compatibility/overview.md).
+
+## Reporting a bug
+
+Open an issue on [GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues) (issues posted on Steam Workshop or Nexus Mods may be missed) and include:
+
+1. Your **Meitou Client** version and **Playable Hivers** version.
+2. Your `mods.cfg` load order.
+3. Relevant `PlayableHivers:` lines from Meitou's `log.txt` (ideally with `MEITOU_PLAYABLE_HIVERS_DEBUG=1`).
+4. Steps to reproduce and whether it occurs on a new game or an existing save.

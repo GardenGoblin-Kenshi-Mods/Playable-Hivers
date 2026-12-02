@@ -1,0 +1,174 @@
+name: docs-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Published release tag to snapshot (e.g. v0.1.0). Leave blank to publish Dev from this branch without snapshotting.'
+        type: string
+        required: false
+        default: ''
+
+concurrency:
+  group: github-pages-docs-deploy
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out default branch (authoritative versioned snapshots)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: work/main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Check out dispatched ref for Dev build
+        if: inputs.release_tag == ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          path: work/dev
+
+      - name: Validate and check out release tag
+        if: inputs.release_tag != ''
+        id: tag_info
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          version="$(python3 work/main/.github/scripts/docs_snapshot.py normalize-version "$RELEASE_TAG")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          state="$(python3 work/main/.github/scripts/docs_snapshot.py check-snapshot \
+            --docs-site work/main/docs-site \
+            --version "$version")"
+          echo "snapshot_state=$state" >> "$GITHUB_OUTPUT"
+          echo "Release tag $RELEASE_TAG -> version $version (existing snapshot state: $state)"
+
+      - name: Check out release tag source for new snapshot
+        if: inputs.release_tag != '' && steps.tag_info.outputs.snapshot_state == 'absent'
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+          path: work/tag
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Create and persist immutable release docs snapshot
+        if: inputs.release_tag != '' && steps.tag_info.outputs.snapshot_state == 'absent'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.tag_info.outputs.version }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ ! -f work/tag/docs-site/package.json ]]; then
+            echo "::error::Release tag $RELEASE_TAG does not contain docs-site/package.json; cannot snapshot."
+            exit 1
+          fi
+
+          python3 work/main/.github/scripts/docs_snapshot.py prepare-tag-snapshot \
+            --main-docs-site work/main/docs-site \
+            --tag-docs-site work/tag/docs-site \
+            --out-dir work/tag-site
+
+          (
+            cd work/tag-site
+            npm ci
+            npx docusaurus docs:version "$VERSION"
+          )
+
+          sync_result="$(python3 work/main/.github/scripts/docs_snapshot.py sync-snapshot-to-main \
+            --built-docs-site work/tag-site \
+            --main-docs-site work/main/docs-site \
+            --version "$VERSION")"
+          echo "Snapshot sync result: $sync_result"
+
+          if [[ "$sync_result" == "updated" ]]; then
+            cd work/main
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs-site/versions.json \
+              "docs-site/versioned_docs/version-${VERSION}" \
+              "docs-site/versioned_sidebars/version-${VERSION}-sidebars.json"
+            git commit -m "docs(version): snapshot docs for v${VERSION} [skip ci]"
+
+            pushed=false
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:${DEFAULT_BRANCH}"; then
+                pushed=true
+                break
+              fi
+              echo "Push attempt ${attempt} failed; fetching and rebasing onto origin/${DEFAULT_BRANCH}..."
+              git fetch origin "${DEFAULT_BRANCH}"
+              git rebase "origin/${DEFAULT_BRANCH}"
+              # Re-verify snapshot wasn't added concurrently by another run.
+              if [[ -z "$(git status --porcelain)" ]] && git diff --quiet "origin/${DEFAULT_BRANCH}" HEAD; then
+                pushed=true
+                break
+              fi
+            done
+
+            if [[ "$pushed" != "true" ]]; then
+              branch="docs/snapshot-v${VERSION}"
+              echo "::warning::Direct push to ${DEFAULT_BRANCH} was rejected; opening fallback PR on ${branch}."
+              git push origin "HEAD:${branch}" --force-with-lease
+              gh pr create \
+                --base "$DEFAULT_BRANCH" \
+                --head "$branch" \
+                --title "docs(version): snapshot docs for v${VERSION}" \
+                --body "Automated immutable Docusaurus snapshot generated from release tag \`${RELEASE_TAG}\`. Direct push to \`${DEFAULT_BRANCH}\` was blocked (e.g. branch protection); merge this PR so future builds preserve this version snapshot."
+            fi
+          fi
+
+      - name: Prepare combined Dev + released versions build directory
+        if: inputs.release_tag == ''
+        run: |
+          python3 work/main/.github/scripts/docs_snapshot.py prepare-dev-build \
+            --main-docs-site work/main/docs-site \
+            --dev-docs-site work/dev/docs-site \
+            --out-dir work/site-to-build
+
+      - name: Use main workspace for release deployment build
+        if: inputs.release_tag != ''
+        run: |
+          rm -rf work/site-to-build
+          cp -R work/main/docs-site work/site-to-build
+
+      - name: Install dependencies and build production site
+        working-directory: work/site-to-build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: work/site-to-build/build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

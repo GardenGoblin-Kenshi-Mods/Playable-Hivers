@@ -180,3 +180,24 @@ jobs:
       dry_run: false
       skip_if_unconfigured: ${{ inputs.release_tag == '' }}
     secrets: inherit
+
+  dispatch-docs:
+    needs: [resolve-release]
+    if: needs.resolve-release.outputs.tag_name != ''
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch immutable release docs snapshot and Pages deployment
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve-release.outputs.tag_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            "/repos/${{ github.repository }}/actions/workflows/docs-deploy.yml/dispatches" \
+            -f "ref=${DEFAULT_BRANCH}" \
+            -f "inputs[release_tag]=${TAG}"

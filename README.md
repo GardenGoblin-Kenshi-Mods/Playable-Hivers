@@ -6,13 +6,13 @@ Play as Hive, Southern Hive, and Deadhive — including organic Queens who give 
 
 ## Features
 
-- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and organic Queen races (live **Races → Playable Queens** and **Playable Praetorians** toggles).
-- Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles for custom starts, `Hive Buildings` starter research, and optional `HiveBuildings.mod` `Hive Technology` starter research, plus 16-material hive structures).
-- Optionally sells the `Hive Buildings` blueprint across town and caravan vendors via a live toggle (Off by default) with a configurable roll weight (`0.25`–`5.0×`).
-- Hold right-click a selected Queen for `Give birth` to open a single-select birth picker showing the Queen's current hunger, cooldown status, and caste cards (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` when that Hive's Praetorian is loaded) with 3D portraits and live per-Hive hunger costs (Deadhive defaults to 50% of Western/Southern/external Hives and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), API v4 recruit editor, and Queen/newborn recovery KO durations.
-- Built-in, load-order-independent compatibility for **24 Hiver Workshop mods & companion patches** — including `QueenRetexture.mod`, `Hives Expanded`, `Praetorian fix`, `Hive Prosthetics`, `Just a Hiver Mod`, `Playable Races Unlocked`, `Unlocked Subraces`, `Pearl Hive`, `Radiant Primordial Hive`, `Northern Hive Race`, `Dark Hive`, `Veil Hive`, `Hive Life`, `Ashen Hive`, `Visceral Hive`, `Universal Wasteland Expansion`, `Ultimate Hive Mod`, `HiveBuildings.mod`, and `Hoser's Hive Buildings` — with collapsible per-Hive toggles and automatic mid-save recovery ([Mod Compatibility Guide](docs/wiki/mod-compatibility.md)).
-- Grants per-Hive raw foods diets (**<Hive> → Consume raw foods (meat, teeth, fish)**, On by default — meat, teeth, UWE/modded fish & raw foods) and per-Hive bidirectional acid immunity, with racial dialogue recognition, vanilla Hive shirt wearability, and per-Hive **Western Hivers trade with this Hive** toggles (Off by default; fixes Western robotics shopkeepers too).
-- Standardized per-Hive gameplay toggles (**Deadhive** defaults to **Attacked on sight = On** and **Feeding = On**; others **Off**): predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, limb degradation, efficiency/speed sliders, sneak break/resume, crime rules), per-character attack-on-sight, NPC Hive recognition, and guarded same-Hive NPC recruitment.
+- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races → Playable Queens** and **Playable Praetorians** toggles).
+- Converts playable Queens to organic (`is robot = false`, hunger bar, `60–90` speed range) so they match other Hivers and have a proper hunger mechanic to fuel birthing.
+- Hold right-click a selected Queen for `Give birth` to open a single-select birth picker with 3D caste portraits, live per-Hive hunger costs (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` when loaded; Deadhive defaults to 50% costs and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), recruit editor handoff, and recovery KO timers.
+- Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` starter research, 16-material hive structures, and an optional vendor blueprint roll).
+- Built-in, load-order-independent compatibility for **24 Hiver Workshop mods & companion patches** (external Hive lineages, `Hives Expanded`, `UWE`, `Ultimate Hive Mod`, `QueenRetexture.mod`, equipment, race unlockers, and Hive building mods) with collapsible per-Hive toggles and automatic mid-save recovery ([Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
+- Grants per-Hive raw foods diets (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, modded fish/raw foods) and live bidirectional acid immunity, with racial dialogue recognition, vanilla Hive shirt wearability, and live per-Hive **Western Hivers trade with this Hive** toggles (including Western robotics shopkeepers).
+- Standardized live per-Hive gameplay toggles (**Deadhive** defaults to **Attacked on sight = On** and **Feeding = On**; others **Off**): predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, efficiency/speed sliders, stealth/crime rules), per-character attack-on-sight, NPC Hive recognition, and guarded same-Hive NPC recruitment.
 - Full localization across all 9 non-English Kenshi languages (settings, menus, notices, races, starts, and research).
 
 ## Requirements
@@ -118,11 +118,13 @@ For me AI is a tool that makes creative projects like this more accessible. I wo
 
 ## Documentation
 
-- `docs/wiki/mod-compatibility.md`: public Mod Compatibility Guide (supported mods, incompatible/redundant mods, per-Hive defaults, save-safety).
+- **[Playable Hivers Wiki (GitHub Pages)](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/)**: full player guide, mechanics reference, settings reference, and compatibility guides (`docs-site/`).
+- `docs/wiki/mod-compatibility.md`: technical Mod Compatibility Guide (supported mods, incompatible/redundant mods, per-Hive defaults, save-safety).
 - `docs/behaviors.md`: authoritative behavior & feature specification (testing North Star).
 - `docs/package.md`: packaging, staging, load order, and debug trace.
 - `docs/source-behavior.md`: inspected source behavior.
 - `docs/implementation-notes.md`: port mapping, design decisions, and runtime invariants.
+- `docs-site/README.md`: local Docusaurus development (solo Nix flake or plain Node/npm) and release versioning workflow.
 - `AGENTS.md`: mod-local agent guidance for AI coding assistants.
 
 ## License
