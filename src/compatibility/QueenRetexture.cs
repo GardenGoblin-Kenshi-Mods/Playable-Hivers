@@ -161,16 +161,14 @@ static class QueenRetexture
         edit.References[category] = refs;
     }
 
-    /// <summary>
-    /// Saved <see cref="HiveSettings.UseAlternateQueenMeshes"/> from <c>meitou.user.json</c>, defaulting to <c>true</c>.
-    /// </summary>
-    public static bool SavedUseAlternateOrDefault(string modId) =>
-        UserSettingsFile.ReadBoolOrDefault(modId, nameof(HiveSettings.UseAlternateQueenMeshes), defaultValue: true);
-
     static void ReplaceHeadLists(FcsRecord edit, GameRecord existingTarget, GameRecord donor)
     {
         foreach (string list in HeadLists)
         {
+            var donorRefs = donor.GetReferences(list);
+            if (donorRefs.Count == 0)
+                continue;
+
             var toRemove = new HashSet<string>(StringComparer.Ordinal);
             foreach (var r in existingTarget.GetReferences(list))
                 toRemove.Add(r.TargetStringId);
@@ -184,7 +182,6 @@ static class QueenRetexture
                 }
             }
 
-            var donorRefs = donor.GetReferences(list);
             var donorIds = donorRefs
                 .Select(r => r.TargetStringId)
                 .ToHashSet(StringComparer.Ordinal);

@@ -4,7 +4,7 @@ namespace PlayableHivers;
 
 /// <summary>
 /// Live Mods-page reads for systems, UI verbs, and Harmony patches (never cache across ticks).
-/// All per-Hive behaviors are indexed cleanly by <see cref="HiveId"/> across all 13 built-in and external Hives.
+/// All per-Hive behaviors are indexed cleanly by <see cref="HiveId"/> across all 16 built-in and external Hives.
 /// </summary>
 public sealed class SettingsBridge(HiveSettings settings)
 {

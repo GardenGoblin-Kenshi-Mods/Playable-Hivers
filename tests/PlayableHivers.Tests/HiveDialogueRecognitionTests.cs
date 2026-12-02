@@ -437,13 +437,10 @@ public sealed class HiveDialogueRecognitionTests
         mod.Records.Add(Merge("1533856-rebirth.mod", FcsRecordType.RaceGroup, "Southern Hive", r =>
             r.References["races"] =
             [
-                FcsReference.Removed("57770-Newwworld.mod"),
-                FcsReference.Removed("57771-Newwworld.mod"),
-                FcsReference.Removed("57772-Newwworld.mod"),
                 Ref(SouthernWorkerRaceId),
                 Ref(SouthernQueenRaceId),
             ]));
-        mod.Records.Add(Rec("44-PlayableHivers.mod", FcsRecordType.RaceGroup, "Fogmen", r =>
+        mod.Records.Add(Rec("44-PlayableHivers.mod", FcsRecordType.RaceGroup, "Deadhive", r =>
             r.References["races"] = [Ref(FogWorkerRaceId), Ref(FogQueenRaceId)]));
 
         mod.Records.Add(Merge("43342-rebirth.mod", FcsRecordType.DialogueLine, "DIALOGUE_LINE", r =>

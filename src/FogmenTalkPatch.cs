@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Reflection;
 using HarmonyLib;
+using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Game.Host;
 using Meitou.Simulation;
@@ -29,6 +30,7 @@ static class FogmenTalkRuntime
     static SettingsBridge? _bridge;
     static Action<string>? _log;
     static PlayableHiversTranslator _translator = PlayableHiversTranslator.English;
+    static FactionRelations? _relations;
 
     internal static SettingsBridge? Bridge => _bridge;
     internal static Action<string>? Log => _log;
@@ -38,7 +40,10 @@ static class FogmenTalkRuntime
         _bridge = bridge;
         _log = log;
         _translator = translator ?? PlayableHiversTranslator.English;
+        _relations = null;
     }
+
+    internal static void BindRelations(FactionRelations? relations) => _relations = relations;
 
     /// <summary>Formats the mirrored recruitment reply (<c>&lt;scream&gt; (recruit)</c>) through the active mod translator.</summary>
     internal static string TranslateRecruitChoice(string npcScream) =>
@@ -153,7 +158,7 @@ static class FogmenTalkRuntime
             return false;
 
         string targetRaceId = target.Appearance?.Race?.StringId ?? "";
-        if (!HiveLineageRegistry.TryGetNpcHive(relations: null, factionIndex: -1, targetRaceId, out var targetHive))
+        if (!HiveLineageRegistry.TryGetNpcHive(_relations, target.Faction, targetRaceId, out var targetHive))
             return false;
 
         var nearestLead = ResolveNearestLead(pointerView, target);
@@ -186,7 +191,7 @@ static class FogmenTalkRuntime
                 ClearCachedRelationTag(recruitEntries, index);
         }
 
-        int highWater = characters.HighWater;
+        int highWater = Math.Min(characters.HighWater, characters.Next.Length);
         for (int otherSlot = 0; otherSlot < highWater; otherSlot++)
         {
             if (otherSlot == recruitSlot)

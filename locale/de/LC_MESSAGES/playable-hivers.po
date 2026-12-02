@@ -46,14 +46,14 @@ msgstr "Geburt"
 msgid "Allow Queen births"
 msgstr "Königinnen-Geburten erlauben"
 
-msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
-msgstr "Wenn Ein (Standard), zeigen ausgewählte Spieler-Königinnen beim Gedrückthalten der rechten Maustaste Geburtsaktionen an. Wenn Aus, sind Geburtsmenüs und -befehle deaktiviert, ohne bestehende Königinnen zu entfernen. Wirkt sofort im laufenden Spiel."
+msgid "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Wenn Ein (Standard), zeigen ausgewählte Spieler-Königinnen beim Rechtsklick-Halten die Aktion „Gebären“, die das Geburtsfenster öffnet. Wenn Aus, sind Geburtsmenüs und -befehle deaktiviert, ohne vorhandene Königinnen zu entfernen. Gilt sofort im Spiel."
 
 msgid "Allow Queen offspring"
 msgstr "Königinnen-Nachkommen erlauben"
 
-msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
-msgstr "Wenn Ein (Standard), können Königinnen neben Drohnen, Soldatendrohnen und Prinzen auch neue Königinnen gebären. Wenn Aus, wird die Option „Gebären: Königin“ ausgeblendet und gesperrt. Wirkt sofort im laufenden Spiel."
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame."
+msgstr "Wenn Ein (Standard), können Königinnen zusätzlich zu Drohnen, Soldatendrohnen und Prinzen auch neue Königinnen gebären. Wenn Aus, wird die Option „Königin“ im Geburtsfenster ausgeblendet und gesperrt. Gilt sofort im Spiel."
 
 msgid "Queen unconscious after birth"
 msgstr "Königin nach Geburt bewusstlos"
@@ -158,21 +158,6 @@ msgstr "Fressen"
 
 msgid "Feeding"
 msgstr "Frisst"
-
-msgid "Give birth: Drone ({1})"
-msgstr "Gebären: Drohne ({1})"
-
-msgid "Give birth: Soldier Drone ({1})"
-msgstr "Gebären: Soldatendrohne ({1})"
-
-msgid "Give birth: Prince ({1})"
-msgstr "Gebären: Prinz ({1})"
-
-msgid "Give birth: Queen ({1})"
-msgstr "Gebären: Königin ({1})"
-
-msgid "Give birth: Praetorian ({1})"
-msgstr "Gebären: Prätorianer ({1})"
 
 msgid "Give birth"
 msgstr "Gebären"
@@ -494,8 +479,8 @@ msgstr "Wenn Ein (Standard), beginnen Schwarm-Starts mit freigeschalteter Forsch
 msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
 msgstr "Wenn Ein (Standard), klont und integriert Playable Hivers diese externe Schwarm-Mod vollständig mit Königinnen-Geburten, Dialogen, Ausrüstung und schwarmbezogenem Verhalten. Wenn Aus, bleiben die Originalvölker ungeklont (gespeicherte Charaktere werden sauber auf ihr Quellvolk wiederhergestellt). Erfordert nach Änderung einen Neustart."
 
-msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
-msgstr "Wenn Ein (Standard), erhalten Königinnen eines Schwarms mit geladener Riesen-Prätorianer-Kaste die Aktion „Gebären: Prätorianer“. Wirkt sofort im laufenden Spiel."
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
+msgstr "Wenn Ein (Standard), erhalten Königinnen eines Schwarmvolks mit geladener Prätorianer-Kaste die Option „Prätorianer“ im Geburtsfenster. Gilt sofort im Spiel."
 
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "Wenn Ein (Standard), erscheinen geklonte Riesen-Prätorianer aus Hives Expanded oder externen Prätorianer-Patches in der Charaktererstellung und in Schwarm-Starts. Wenn Aus, werden sie dort ausgeblendet, ohne bestehende Prätorianer in laufenden Spielständen zu beeinflussen. Wirkt sofort."

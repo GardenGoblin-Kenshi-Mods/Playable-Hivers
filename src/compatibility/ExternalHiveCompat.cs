@@ -36,6 +36,7 @@ static class ExternalHiveCompat
     static readonly Dictionary<string, string> s_nameFixes = new(StringComparer.Ordinal)
     {
         ["Sabdstorm Hive Queen"] = "Sandstorm Hive Queen",
+        ["Dark Hive DQuen"] = "Dark Hive Queen",
     };
 
     /// <summary>Returns whether any race belonging to <paramref name="spec"/> is loaded in <paramref name="data"/>.</summary>
@@ -123,15 +124,15 @@ static class ExternalHiveCompat
                 : session.UserSettings.ReadBoolOrDefault(spec.EnableSettingProperty, defaultValue: true);
 
             session.Lineages.MarkHiveLoaded(spec.Hive, isEnabled);
-            RegisterFactionsAndStarts(session, spec);
 
             if (!isEnabled)
             {
-                RegisterDisabledHiveUnclonedRaces(session, spec);
                 session.Log(FormattableString.Invariant(
-                    $"compat ExternalHive ({spec.DisplayName}): disabled by {spec.EnableSettingProperty} — skipping runtime cloning"));
+                    $"compat ExternalHive ({spec.DisplayName}): disabled by {spec.EnableSettingProperty} — skipping runtime cloning and leaving external records untouched"));
                 continue;
             }
+
+            RegisterFactionsAndStarts(session, spec);
 
             session.TryRunPass(FormattableString.Invariant($"ExternalHive({spec.DisplayName})"), () =>
             {
@@ -154,44 +155,44 @@ static class ExternalHiveCompat
         string? targetGroupId = ResolveTargetRaceGroupId(session.Data, spec);
         int clonedCastes = 0;
 
-        bool hasWorker = CloneCasteIfPresent(
-            session, spec, HiveCaste.Worker, workerSource, spec.CloneWorkerId, spec.SpawnWorkerCharId, targetGroupId, allowRawMeatDiet);
-        if (hasWorker)
+        bool hasWorker = workerSource is not null
+            && CloneCasteIfPresent(session, spec, HiveCaste.Worker, workerSource, spec.CloneWorkerId, spec.SpawnWorkerCharId, targetGroupId, allowRawMeatDiet);
+        if (hasWorker && workerSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Worker, workerSource!, spec.SourceWorkerId, spec.AlternateWorkerIds, spec.CloneWorkerId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Worker, workerSource, spec.SourceWorkerId, spec.AlternateWorkerIds, spec.CloneWorkerId);
         }
 
-        bool hasSoldier = CloneCasteIfPresent(
-            session, spec, HiveCaste.Soldier, soldierSource, spec.CloneSoldierId, spec.SpawnSoldierCharId, targetGroupId, allowRawMeatDiet);
-        if (hasSoldier)
+        bool hasSoldier = soldierSource is not null
+            && CloneCasteIfPresent(session, spec, HiveCaste.Soldier, soldierSource, spec.CloneSoldierId, spec.SpawnSoldierCharId, targetGroupId, allowRawMeatDiet);
+        if (hasSoldier && soldierSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Soldier, soldierSource!, spec.SourceSoldierId, spec.AlternateSoldierIds, spec.CloneSoldierId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Soldier, soldierSource, spec.SourceSoldierId, spec.AlternateSoldierIds, spec.CloneSoldierId);
         }
 
-        bool hasPrince = CloneCasteIfPresent(
-            session, spec, HiveCaste.Prince, princeSource, spec.ClonePrinceId, spec.SpawnPrinceCharId, targetGroupId, allowRawMeatDiet);
-        if (hasPrince)
+        bool hasPrince = princeSource is not null
+            && CloneCasteIfPresent(session, spec, HiveCaste.Prince, princeSource, spec.ClonePrinceId, spec.SpawnPrinceCharId, targetGroupId, allowRawMeatDiet);
+        if (hasPrince && princeSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Prince, princeSource!, spec.SourcePrinceId, spec.AlternatePrinceIds, spec.ClonePrinceId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Prince, princeSource, spec.SourcePrinceId, spec.AlternatePrinceIds, spec.ClonePrinceId);
         }
 
-        bool hasQueen = CloneCasteIfPresent(
-            session, spec, HiveCaste.Queen, queenSource, spec.CloneQueenId, spec.SpawnQueenCharId, targetGroupId, allowRawMeatDiet);
-        if (hasQueen)
+        bool hasQueen = queenSource is not null
+            && CloneCasteIfPresent(session, spec, HiveCaste.Queen, queenSource, spec.CloneQueenId, spec.SpawnQueenCharId, targetGroupId, allowRawMeatDiet);
+        if (hasQueen && queenSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Queen, queenSource!, spec.SourceQueenId, spec.AlternateQueenIds, spec.CloneQueenId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Queen, queenSource, spec.SourceQueenId, spec.AlternateQueenIds, spec.CloneQueenId);
         }
 
-        bool hasPraetorian = CloneCasteIfPresent(
-            session, spec, HiveCaste.Praetorian, praetorianSource, spec.ClonePraetorianId, spec.SpawnPraetorianCharId, targetGroupId, allowRawMeatDiet);
-        if (hasPraetorian)
+        bool hasPraetorian = praetorianSource is not null
+            && CloneCasteIfPresent(session, spec, HiveCaste.Praetorian, praetorianSource, spec.ClonePraetorianId, spec.SpawnPraetorianCharId, targetGroupId, allowRawMeatDiet);
+        if (hasPraetorian && praetorianSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Praetorian, praetorianSource!, spec.SourcePraetorianId, spec.AlternatePraetorianIds, spec.ClonePraetorianId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Praetorian, praetorianSource, spec.SourcePraetorianId, spec.AlternatePraetorianIds, spec.ClonePraetorianId);
         }
 
         // Suppress any non-chosen duplicate race groups for correlated lineages (e.g. UWE Northern 5007825 and/or
@@ -391,27 +392,6 @@ static class ExternalHiveCompat
             if (session.Data.Find(startId) is { Type: FcsRecordType.NewGameStartoff })
                 session.Lineages.RegisterHiveStart(startId);
         }
-    }
-
-    static void RegisterDisabledHiveUnclonedRaces(CompatEditSession session, ExternalHiveSpec spec)
-    {
-        // Even when cloning is disabled, track loaded external source races under their HiveId for live queries.
-        void RegisterIfPresent(string? id, HiveCaste caste)
-        {
-            if (!string.IsNullOrEmpty(id) && session.Data.Find(id) is { Type: FcsRecordType.Race })
-                session.Lineages.RegisterUnclonedHiveRace(spec.Hive, caste, id);
-        }
-
-        RegisterIfPresent(spec.SourceWorkerId, HiveCaste.Worker);
-        RegisterIfPresent(spec.SourceSoldierId, HiveCaste.Soldier);
-        RegisterIfPresent(spec.SourcePrinceId, HiveCaste.Prince);
-        RegisterIfPresent(spec.SourceQueenId, HiveCaste.Queen);
-        RegisterIfPresent(spec.SourcePraetorianId, HiveCaste.Praetorian);
-        foreach (string id in spec.AlternateWorkerIds) RegisterIfPresent(id, HiveCaste.Worker);
-        foreach (string id in spec.AlternateSoldierIds) RegisterIfPresent(id, HiveCaste.Soldier);
-        foreach (string id in spec.AlternatePrinceIds) RegisterIfPresent(id, HiveCaste.Prince);
-        foreach (string id in spec.AlternateQueenIds) RegisterIfPresent(id, HiveCaste.Queen);
-        foreach (string id in spec.AlternatePraetorianIds) RegisterIfPresent(id, HiveCaste.Praetorian);
     }
 
     static string? ResolveFirstPresentRace(GameDatabase data, string? primaryId, string[] alternateIds)

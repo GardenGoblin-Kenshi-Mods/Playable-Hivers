@@ -5,9 +5,11 @@ namespace PlayableHivers.Compatibility;
 
 /// <summary>
 /// Compatibility adapter for <c>Just a Hiver Mod</c> (<c>Just a Hiver Mod.mod</c>, Workshop <c>1394434292</c>,
-/// also a dependency of <c>Ultimate Hive Mod</c>). Propagates its equipment-slot unlocks (<c>no hats = false</c>
-/// on Soldiers and <c>no shirts = false</c> on Deadhive + Queens) onto Playable Hivers' vanilla-derived races
-/// when <see cref="HiveSettings.ApplyJustAHiverModSlotUnlocks"/> is On (default).
+/// also a dependency of <c>Ultimate Hive Mod</c>). Propagates its shirt-slot unlocks (<c>no shirts = false</c>
+/// on Deadhive + Queens) onto Playable Hivers' vanilla-derived races when
+/// <see cref="HiveSettings.ApplyJustAHiverModSlotUnlocks"/> is On (default).
+/// Soldier/Praetorian <c>Hiver Shell</c> helmet unlocks are handled separately by
+/// <see cref="CompatRaceMechanics.ApplyHiverShellHelmetCompatibility"/> under <see cref="HiveSettings.ApplyHiverShellHelmets"/>.
 /// </summary>
 static class JustAHiverModCompat
 {

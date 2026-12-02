@@ -46,14 +46,14 @@ msgstr "Parto"
 msgid "Allow Queen births"
 msgstr "Permitir partos de Reina"
 
-msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
-msgstr "Si está activado (predeterminado), las Reinas del jugador seleccionadas muestran acciones de Dar a luz al mantener clic derecho. Si está desactivado, los menús y órdenes de parto se deshabilitan sin eliminar a las Reinas existentes. Se aplica en vivo."
+msgid "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Cuando está Activado (predeterminado), las Reinas del jugador seleccionadas muestran la acción Dar a luz al mantener clic derecho para abrir el selector de nacimientos. Cuando está Desactivado, los menús y órdenes de parto se desactivan sin eliminar a las Reinas existentes. Se aplica al instante."
 
 msgid "Allow Queen offspring"
 msgstr "Permitir crías Reina"
 
-msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
-msgstr "Si está activado (predeterminado), las Reinas pueden dar a luz nuevas Reinas además de Zánganos, Zánganos soldados y Príncipes. Si está desactivado, la opción Dar a luz: Reina queda oculta y bloqueada. Se aplica en vivo."
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame."
+msgstr "Cuando está Activado (predeterminado), las Reinas pueden dar a luz nuevas Reinas además de Obreros, Soldados y Príncipes. Cuando está Desactivado, la opción Reina se oculta en la ventana de nacimientos y queda bloqueada. Se aplica al instante."
 
 msgid "Queen unconscious after birth"
 msgstr "Reina inconsciente tras el parto"
@@ -158,21 +158,6 @@ msgstr "Alimentarse"
 
 msgid "Feeding"
 msgstr "Alimentándose"
-
-msgid "Give birth: Drone ({1})"
-msgstr "Dar a luz: Zángano ({1})"
-
-msgid "Give birth: Soldier Drone ({1})"
-msgstr "Dar a luz: Zángano soldado ({1})"
-
-msgid "Give birth: Prince ({1})"
-msgstr "Dar a luz: Príncipe ({1})"
-
-msgid "Give birth: Queen ({1})"
-msgstr "Dar a luz: Reina ({1})"
-
-msgid "Give birth: Praetorian ({1})"
-msgstr "Dar a luz: Pretoriano ({1})"
 
 msgid "Give birth"
 msgstr "Dar a luz"
@@ -494,8 +479,8 @@ msgstr "Al activarse (por defecto), los inicios de Colmena comienzan con la inve
 msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
 msgstr "Al activarse (por defecto), Playable Hivers clona e integra este mod de Colmena externo con soporte completo de partos de Reina, diálogos, equipo y comportamientos por Colmena. Al desactivarse, las razas originales quedan sin clonar (los personajes guardados se recuperan limpiamente a su raza de origen). Requiere reiniciar el juego."
 
-msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
-msgstr "Al activarse (por defecto), las Reinas cuya Colmena tenga una casta de Pretoriano gigante cargada obtienen la acción Dar a luz: Pretoriano. Se aplica al instante."
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
+msgstr "Cuando está Activado (predeterminado), las Reinas cuya Colmena tenga una casta Pretoriana gigante cargada obtienen la opción Pretoriano en la ventana de nacimientos. Se aplica al instante."
 
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "Al activarse (por defecto), los Pretorianos gigantes clonados de Hives Expanded o parches externos aparecen en la creación de personajes e inicios de Colmena. Al desactivarse, se ocultan sin afectar a los Pretorianos existentes en partidas guardadas. Se aplica al instante."

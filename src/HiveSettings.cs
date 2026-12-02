@@ -12,7 +12,7 @@ namespace PlayableHivers;
 /// </summary>
 public sealed class HiveSettings
 {
-    // Shared reusable Hive-agnostic Labels & Hints across all 13 per-Hive SubGroups.
+    // Shared reusable Hive-agnostic Labels & Hints across all 16 per-Hive SubGroups.
     const string DroneCostLabel = "Drone birth hunger cost";
     const string DroneCostHint = "Hunger cost for this Hive's Queen to birth a Worker Drone (0–300). Applies live to the birth menu and next birth.";
     const string SoldierCostLabel = "Soldier Drone birth hunger cost";
@@ -306,18 +306,18 @@ public sealed class HiveSettings
     // ==================== Global: Birth ====================
 
     [Setting("Allow Queen births",
-        Hint = "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame.",
+        Hint = "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame.",
         SubGroup = "Birth")]
     public bool AllowQueenBirths { get; set; } = true;
 
     [Setting("Allow Queen offspring",
-        Hint = "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame.",
+        Hint = "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame.",
         SubGroup = "Birth",
         VisibleWhen = nameof(AllowQueenBirths))]
     public bool AllowQueenOffspring { get; set; } = true;
 
     [Setting("Queen Praetorian births",
-        Hint = "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame.",
+        Hint = "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame.",
         SubGroup = "Birth",
         VisibleWhen = nameof(ShowAnyPraetorianBirthToggle))]
     public bool AllowHivesExpandedPraetorianBirths { get; set; } = true;

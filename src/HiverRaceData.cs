@@ -43,12 +43,28 @@ static class HiverRaceData
         var baseDb = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
         var sourceDb = baseDb ?? context.Data;
 
-        var hiver = sourceDb.Find(BaseHiveWorker)
-            ?? throw new InvalidOperationException($"Base Hive Worker Drone race not found: {BaseHiveWorker}.");
         var settings = userSettings ?? UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
         bool allowRawMeatDiet = settings.ReadBoolOrDefault(
             "PlayableHiversRawMeatDiet",
             defaultValue: true);
+
+        return PopulateFromSource(
+            sourceDb,
+            context.Edit,
+            context.Log,
+            allowRawMeatDiet,
+            baseDb is not null ? "vanilla base game" : "merged data");
+    }
+
+    internal static Dictionary<string, FcsRecord> PopulateFromSource(
+        GameDatabase sourceDb,
+        Func<string, FcsRecord> editRecord,
+        Action<string> log,
+        bool allowRawMeatDiet = true,
+        string sourceLabel = "merged data")
+    {
+        var hiver = sourceDb.Find(BaseHiveWorker)
+            ?? throw new InvalidOperationException($"Base Hive Worker Drone race not found: {BaseHiveWorker}.");
 
         var edits = new Dictionary<string, FcsRecord>(Specs.Length, StringComparer.Ordinal);
         foreach (var (raceId, sourceId, isQueen) in Specs)
@@ -56,7 +72,7 @@ static class HiverRaceData
             var source = sourceDb.Find(sourceId)
                 ?? throw new InvalidOperationException($"Base race not found: {sourceId}.");
 
-            var edit = context.Edit(raceId);
+            var edit = editRecord(raceId);
             CopyFields(source, edit);
             edit.Bools["playable"] = true;
 
@@ -66,6 +82,8 @@ static class HiverRaceData
             if (isQueen)
             {
                 edit.Bools["is robot"] = false;
+                if (!edit.Floats.TryGetValue("hunger rate", out float hungerRate) || hungerRate <= 0f)
+                    edit.Floats["hunger rate"] = 3.0f;
                 edit.Ints["speed min skill"] = 60;
                 edit.Ints["speed max skill"] = 90;
             }
@@ -74,8 +92,8 @@ static class HiverRaceData
             edits[raceId] = edit;
         }
 
-        context.Log(FormattableString.Invariant(
-            $"hiver races: populated {edits.Count} race(s) from {(baseDb is not null ? "vanilla base game" : "merged data")} (rawMeatDiet={allowRawMeatDiet})"));
+        log(FormattableString.Invariant(
+            $"hiver races: populated {edits.Count} race(s) from {sourceLabel} (rawMeatDiet={allowRawMeatDiet})"));
         return edits;
     }
 

@@ -1,9 +1,11 @@
+using System.Numerics;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Simulation;
+using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Dialogue;
 using PlayableHivers.Compatibility;
 
@@ -33,13 +35,15 @@ public static class HiveDialogueConditions
     const string GenericHiveRecruitDialogueId = "79-PlayableHivers.mod";
     const string DeadhiveRecruitDialogueId = "61-PlayableHivers.mod";
 
+    const float MixedSquadTradeRangeSq = 250f * 250f;
+
     /// <summary>Evaluates <see cref="WesternHiveRejectsOtherHivesCode"/> against the speaking Hive's live trade setting.</summary>
     public static bool EvaluateWesternHiveRejectsOtherHives(SettingsBridge bridge, DialogueCheck check)
     {
         ArgumentNullException.ThrowIfNull(bridge);
 
         bool rejects;
-        if (TryResolveRelevantHive(check, out var hive))
+        if (TryResolveRelevantHive(bridge, check, out var hive))
         {
             rejects = !bridge.LiveWesternHiversTradeWithHive(hive);
         }
@@ -54,7 +58,7 @@ public static class HiveDialogueConditions
         return rejects == expected;
     }
 
-    static bool TryResolveRelevantHive(DialogueCheck check, out HiveId hive)
+    static bool TryResolveRelevantHive(SettingsBridge bridge, DialogueCheck check, out HiveId hive)
     {
         hive = default;
         if (check.World is not { } world)
@@ -71,9 +75,17 @@ public static class HiveDialogueConditions
             return true;
 
         // Mixed-squad RaceFound fallback: DialogueSystem.Choice retargets Subject onto another squadmate;
-        // inspect living player squadmates in the same squad to find the triggering Hive.
+        // inspect nearby living player squadmates in the same squad, preferring any Hive disallowed from trading.
         if (subjectCold.SquadId < 0)
             return false;
+
+        var subjectPos = characters.Next[subjectSlot].Position;
+        bool hasFallback = false;
+        HiveId fallbackHive = default;
+        float bestFallbackDistSq = float.MaxValue;
+        float bestRejectDistSq = float.MaxValue;
+        bool hasRejecting = false;
+        HiveId rejectingHive = default;
 
         int highWater = Math.Min(characters.HighWater, characters.Next.Length);
         for (int slot = 0; slot < highWater; slot++)
@@ -85,8 +97,40 @@ public static class HiveDialogueConditions
             if (mateCold is null || mateCold.SquadId != subjectCold.SquadId || mateCold.Medical is { Dead: true })
                 continue;
 
-            if (HiveLineageRegistry.TryGetPlayableHive(mateCold.Race?.StringId, out hive))
-                return true;
+            if (!HiveLineageRegistry.TryGetPlayableHive(mateCold.Race?.StringId, out var mateHive))
+                continue;
+
+            float distSq = Vector3.DistanceSquared(subjectPos, characters.Next[slot].Position);
+            if (distSq > MixedSquadTradeRangeSq)
+                continue;
+
+            if (!bridge.LiveWesternHiversTradeWithHive(mateHive))
+            {
+                if (distSq < bestRejectDistSq)
+                {
+                    bestRejectDistSq = distSq;
+                    rejectingHive = mateHive;
+                    hasRejecting = true;
+                }
+            }
+            else if (distSq < bestFallbackDistSq)
+            {
+                bestFallbackDistSq = distSq;
+                fallbackHive = mateHive;
+                hasFallback = true;
+            }
+        }
+
+        if (hasRejecting)
+        {
+            hive = rejectingHive;
+            return true;
+        }
+
+        if (hasFallback)
+        {
+            hive = fallbackHive;
+            return true;
         }
 
         return false;
@@ -184,7 +228,8 @@ public static class HiveDialogueConditions
         if (!hasNpcSlot || npcCold is not { IsPlayer: false, Medical: { Dead: false } })
             return false;
 
-        // Resolve relations from dialogue/world if not injected directly (keeps 3-arg test callers working).
+        // Resolve relations from AggroSystem when not injected directly (keeps 3-arg callers working).
+        relations ??= world.SystemOf<AggroSystem>()?.Relations;
         if (!CanSpeakerRecruitSameHive(bridge, relations, subjectCold, npcCold))
         {
             // Backwards-compatible fallback for synthetic Deadhive tests where NPC has no faction/race registered outside FogmenRaces.

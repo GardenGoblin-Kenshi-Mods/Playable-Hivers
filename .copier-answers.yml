@@ -55,10 +55,11 @@ readme_features: '- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in se
     — with collapsible per-Hive toggles and automatic mid-save recovery ([Mod Compatibility
     Guide](docs/wiki/mod-compatibility.md)).
 
-    - Grants Raw Meat / Foul Raw Meat diets (**Races → Playable Hiver raw meat diet**)
-    and per-Hive bidirectional acid immunity, with racial dialogue recognition, vanilla
-    Hive shirt wearability, and per-Hive **Western Hivers trade with this Hive** toggles
-    (Off by default; fixes Western robotics shopkeepers too).
+    - Grants per-Hive raw foods diets (**<Hive> → Consume raw foods (meat, teeth,
+    fish)**, On by default — meat, teeth, UWE/modded fish & raw foods) and per-Hive
+    bidirectional acid immunity, with racial dialogue recognition, vanilla Hive shirt
+    wearability, and per-Hive **Western Hivers trade with this Hive** toggles (Off
+    by default; fixes Western robotics shopkeepers too).
 
     - Standardized per-Hive gameplay toggles (**Deadhive** defaults to **Attacked
     on sight = On** and **Feeding = On**; others **Off**): predatory feeding on corpses
@@ -93,8 +94,6 @@ readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https
     and Hive building mods) — see the full [Mod Compatibility Guide](docs/wiki/mod-compatibility.md).
 
     '
-readme_screenshots: '![Screenshot placeholder](assets/screenshots/placeholder_1080p.png)
-
-    '
+readme_screenshots: ''
 repo_url: https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers
 steam_url: ''

@@ -234,19 +234,6 @@ static class DialogueCompat
             if (pkgRefs.Count == 0)
                 continue;
 
-            bool isNpcOfMappedNonDeadhive = false;
-            foreach (var raceRef in character.GetReferences("race"))
-            {
-                if (session.Lineages.TryGetNpcHive(raceRef.TargetStringId, out var hive) && hive != HiveId.Deadhive)
-                {
-                    isNpcOfMappedNonDeadhive = true;
-                    break;
-                }
-            }
-
-            if (!isNpcOfMappedNonDeadhive)
-                continue;
-
             bool isExcluded = character.GetBool("unique")
                 || character.GetBool("is trader")
                 || character.GetBool("named")
@@ -254,16 +241,52 @@ static class DialogueCompat
                 || shopSquadCharIds.Contains(character.StringId)
                 || character.GetInt("NPC class", 0) is (int)FundamentalType.Trader or (int)FundamentalType.Diplomat;
 
+            bool hasMappedNonDeadhiveRace = false;
+            bool hasFactionedHiveRace = false;
+            foreach (var raceRef in character.GetReferences("race"))
+            {
+                if (session.Lineages.TryGetNpcHive(raceRef.TargetStringId, out var hive) && hive != HiveId.Deadhive)
+                {
+                    hasMappedNonDeadhiveRace = true;
+                    if (session.Lineages.HasRegisteredFactions(hive))
+                        hasFactionedHiveRace = true;
+                    break;
+                }
+            }
+
+            // If a character declares an explicit non-Hive faction, never attach Hive recruitment to its package.
+            bool hasExplicitNonHiveFaction = false;
+            var factionRefs = character.GetReferences("faction");
+            if (factionRefs.Count > 0)
+            {
+                bool anyHiveFaction = false;
+                foreach (var factionRef in factionRefs)
+                {
+                    if (session.Lineages.TryGetFactionHive(factionRef.TargetStringId, out _))
+                    {
+                        anyHiveFaction = true;
+                        break;
+                    }
+                }
+
+                if (!anyHiveFaction)
+                    hasExplicitNonHiveFaction = true;
+            }
+
             foreach (var pkgRef in pkgRefs)
             {
                 string pkgId = pkgRef.TargetStringId;
                 if (string.IsNullOrEmpty(pkgId))
                     continue;
 
-                if (isExcluded)
+                if (isExcluded || (hasMappedNonDeadhiveRace && hasFactionedHiveRace && hasExplicitNonHiveFaction))
+                {
                     ineligiblePackages.Add(pkgId);
-                else
+                }
+                else if (hasMappedNonDeadhiveRace)
+                {
                     candidatePackages.Add(pkgId);
+                }
             }
         }
 

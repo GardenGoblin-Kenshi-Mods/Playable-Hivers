@@ -66,6 +66,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         public float InitialHunger { get; set; }
         public float ConsumedHp { get; set; }
         public bool IsWorking { get; set; }
+        public bool HasWalkedToTarget { get; set; }
         public float ElapsedSeconds { get; set; }
         public float NextBarkSeconds { get; set; }
         public bool HasReportedCrime { get; set; }
@@ -105,6 +106,12 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
     /// <summary>Implements <see cref="IWorldReady.Ready"/> — attaches this world's blood tracker cleanly when a world loads or starts.</summary>
     public void Ready(World world, bool fromSave)
     {
+        if (!fromSave)
+        {
+            _assignments.Clear();
+            _bloodTracker.Clear();
+        }
+
         if (_bindBloodRuntime)
             FogmenFeedBloodRuntime.AttachTracker(_bloodTracker);
     }
@@ -393,7 +400,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
         ref readonly var feederHot = ref characters.Next[feederSlot];
         var feederPosition = feederHot.Position;
-        if (!IsInReach(world, feederPosition, targetSlot, targetCold, out var approachPoint))
+        bool hasSettledWalk = assignment.HasWalkedToTarget
+            && (CharacterTask)feederHot.Task != CharacterTask.GoTo;
+        if (!IsInReach(world, feederPosition, targetSlot, targetCold, hasSettledWalk, out var approachPoint))
         {
             if (assignment.IsWorking)
             {
@@ -401,7 +410,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
                 assignment.IsWorking = false;
             }
 
-            WalkToTarget(world, feederSlot, feederCold, approachPoint);
+            if (!WalkToTarget(world, feederSlot, feederCold, assignment, approachPoint))
+                StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "target inaccessible");
             return;
         }
 
@@ -586,6 +596,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         Vector3 feederPosition,
         int targetSlot,
         CharacterCold targetCold,
+        bool allowSettledSlack,
         out Vector3 approachPoint)
     {
         if (targetCold is { IsImprisoned: true, InWhat: { } cageId }
@@ -600,20 +611,29 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         float distance = Vector2.Distance(
             new Vector2(feederPosition.X, feederPosition.Z),
             new Vector2(targetPosition.X, targetPosition.Z));
-        return distance <= FogmenFeedTypes.GroundReach;
+        float reach = allowSettledSlack ? FogmenFeedTypes.GroundSlack : FogmenFeedTypes.GroundReach;
+        return distance <= reach;
     }
 
-    static void WalkToTarget(World world, int feederSlot, CharacterCold feederCold, Vector3 approachPoint)
+    static bool WalkToTarget(World world, int feederSlot, CharacterCold feederCold, FeedAssignment assignment, Vector3 approachPoint)
     {
         var characters = world.Characters;
         var currentTask = (CharacterTask)characters.Next[feederSlot].Task;
         bool isAlreadyWalking = currentTask == CharacterTask.GoTo
             && feederCold.Running is { Row: FogmenFeedTypes.FeedTaskType };
         if (isAlreadyWalking)
-            return;
+            return true;
+
+        if (DestinationAccess.WalkRefused(world, feederSlot, FogmenFeedTypes.FeedTaskType, approachPoint))
+            return false;
 
         var goal = new Vector2(approachPoint.X, approachPoint.Z);
-        TaskStart.Walk(world, feederSlot, goal, SpeedMode.Run, FogmenFeedTypes.FeedTaskType, TaskSource.Order);
+        var result = TaskStart.Walk(world, feederSlot, goal, SpeedMode.Run, FogmenFeedTypes.FeedTaskType, TaskSource.Order);
+        if (result == StartResult.Inaccessible)
+            return false;
+
+        assignment.HasWalkedToTarget = true;
+        return true;
     }
 
     static void FaceTarget(CharacterTable characters, int feederSlot, int targetSlot)
@@ -646,7 +666,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             {
                 TaskStart.Stand(world.Characters, targetSlot);
             }
-            else if (medicalEvent.Kind == MedicalEventKind.PartSevered)
+            else if (medicalEvent.Kind == MedicalEventKind.PartSevered
+                && medicalEvent.Part >= 0
+                && medicalEvent.Part < targetMedical.Parts.Count)
             {
                 var part = targetMedical.Parts[medicalEvent.Part].Template;
                 world.Characters.LimbsChanged.Enqueue((targetSlot, part.LimbSlot, false));
@@ -727,7 +749,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         var relations = _data?.Relations;
         float baseSight = world.SystemOf<AggroSystem>()?.Settings.SightRange ?? AggroSystem.OutdoorSight;
 
-        for (int observerSlot = 0; observerSlot < characters.HighWater; observerSlot++)
+        int highWater = Math.Min(characters.HighWater, next.Length);
+        for (int observerSlot = 0; observerSlot < highWater; observerSlot++)
         {
             if (observerSlot == feederSlot || !next[observerSlot].Alive)
                 continue;

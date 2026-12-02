@@ -253,15 +253,16 @@ static class UltimateHiveModCompat
         }
         else
         {
-            foreach (string praeId in HivesExpandedPraetorianIds)
+            if (!pfixShirtUnlocksActive)
             {
-                if (!session.HasRace(praeId))
-                    continue;
+                foreach (string praeId in HivesExpandedPraetorianIds)
+                {
+                    if (!session.HasRace(praeId))
+                        continue;
 
-                var edit = session.GetOrEdit(praeId);
-                if (!pfixShirtUnlocksActive)
-                    edit.Bools["no shirts"] = true;
-                touched++;
+                    session.GetOrEdit(praeId).Bools["no shirts"] = true;
+                    touched++;
+                }
             }
 
             if (session.HasRace("134-PlayableHivers.mod"))

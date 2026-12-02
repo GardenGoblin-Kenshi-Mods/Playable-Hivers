@@ -72,10 +72,12 @@ public sealed class HiveLineageData
     readonly Dictionary<string, string> _cloneToSourceRace = new(StringComparer.Ordinal);
     readonly Dictionary<HiveId, QueenProfile> _queenProfiles = [];
     readonly HashSet<string> _playablePraetorianIds = new(StringComparer.Ordinal);
+    readonly HashSet<string> _unclonedThirdPartyRaceIds = new(StringComparer.Ordinal);
     readonly HashSet<string> _suppressedRaceGroupIds = new(StringComparer.Ordinal);
     readonly HashSet<string> _suppressedRaceIds = new(StringComparer.Ordinal);
     readonly HashSet<HiveId> _loadedHives = [];
     readonly HashSet<HiveId> _enabledHives = [];
+    readonly HashSet<HiveId> _hivesWithFactions = [];
     readonly HashSet<HiveId> _hivesWithQueen = [];
     readonly HashSet<HiveId> _hivesWithPraetorian = [];
     readonly HashSet<string> _hiveStartIds = new(StringComparer.Ordinal);
@@ -90,6 +92,9 @@ public sealed class HiveLineageData
         _enabledHives.Add(HiveId.Western);
         _enabledHives.Add(HiveId.Southern);
         _enabledHives.Add(HiveId.Deadhive);
+        _hivesWithFactions.Add(HiveId.Western);
+        _hivesWithFactions.Add(HiveId.Southern);
+        _hivesWithFactions.Add(HiveId.Deadhive);
         _hivesWithQueen.Add(HiveId.Western);
         _hivesWithQueen.Add(HiveId.Southern);
         _hivesWithQueen.Add(HiveId.Deadhive);
@@ -213,7 +218,16 @@ public sealed class HiveLineageData
         if (string.IsNullOrEmpty(factionId))
             return;
         lock (_sync)
+        {
             _factionIdToHive[factionId] = hive;
+            _hivesWithFactions.Add(hive);
+        }
+    }
+
+    public bool HasRegisteredFactions(HiveId hive)
+    {
+        lock (_sync)
+            return _hivesWithFactions.Contains(hive);
     }
 
     public void RegisterHiveStart(string startId)
@@ -352,6 +366,7 @@ public sealed class HiveLineageData
             _playableRaceToHive[raceId] = hive;
             _playableRaceToCaste[raceId] = caste;
             _npcRaceToHive[raceId] = hive;
+            _unclonedThirdPartyRaceIds.Add(raceId);
         }
     }
 
@@ -481,7 +496,11 @@ public sealed class HiveLineageData
     public IReadOnlyList<string> GetAllActivePlayableRaceIds()
     {
         lock (_sync)
-            return [.. _playableRaceToHive.Keys.OrderBy(static id => id, StringComparer.Ordinal)];
+        {
+            return [.. _playableRaceToHive.Keys
+                .Where(id => !_unclonedThirdPartyRaceIds.Contains(id))
+                .OrderBy(static id => id, StringComparer.Ordinal)];
+        }
     }
 
     public IReadOnlyList<string> GetAllPlayablePraetorianIds()
@@ -501,8 +520,11 @@ public sealed class HiveLineageData
 
             foreach (var (raceId, caste) in _playableRaceToCaste)
             {
-                if (caste is HiveCaste.Soldier or HiveCaste.Praetorian)
+                if (caste is HiveCaste.Soldier or HiveCaste.Praetorian
+                    && !_unclonedThirdPartyRaceIds.Contains(raceId))
+                {
                     result.Add(raceId);
+                }
             }
 
             foreach (string praeId in _playablePraetorianIds)
@@ -526,7 +548,7 @@ public sealed class HiveLineageData
 
             foreach (var (raceId, mappedHive) in _playableRaceToHive)
             {
-                if (mappedHive == hive)
+                if (mappedHive == hive && !_unclonedThirdPartyRaceIds.Contains(raceId))
                     result.Add(raceId);
             }
 
@@ -1162,9 +1184,10 @@ public static class HiveLineageRegistry
     public static bool TryGetNpcHive(Meitou.Data.Gameplay.FactionRelations? relations, int factionIndex, string? raceId, out HiveId hive)
     {
         var active = Active;
-        if (relations is not null && relations.Contains(factionIndex))
+        bool hasKnownFaction = relations is not null && relations.Contains(factionIndex);
+        if (hasKnownFaction)
         {
-            string factionId = relations.Factions[factionIndex].Id;
+            string factionId = relations!.Factions[factionIndex].Id;
             if (s_hostileRogueHiveFactionIds.Contains(factionId))
             {
                 hive = default;
@@ -1173,6 +1196,17 @@ public static class HiveLineageRegistry
 
             if (active.TryGetFactionHive(factionId, out hive))
                 return true;
+
+            // Known non-Hive faction (e.g. United Cities, Bandits, Slavers, Tech Hunters):
+            // only fall back to race ID for factionless external Hive mods (e.g. Veil Hive).
+            if (active.TryGetNpcHive(raceId, out var raceHive) && !active.HasRegisteredFactions(raceHive))
+            {
+                hive = raceHive;
+                return true;
+            }
+
+            hive = default;
+            return false;
         }
 
         if (active.TryGetNpcHive(raceId, out hive))

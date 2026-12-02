@@ -82,14 +82,14 @@ const string VendorCaravanMats = "62816-rebirth.mod";
 
 if (args.Length != 1)
 {
-    Console.Error.WriteLine("Usage: QueenBirthPackage <output .mod path>");
+    Console.Error.WriteLine("Usage: PlayableHiversPackage <output .mod path>");
     return 2;
 }
 
 var mod = new FcsFile
 {
     Author = "Garden Goblin",
-    Description = "Meitou-native clean-room port for Queen Start with Birthing.",
+    Description = "Playable Western, Southern, and Deadhive Hivers & Queens with birthing, predatory feeding, Hive building blueprints, and compatibility with Hiver Workshop mods.",
     NextId = 80,
 };
 mod.Records.Add(Character(10, "Hive Soldier Drone", BaseHiveSoldier));

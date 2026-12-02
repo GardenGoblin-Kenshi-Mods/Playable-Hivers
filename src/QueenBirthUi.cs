@@ -330,6 +330,7 @@ public sealed class QueenBirthUi : IUiExtension
     {
         if (!_settings.LiveAllowQueenBirths()
             || !context.Target.IsPlayer
+            || context.Target.Body?.Dead == true
             || !context.Selected.Contains(context.Target.Id)
             || QueenProfile.Of(context.Target.Appearance?.Race?.StringId ?? "") is null)
         {

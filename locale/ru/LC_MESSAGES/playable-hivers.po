@@ -46,14 +46,14 @@ msgstr "Рождение"
 msgid "Allow Queen births"
 msgstr "Разрешить роды Королевы"
 
-msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
-msgstr "Если Вкл (по умолчанию), при удержании ПКМ на выбранной Королеве игрока доступны действия рождения. Если Выкл, меню и команды рождения отключаются без удаления существующих Королев. Применяется сразу."
+msgid "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Если Вкл. (по умолчанию), при удержании ПКМ на выбранной Королеве игрока появляется действие «Родить», открывающее окно выбора потомства. Если Выкл., меню и команды родов отключаются без удаления существующих Королев. Применяется сразу."
 
 msgid "Allow Queen offspring"
 msgstr "Разрешить рождение Королев"
 
-msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
-msgstr "Если Вкл (по умолчанию), Королевы могут рожать новых Королев помимо трутней, солдат и принцев. Если Выкл, пункт «Родить: Королева» скрыт и заблокирован. Применяется сразу."
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame."
+msgstr "Если Вкл. (по умолчанию), Королевы могут рожать новых Королев в дополнение к рабочим, солдатам и принцам. Если Выкл., вариант «Королева» скрыт в окне выбора потомства и заблокирован. Применяется сразу."
 
 msgid "Queen unconscious after birth"
 msgstr "Королева теряет сознание после родов"
@@ -158,21 +158,6 @@ msgstr "Питаться"
 
 msgid "Feeding"
 msgstr "Питается"
-
-msgid "Give birth: Drone ({1})"
-msgstr "Родить: Трутень ({1})"
-
-msgid "Give birth: Soldier Drone ({1})"
-msgstr "Родить: Солдат-трутень ({1})"
-
-msgid "Give birth: Prince ({1})"
-msgstr "Родить: Принц ({1})"
-
-msgid "Give birth: Queen ({1})"
-msgstr "Родить: Королева ({1})"
-
-msgid "Give birth: Praetorian ({1})"
-msgstr "Родить: Преторианец ({1})"
 
 msgid "Give birth"
 msgstr "Родить"
@@ -494,8 +479,8 @@ msgstr "При включении (по умолчанию) старты Уль�
 msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
 msgstr "При включении (по умолчанию) Playable Hivers клонирует и интегрирует этот внешний мод Улья с полной поддержкой родов Королевы, диалогов, снаряжения и настроек поведения. При выключении исходные расы не клонируются (сохранённые персонажи безопасно возвращаются к исходной расе). Требуется перезапуск."
 
-msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
-msgstr "При включении (по умолчанию) Королевы Ульев с загруженной кастой гигантских Преторианцев получают действие «Родить: Преторианец». Применяется сразу."
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
+msgstr "Если Вкл. (по умолчанию), Королевы ульев с загруженной кастой гигантского Преторианца получают вариант «Преторианец» в окне выбора потомства. Применяется сразу."
 
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "При включении (по умолчанию) клонированные гигантские Преторианцы из Hives Expanded или внешних патчей доступны в создании персонажа и стартах Улья. При выключении скрыты без влияния на существующих Преторианцев в сохранениях. Применяется сразу."

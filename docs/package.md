@@ -6,13 +6,13 @@ Authoritative player-visible behaviors, edge cases, and the verification matrix 
 
 ## Package
 
-- **Classification:** Meitou C# code mod (`apiVersion` 3).
-- **Meitou `gameVersion`:** `>=0.24.0` (`meitou.json`; minimum version, no routine upper bound).
+- **Classification:** Meitou C# code mod (`apiVersion` 4).
+- **Meitou `gameVersion`:** `>=0.25.0` (`meitou.json`; minimum version, no routine upper bound).
 
 ### Requirements & dependencies
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: requires `gameVersion` `>=0.24.0`.
-- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — load ahead of `PlayableHivers.mod` for Southern/Fog Queen visuals (optional at runtime; falls back to Western Queen visuals if absent).
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: requires `gameVersion` `>=0.25.0`.
+- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Fog Queen visuals (load-order-independent with `PlayableHivers.mod`; falls back to Western Queen visuals if absent).
 ### Optional Compatibility Layers
 - **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides Southern/Fog/Queen child counterparts and child births when Kenshi Kids is also installed.
 

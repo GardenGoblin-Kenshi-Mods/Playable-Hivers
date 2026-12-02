@@ -11,13 +11,9 @@ Play as Hive, Southern Hive, and Deadhive — including organic Queens who give 
 - Optionally sells the `Hive Buildings` blueprint across town and caravan vendors via a live toggle (Off by default) with a configurable roll weight (`0.25`–`5.0×`).
 - Hold right-click a selected Queen for `Give birth` to open a single-select birth picker showing the Queen's current hunger, cooldown status, and caste cards (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` when that Hive's Praetorian is loaded) with 3D portraits and live per-Hive hunger costs (Deadhive defaults to 50% of Western/Southern/external Hives and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), API v4 recruit editor, and Queen/newborn recovery KO durations.
 - Built-in, load-order-independent compatibility for **24 Hiver Workshop mods & companion patches** — including `QueenRetexture.mod`, `Hives Expanded`, `Praetorian fix`, `Hive Prosthetics`, `Just a Hiver Mod`, `Playable Races Unlocked`, `Unlocked Subraces`, `Pearl Hive`, `Radiant Primordial Hive`, `Northern Hive Race`, `Dark Hive`, `Veil Hive`, `Hive Life`, `Ashen Hive`, `Visceral Hive`, `Universal Wasteland Expansion`, `Ultimate Hive Mod`, `HiveBuildings.mod`, and `Hoser's Hive Buildings` — with collapsible per-Hive toggles and automatic mid-save recovery ([Mod Compatibility Guide](docs/wiki/mod-compatibility.md)).
-- Grants Raw Meat / Foul Raw Meat diets (**Races → Playable Hiver raw meat diet**) and per-Hive bidirectional acid immunity, with racial dialogue recognition, vanilla Hive shirt wearability, and per-Hive **Western Hivers trade with this Hive** toggles (Off by default; fixes Western robotics shopkeepers too).
+- Grants per-Hive raw foods diets (**<Hive> → Consume raw foods (meat, teeth, fish)**, On by default — meat, teeth, UWE/modded fish & raw foods) and per-Hive bidirectional acid immunity, with racial dialogue recognition, vanilla Hive shirt wearability, and per-Hive **Western Hivers trade with this Hive** toggles (Off by default; fixes Western robotics shopkeepers too).
 - Standardized per-Hive gameplay toggles (**Deadhive** defaults to **Attacked on sight = On** and **Feeding = On**; others **Off**): predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, limb degradation, efficiency/speed sliders, sneak break/resume, crime rules), per-character attack-on-sight, NPC Hive recognition, and guarded same-Hive NPC recruitment.
 - Full localization across all 9 non-English Kenshi languages (settings, menus, notices, races, starts, and research).
-
-## Screenshots
-
-![Screenshot placeholder](assets/screenshots/placeholder_1080p.png)
 
 ## Requirements
 

@@ -25,10 +25,10 @@ public sealed class OffspringHub
         _observers.Remove(ownerModId);
     }
 
-    /// <summary>First provider override CHARACTER id, and whether that provider suppresses PH timed newborn KO.</summary>
+    /// <summary>First provider override CHARACTER id (in ordinal owner-mod order), and whether that provider suppresses PH timed newborn KO.</summary>
     public OffspringSpawn ResolveSpawn(string queenRaceId, BirthKind kind)
     {
-        foreach (var provider in _providers.Values)
+        foreach (var (_, provider) in _providers.OrderBy(static kvp => kvp.Key, StringComparer.Ordinal))
         {
             string? id = provider.TryOverrideCharacterId(queenRaceId, kind);
             if (id is not null) return new OffspringSpawn(id, provider.SuppressTimedNewbornKnockOut);
@@ -41,7 +41,7 @@ public sealed class OffspringHub
 
     public void NotifySpawned(World world, CharacterId newborn, string queenRaceId, BirthKind kind)
     {
-        foreach (var observer in _observers.Values)
+        foreach (var (_, observer) in _observers.OrderBy(static kvp => kvp.Key, StringComparer.Ordinal))
             observer.OnNewbornSpawned(world, newborn, queenRaceId, kind);
     }
 }

@@ -46,14 +46,14 @@ msgstr "Parto"
 msgid "Allow Queen births"
 msgstr "Permitir partos da Rainha"
 
-msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
-msgstr "Quando ativado (padrão), Rainhas selecionadas do jogador exibem ações de Dar à luz ao segurar o botão direito. Quando desativado, menus e comandos de parto ficam desativados sem remover Rainhas existentes. Aplica-se ao vivo."
+msgid "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Quando Ligado (padrão), manter o botão direito em uma Rainha do jogador selecionada exibe a ação Dar à luz para abrir a janela de nascimento. Quando Desligado, menus e comandos de nascimento ficam desativados sem remover Rainhas existentes. Aplica-se ao vivo."
 
 msgid "Allow Queen offspring"
 msgstr "Permitir crias Rainha"
 
-msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
-msgstr "Quando ativado (padrão), Rainhas podem gerar novas Rainhas além de Zangões, Zangões Soldados e Príncipes. Quando desativado, a opção Dar à luz: Rainha fica oculta e bloqueada. Aplica-se ao vivo."
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame."
+msgstr "Quando Ligado (padrão), Rainhas podem dar à luz novas Rainhas além de Operários, Soldados e Príncipes. Quando Desligado, a opção Rainha fica oculta na janela de nascimento e bloqueada. Aplica-se ao vivo."
 
 msgid "Queen unconscious after birth"
 msgstr "Rainha inconsciente após o parto"
@@ -158,21 +158,6 @@ msgstr "Alimentar-se"
 
 msgid "Feeding"
 msgstr "Alimentando-se"
-
-msgid "Give birth: Drone ({1})"
-msgstr "Dar à luz: Zangão ({1})"
-
-msgid "Give birth: Soldier Drone ({1})"
-msgstr "Dar à luz: Zangão Soldado ({1})"
-
-msgid "Give birth: Prince ({1})"
-msgstr "Dar à luz: Príncipe ({1})"
-
-msgid "Give birth: Queen ({1})"
-msgstr "Dar à luz: Rainha ({1})"
-
-msgid "Give birth: Praetorian ({1})"
-msgstr "Dar à luz: Pretoriano ({1})"
 
 msgid "Give birth"
 msgstr "Dar à luz"
@@ -494,8 +479,8 @@ msgstr "Quando ligado (padrão), inícios de Colmeia começam com a pesquisa Con
 msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
 msgstr "Quando ligado (padrão), o Playable Hivers clona e integra este mod externo de Colmeia com suporte completo a partos de Rainha, diálogos, equipamentos e comportamentos por Colmeia. Quando desligado, as raças originais ficam sem clonagem (personagens salvos são recuperados para sua raça de origem). Requer reiniciar o jogo."
 
-msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
-msgstr "Quando ligado (padrão), Rainhas cuja Colmeia possui uma casta de Pretoriano gigante carregada ganham a ação Dar à luz: Pretoriano. Aplica-se imediatamente."
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
+msgstr "Quando Ligado (padrão), Rainhas cuja Colmeia tenha uma casta Pretoriano gigante carregada ganham a opção Pretoriano na janela de nascimento. Aplica-se ao vivo."
 
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "Quando ligado (padrão), Pretorianos gigantes clonados do Hives Expanded ou de patches externos aparecem na criação de personagem e inícios de Colmeia. Quando desligado, ficam ocultos sem afetar Pretorianos em jogos salvos. Aplica-se imediatamente."

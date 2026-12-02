@@ -73,14 +73,6 @@ static class IncompatibleModDetector
                 "INCOMPATIBLE MOD DETECTED: DarkHiveBirthing.mod (Workshop 3786129514, RE_Kenshi native DLL) conflicts with Playable Hivers. Disable DarkHiveBirthing.mod in mods.cfg — Playable Hivers handles Dark Hive Queen birthing natively.");
             session.Lineages.AddIncompatibleWarning(
                 "Incompatible mod detected: DarkHiveBirthing.mod (RE_Kenshi). Disable it — Playable Hivers handles Dark Hive Queen birthing natively.");
-
-            // Suppress DarkHiveBirthing.mod's conflicting source race rename ("Dark Hive DQuen") without deleting the NPC record.
-            if (session.Data.Find(DarkHiveQueenSourceId) is { Type: FcsRecordType.Race } darkQueen
-                && string.Equals(darkQueen.Name, DarkHiveBirthingCorruptedQueenName, StringComparison.Ordinal))
-            {
-                var edit = session.GetOrEdit(DarkHiveQueenSourceId);
-                edit.Name = "Dark Hive Queen";
-            }
         }
 
         if (IsDarkHiveHePatchPresent(session.Data))

@@ -46,14 +46,14 @@ msgstr "Parto"
 msgid "Allow Queen births"
 msgstr "Consenti parti della Regina"
 
-msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
-msgstr "Se attivo (predefinito), le Regine del giocatore selezionate mostrano le azioni Partorisci tenendo premuto il tasto destro. Se disattivo, i menu e i comandi di parto sono disabilitati senza rimuovere le Regine esistenti. Si applica subito."
+msgid "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Se Attivo (predefinito), tenendo premuto il tasto destro su una Regina selezionata compare l'azione Partorisci che apre la finestra di nascita. Se Disattivo, i menu e i comandi di parto vengono disabilitati senza rimuovere le Regine esistenti. Si applica subito in partita."
 
 msgid "Allow Queen offspring"
 msgstr "Consenti prole Regina"
 
-msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
-msgstr "Se attivo (predefinito), le Regine possono partorire nuove Regine oltre a Droni, Droni soldato e Principi. Se disattivo, l'opzione Partorisci: Regina è nascosta e bloccata. Si applica subito."
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame."
+msgstr "Se Attivo (predefinito), le Regine possono partorire nuove Regine oltre a Droni, Droni Soldato e Principi. Se Disattivo, l'opzione Regina viene nascosta dalla finestra di nascita e bloccata. Si applica subito in partita."
 
 msgid "Queen unconscious after birth"
 msgstr "Regina priva di sensi dopo il parto"
@@ -158,21 +158,6 @@ msgstr "Nutriti"
 
 msgid "Feeding"
 msgstr "Si nutre"
-
-msgid "Give birth: Drone ({1})"
-msgstr "Partorisci: Drone ({1})"
-
-msgid "Give birth: Soldier Drone ({1})"
-msgstr "Partorisci: Drone soldato ({1})"
-
-msgid "Give birth: Prince ({1})"
-msgstr "Partorisci: Principe ({1})"
-
-msgid "Give birth: Queen ({1})"
-msgstr "Partorisci: Regina ({1})"
-
-msgid "Give birth: Praetorian ({1})"
-msgstr "Partorisci: Pretoriano ({1})"
 
 msgid "Give birth"
 msgstr "Partorisci"
@@ -494,8 +479,8 @@ msgstr "Se attivo (predefinito), gli inizi dell'Alveare partono con la ricerca E
 msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
 msgstr "Se attivo (predefinito), Playable Hivers clona e integra questa mod Alveare esterna con pieno supporto a parti della Regina, dialoghi, equipaggiamento e comportamenti per Alveare. Se disattivato, le razze originali non vengono clonate (i personaggi salvati vengono ripristinati alla razza di origine). Richiede il riavvio."
 
-msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
-msgstr "Se attivo (predefinito), le Regine il cui Alveare dispone di una casta di Pretoriano gigante caricata ottengono l'azione Partorisci: Pretoriano. Si applica subito."
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
+msgstr "Se Attivo (predefinito), le Regine del cui Alveare è caricata una casta Pretoriano gigante ottengono l'opzione Pretoriano nella finestra di nascita. Si applica subito in partita."
 
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "Se attivo (predefinito), i Pretoriani giganti clonati da Hives Expanded o da patch esterne compaiono nella creazione del personaggio e negli inizi Alveare. Se disattivato, vengono nascosti senza influenzare i Pretoriani esistenti nei salvataggi. Si applica subito."

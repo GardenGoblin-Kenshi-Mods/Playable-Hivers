@@ -46,14 +46,14 @@ msgstr "繁殖"
 msgid "Allow Queen births"
 msgstr "允许蜂后繁殖"
 
-msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
-msgstr "开启（默认）时，选中玩家蜂后并长按右键可显示繁殖菜单。关闭时，禁用蜂后繁殖菜单与指令，且不会移除现有蜂后。局内即时生效。"
+msgid "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "开启（默认）时，选中玩家蜂后并长按右键会显示打开繁殖界面的“繁殖”操作。关闭时，禁用蜂后繁殖菜单与指令，且不会移除现有蜂后。局内即时生效。"
 
 msgid "Allow Queen offspring"
 msgstr "允许繁育新蜂后"
 
-msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
-msgstr "开启（默认）时，蜂后除工蜂、兵蜂和王子外还可繁育新的蜂后。关闭时，“繁殖：蜂后”选项将被隐藏并禁止。局内即时生效。"
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame."
+msgstr "开启（默认）时，蜂后除工蜂、兵蜂和王子外还可繁殖新的蜂后。关闭时，繁殖界面中会隐藏并禁用蜂后选项。局内即时生效。"
 
 msgid "Queen unconscious after birth"
 msgstr "繁殖后蜂后昏迷"
@@ -158,21 +158,6 @@ msgstr "进食"
 
 msgid "Feeding"
 msgstr "进食中"
-
-msgid "Give birth: Drone ({1})"
-msgstr "繁殖：工蜂 ({1})"
-
-msgid "Give birth: Soldier Drone ({1})"
-msgstr "繁殖：兵蜂 ({1})"
-
-msgid "Give birth: Prince ({1})"
-msgstr "繁殖：王子 ({1})"
-
-msgid "Give birth: Queen ({1})"
-msgstr "繁殖：蜂后 ({1})"
-
-msgid "Give birth: Praetorian ({1})"
-msgstr "繁殖：禁卫 ({1})"
 
 msgid "Give birth"
 msgstr "繁殖"
@@ -342,7 +327,7 @@ msgid "Acid immunity"
 msgstr "酸液免疫"
 
 msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
-msgstr "Just a Hiver Mod 附加功能：开启（默认）时，将 Just a Hiver Mod 的衬衣槽位解锁（死蜂巢与蜂后可穿衬衣）同步应用到 Playable Hivers 的原版衍生蜂巢种族。士兵与禁卫的 Hiver Shell 头盔槽位由下方单独控制。更改后需重启游戏。"
+msgstr "Just a Hiver Mod 附加功能：开启（默认）时，将 Just a Hiver Mod 的衬衣槽位解锁（死蜂巢与蜂后可穿衬衣）同步应用到 Playable Hivers 的原版衍生蜂巢种族。兵蜂与禁卫的 Hiver Shell 头盔槽位由下方单独控制。更改后需重启游戏。"
 
 msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
 msgstr "允许兵蜂与禁卫装备 Hiver Shell 头盔"
@@ -494,8 +479,8 @@ msgstr "开启（默认）时，蜂巢开局将默认解锁“蜂巢建筑”研
 msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
 msgstr "开启（默认）时，Playable Hivers 会克隆并整合该外部蜂巢模组，完整支持蜂后繁殖、对话、装备及分蜂巢行为设置。关闭后不克隆原种族（存档中角色会安全恢复至原种族）。更改后需重启游戏。"
 
-msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
-msgstr "开启（默认）时，已加载巨型禁卫阶级的蜂巢蜂后会获得“繁殖：禁卫”菜单动作。局内即时生效。"
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
+msgstr "开启（默认）时，所在蜂巢已加载巨型禁卫阶级的蜂后将在繁殖界面获得禁卫选项。局内即时生效。"
 
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "开启（默认）时，来自 Hives Expanded 或外部禁卫补丁的克隆巨型禁卫会出现在角色创建与蜂巢开局中。关闭后仅在创建界面隐藏，不影响已有存档中的禁卫。即时生效。"

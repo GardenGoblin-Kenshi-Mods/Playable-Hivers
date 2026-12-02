@@ -39,11 +39,6 @@ public sealed class PlayableHiversLocalizationTests
     [
         FogmenFeedTypes.FeedVerbCaption,
         FogmenFeedTypes.TaskBarCaption,
-        "Give birth: Drone ({1})",
-        "Give birth: Soldier Drone ({1})",
-        "Give birth: Prince ({1})",
-        "Give birth: Queen ({1})",
-        "Give birth: Praetorian ({1})",
         "Give birth",
         "Give birth — {1}",
         "Drone",

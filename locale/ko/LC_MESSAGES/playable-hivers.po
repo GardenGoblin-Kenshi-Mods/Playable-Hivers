@@ -46,14 +46,14 @@ msgstr "출산"
 msgid "Allow Queen births"
 msgstr "여왕 출산 허용"
 
-msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
-msgstr "켜짐(기본값)일 때 선택된 플레이어 여왕을 우클릭 길게 누르면 출산 메뉴가 표시됩니다. 꺼짐일 때 기존 여왕을 제거하지 않고 출산 메뉴와 명령을 비활성화합니다. 즉시 적용."
+msgid "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "켜짐(기본값)일 때 선택된 플레이어 여왕을 우클릭 길게 누르면 출산 창을 여는 출산 작업이 표시됩니다. 꺼짐일 때 기존 여왕을 제거하지 않고 출산 메뉴와 명령을 비활성화합니다. 즉시 적용."
 
 msgid "Allow Queen offspring"
 msgstr "여왕 출산 허용(후계자)"
 
-msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
-msgstr "켜짐(기본값)일 때 여왕이 일꾼 드론, 병사 드론, 왕자 외에 새 여왕도 낳을 수 있습니다. 꺼짐일 때 '출산: 여왕' 항목이 숨겨지고 차단됩니다. 즉시 적용."
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame."
+msgstr "켜짐(기본값)일 때 여왕은 일꾼, 병사, 왕자 외에 새 여왕도 출산할 수 있습니다. 꺼짐일 때 출산 창에서 여왕 옵션이 숨겨지고 차단됩니다. 즉시 적용."
 
 msgid "Queen unconscious after birth"
 msgstr "출산 후 여왕 기절"
@@ -158,21 +158,6 @@ msgstr "포식"
 
 msgid "Feeding"
 msgstr "포식 중"
-
-msgid "Give birth: Drone ({1})"
-msgstr "출산: 드론 ({1})"
-
-msgid "Give birth: Soldier Drone ({1})"
-msgstr "출산: 병사 드론 ({1})"
-
-msgid "Give birth: Prince ({1})"
-msgstr "출산: 왕자 ({1})"
-
-msgid "Give birth: Queen ({1})"
-msgstr "출산: 여왕 ({1})"
-
-msgid "Give birth: Praetorian ({1})"
-msgstr "출산: 프레토리안 ({1})"
 
 msgid "Give birth"
 msgstr "출산"
@@ -342,7 +327,7 @@ msgid "Acid immunity"
 msgstr "산성 면역"
 
 msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
-msgstr "Just a Hiver Mod 추가 기능: 켜면(기본값) Just a Hiver Mod의 셔츠 슬롯 해금(데드하이브 및 여왕 셔츠 허용)을 Playable Hivers의 바닐라 기반 하이브에 적용합니다. 솔저 및 프라에토리안의 Hiver Shell 투구 슬롯은 아래에서 별도로 제어됩니다. 변경 후 재시작이 필요합니다."
+msgstr "Just a Hiver Mod 추가 기능: 켜면(기본값) Just a Hiver Mod의 셔츠 슬롯 해금(데드하이브 및 여왕 셔츠 허용)을 Playable Hivers의 바닐라 기반 하이브에 적용합니다. 병사 및 프라에토리안의 Hiver Shell 투구 슬롯은 아래에서 별도로 제어됩니다. 변경 후 재시작이 필요합니다."
 
 msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
 msgstr "병사 및 프라에토리안의 Hiver Shell 투구 허용"
@@ -494,8 +479,8 @@ msgstr "켜짐(기본값)일 때 하이브 시작 시나리오는 하이브 건�
 msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
 msgstr "켜짐(기본값)일 때 Playable Hivers가 이 외부 하이브 모드를 복제 통합하여 여왕 출산, 대화, 장비 및 하이브별 행동을 완전히 지원합니다. 끄면 원본 종족을 복제하지 않습니다(저장된 캐릭터는 원본 종족으로 안전하게 복구됩니다). 변경 후 재시작이 필요합니다."
 
-msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
-msgstr "켜짐(기본값)일 때 거대 프레토리안 계급이 로드된 하이브의 여왕에게 출산: 프레토리안 행동이 추가됩니다. 게임 중 즉시 적용됩니다."
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
+msgstr "켜짐(기본값)일 때 거대 프라에토리안 계급이 로드된 하이브의 여왕에게 출산 창의 프라에토리안 옵션이 추가됩니다. 즉시 적용."
 
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "켜짐(기본값)일 때 Hives Expanded 또는 외부 패치의 복제 거대 프레토리안이 캐릭터 생성과 하이브 시작에 표시됩니다. 끄면 기존 저장 파일의 프레토리안에 영향을 주지 않고 숨겨집니다. 즉시 적용됩니다."

@@ -12,7 +12,7 @@ namespace PlayableHivers.Compatibility;
 /// Mid-campaign mod-removal and toggle-off save protection. Intercepts <c>SavedCharacters.Read</c>
 /// (Harmony prefix) before Meitou falls back to a bodiless, inventoryless Greenlander Exile
 /// (<c>136-gamedata.quack</c>) when a dynamically cloned Playable Hivers <c>RACE</c> (<c>68</c>–<c>70</c>,
-/// <c>100</c>–<c>199</c>) or birth <c>CHARACTER</c> (<c>71</c>–<c>73</c>, <c>105</c>–<c>199</c>) is absent
+/// <c>100</c>–<c>229</c>) or birth <c>CHARACTER</c> (<c>71</c>–<c>73</c>, <c>105</c>–<c>229</c>) is absent
 /// from the loaded database. Rewrites missing IDs onto the still-loaded source race (when toggled Off) or a
 /// surviving built-in Hiver caste so 100% of <c>CharacterStats</c>, <c>MedicalState</c>, prosthetics, and
 /// <c>Inventory</c> load intact.

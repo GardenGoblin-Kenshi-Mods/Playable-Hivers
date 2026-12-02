@@ -607,14 +607,14 @@ public sealed class DuplicateAndFallbackProviderTests
         {
             Assert.Equal(expectedSouth, CountReferences(db.Find(southId)!, "special food", CompatTestHarness.HumanTeethId));
             if (includeUwe)
-                Assert.Equal(expectedSouth, CountReferences(db.Find(southId)!, "special food", UniversalWastelandExpansionCompat.GrandFishId));
+                Assert.Equal(expectedSouth, CountReferences(db.Find(southId)!, "special food", CompatRaceMechanics.GrandFishId));
         }
 
         foreach (string deadId in new[] { HiverRaceRegistry.DeadhiveWorkerId, HiverRaceRegistry.DeadhiveSoldierId, HiverRaceRegistry.DeadhivePrinceId })
         {
             Assert.Equal(expectedDead, CountReferences(db.Find(deadId)!, "special food", CompatTestHarness.HumanTeethId));
             if (includeUwe)
-                Assert.Equal(expectedDead, CountReferences(db.Find(deadId)!, "special food", UniversalWastelandExpansionCompat.GrandFishId));
+                Assert.Equal(expectedDead, CountReferences(db.Find(deadId)!, "special food", CompatRaceMechanics.GrandFishId));
         }
     }
 
@@ -747,8 +747,8 @@ public sealed class DuplicateAndFallbackProviderTests
         var mod = new FcsFile { Author = "TreadLightly77", Description = "Synthetic UWE with bundled HE Praetorians", NextId = 5070000 };
 
         mod.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
-        mod.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.GrandFishId, RecordType = FcsRecordType.Item, Name = "Grand Fish" });
-        mod.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.ThinfishId, RecordType = FcsRecordType.Item, Name = "Thinfish" });
+        mod.Records.Add(new FcsRecord { StringId = CompatRaceMechanics.GrandFishId, RecordType = FcsRecordType.Item, Name = "Grand Fish" });
+        mod.Records.Add(new FcsRecord { StringId = CompatRaceMechanics.ThinfishId, RecordType = FcsRecordType.Item, Name = "Thinfish" });
 
         // Vanilla overrides (Southern Soldier/Prince Human Teeth, Deadhive/Queen shirt unlocks)
         foreach (string id in new[] { HiverRaceRegistry.VanillaSouthernSoldierId, HiverRaceRegistry.VanillaSouthernPrinceId })
@@ -757,8 +757,8 @@ public sealed class DuplicateAndFallbackProviderTests
             r.Bools["playable"] = true;
             r.References["special food"] =
             [
-                new FcsReference(UniversalWastelandExpansionCompat.GrandFishId, 0, 0, 0),
-                new FcsReference(UniversalWastelandExpansionCompat.ThinfishId, 0, 0, 0),
+                new FcsReference(CompatRaceMechanics.GrandFishId, 0, 0, 0),
+                new FcsReference(CompatRaceMechanics.ThinfishId, 0, 0, 0),
                 new FcsReference(CompatTestHarness.HumanTeethId, 0, 0, 0),
             ];
             mod.Records.Add(r);

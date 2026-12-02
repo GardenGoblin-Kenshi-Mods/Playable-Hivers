@@ -76,7 +76,7 @@ static class AllHiversTestStart
             return 0;
 
         var squadRefs = new List<FcsReference>(activeByHive.Count);
-        int nextCharNumericId = CharacterIdBase;
+        var usedCharIds = new HashSet<string>(StringComparer.Ordinal);
         int totalMembers = 0;
 
         foreach (var (hiveKey, members) in activeByHive)
@@ -89,9 +89,17 @@ static class AllHiversTestStart
             });
 
             var memberCharIds = new List<string>(members.Count);
-            foreach (var (_, raceId, raceName) in members)
+            int hiveCharBase = CharacterIdBase + (hiveKey * 10);
+            foreach (var (caste, raceId, raceName) in members)
             {
-                string charId = FormattableString.Invariant($"{nextCharNumericId++}{ModSuffix}");
+                int numericId = hiveCharBase + CasteOrder(caste);
+                string charId = FormattableString.Invariant($"{numericId}{ModSuffix}");
+                while (!usedCharIds.Add(charId) || session.Data.Find(charId) is not null)
+                {
+                    numericId++;
+                    charId = FormattableString.Invariant($"{numericId}{ModSuffix}");
+                }
+
                 var ch = session.AddRecord(charId, FcsRecordType.Character, raceName);
                 ch.Bools["assigns bounties"] = false;
                 ch.Bools["dumb"] = false;

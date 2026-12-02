@@ -66,9 +66,9 @@ public sealed class RawFoodsDietTests
 
         var uweMod = new FcsFile { Author = "UWE", Description = "Synthetic UWE fish", NextId = 5070000 };
         uweMod.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
-        var grandFish = new FcsRecord { StringId = UniversalWastelandExpansionCompat.GrandFishId, RecordType = FcsRecordType.Item, Name = "Grand Fish" };
+        var grandFish = new FcsRecord { StringId = CompatRaceMechanics.GrandFishId, RecordType = FcsRecordType.Item, Name = "Grand Fish" };
         grandFish.Ints["item function"] = 15;
-        var thinfish = new FcsRecord { StringId = UniversalWastelandExpansionCompat.ThinfishId, RecordType = FcsRecordType.Item, Name = "Thinfish" };
+        var thinfish = new FcsRecord { StringId = CompatRaceMechanics.ThinfishId, RecordType = FcsRecordType.Item, Name = "Thinfish" };
         thinfish.Ints["item function"] = 15;
         uweMod.Records.AddRange([grandFish, thinfish]);
 
@@ -119,8 +119,8 @@ public sealed class RawFoodsDietTests
             AssertSpecialFoodCount(race, CompatTestHarness.RawMeatId, 1);
             AssertSpecialFoodCount(race, CompatTestHarness.FoulRawMeatId, 1);
             AssertSpecialFoodCount(race, CompatTestHarness.HumanTeethId, 1);
-            AssertSpecialFoodCount(race, UniversalWastelandExpansionCompat.GrandFishId, 1);
-            AssertSpecialFoodCount(race, UniversalWastelandExpansionCompat.ThinfishId, 1);
+            AssertSpecialFoodCount(race, CompatRaceMechanics.GrandFishId, 1);
+            AssertSpecialFoodCount(race, CompatRaceMechanics.ThinfishId, 1);
             AssertSpecialFoodCount(race, CustomRawCrabMeatId, 1);
             AssertSpecialFoodCount(race, CustomCookedStewId, 0);
         }
@@ -134,17 +134,17 @@ public sealed class RawFoodsDietTests
 
         var uweMod = new FcsFile { Author = "UWE", Description = "Synthetic UWE fish", NextId = 5070000 };
         uweMod.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
-        var grandFish = new FcsRecord { StringId = UniversalWastelandExpansionCompat.GrandFishId, RecordType = FcsRecordType.Item, Name = "Grand Fish" };
+        var grandFish = new FcsRecord { StringId = CompatRaceMechanics.GrandFishId, RecordType = FcsRecordType.Item, Name = "Grand Fish" };
         grandFish.Ints["item function"] = 15;
-        var thinfish = new FcsRecord { StringId = UniversalWastelandExpansionCompat.ThinfishId, RecordType = FcsRecordType.Item, Name = "Thinfish" };
+        var thinfish = new FcsRecord { StringId = CompatRaceMechanics.ThinfishId, RecordType = FcsRecordType.Item, Name = "Thinfish" };
         thinfish.Ints["item function"] = 15;
         uweMod.Records.AddRange([grandFish, thinfish]);
 
         var southSoldierEdit = new FcsRecord { StringId = HiverRaceRegistry.VanillaSouthernSoldierId, RecordType = FcsRecordType.Race, Name = "South Soldier", Flags = 1 };
         southSoldierEdit.References["special food"] =
         [
-            new FcsReference(UniversalWastelandExpansionCompat.GrandFishId, 0, 0, 0),
-            new FcsReference(UniversalWastelandExpansionCompat.ThinfishId, 0, 0, 0),
+            new FcsReference(CompatRaceMechanics.GrandFishId, 0, 0, 0),
+            new FcsReference(CompatRaceMechanics.ThinfishId, 0, 0, 0),
             new FcsReference(CompatTestHarness.HumanTeethId, 0, 0, 0),
         ];
         uweMod.Records.Add(southSoldierEdit);
@@ -178,8 +178,8 @@ public sealed class RawFoodsDietTests
             AssertSpecialFoodCount(race, CompatTestHarness.RawMeatId, 0);
             AssertSpecialFoodCount(race, CompatTestHarness.FoulRawMeatId, 0);
             AssertSpecialFoodCount(race, CompatTestHarness.HumanTeethId, 0);
-            AssertSpecialFoodCount(race, UniversalWastelandExpansionCompat.GrandFishId, 0);
-            AssertSpecialFoodCount(race, UniversalWastelandExpansionCompat.ThinfishId, 0);
+            AssertSpecialFoodCount(race, CompatRaceMechanics.GrandFishId, 0);
+            AssertSpecialFoodCount(race, CompatRaceMechanics.ThinfishId, 0);
         }
 
         // Western Hive & Deadhive stay default On and keep all raw foods!
@@ -196,8 +196,8 @@ public sealed class RawFoodsDietTests
             AssertSpecialFoodCount(race, CompatTestHarness.RawMeatId, 1);
             AssertSpecialFoodCount(race, CompatTestHarness.FoulRawMeatId, 1);
             AssertSpecialFoodCount(race, CompatTestHarness.HumanTeethId, 1);
-            AssertSpecialFoodCount(race, UniversalWastelandExpansionCompat.GrandFishId, 1);
-            AssertSpecialFoodCount(race, UniversalWastelandExpansionCompat.ThinfishId, 1);
+            AssertSpecialFoodCount(race, CompatRaceMechanics.GrandFishId, 1);
+            AssertSpecialFoodCount(race, CompatRaceMechanics.ThinfishId, 1);
         }
     }
 

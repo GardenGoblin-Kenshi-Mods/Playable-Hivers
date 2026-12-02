@@ -46,14 +46,14 @@ msgstr "出産"
 msgid "Allow Queen births"
 msgstr "クイーンの出産を許可"
 
-msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
-msgstr "オン（既定）の場合、選択中のプレイヤークイーンで右クリック長押しメニューに出産アクションが表示されます。オフの場合、既存のクイーンを削除せずに出産メニューとコマンドを無効化します。プレイ中に即時反映。"
+msgid "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "オン（既定）の場合、選択中のプレイヤークイーンで右クリック長押しメニューに出産モーダルを開く「出産」アクションが表示されます。オフの場合、既存のクイーンを削除せずに出産メニューとコマンドを無効化します。プレイ中に即時反映。"
 
 msgid "Allow Queen offspring"
 msgstr "クイーンの出産候補を許可"
 
-msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
-msgstr "オン（既定）の場合、ワーカー、ソルジャー、プリンスに加えて新しいクイーンも出産できます。オフの場合、「出産：クイーン」が非表示かつ無効になります。プレイ中に即時反映。"
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame."
+msgstr "オン（既定）の場合、クイーンはドローン、兵隊ドローン、プリンスに加えて新しいクイーンも出産できます。オフの場合、出産モーダルから「クイーン」の選択肢が非表示になり実行不可となります。プレイ中に即時反映。"
 
 msgid "Queen unconscious after birth"
 msgstr "出産後にクイーンが気絶"
@@ -158,21 +158,6 @@ msgstr "捕食する"
 
 msgid "Feeding"
 msgstr "捕食中"
-
-msgid "Give birth: Drone ({1})"
-msgstr "出産：ワーカー ({1})"
-
-msgid "Give birth: Soldier Drone ({1})"
-msgstr "出産：ソルジャー ({1})"
-
-msgid "Give birth: Prince ({1})"
-msgstr "出産：プリンス ({1})"
-
-msgid "Give birth: Queen ({1})"
-msgstr "出産：クイーン ({1})"
-
-msgid "Give birth: Praetorian ({1})"
-msgstr "出産：プレトリアン ({1})"
 
 msgid "Give birth"
 msgstr "出産"
@@ -342,10 +327,10 @@ msgid "Acid immunity"
 msgstr "酸耐性"
 
 msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
-msgstr "Just a Hiver Mod の追加機能：オン（既定）のとき、Just a Hiver Mod のシャツ枠解放（デッドハイブおよびクイーンのシャツ可）を Playable Hivers のバニラ由来ハイブに適用します。ソルジャーとプラエトリアンの Hiver Shell 頭装備枠は下の設定で個別に制御されます。変更後はゲームの再起動が必要です。"
+msgstr "Just a Hiver Mod の追加機能：オン（既定）のとき、Just a Hiver Mod のシャツ枠解放（デッドハイブおよびクイーンのシャツ可）を Playable Hivers のバニラ由来ハイブに適用します。兵隊とプラエトリアンの Hiver Shell 頭装備枠は下の設定で個別に制御されます。変更後はゲームの再起動が必要です。"
 
 msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
-msgstr "ソルジャーとプラエトリアンに Hiver Shell 頭装備を許可"
+msgstr "兵隊とプラエトリアンに Hiver Shell 頭装備を許可"
 
 msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing."
 msgstr "Just a Hiver Mod / Ultimate Hive Mod の追加機能：オン（既定）のとき、すべてのプレイ可能ハイブ兵隊とプラエトリアンの頭装備枠（no hats = false）を解放し、通常のヘルメットを除外したまま Hiver Shell 互換を拡張します。オフのとき、すべての兵隊とプラエトリアンをバニラ同様の no hats = true に統一します。変更後はゲームの再起動が必要です。"
@@ -494,8 +479,8 @@ msgstr "オン（既定）のとき、ハイブ系スタートは「ハイブ建
 msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
 msgstr "オン（既定）のとき、Playable Hivers がこの外部ハイブMODを複製統合し、クイーン出産・会話・装備・ハイブ別挙動を完全サポートします。オフにすると元種族を複製しません（セーブ済みキャラは元種族へ安全復元されます）。変更後は再起動が必要です。"
 
-msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
-msgstr "オン（既定）のとき、巨大プレトリアンが導入されているハイブのクイーンに「出産：プレトリアン」アクションが追加されます。プレイ中に即時反映されます。"
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
+msgstr "オン（既定）の場合、巨大プラエトリアン階級が読み込まれているハイブのクイーンは出産モーダルに「プラエトリアン」選択肢が追加されます。プレイ中に即時反映。"
 
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "オン（既定）のとき、Hives Expanded や外部パッチの複製巨大プレトリアンがキャラ作成とハイブ開始に登場します。オフにすると既存セーブのプレトリアンに影響せず非表示になります。即時反映されます。"

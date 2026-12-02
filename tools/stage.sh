@@ -24,11 +24,11 @@ if [[ -L "$target" && "$(readlink -f "$target")" != "$package" ]]; then
 fi
 
 mkdir -p "$KENSHI_PATH/mods" "$staging"
-# Only symlink this package. Required Workshop QueenRetexture.mod stays a load-order
+# Only symlink this package. Optional Workshop QueenRetexture.mod stays a load-order
 # name (Steam Workshop / existing mods folder) — do not softlink it here.
 ln -sfn "$package" "$target"
 printf 'QueenRetexture.mod\nPlayableHivers.mod\n' > "$staging/mods.cfg"
 printf 'Staged %s\n' "$target"
 printf 'Load order: %s\n' "$staging/mods.cfg"
-printf 'Required (no softlink): QueenRetexture.mod ahead of PlayableHivers.mod\n'
+printf 'Optional/Recommended (no softlink): QueenRetexture.mod (load-order-independent with PlayableHivers.mod)\n'
 cat "$staging/mods.cfg"

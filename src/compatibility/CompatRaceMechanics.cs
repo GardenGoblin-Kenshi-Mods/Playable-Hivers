@@ -108,8 +108,6 @@ internal static class CompatRaceMechanics
         return settings.ReadBoolOrDefault(LegacyRawMeatDietSettingKey, defaultValue: true);
     }
 
-    static readonly string[] QueenNaturalArmourIds = [HiverExoskeletonId, HiverShellId];
-
     static readonly string[] VanillaDerivedQueenIds =
     [
         HiverRaceRegistry.WesternQueenId,
@@ -175,6 +173,29 @@ internal static class CompatRaceMechanics
             return 0;
 
         var soldierSet = new HashSet<string>(soldierIds, StringComparer.Ordinal);
+        // Include mapped NPC source Soldier/Praetorian IDs so custom Soldier-only or Praetorian-only helmets
+        // (which reference an NPC Soldier/Praetorian alongside PH's playable clones) are preserved rather than stripped.
+        var allSoldierAndPraetorianSet = new HashSet<string>(soldierSet, StringComparer.Ordinal);
+        foreach (var mapping in HiverRaceRegistry.All)
+        {
+            if (mapping.Caste is HiveCaste.Soldier or HiveCaste.Praetorian)
+            {
+                allSoldierAndPraetorianSet.Add(mapping.SourceRaceId);
+                foreach (string targetId in mapping.DerivedPlayableIds)
+                    allSoldierAndPraetorianSet.Add(targetId);
+            }
+        }
+
+        foreach (var mapping in session.Lineages.GetAllDynamicMappings())
+        {
+            if (mapping.Caste is HiveCaste.Soldier or HiveCaste.Praetorian)
+            {
+                allSoldierAndPraetorianSet.Add(mapping.SourceRaceId);
+                foreach (string targetId in mapping.DerivedPlayableIds)
+                    allSoldierAndPraetorianSet.Add(targetId);
+            }
+        }
+
         int updated = 0;
 
         // 1. Allow every active playable Soldier & Praetorian to equip Hiver Shell (1532526).
@@ -198,7 +219,7 @@ internal static class CompatRaceMechanics
             var effectiveAllow = BuildEffectiveReferenceSet(session, armour, "races");
             if (effectiveAllow.Count > 0)
             {
-                bool hasNonSoldierAllowed = effectiveAllow.Any(id => !soldierSet.Contains(id));
+                bool hasNonSoldierAllowed = effectiveAllow.Any(id => !allSoldierAndPraetorianSet.Contains(id));
                 if (!hasNonSoldierAllowed)
                     continue;
 
@@ -280,7 +301,8 @@ internal static class CompatRaceMechanics
         if (!apply)
             return 0;
 
-        var queenSource = session.Data.Find(HiverRaceRegistry.VanillaHiveQueenId)!;
+        if (session.Data.Find(HiverRaceRegistry.VanillaHiveQueenId) is not { } queenSource)
+            return 0;
         var sourceIds = queenSource.GetReferences("natural armour")
             .Select(static r => r.TargetStringId)
             .Where(id => (string.Equals(id, HiverExoskeletonId, StringComparison.Ordinal)

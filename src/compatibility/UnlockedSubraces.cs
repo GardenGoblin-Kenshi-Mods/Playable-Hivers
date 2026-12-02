@@ -72,8 +72,4 @@ static class UnlockedSubraces
         session.Log(FormattableString.Invariant(
             $"compat UnlockedSubraces: detected (roboticQueen={useRoboticQueen}:{roboticQueensApplied}); duplicate unlocks/acid/raw-food/AI goals auto-ignored"));
     }
-
-    /// <summary>Saved <see cref="HiveSettings.UseUnlockedSubracesRoboticQueen"/> from <c>meitou.user.json</c> (default <c>false</c>).</summary>
-    public static bool SavedRoboticQueenOrDefault(string modId) =>
-        UserSettingsFile.ReadBoolOrDefault(modId, nameof(HiveSettings.UseUnlockedSubracesRoboticQueen), defaultValue: false);
 }

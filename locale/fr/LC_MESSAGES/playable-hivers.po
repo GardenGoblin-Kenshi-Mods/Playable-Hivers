@@ -46,14 +46,14 @@ msgstr "Naissance"
 msgid "Allow Queen births"
 msgstr "Autoriser les naissances par la Reine"
 
-msgid "When On (default), selected player Queens expose hold-right-click Give birth actions. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
-msgstr "Activé (par défaut) : les Reines sélectionnées du joueur affichent les actions Donner naissance par clic droit maintenu. Désactivé : les menus et ordres de naissance sont désactivés sans supprimer les Reines existantes. S'applique en direct."
+msgid "When On (default), selected player Queens expose a hold-right-click Give birth action opening the birth modal. When Off, Queen birth menus and birth commands are disabled without removing existing Queens. Applies live midgame."
+msgstr "Si activé (par défaut), un clic droit maintenu sur une Reine du joueur sélectionnée affiche l'action Donner naissance ouvrant la fenêtre de naissance. Si désactivé, les menus et ordres de naissance sont désactivés sans supprimer les Reines existantes. S'applique en direct."
 
 msgid "Allow Queen offspring"
 msgstr "Autoriser la naissance de Reines"
 
-msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Give birth: Queen option is hidden and blocked. Applies live midgame."
-msgstr "Activé (par défaut) : les Reines peuvent engendrer de nouvelles Reines en plus des Ouvriers, Soldats et Princes. Désactivé : l'option Donner naissance : Reine est masquée et bloquée. S'applique en direct."
+msgid "When On (default), Queens can give birth to new Queens in addition to Drones, Soldier Drones, and Princes. When Off, the Queen option is hidden from the birth modal and blocked. Applies live midgame."
+msgstr "Si activé (par défaut), les Reines peuvent donner naissance à de nouvelles Reines en plus des Ouvriers, Soldats et Princes. Si désactivé, l'option Reine est masquée dans la fenêtre de naissance et bloquée. S'applique en direct."
 
 msgid "Queen unconscious after birth"
 msgstr "Reine inconsciente après la naissance"
@@ -158,21 +158,6 @@ msgstr "Se nourrir"
 
 msgid "Feeding"
 msgstr "Se nourrit"
-
-msgid "Give birth: Drone ({1})"
-msgstr "Donner naissance : Ouvrier ({1})"
-
-msgid "Give birth: Soldier Drone ({1})"
-msgstr "Donner naissance : Soldat ({1})"
-
-msgid "Give birth: Prince ({1})"
-msgstr "Donner naissance : Prince ({1})"
-
-msgid "Give birth: Queen ({1})"
-msgstr "Donner naissance : Reine ({1})"
-
-msgid "Give birth: Praetorian ({1})"
-msgstr "Donner naissance : Prétorien ({1})"
 
 msgid "Give birth"
 msgstr "Donner naissance"
@@ -494,8 +479,8 @@ msgstr "Lorsqu'actif (par défaut), les départs de la Ruche commencent avec la 
 msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
 msgstr "Lorsqu'actif (par défaut), Playable Hivers clone et intègre ce mod de Ruche externe avec prise en charge complète des naissances par la Reine, des dialogues, de l'équipement et des comportements par Ruche. Lorsqu'inactif, les races d'origine ne sont pas clonées (les personnages sauvegardés sont restaurés proprement vers leur race d'origine). Nécessite un redémarrage."
 
-msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Give birth: Praetorian action. Applies live midgame."
-msgstr "Lorsqu'actif (par défaut), les Reines dont la Ruche dispose d'une caste de Prétorien géant chargée obtiennent l'action Donner naissance : Prétorien. S'applique immédiatement."
+msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
+msgstr "Si activé (par défaut), les Reines dont la Ruche dispose d'une caste Prétorien géante chargée obtiennent l'option Prétorien dans la fenêtre de naissance. S'applique en direct."
 
 msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "Lorsqu'actif (par défaut), les Prétoriens géants clonés de Hives Expanded ou des patchs externes apparaissent dans la création de personnage et les départs de Ruche. Lorsqu'inactif, ils sont masqués sans affecter les Prétoriens existants dans les sauvegardes. S'applique immédiatement."

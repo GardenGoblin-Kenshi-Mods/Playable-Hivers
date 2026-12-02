@@ -66,12 +66,12 @@ static class FogmenAggroRuntime
             && s_self is not null
             && s_employer is not null;
 
-        public static World World(object scan) => s_world!(scan);
-        public static FactionRelations Relations(object scan) => s_relations!(scan);
-        public static SquadMemory? Memory(object scan) => s_memory!(scan);
-        public static CharacterCold? Cold(object scan) => s_cold!(scan);
-        public static int Self(object scan) => s_self!(scan);
-        public static int Employer(object scan) => s_employer!(scan);
+        public static World World(object scan) => s_world is { } fn ? fn(scan) : throw new InvalidOperationException("Scan.World accessor unavailable.");
+        public static FactionRelations Relations(object scan) => s_relations is { } fn ? fn(scan) : throw new InvalidOperationException("Scan.Relations accessor unavailable.");
+        public static SquadMemory? Memory(object scan) => s_memory is { } fn ? fn(scan) : null;
+        public static CharacterCold? Cold(object scan) => s_cold is { } fn ? fn(scan) : null;
+        public static int Self(object scan) => s_self is { } fn ? fn(scan) : -1;
+        public static int Employer(object scan) => s_employer is { } fn ? fn(scan) : -1;
 
         static Func<object, T>? CompileField<T>(string fieldName)
         {

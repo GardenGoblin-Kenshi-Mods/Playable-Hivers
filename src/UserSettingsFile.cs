@@ -101,12 +101,3 @@ internal sealed class UserSettingsSnapshot
             yield return Path.Combine(baseDir, "meitou.user.json");
     }
 }
-
-/// <summary>
-/// Convenience static wrapper reading saved boolean mod settings from <c>meitou.user.json</c> during data phase.
-/// </summary>
-static class UserSettingsFile
-{
-    public static bool ReadBoolOrDefault(string modId, string propertyName, bool defaultValue) =>
-        UserSettingsSnapshot.Load(modId).ReadBoolOrDefault(propertyName, defaultValue);
-}

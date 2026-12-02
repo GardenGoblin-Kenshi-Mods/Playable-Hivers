@@ -17,15 +17,11 @@ static class UniversalWastelandExpansionCompat
 {
     public const string ModFileName = "Universal Wasteland Expansion.mod";
     public const string FistsHiverWeaponId = "5037670-Universal Wasteland Expansion.mod";
-    public const string GrandFishId = "50514-Newwworld.mod";
-    public const string ThinfishId = "50517-Newwworld.mod";
-    public const string HumanTeethId = "51372-rebirth.mod";
     public const string LeisureAnimationFileId = "14-CBT Leisure Objects and Furniture.mod";
     public const string GetOutOfBedGoalId = "12607-gamedata.base";
     public const string DeadhiveGroupId = "44-PlayableHivers.mod";
     public const string UweDeadhiveGroupId = "5022194-Universal Wasteland Expansion.mod";
     public const string UweSouthernExileStartId = "5037173-Universal Wasteland Expansion.mod";
-    public const string UweSavageHiveFactionId = "2759716-Hiver Expansion.mod";
 
     /// <summary>UWE expanded Hive trader/barman/animal-boss/bribe-trader rejection lines gated by <c>DC 400000</c>.</summary>
     public static readonly string[] UweHiveShopRejectLineIds =
@@ -182,6 +178,9 @@ static class UniversalWastelandExpansionCompat
                 "221-PlayableHivers.mod",
             })
             {
+                if (IsNonUweNorthernClone(session, raceId))
+                    continue;
+
                 if (CompatRaceMechanics.RemoveWeatherImmunity(session, raceId, WeatherAffecting.Gas))
                     touched++;
             }
@@ -340,7 +339,7 @@ static class UniversalWastelandExpansionCompat
         {
             foreach (string raceId in UweClonedAllIds)
             {
-                if (!session.HasRace(raceId))
+                if (!session.HasRace(raceId) || IsNonUweNorthernClone(session, raceId))
                     continue;
 
                 if (session.TryRemoveReference(raceId, "animation files", LeisureAnimationFileId))
@@ -400,6 +399,12 @@ static class UniversalWastelandExpansionCompat
             yield return raceId;
         }
     }
+
+    static bool IsNonUweNorthernClone(CompatEditSession session, string raceId) =>
+        raceId is "120-PlayableHivers.mod" or "121-PlayableHivers.mod" or "122-PlayableHivers.mod"
+            or "123-PlayableHivers.mod" or "124-PlayableHivers.mod"
+        && session.Lineages.TryGetSourceModForClone(raceId, out string? srcMod)
+        && !string.Equals(srcMod, ModFileName, StringComparison.OrdinalIgnoreCase);
 
     static bool SourceHasWeather(GameRecord race, WeatherAffecting kind)
     {

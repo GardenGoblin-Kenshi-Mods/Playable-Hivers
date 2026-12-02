@@ -155,28 +155,4 @@ public sealed record QueenProfile(
 
         return (translator ?? PlayableHiversTranslator.English).Tr(rawName);
     }
-
-    /// <summary>Returns the default right-click menu caption for <paramref name="kind"/>.</summary>
-    public string MenuCaption(BirthKind kind) => MenuCaption(kind, settings: null, translator: null);
-
-    /// <summary>Returns the live right-click menu caption for <paramref name="kind"/> using <paramref name="settings"/> when provided.</summary>
-    public string MenuCaption(BirthKind kind, SettingsBridge? settings) =>
-        MenuCaption(kind, settings, translator: null);
-
-    /// <summary>Returns the localized live right-click menu caption for <paramref name="kind"/> using <paramref name="settings"/> and <paramref name="translator"/>.</summary>
-    public string MenuCaption(BirthKind kind, SettingsBridge? settings, PlayableHiversTranslator? translator)
-    {
-        string displayCostText = FormattableString.Invariant($"{HungerCost(kind, settings) * 100f:0}");
-        string template = kind switch
-        {
-            BirthKind.Worker => "Give birth: Drone ({1})",
-            BirthKind.Soldier => "Give birth: Soldier Drone ({1})",
-            BirthKind.Prince => "Give birth: Prince ({1})",
-            BirthKind.Queen => "Give birth: Queen ({1})",
-            BirthKind.GiantPraetorian => "Give birth: Praetorian ({1})",
-            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
-        };
-
-        return (translator ?? PlayableHiversTranslator.English).TrFormat(template, displayCostText);
-    }
 }

@@ -92,7 +92,15 @@ internal sealed class CompatTestHarness : IDisposable
         FcsRecord Edit1(string stringId) => QueueEdit(db, edits1, stringId);
         FcsRecord Add1(string stringId, FcsRecordType type, string name) => QueueAdd(added1, stringId, type, name);
 
-        PopulatePlayableHiverStubs(db, cleanBase ?? db, Edit1, allowRawMeatDiet);
+        if (db.Find(HiverRaceRegistry.WesternQueenId) is not null && (cleanBase ?? db).Find(VanillaHiveWorkerId) is not null)
+        {
+            HiverRaceData.PopulateFromSource(
+                cleanBase ?? db,
+                Edit1,
+                logs.Add,
+                allowRawMeatDiet,
+                cleanBase is not null ? "vanilla base game" : "merged data");
+        }
 
         var session1 = new CompatEditSession(
             "playable-hivers",
@@ -104,18 +112,14 @@ internal sealed class CompatTestHarness : IDisposable
             edits1,
             snapshot);
 
-        session1.TryRunPass("IncompatibleModDetector", () => IncompatibleModDetector.EditData(session1));
-        session1.TryRunPass("ExternalHiveCompat", () => ExternalHiveCompat.EditData(session1, allowRawMeatDiet, externalHiveEnables));
-        session1.TryRunPass("QueenRetexture", () => QueenRetexture.EditData(session1));
-        session1.TryRunPass("PlayableRacesUnlocked", () => PlayableRacesUnlocked.EditData(session1));
-        session1.TryRunPass("UnlockedSubraces", () => UnlockedSubraces.EditData(session1, unlockedSubracesRoboticQueen));
-        session1.TryRunPass("HivesExpanded", () => HivesExpanded.EditData(session1, allowRawMeatDiet));
-        session1.TryRunPass("PraetorianFixCompat", () => PraetorianFixCompat.EditData(session1, applyPraetorianFixShirtUnlocks));
-        session1.TryRunPass("JustAHiverModCompat", () => JustAHiverModCompat.EditData(session1, applyJustAHiverModUnlocks));
-        session1.TryRunPass("UniversalWastelandExpansionCompat", () => UniversalWastelandExpansionCompat.EditData(session1));
-        session1.TryRunPass("UltimateHiveModCompat", () => UltimateHiveModCompat.EditData(session1));
-        session1.TryRunPass("UhmPraetorianHealthCompat", () => UhmPraetorianHealthCompat.EditData(session1, useUhmPraetorianHealth));
-        session1.TryRunPass("RawFoodsDiet", () => CompatRaceMechanics.ApplyRawFoodsDiet(session1, legacyGlobalOverride: allowRawMeatDiet ? null : false));
+        PlayableHiversMod.RunEditDataPasses(
+            session1,
+            allowRawMeatDietOverride: allowRawMeatDiet,
+            unlockedSubracesRoboticQueen: unlockedSubracesRoboticQueen,
+            applyJustAHiverModUnlocks: applyJustAHiverModUnlocks,
+            externalHiveEnables: externalHiveEnables,
+            applyPraetorianFixShirtUnlocks: applyPraetorianFixShirtUnlocks,
+            useUhmPraetorianHealth: useUhmPraetorianHealth);
 
         CommitPass(db, added1, edits1, allAdded, allEdits);
 
@@ -135,13 +139,7 @@ internal sealed class CompatTestHarness : IDisposable
             initialEdits: null,
             snapshot);
 
-        session2.TryRunPass("EquipmentCompat", () => EquipmentCompat.EditLateData(session2));
-        session2.TryRunPass("HiverShellEquipment", () => CompatRaceMechanics.ApplyHiverShellEquipmentRules(session2));
-        session2.TryRunPass("DialogueCompat", () => DialogueCompat.EditLateData(session2));
-        session2.TryRunPass("StartCompat", () => StartCompat.EditLateData(session2));
-        session2.TryRunPass("BuildingModsCompat", () => BuildingModsCompat.EditLateData(session2));
-        session2.TryRunPass("AllHiversTestStart", () => AllHiversTestStart.EditLateData(session2));
-        session2.TryRunPass("DuplicateRaceChecker", () => DuplicateRaceChecker.AuditCreationDuplicates(session2));
+        PlayableHiversMod.RunEditLateDataPasses(session2);
 
         CommitPass(db, added2, edits2, allAdded, allEdits);
 
@@ -185,47 +183,6 @@ internal sealed class CompatTestHarness : IDisposable
         {
             db.Change(edits[id], "playable-hivers");
             allEdits[id] = edits[id];
-        }
-    }
-
-    static void PopulatePlayableHiverStubs(GameDatabase db, GameDatabase sourceDb, Func<string, FcsRecord> edit, bool allowRawMeatDiet)
-    {
-        var baseHiver = sourceDb.Find(VanillaHiveWorkerId);
-        if (baseHiver is null)
-            return;
-
-        (string PlayableId, string SourceId, bool IsQueen)[] specs =
-        [
-            (HiverRaceRegistry.WesternQueenId, HiverRaceRegistry.VanillaHiveQueenId, true),
-            (HiverRaceRegistry.SouthernWorkerId, HiverRaceRegistry.VanillaSouthernWorkerId, false),
-            (HiverRaceRegistry.SouthernSoldierId, HiverRaceRegistry.VanillaSouthernSoldierId, false),
-            (HiverRaceRegistry.SouthernPrinceId, HiverRaceRegistry.VanillaSouthernPrinceId, false),
-            (HiverRaceRegistry.SouthernQueenId, HiverRaceRegistry.VanillaHiveQueenId, true),
-            (HiverRaceRegistry.DeadhiveWorkerId, HiverRaceRegistry.VanillaDeadhiveWorkerId, false),
-            (HiverRaceRegistry.DeadhiveSoldierId, HiverRaceRegistry.VanillaDeadhiveSoldierId, false),
-            (HiverRaceRegistry.DeadhivePrinceId, HiverRaceRegistry.VanillaDeadhivePrinceId, false),
-            (HiverRaceRegistry.DeadhiveQueenId, HiverRaceRegistry.VanillaHiveQueenId, true),
-        ];
-
-        foreach (var (playableId, sourceId, isQueen) in specs)
-        {
-            if (db.Find(playableId) is null || sourceDb.Find(sourceId) is not { Type: FcsRecordType.Race } source)
-                continue;
-
-            var record = edit(playableId);
-            HiverRaceData.CopyFields(source, record);
-            record.Bools["playable"] = true;
-            if (playableId is HiverRaceRegistry.SouthernSoldierId or HiverRaceRegistry.DeadhiveSoldierId)
-                record.Bools["no hats"] = true;
-            if (isQueen)
-            {
-                record.Bools["is robot"] = false;
-                record.Floats["hunger rate"] = 3.0f;
-                record.Ints["speed min skill"] = 60;
-                record.Ints["speed max skill"] = 90;
-            }
-
-            HiverRaceData.ApplyHiverTraits(record, baseHiver, allowRawMeatDiet);
         }
     }
 
