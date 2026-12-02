@@ -112,6 +112,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         FogmenAggroRuntime.Bind(bridge);
         FogmenCaptiveSpareRuntime.Bind(bridge);
         FogmenTalkRuntime.Bind(bridge, log, translator);
+        FogmenTradeRuntime.Bind(bridge);
         FogmenFeedBloodRuntime.Bind(bridge, log);
         BirthEditorGate.Bind(context.Enqueue, log);
 
@@ -206,9 +207,13 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("AggroSystem.RegardsEnemy", FogmenRegardsEnemyPatch.TargetMethod()),
             ("AggroSystem.TakenAsEnemy", FogmenTakenAsEnemyPatch.TargetMethod()),
             ("CharacterFacts.RegardsEnemy", FogmenCharacterFactsRegardsEnemyPatch.TargetMethod()),
+            ("SightSystem.SeeOther", FogmenSightSeeOtherPatch.TargetMethod()),
             ("KidnapSystem.IsVictim", FogmenKidnapSparePatch.TargetMethod()),
             ("CaptiveSystem.BodyToEat", FogmenBodyEatSparePatch.TargetMethod()),
             ("DialogueSystem.Offer", FogmenOfferScreamMirrorPatch.TargetMethod()),
+            ("DialogueSystem.Condition", FogmenTradeDialogueConditionPatch.TargetMethod()),
+            ("TradeSystem.Parties", FogmenTradePartiesPatch.TargetMethod()),
+            ("TradeSystem.GiveTrade", FogmenTradeGiveTradePatch.TargetMethod()),
             ("PointerView.Hostile", FogmenPointerHostilePatch.TargetMethod()),
             ("PointerView.StandingHostile", FogmenPointerStandingHostilePatch.TargetMethod()),
             ("GameHost.Drawn", FogmenFeedBloodDrawnPatch.TargetMethod()),
@@ -229,6 +234,9 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         if (!FogmenAggroRuntime.IsEmployerOfResolved)
             context.LogError("Reflection accessor missing: AggroSystem.EmployerOf(World, CharacterCold, out bool, out bool)");
 
+        if (!FogmenAggroRuntime.IsSightDataResolved)
+            context.LogError("Reflection accessor missing: SightSystem PopulationData field (hostile same-Hive sight suppression degraded)");
+
         if (!FogmenTalkRuntime.IsConversationAccessorReady)
             context.LogError("Reflection accessor missing: DialogueSystem.Conversation Text/Choices (Deadhive scream mirroring degraded)");
 
@@ -237,6 +245,9 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         if (!FogmenTalkRuntime.IsSenseAccessorReady)
             context.LogError("Reflection accessor missing: SenseBlock.EntryList / SenseEntry.Base (recruit sense invalidation degraded)");
+
+        if (!FogmenTradeRuntime.IsAccessorsReady)
+            context.LogError("Reflection accessor missing: TradeSystem/DialogueSystem _data/Close/Accepts (recognized same-Hive hostile trader compatibility degraded)");
 
         if (!FogmenFeedSystem.IsSightRayResolved)
             context.LogError("Reflection accessor missing: SightRay.Sees (feeding sneak-resume line-of-sight falls back to SightMap.Sees)");

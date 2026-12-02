@@ -162,8 +162,44 @@ static class FogmenTalkRuntime
             return false;
 
         var nearestLead = ResolveNearestLead(pointerView, target);
-        string leadRaceId = nearestLead?.Appearance?.Race?.StringId ?? "";
-        return HiveLineageRegistry.TryGetPlayableHive(leadRaceId, out var leadHive) && leadHive == targetHive;
+        if (nearestLead is null)
+            return false;
+
+        string leadRaceId = nearestLead.Appearance?.Race?.StringId ?? "";
+        if (!HiveLineageRegistry.TryGetPlayableHive(leadRaceId, out var leadHive) || leadHive != targetHive)
+            return false;
+
+        if (ResolveWorld(pointerView) is { } world && IsTargetSquadTempEnemy(world, target.Id, nearestLead.Id))
+            return false;
+
+        return true;
+    }
+
+    static World? ResolveWorld(object pointerView)
+    {
+        if (s_pointerPlayerField?.GetValue(pointerView) is not { } player)
+            return null;
+
+        return s_playerSessionField?.GetValue(player) is WorldSession session ? session.World : null;
+    }
+
+    /// <summary>
+    /// Returns whether <paramref name="targetId"/>'s squad currently holds <see cref="MemoryTag.TempEnemy"/>
+    /// against <paramref name="leadId"/> (read between ticks only, matching <c>World.RegardsFriendly</c>).
+    /// </summary>
+    internal static bool IsTargetSquadTempEnemy(World world, CharacterId targetId, CharacterId leadId)
+    {
+        if (world.Characters.Phase != TablePhase.Outside)
+            return false;
+
+        if (!world.Characters.TryResolveNext(targetId, out int targetSlot))
+            return false;
+
+        if (world.Characters.Cold(targetSlot) is not { SquadId: >= 0 } npcCold)
+            return false;
+
+        return world.SystemOf<DialogueSystem>() is { } dialogue
+            && dialogue.Memory.HasShort(world, npcCold.SquadId, leadId, MemoryTag.TempEnemy);
     }
 
     /// <summary>

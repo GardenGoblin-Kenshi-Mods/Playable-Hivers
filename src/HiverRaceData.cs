@@ -16,7 +16,6 @@ static class HiverRaceData
     const string BaseQueenSource = "57335-Newwworld.mod";
     const string RawMeat = "42243-rebirth.mod";
     const string FoulRawMeat = "50567-rebirth.mod";
-    const string HealCrippledLegsGoal = "96153-rebirth.mod";
     const int AcidWeatherAffecting = (int)WeatherAffecting.Acid;
 
     static readonly (string RaceId, string SourceId, bool IsQueen)[] Specs =
@@ -34,7 +33,7 @@ static class HiverRaceData
 
     /// <summary>
     /// Clones each vanilla Hiver / Queen race onto the matching stub race id, applies Queen speed/organic
-    /// overrides and Hiver weather-immunity/diet/AI-goal traits, and returns the pending <see cref="FcsRecord"/> edits
+    /// overrides and Hiver weather-immunity/diet traits, and returns the pending <see cref="FcsRecord"/> edits
     /// so compatibility modules mutate the same queued race records.
     /// </summary>
     public static Dictionary<string, FcsRecord> Populate(ModDataContext context, UserSettingsSnapshot? userSettings = null)
@@ -105,9 +104,6 @@ static class HiverRaceData
         {
             EnsureWeatherImmunity(record, field.Value);
         }
-
-        // Broad parity with vanilla Western Hivers (18960/18961) and Southern Prince (57770).
-        EnsureAiGoal(record, HealCrippledLegsGoal, value0: 4, value1: 100);
 
         ApplyRawMeatDiet(record, allowRawMeatDiet);
     }
@@ -181,20 +177,6 @@ static class HiverRaceData
             return;
 
         food.Add(new(item, 0, 0, 0));
-    }
-
-    internal static void EnsureAiGoal(FcsRecord record, string aiTaskId, int value0, int value1)
-    {
-        if (!record.References.TryGetValue("AI Goals", out var goals))
-        {
-            goals = [];
-            record.References["AI Goals"] = goals;
-        }
-
-        if (goals.Any(reference => string.Equals(reference.TargetStringId, aiTaskId, StringComparison.Ordinal)))
-            return;
-
-        goals.Add(new(aiTaskId, value0, value1, 0));
     }
 
     /// <summary>

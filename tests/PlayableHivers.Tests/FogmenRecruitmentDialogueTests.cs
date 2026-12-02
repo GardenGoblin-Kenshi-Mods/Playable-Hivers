@@ -3,6 +3,7 @@ using HarmonyLib;
 using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Simulation;
@@ -29,6 +30,8 @@ public sealed class FogmenRecruitmentDialogueTests
     const string FogmanCharId = "41587-rebirth.mod";
     const string FogHeavyCharId = "42035-rebirth.mod";
     const string FogPrinceCharId = "42028-rebirth.mod";
+    const string WesternWorkerRaceId = "18960-gamedata.base";
+    const string WesternTraderCharId = "test-western-trader";
 
     static readonly string[] VanillaWreeVariants =
     [
@@ -301,6 +304,169 @@ public sealed class FogmenRecruitmentDialogueTests
         Assert.Equal(FogmenRaces.PlayableWorkerId, npcFogman.Cold.Race?.StringId);
     }
 
+    [Fact]
+    public void DeadhiveQueenRecruitsUweFogPrinceAndFogHeavyDespiteUweLeaderDialogueOnFogmanPackage()
+    {
+        using var env = new RecruitmentEnvironment(withUweFogmanLeaderDialogue: true);
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
+
+        var fogQueen = env.SpawnPlayer("Deadhive Queen", FogmenRaces.PlayableQueenId);
+        var fogPrinceChomph = env.SpawnNpc("Fog Prince Chomph", FogPrinceCharId, FogmenRaces.NpcPrinceId, new Vector3(10f, 0f, 0f));
+        var fogHeavyThump = env.SpawnNpc("Fog Heavy Thump", FogHeavyCharId, FogmenRaces.NpcSoldierId, new Vector3(12f, 0f, 0f));
+        var uniqueBoss = env.SpawnNpc("Crush", "2759394-Hiver Expansion.mod", FogmenRaces.NpcPrinceId, new Vector3(14f, 0f, 0f));
+        var customBarRecruit = env.SpawnNpc("Bar Fog Recruit", "custom-bar-fog-recruit-test", FogmenRaces.NpcWorkerId, new Vector3(16f, 0f, 0f));
+
+        // UWE's 5030388-Universal Wasteland Expansion.mod on shared 42043-rebirth.mod must NOT block Playable Hivers
+        // recruitment on generic Fog Prince /CANNAME/ or Fog Heavy /CANNAME/.
+        Assert.True(env.Dialogue.CanTalk(env.World, fogPrinceChomph.Slot, fogQueen.Id));
+        env.Talk(fogQueen.Id, fogPrinceChomph.Id);
+        var princeConvo = env.Dialogue.PublishConversation();
+        Assert.NotNull(princeConvo);
+        Assert.Equal($"{princeConvo.Text} (recruit)", princeConvo.Choices[0]);
+        env.World.Commands.Enqueue(new DialogueChoice(0) { Tick = env.World.Tick });
+        env.World.RunTicks(2);
+        Assert.True(fogPrinceChomph.Cold.IsPlayer);
+        Assert.Equal(FogmenRaces.PlayablePrinceId, fogPrinceChomph.Cold.Race?.StringId);
+
+        Assert.True(env.Dialogue.CanTalk(env.World, fogHeavyThump.Slot, fogQueen.Id));
+        env.Talk(fogQueen.Id, fogHeavyThump.Id);
+        var heavyConvo = env.Dialogue.PublishConversation();
+        Assert.NotNull(heavyConvo);
+        Assert.Equal($"{heavyConvo.Text} (recruit)", heavyConvo.Choices[0]);
+        env.World.Commands.Enqueue(new DialogueChoice(0) { Tick = env.World.Tick });
+        env.World.RunTicks(2);
+        Assert.True(fogHeavyThump.Cold.IsPlayer);
+        Assert.Equal(FogmenRaces.PlayableSoldierId, fogHeavyThump.Cold.Race?.StringId);
+
+        // Safety guards stay intact: unique bosses (Crush) and dedicated non-UWE join-dialogue recruits stay blocked.
+        Assert.False(env.Dialogue.CanTalk(env.World, uniqueBoss.Slot, fogQueen.Id));
+        Assert.False(env.Dialogue.CanTalk(env.World, customBarRecruit.Slot, fogQueen.Id));
+    }
+
+    [Fact]
+    public void HostileHiveSightEvent66DoesNotFlagRecognizedSameHiveQueenAsTempEnemyOrTurnTalkHostile()
+    {
+        using var env = new RecruitmentEnvironment(withAggroAndRecognition: true, withUweSightEnemyEvent: true);
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
+
+        var fogQueen = env.SpawnPlayer("Deadhive Queen", FogmenRaces.PlayableQueenId);
+        var fogPrince = env.SpawnNpc("Fog Prince Chomph", FogPrinceCharId, FogmenRaces.NpcPrinceId, new Vector3(10f, 0f, 0f));
+
+        // Exact reproduction of UWE 5054693 ("Fogman sees enemy player", event 66, DA6 AttackChaseForever):
+        // SightSystem.SeeOther must NOT fire EV_I_SEE_ENEMY_PLAYER or poison Fogmen_11 SquadMemory with TempEnemy.
+        env.InvokeSightSeeOther(fogPrince, fogQueen);
+        env.World.RunTicks(3);
+
+        Assert.False(env.Dialogue.Memory.HasShort(env.World, fogPrince.Cold.SquadId, fogQueen.Id, MemoryTag.TempEnemy));
+
+        // Right-clicking Fog Prince Chomph afterwards must open peaceful recruitment dialogue, NOT AttackOrder.
+        env.Talk(fogQueen.Id, fogPrince.Id);
+        var conversation = env.Dialogue.PublishConversation();
+        Assert.NotNull(conversation);
+        Assert.Equal($"{conversation.Text} (recruit)", conversation.Choices[0]);
+        Assert.Equal(0, env.World.DeferredCount);
+    }
+
+    [Fact]
+    public void BanditHiveNpcInCombatDoesNotTagUnprovokedSameHivePlayerAsTempEnemy()
+    {
+        using var env = new RecruitmentEnvironment(withAggroAndRecognition: true, withUweSightEnemyEvent: true);
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
+
+        var fogQueen = env.SpawnPlayer("Deadhive Queen", FogmenRaces.PlayableQueenId);
+        var fogPrince = env.SpawnNpc("Fog Prince Chomph", FogPrinceCharId, FogmenRaces.NpcPrinceId, new Vector3(10f, 0f, 0f));
+        fogPrince.Cold.NpcClass = FundamentalType.Bandit;
+        fogPrince.Cold.InCombat = true;
+
+        env.InvokeSightSeeOther(fogPrince, fogQueen);
+        env.World.RunTicks(2);
+
+        Assert.False(env.Dialogue.Memory.HasShort(env.World, fogPrince.Cold.SquadId, fogQueen.Id, MemoryTag.TempEnemy));
+    }
+
+    [Fact]
+    public void HostileHiveSightEvent66StillTriggersWhenRecognitionOffOrDifferentRaceOrAlreadyProvoked()
+    {
+        // Case 1: Recognition Off -> event 66 runs and flags TempEnemy.
+        using (var env = new RecruitmentEnvironment(withAggroAndRecognition: true, withUweSightEnemyEvent: true))
+        {
+            env.Settings.NpcDeadhiveRecognizePlayerDeadhive = false;
+            var fogQueen = env.SpawnPlayer("Deadhive Queen", FogmenRaces.PlayableQueenId);
+            var fogPrince = env.SpawnNpc("Fog Prince", FogPrinceCharId, FogmenRaces.NpcPrinceId, new Vector3(10f, 0f, 0f));
+
+            env.InvokeSightSeeOther(fogPrince, fogQueen);
+            env.World.RunTicks(3);
+
+            Assert.True(env.Dialogue.Memory.HasShort(env.World, fogPrince.Cold.SquadId, fogQueen.Id, MemoryTag.TempEnemy));
+        }
+
+        // Case 2: Recognition On, non-Hiver (Greenlander) target -> event 66 runs and flags TempEnemy.
+        using (var env = new RecruitmentEnvironment(withAggroAndRecognition: true, withUweSightEnemyEvent: true))
+        {
+            env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+            var human = env.SpawnPlayer("Human", GreenlanderRaceId);
+            var fogPrince = env.SpawnNpc("Fog Prince", FogPrinceCharId, FogmenRaces.NpcPrinceId, new Vector3(10f, 0f, 0f));
+
+            env.InvokeSightSeeOther(fogPrince, human);
+            env.World.RunTicks(3);
+
+            Assert.True(env.Dialogue.Memory.HasShort(env.World, fogPrince.Cold.SquadId, human.Id, MemoryTag.TempEnemy));
+        }
+
+        // Case 3: Recognition On, already provoked (TempEnemy pre-set) -> SightSystem.SeeOther is NOT suppressed
+        // and still fires EV_I_SEE_ENEMY_PLAYER (event 66).
+        using (var env = new RecruitmentEnvironment(withAggroAndRecognition: true, withUweSightEnemyEvent: true))
+        {
+            env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+            var fogQueen = env.SpawnPlayer("Deadhive Queen", FogmenRaces.PlayableQueenId);
+            var fogPrince = env.SpawnNpc("Fog Prince", FogPrinceCharId, FogmenRaces.NpcPrinceId, new Vector3(10f, 0f, 0f));
+            env.Dialogue.Memory.Flag(env.World, fogPrince.Cold.SquadId, fogQueen.Id, MemoryTag.TempEnemy);
+
+            env.InvokeSightSeeOther(fogPrince, fogQueen);
+            env.World.RunTicks(2);
+
+            Assert.NotEmpty(env.Dialogue.PublishSpeech());
+        }
+    }
+
+    [Fact]
+    public void NonHostileSameHiveSightNeutralGreetingIsNotSuppressedWhenRecognitionOn()
+    {
+        using var env = new RecruitmentEnvironment(withAggroAndRecognition: true, withUweSightEnemyEvent: true);
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+
+        var westernPlayer = env.SpawnPlayer("Western Worker", WesternWorkerRaceId);
+        var westernNpc = env.SpawnNpcInFaction(
+            "Western Trader",
+            WesternTraderCharId,
+            WesternWorkerRaceId,
+            HiveLineageRegistry.WesternHiveFactionId,
+            new Vector3(10f, 0f, 0f));
+
+        env.InvokeSightSeeOther(westernNpc, westernPlayer);
+        env.World.RunTicks(2);
+
+        Assert.NotEmpty(env.Dialogue.PublishSpeech());
+    }
+
+    [Fact]
+    public void PointerTempEnemyHelperDetectsProvokedNpcSquadForLead()
+    {
+        using var env = new RecruitmentEnvironment(withAggroAndRecognition: true);
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+
+        var fogQueen = env.SpawnPlayer("Deadhive Queen", FogmenRaces.PlayableQueenId);
+        var fogPrince = env.SpawnNpc("Fog Prince", FogPrinceCharId, FogmenRaces.NpcPrinceId, new Vector3(10f, 0f, 0f));
+
+        Assert.False(FogmenTalkRuntime.IsTargetSquadTempEnemy(env.World, fogPrince.Id, fogQueen.Id));
+
+        env.Dialogue.Memory.Flag(env.World, fogPrince.Cold.SquadId, fogQueen.Id, MemoryTag.TempEnemy);
+        Assert.True(FogmenTalkRuntime.IsTargetSquadTempEnemy(env.World, fogPrince.Id, fogQueen.Id));
+    }
+
     sealed class RecruitmentEnvironment : IDisposable
     {
         readonly string _tempDir;
@@ -314,17 +480,21 @@ public sealed class FogmenRecruitmentDialogueTests
         public PopulationData Data { get; }
         public World World { get; }
         public DialogueSystem Dialogue { get; }
+        public SightSystem? Sight { get; }
         public AggroSystem? Aggro { get; }
         public FogmenRecognitionSystem? Recognition { get; }
         public HiverCompatNormalizationSystem Normalizer { get; }
 
-        public RecruitmentEnvironment(bool withAggroAndRecognition = false)
+        public RecruitmentEnvironment(
+            bool withAggroAndRecognition = false,
+            bool withUweFogmanLeaderDialogue = false,
+            bool withUweSightEnemyEvent = false)
         {
             _tempDir = Path.Combine(Path.GetTempPath(), $"ph-recruit-{Guid.NewGuid():N}");
             Directory.CreateDirectory(_tempDir);
 
             string baseModPath = Path.Combine(_tempDir, "vanilla-fog.mod");
-            FcsWriter.WriteFile(BuildVanillaSubset(), baseModPath);
+            FcsWriter.WriteFile(BuildVanillaSubset(withUweFogmanLeaderDialogue, withUweSightEnemyEvent), baseModPath);
 
             string phDeltaPath = ResolveOrBuildPlayableHiversMod(_tempDir);
 
@@ -357,7 +527,9 @@ public sealed class FogmenRecruitmentDialogueTests
                 Aggro = new AggroSystem(Data.Relations, new AggroSettings { ScanEveryTicks = 15, AttackOnSight = true })
                 {
                     Memory = Dialogue.Memory,
+                    Towns = Data,
                 };
+                Sight = new SightSystem(Data);
                 Recognition = new FogmenRecognitionSystem(Data.Relations, Dialogue, Bridge);
                 _harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
             }
@@ -367,7 +539,7 @@ public sealed class FogmenRecruitmentDialogueTests
             }
 
             ITickSystem[] systems = withAggroAndRecognition
-                ? [_movement, talkOrderTaker, Dialogue, Normalizer, Aggro!, Recognition!]
+                ? [_movement, talkOrderTaker, Dialogue, Sight!, Normalizer, Aggro!, Recognition!]
                 : [_movement, talkOrderTaker, Dialogue, Normalizer];
 
             World = new World(
@@ -386,12 +558,22 @@ public sealed class FogmenRecruitmentDialogueTests
         public SpawnedCharacter SpawnPlayer(string name, string raceId, Vector3? position = null) =>
             SpawnCharacter(name, position ?? Vector3.Zero, Data.PlayerFaction, _playerSquadId, isPlayer: true, recordId: "", raceId);
 
-        public SpawnedCharacter SpawnNpc(string name, string recordId, string raceId, Vector3 position)
+        public SpawnedCharacter SpawnNpc(string name, string recordId, string raceId, Vector3 position) =>
+            SpawnNpcInFaction(name, recordId, raceId, FogmenRaces.DeadhiveFactionId, position);
+
+        public SpawnedCharacter SpawnNpcInFaction(string name, string recordId, string raceId, string factionId, Vector3 position)
         {
-            int deadhiveFaction = Data.FactionIndex(FogmenRaces.DeadhiveFactionId);
-            var squad = new Squad { Id = World.Squads.NextId(), TemplateId = "fog-sq", Faction = deadhiveFaction };
+            int faction = Data.FactionIndex(factionId);
+            var squad = new Squad { Id = World.Squads.NextId(), TemplateId = "hive-sq", Faction = faction };
             World.Squads.Add(squad);
-            return SpawnCharacter(name, position, deadhiveFaction, squad.Id, isPlayer: false, recordId, raceId);
+            return SpawnCharacter(name, position, faction, squad.Id, isPlayer: false, recordId, raceId);
+        }
+
+        public void InvokeSightSeeOther(SpawnedCharacter looker, SpawnedCharacter target)
+        {
+            var seeOther = AccessTools.DeclaredMethod(typeof(SightSystem), "SeeOther");
+            Assert.NotNull(seeOther);
+            seeOther.Invoke(Sight, [World, Dialogue, looker.Slot, looker.Cold, target.Slot, target.Cold]);
         }
 
         public void Talk(CharacterId player, CharacterId npc)
@@ -459,7 +641,7 @@ public sealed class FogmenRecruitmentDialogueTests
         return syntheticPath;
     }
 
-    static FcsFile BuildVanillaSubset()
+    static FcsFile BuildVanillaSubset(bool withUweFogmanLeaderDialogue = false, bool withUweSightEnemyEvent = false)
     {
         var mod = new FcsFile { Author = "Test", Description = "Minimal vanilla Fogmen dialogue subset", NextId = 1 };
 
@@ -467,6 +649,10 @@ public sealed class FogmenRecruitmentDialogueTests
         var deadhive = new FcsRecord { StringId = FogmenRaces.DeadhiveFactionId, RecordType = FcsRecordType.Faction, Name = "Fogmen" };
         deadhive.Ints["default relation"] = -100;
         mod.Records.Add(deadhive);
+
+        var westernHive = new FcsRecord { StringId = HiveLineageRegistry.WesternHiveFactionId, RecordType = FcsRecordType.Faction, Name = "Western Hive" };
+        westernHive.Ints["default relation"] = 0;
+        mod.Records.Add(westernHive);
 
         // Vanilla WREE word swap (42048-rebirth.mod -> 42049-rebirth.mod).
         var wreeLine = new FcsRecord { StringId = "42049-rebirth.mod", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
@@ -486,6 +672,133 @@ public sealed class FogmenRecruitmentDialogueTests
         mod.Records.Add(wreeSwap);
 
         var fogPackage = new FcsRecord { StringId = "42043-rebirth.mod", RecordType = FcsRecordType.DialoguePackage, Name = "fogman" };
+        if (withUweFogmanLeaderDialogue)
+        {
+            // UWE's 5030388-Universal Wasteland Expansion.mod ("Fogman talks to new leader...") on shared 42043-rebirth.mod,
+            // containing JoinSquadWithEdit gated on an unsatisfied item condition.
+            var uweJoinEffect = new FcsRecord { StringId = "5030392-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.DialogAction, Name = "DIALOG_ACTION" };
+            uweJoinEffect.Ints["action name"] = DialogueActions.JoinSquadWithEdit;
+            mod.Records.Add(uweJoinEffect);
+
+            var uweJoinLine = new FcsRecord { StringId = "5030391-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+            uweJoinLine.Ints["speaker"] = 0;
+            uweJoinLine.Floats["chance permanent"] = 100;
+            uweJoinLine.Floats["chance temporary"] = 100;
+            uweJoinLine.Strings["text0"] = "Meat, meat, meat!!!";
+            uweJoinLine.References["effects"] = [new FcsReference("5030392-Universal Wasteland Expansion.mod", 0, 0, 0)];
+            mod.Records.Add(uweJoinLine);
+
+            var uweRootLine = new FcsRecord { StringId = "5030389-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+            uweRootLine.Ints["speaker"] = 0;
+            uweRootLine.Floats["chance permanent"] = 100;
+            uweRootLine.Floats["chance temporary"] = 100;
+            uweRootLine.Strings["text0"] = "Wreeeeeee!!!";
+            uweRootLine.References["target has item"] = [new FcsReference("5030387-Universal Wasteland Expansion.mod", 0, 0, 0)];
+            uweRootLine.References["lines"] = [new FcsReference("5030391-Universal Wasteland Expansion.mod", 0, 0, 0)];
+            mod.Records.Add(uweRootLine);
+
+            var uweLeaderDialogue = new FcsRecord { StringId = "5030388-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.Dialogue, Name = "Fogman talks to new leader..." };
+            uweLeaderDialogue.Bools["for enemies"] = true;
+            uweLeaderDialogue.Floats["chance permanent"] = 100;
+            uweLeaderDialogue.Floats["chance temporary"] = 100;
+            uweLeaderDialogue.References["lines"] = [new FcsReference("5030389-Universal Wasteland Expansion.mod", 0, 0, 0)];
+            mod.Records.Add(uweLeaderDialogue);
+
+            fogPackage.References["dialogs"] = [new FcsReference("5030388-Universal Wasteland Expansion.mod", 1, 0, 0)];
+
+            // Unique Fogman boss (must stay excluded).
+            var crush = new FcsRecord { StringId = "2759394-Hiver Expansion.mod", RecordType = FcsRecordType.Character, Name = "Crush" };
+            crush.Bools["unique"] = true;
+            crush.References["dialogue package"] = [new FcsReference("42043-rebirth.mod", 0, 0, 0)];
+            mod.Records.Add(crush);
+
+            // Dedicated non-UWE bar recruit with its own join dialogue (must stay excluded from PH generic recruit).
+            var barJoinEffect = new FcsRecord { StringId = "custom-bar-join-effect", RecordType = FcsRecordType.DialogAction, Name = "Join" };
+            barJoinEffect.Ints["action name"] = DialogueActions.JoinSquadFast;
+            mod.Records.Add(barJoinEffect);
+
+            var barJoinLine = new FcsRecord { StringId = "custom-bar-join-line", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+            barJoinLine.Ints["speaker"] = 0;
+            barJoinLine.Floats["chance permanent"] = 100;
+            barJoinLine.Floats["chance temporary"] = 100;
+            barJoinLine.Strings["text0"] = "Hire me!";
+            barJoinLine.References["target has item"] = [new FcsReference("never-held-item", 0, 0, 0)];
+            barJoinLine.References["effects"] = [new FcsReference("custom-bar-join-effect", 0, 0, 0)];
+            mod.Records.Add(barJoinLine);
+
+            var barJoinDlg = new FcsRecord { StringId = "custom-bar-join-dlg", RecordType = FcsRecordType.Dialogue, Name = "Custom bar hire" };
+            barJoinDlg.Bools["for enemies"] = true;
+            barJoinDlg.Floats["chance permanent"] = 100;
+            barJoinDlg.Floats["chance temporary"] = 100;
+            barJoinDlg.References["lines"] = [new FcsReference("custom-bar-join-line", 0, 0, 0)];
+            mod.Records.Add(barJoinDlg);
+
+            var barPkg = new FcsRecord { StringId = "custom-bar-pkg", RecordType = FcsRecordType.DialoguePackage, Name = "custom-bar-pkg" };
+            barPkg.References["dialogs"] =
+            [
+                new FcsReference("custom-bar-join-dlg", 1, 0, 0),
+                new FcsReference("61-PlayableHivers.mod", 1, 0, 0),
+            ];
+            mod.Records.Add(barPkg);
+
+            var barRecruit = new FcsRecord { StringId = "custom-bar-fog-recruit-test", RecordType = FcsRecordType.Character, Name = "Bar Fog Recruit" };
+            barRecruit.References["dialogue package"] = [new FcsReference("custom-bar-pkg", 0, 0, 0)];
+            mod.Records.Add(barRecruit);
+        }
+
+        if (withUweSightEnemyEvent)
+        {
+            // Mirrors UWE 5054693-Universal Wasteland Expansion.mod ("Fogman sees enemy player", event 66)
+            // whose line 5054694 runs DA6 (AttackChaseForever), setting MemoryTag.TempEnemy.
+            var uweAttackEffect = new FcsRecord { StringId = "5054695-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.DialogAction, Name = "DA_ATTACK_CHASE_FOREVER" };
+            uweAttackEffect.Ints["action name"] = DialogueActions.AttackChaseForever;
+            mod.Records.Add(uweAttackEffect);
+
+            var uweSeeEnemyLine = new FcsRecord { StringId = "5054694-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+            uweSeeEnemyLine.Ints["speaker"] = 0;
+            uweSeeEnemyLine.Floats["chance permanent"] = 100;
+            uweSeeEnemyLine.Floats["chance temporary"] = 100;
+            uweSeeEnemyLine.Strings["text0"] = "/WREE/!";
+            uweSeeEnemyLine.References["effects"] = [new FcsReference("5054695-Universal Wasteland Expansion.mod", 0, 0, 0)];
+            mod.Records.Add(uweSeeEnemyLine);
+
+            var uweSeeEnemyDialogue = new FcsRecord { StringId = "5054693-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.Dialogue, Name = "Fogman sees enemy player" };
+            uweSeeEnemyDialogue.Bools["for enemies"] = true;
+            uweSeeEnemyDialogue.Floats["chance permanent"] = 100;
+            uweSeeEnemyDialogue.Floats["chance temporary"] = 100;
+            uweSeeEnemyDialogue.References["lines"] = [new FcsReference("5054694-Universal Wasteland Expansion.mod", 0, 0, 0)];
+            mod.Records.Add(uweSeeEnemyDialogue);
+
+            if (!fogPackage.References.TryGetValue("dialogs", out var existingDialogs))
+                existingDialogs = [];
+            existingDialogs.Add(new FcsReference("5054693-Universal Wasteland Expansion.mod", 66, 0, 0));
+            fogPackage.References["dialogs"] = existingDialogs;
+
+            // Neutral Western Hive character with an EV_I_SEE_NEUTRAL_SQUAD (event 3) greeting
+            // to verify non-hostile sight greetings stay untouched.
+            var westernGreetLine = new FcsRecord { StringId = "test-western-greet-line", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+            westernGreetLine.Ints["speaker"] = 0;
+            westernGreetLine.Floats["chance permanent"] = 100;
+            westernGreetLine.Floats["chance temporary"] = 100;
+            westernGreetLine.Strings["text0"] = "Welcome to the Hive!";
+            mod.Records.Add(westernGreetLine);
+
+            var westernGreetDlg = new FcsRecord { StringId = "test-western-greet-dlg", RecordType = FcsRecordType.Dialogue, Name = "Western greet" };
+            westernGreetDlg.Bools["for enemies"] = false;
+            westernGreetDlg.Floats["chance permanent"] = 100;
+            westernGreetDlg.Floats["chance temporary"] = 100;
+            westernGreetDlg.References["lines"] = [new FcsReference("test-western-greet-line", 0, 0, 0)];
+            mod.Records.Add(westernGreetDlg);
+
+            var westernPkg = new FcsRecord { StringId = "test-western-pkg", RecordType = FcsRecordType.DialoguePackage, Name = "western-trader" };
+            westernPkg.References["dialogs"] = [new FcsReference("test-western-greet-dlg", 3, 0, 0)];
+            mod.Records.Add(westernPkg);
+
+            var westernTrader = new FcsRecord { StringId = WesternTraderCharId, RecordType = FcsRecordType.Character, Name = "Western Trader" };
+            westernTrader.References["dialogue package"] = [new FcsReference("test-western-pkg", 0, 0, 0)];
+            mod.Records.Add(westernTrader);
+        }
+
         mod.Records.Add(fogPackage);
 
         foreach (var (charId, name) in new[] { (FogmanCharId, "Fogman"), (FogHeavyCharId, "Fog Heavy"), (FogPrinceCharId, "Fog Prince") })

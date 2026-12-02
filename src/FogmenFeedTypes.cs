@@ -1,4 +1,5 @@
 using Meitou.Data.Gameplay.Ai;
+using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Kidnap;
 
@@ -44,8 +45,20 @@ public static class FogmenFeedTypes
     /// <summary>Slack distance when a walk ends just outside <see cref="GroundReach"/>.</summary>
     public const float GroundSlack = 24f;
 
-    /// <summary>Seconds between eating/screaming dialogue barks.</summary>
+    /// <summary>Nominal average seconds between eating/screaming dialogue barks.</summary>
     public const float BarkIntervalSeconds = 10f;
+
+    /// <summary>Minimum initial delay (seconds) before a feeder's first eating noise so packs stagger naturally.</summary>
+    public const float InitialBarkMinSeconds = 0.25f;
+
+    /// <summary>Maximum initial delay (seconds) before a feeder's first eating noise.</summary>
+    public const float InitialBarkMaxSeconds = 3.0f;
+
+    /// <summary>Minimum randomized interval (seconds) between consecutive eating noises.</summary>
+    public const float BarkMinIntervalSeconds = 6.0f;
+
+    /// <summary>Maximum randomized interval (seconds) between consecutive eating noises.</summary>
+    public const float BarkMaxIntervalSeconds = 14.0f;
 
     /// <summary>Minimum remaining consumable tissue HP before a body is considered exhausted.</summary>
     public const float ExhaustedEpsilon = 0.01f;
@@ -129,6 +142,37 @@ public static class FogmenFeedTypes
 
     /// <summary>Returns whether <paramref name="medical"/> still has edible tissue remaining.</summary>
     public static bool HasConsumableTissue(MedicalState medical) => ComputeConsumableHp(medical) > ExhaustedEpsilon;
+
+    /// <summary>
+    /// Computes a deterministic randomized initial delay in
+    /// [<see cref="InitialBarkMinSeconds"/>, <see cref="InitialBarkMaxSeconds"/>] before a feeder's first eating noise
+    /// so multiple feeders starting together stagger organically instead of barking in unison.
+    /// </summary>
+    public static float ComputeInitialBarkDelaySeconds(
+        ulong worldSeed,
+        LastingId feederLastingId,
+        LastingId targetLastingId,
+        long startTick)
+    {
+        ulong key = feederLastingId.Value ^ Rng.Mix(targetLastingId.Value);
+        float roll = Rng.Float(Rng.Hash(worldSeed, key, RngPurpose.Dialogue, (ulong)startTick));
+        return InitialBarkMinSeconds + (InitialBarkMaxSeconds - InitialBarkMinSeconds) * roll;
+    }
+
+    /// <summary>
+    /// Computes a deterministic randomized interval in
+    /// [<see cref="BarkMinIntervalSeconds"/>, <see cref="BarkMaxIntervalSeconds"/>] until the next eating noise.
+    /// </summary>
+    public static float ComputeNextBarkIntervalSeconds(
+        ulong worldSeed,
+        LastingId feederLastingId,
+        LastingId targetLastingId,
+        long tick)
+    {
+        ulong key = Rng.Mix(feederLastingId.Value) ^ targetLastingId.Value;
+        float roll = Rng.Float(Rng.Hash(worldSeed, key, RngPurpose.Dialogue, (ulong)tick));
+        return BarkMinIntervalSeconds + (BarkMaxIntervalSeconds - BarkMinIntervalSeconds) * roll;
+    }
 
     /// <summary>
     /// Converts actually removed flesh HP into feeder hunger (0–3 scale) scaled by <paramref name="efficiency"/>.

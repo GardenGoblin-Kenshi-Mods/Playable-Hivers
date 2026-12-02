@@ -7,6 +7,8 @@ using Meitou.Simulation;
 using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Dialogue;
+using Meitou.Simulation.Perception;
+using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
@@ -29,6 +31,8 @@ static class FogmenAggroRuntime
     static SettingsBridge? _bridge;
     static readonly ConditionalWeakTable<object, CensusFlags> s_censusFlags = new();
     static readonly EmployerOfDelegate? s_employerOf = BuildEmployerOfDelegate();
+    static readonly FieldInfo? s_sightDataField = AccessTools.GetDeclaredFields(typeof(SightSystem))
+        .FirstOrDefault(field => field.FieldType == typeof(PopulationData));
 
     static EmployerOfDelegate? BuildEmployerOfDelegate()
     {
@@ -41,6 +45,46 @@ static class FogmenAggroRuntime
 
     /// <summary>True when <c>AggroSystem.EmployerOf(World, CharacterCold, out bool, out bool)</c> resolved cleanly.</summary>
     internal static bool IsEmployerOfResolved => s_employerOf is not null;
+
+    /// <summary>True when <see cref="SightSystem"/>'s <see cref="PopulationData"/> field resolved cleanly.</summary>
+    internal static bool IsSightDataResolved => s_sightDataField is not null;
+
+    /// <summary>
+    /// Returns whether <c>SightSystem.SeeOther</c> should be skipped for an unprovoked hostile-faction same-Hive NPC
+    /// sighting a matching playable Hiver (blocking hostile <c>EV_I_SEE_ENEMY_PLAYER</c> lines such as UWE's
+    /// <c>5054693</c> <c>DA6</c> <c>AttackChaseForever</c>, combat-time <c>TagBandit</c> <c>TempEnemy</c> tagging,
+    /// and hostile neutral-sight barks without affecting non-hostile Hive greetings).
+    /// </summary>
+    internal static bool ShouldSkipSightSeeOther(
+        SightSystem sight,
+        World world,
+        DialogueSystem talk,
+        CharacterCold lookerCold,
+        int targetSlot,
+        CharacterCold targetCold)
+    {
+        var bridge = _bridge;
+        if (bridge is null || !bridge.LiveNpcDeadhiveRecognizePlayerDeadhive())
+            return false;
+
+        if (targetCold.Pending is not null)
+            return false;
+
+        if (s_sightDataField?.GetValue(sight) is not PopulationData populationData)
+            return false;
+
+        var relations = populationData.Relations;
+        if (!relations.Contains(lookerCold.Faction)
+            || !relations.Contains(targetCold.Faction)
+            || !relations.IsHostile(lookerCold.Faction, targetCold.Faction))
+        {
+            return false;
+        }
+
+        var targetId = world.Characters.IdOf(targetSlot);
+        return FogmenAggroPolicy.ShouldNpcHiveSparePlayerHiver(
+            world, relations, talk.Memory, lookerCold, targetId, targetCold, bridge);
+    }
 
     internal static SettingsBridge? Bridge => _bridge;
 
@@ -368,4 +412,38 @@ static class FogmenCharacterFactsRegardsEnemyPatch
     {
         FogmenAggroRuntime.AdjustCharacterFactsEnemyResult(world, memory, relations, a, ac, b, bc, ref __result);
     }
+}
+
+/// <summary>
+/// Suppresses <c>SightSystem.SeeOther</c> for hostile-faction same-Hive NPCs sighting an unprovoked recognized
+/// matching-Hive player Hiver so modded/vanilla hostile sight events (<c>EV_I_SEE_ENEMY_PLAYER</c> with
+/// <c>DA6</c>/<c>DA55</c>/<c>DA21</c>) and <c>TagBandit</c> never silently poison squad memory with
+/// <see cref="MemoryTag.TempEnemy"/>.
+/// </summary>
+[HarmonyPatch]
+static class FogmenSightSeeOtherPatch
+{
+    internal static MethodInfo? TargetMethod() =>
+        AccessTools.DeclaredMethod(
+            typeof(SightSystem),
+            "SeeOther",
+            [
+                typeof(World),
+                typeof(DialogueSystem),
+                typeof(int),
+                typeof(CharacterCold),
+                typeof(int),
+                typeof(CharacterCold),
+            ]);
+
+    static bool Prepare() => TargetMethod() is not null && FogmenAggroRuntime.IsSightDataResolved;
+
+    static bool Prefix(
+        SightSystem __instance,
+        World world,
+        DialogueSystem talk,
+        CharacterCold lc,
+        int t,
+        CharacterCold tc) =>
+        !FogmenAggroRuntime.ShouldSkipSightSeeOther(__instance, world, talk, lc, t, tc);
 }

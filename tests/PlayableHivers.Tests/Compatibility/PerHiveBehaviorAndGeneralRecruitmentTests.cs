@@ -259,4 +259,177 @@ public sealed class PerHiveBehaviorAndGeneralRecruitmentTests
         Assert.True(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
             bridge, db, new DialogueCheck(testWorld.World, talkLeaderNpc.Id, southPrince.Id, cond)));
     }
+
+    [Fact]
+    public void SharedPackageUniqueNamedCoUsersRescuedSlaveJoinAndNoPackageHiveNpcsRemainRecruitable()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = CompatTestHarness.BuildVanillaBase();
+
+        const string southernPkgId = "56050-Dialogue.mod";
+        const string workerPkgId = "18104-Dialogue.mod";
+        const string roninPkgId = "17908-Dialogue.mod";
+        const string rescuedJoinDlgId = "48846-Dialogue.mod";
+        const string barHireDlgId = "1745-gamedata.base";
+        const string hillBanditsFactionId = "hill-bandits-faction-test";
+
+        baseMod.Records.Add(new FcsRecord { StringId = HiveLineageRegistry.WesternHiveFactionId, RecordType = FcsRecordType.Faction, Name = "Western Hive" });
+        baseMod.Records.Add(new FcsRecord { StringId = HiveLineageRegistry.SouthernHiveFactionId, RecordType = FcsRecordType.Faction, Name = "Southern Hive" });
+        baseMod.Records.Add(new FcsRecord { StringId = hillBanditsFactionId, RecordType = FcsRecordType.Faction, Name = "Hill Bandits" });
+
+        // #1: Shared Southern Hive package (56050-Dialogue.mod) co-used by unique boss Captain Yanshi & named Hive Barfly.
+        baseMod.Records.Add(new FcsRecord { StringId = southernPkgId, RecordType = FcsRecordType.DialoguePackage, Name = "Npc HIVER Southern" });
+
+        var southernDrone = new FcsRecord { StringId = "62188-rebirth.mod", RecordType = FcsRecordType.Character, Name = "Southern Drone" };
+        southernDrone.References["race"] = [new FcsReference(HiverRaceRegistry.VanillaSouthernWorkerId, 100, 0, 0)];
+        southernDrone.References["dialogue package"] = [new FcsReference(southernPkgId, 0, 0, 0)];
+        baseMod.Records.Add(southernDrone);
+
+        var captainYanshi = new FcsRecord { StringId = "1535210-Hiver_Expansion.mod", RecordType = FcsRecordType.Character, Name = "Captain Yanshi" };
+        captainYanshi.Bools["unique"] = true;
+        captainYanshi.References["race"] = [new FcsReference(HiverRaceRegistry.VanillaSouthernSoldierId, 100, 0, 0)];
+        captainYanshi.References["dialogue package"] = [new FcsReference(southernPkgId, 0, 0, 0)];
+        baseMod.Records.Add(captainYanshi);
+
+        var hiveBarfly = new FcsRecord { StringId = "5037171-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.Character, Name = "Hive Barfly" };
+        hiveBarfly.Bools["named"] = true;
+        hiveBarfly.References["race"] = [new FcsReference(HiverRaceRegistry.VanillaSouthernWorkerId, 100, 0, 0)];
+        hiveBarfly.References["dialogue package"] = [new FcsReference(southernPkgId, 0, 0, 0)];
+        baseMod.Records.Add(hiveBarfly);
+
+        // #1b: Shared Western Worker package (18104-Dialogue.mod) co-used by Hive Fence (Diplomat).
+        baseMod.Records.Add(new FcsRecord { StringId = workerPkgId, RecordType = FcsRecordType.DialoguePackage, Name = "Npc HIVER Worker - Complete Package" });
+
+        var westernWorker = new FcsRecord { StringId = "western-villager-test", RecordType = FcsRecordType.Character, Name = "Western Villager" };
+        westernWorker.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHiveWorkerId, 100, 0, 0)];
+        westernWorker.References["faction"] = [new FcsReference(HiveLineageRegistry.WesternHiveFactionId, 0, 0, 0)];
+        westernWorker.References["dialogue package"] = [new FcsReference(workerPkgId, 0, 0, 0)];
+        baseMod.Records.Add(westernWorker);
+
+        var hiveFence = new FcsRecord { StringId = "43324-rebirth.mod", RecordType = FcsRecordType.Character, Name = "Hive Fence" };
+        hiveFence.Ints["NPC class"] = (int)FundamentalType.Diplomat;
+        hiveFence.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHivePrinceId, 100, 0, 0)];
+        hiveFence.References["dialogue package"] = [new FcsReference(workerPkgId, 0, 0, 0)];
+        baseMod.Records.Add(hiveFence);
+
+        // #2: Shared Hiver Ronin package (17908-Dialogue.mod) containing vanilla rescued-slave join (48846-Dialogue.mod) + unique Silvershade.
+        var rescuedJoinAction = new FcsRecord { StringId = "48846-join-act", RecordType = FcsRecordType.DialogAction, Name = "Join" };
+        rescuedJoinAction.Ints["action name"] = DialogueActions.JoinSquadWithEdit;
+        var rescuedJoinLine = new FcsRecord { StringId = "48846-join-line", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+        rescuedJoinLine.References["effects"] = [new FcsReference(rescuedJoinAction.StringId, 0, 0, 0)];
+        var rescuedJoinDlg = new FcsRecord { StringId = rescuedJoinDlgId, RecordType = FcsRecordType.Dialogue, Name = "Saved hiver ronin from master" };
+        rescuedJoinDlg.References["lines"] = [new FcsReference(rescuedJoinLine.StringId, 0, 0, 0)];
+        var roninPkg = new FcsRecord { StringId = roninPkgId, RecordType = FcsRecordType.DialoguePackage, Name = "Npc HIVER Ronin - Complete Package" };
+        roninPkg.References["dialogs"] = [new FcsReference(rescuedJoinDlgId, 1, 0, 0)];
+        baseMod.Records.AddRange([rescuedJoinAction, rescuedJoinLine, rescuedJoinDlg, roninPkg]);
+
+        var genericRonin = new FcsRecord { StringId = "western-ronin-test", RecordType = FcsRecordType.Character, Name = "Western Hive Soldier" };
+        genericRonin.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHiveSoldierId, 100, 0, 0)];
+        genericRonin.References["faction"] = [new FcsReference(HiveLineageRegistry.WesternHiveFactionId, 0, 0, 0)];
+        genericRonin.References["dialogue package"] = [new FcsReference(roninPkgId, 0, 0, 0)];
+        baseMod.Records.Add(genericRonin);
+
+        var silvershade = new FcsRecord { StringId = "20018-Dialogue.mod", RecordType = FcsRecordType.Character, Name = "Silvershade" };
+        silvershade.Bools["unique"] = true;
+        silvershade.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHiveWorkerId, 100, 0, 0)];
+        silvershade.References["dialogue package"] = [new FcsReference(roninPkgId, 0, 0, 0)];
+        baseMod.Records.Add(silvershade);
+
+        // #3: Generic Hive NPC with NO dialogue package at all (e.g. Western Prince 42200-rebirth.mod).
+        var noPkgPrince = new FcsRecord { StringId = "42200-rebirth.mod", RecordType = FcsRecordType.Character, Name = "Western Prince" };
+        noPkgPrince.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHivePrinceId, 100, 0, 0)];
+        baseMod.Records.Add(noPkgPrince);
+
+        // Negative controls that must NEVER get generic Hive recruitment:
+        // (a) Bar recruit with direct hire dialogue (1745-gamedata.base) containing JoinSquadWithEdit.
+        var barHireAct = new FcsRecord { StringId = "1745-join-act", RecordType = FcsRecordType.DialogAction, Name = "Hire" };
+        barHireAct.Ints["action name"] = DialogueActions.JoinSquadWithEdit;
+        var barHireLine = new FcsRecord { StringId = "1745-join-line", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+        barHireLine.References["effects"] = [new FcsReference(barHireAct.StringId, 0, 0, 0)];
+        var barHireDlg = new FcsRecord { StringId = barHireDlgId, RecordType = FcsRecordType.Dialogue, Name = "Sword for hire" };
+        barHireDlg.References["lines"] = [new FcsReference(barHireLine.StringId, 0, 0, 0)];
+        var barRecruit = new FcsRecord { StringId = "55932-Dialogue.mod", RecordType = FcsRecordType.Character, Name = "Sword for hire 15 hiver" };
+        barRecruit.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHiveWorkerId, 100, 0, 0)];
+        barRecruit.References["dialogue"] = [new FcsReference(barHireDlgId, 0, 0, 0)];
+        baseMod.Records.AddRange([barHireAct, barHireLine, barHireDlg, barRecruit]);
+
+        // (b) Shop squad member using real Kenshi "vendors" key (must be excluded).
+        var shopVendorList = new FcsRecord { StringId = "hive-vendor-list-test", RecordType = FcsRecordType.VendorList, Name = "Vendor List" };
+        var shopKeeper = new FcsRecord { StringId = "shop-squad-hiver-test", RecordType = FcsRecordType.Character, Name = "Hive Shopkeeper" };
+        shopKeeper.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHiveWorkerId, 100, 0, 0)];
+        var shopSquad = new FcsRecord { StringId = "hive-shop-squad-test", RecordType = FcsRecordType.SquadTemplate, Name = "Hive Shop" };
+        shopSquad.References["vendors"] = [new FcsReference(shopVendorList.StringId, 100, 0, 0)];
+        shopSquad.References["leader"] = [new FcsReference(shopKeeper.StringId, 1, 0, 0)];
+        baseMod.Records.AddRange([shopVendorList, shopKeeper, shopSquad]);
+
+        // (c) Non-Hive bandit squad member with empty character faction (faction comes from squad template).
+        var hillBandit = new FcsRecord { StringId = "hill-bandit-hiver-test", RecordType = FcsRecordType.Character, Name = "Hill Marauder Bowman" };
+        hillBandit.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHiveWorkerId, 100, 0, 0)];
+        var hillSquad = new FcsRecord { StringId = "hill-bandit-squad-test", RecordType = FcsRecordType.SquadTemplate, Name = "Hill Bandits" };
+        hillSquad.References["faction"] = [new FcsReference(hillBanditsFactionId, 0, 0, 0)];
+        hillSquad.References["squad"] = [new FcsReference(hillBandit.StringId, 3, 0, 0)];
+        baseMod.Records.AddRange([hillBandit, hillSquad]);
+
+        // (d) Multi-race generic bandit mixing Human + Hive races.
+        var multiRaceBandit = new FcsRecord { StringId = "multi-race-bandit-test", RecordType = FcsRecordType.Character, Name = "Mixed Bandit" };
+        multiRaceBandit.References["race"] =
+        [
+            new FcsReference("10-gamedata.base", 50, 0, 0),
+            new FcsReference(HiveLineageRegistry.VanillaHiveWorkerId, 50, 0, 0),
+        ];
+        baseMod.Records.Add(multiRaceBandit);
+
+        var phStub = CompatTestHarness.BuildPlayableHiversStub();
+        phStub.Records.Add(new FcsRecord { StringId = "79-PlayableHivers.mod", RecordType = FcsRecordType.Dialogue, Name = "Hive recruit talk" });
+
+        var db = harness.Load(("gamedata.base", baseMod), ("PlayableHivers.mod", phStub));
+        var run = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(run.Errors);
+
+        static bool HasDirectRecruit(GameDatabase database, string charId) =>
+            database.Find(charId)!.GetReferences("dialogue").Any(r => r.TargetStringId == "79-PlayableHivers.mod");
+
+        static bool HasPackageRecruit(GameDatabase database, string pkgId) =>
+            database.Find(pkgId)!.GetReferences("dialogs").Any(r => r.TargetStringId == "79-PlayableHivers.mod");
+
+        // Shared packages with unique/named/diplomat co-users stay untouched, while eligible generic NPCs get direct attachment!
+        Assert.False(HasPackageRecruit(db, southernPkgId));
+        Assert.False(HasPackageRecruit(db, workerPkgId));
+        Assert.False(HasPackageRecruit(db, roninPkgId));
+
+        Assert.True(HasDirectRecruit(db, southernDrone.StringId));
+        Assert.True(HasDirectRecruit(db, westernWorker.StringId));
+        Assert.True(HasDirectRecruit(db, genericRonin.StringId));
+        Assert.True(HasDirectRecruit(db, noPkgPrince.StringId));
+
+        // Excluded NPCs never get direct generic recruitment attached.
+        Assert.False(HasDirectRecruit(db, captainYanshi.StringId));
+        Assert.False(HasDirectRecruit(db, hiveBarfly.StringId));
+        Assert.False(HasDirectRecruit(db, hiveFence.StringId));
+        Assert.False(HasDirectRecruit(db, silvershade.StringId));
+        Assert.False(HasDirectRecruit(db, barRecruit.StringId));
+        Assert.False(HasDirectRecruit(db, shopKeeper.StringId));
+        Assert.False(HasDirectRecruit(db, hillBandit.StringId));
+        Assert.False(HasDirectRecruit(db, multiRaceBandit.StringId));
+
+        // Runtime DC 400001: rescued-slave join (48846-Dialogue.mod) on genericRonin is allowed; direct barHireDlg is blocked!
+        var settings = new HiveSettings { AllowDeadhiveRecruitment = true, AnyDeadhiveCanRecruit = false };
+        var bridge = new SettingsBridge(settings);
+        using var testWorld = new MeitouTestWorld();
+        var westernPrince = testWorld.SpawnPlayer("West Prince", Vector3.Zero, race: new RaceData { StringId = HiveLineageRegistry.VanillaHivePrinceId, Name = "Western Prince" });
+        var cond = new DialogueCondition(HiveDialogueConditions.FogmanSpeakerRecruitmentCode, 0, 1, 1);
+
+        var roninNpc = testWorld.SpawnNpc("Western Ronin", new Vector3(2f, 0f, 0f));
+        roninNpc.Cold.RecordId = genericRonin.StringId;
+        roninNpc.Cold.Race = new RaceData { StringId = HiveLineageRegistry.VanillaHiveSoldierId, Name = "Hive Soldier" };
+
+        var barNpc = testWorld.SpawnNpc("Bar Recruit", new Vector3(3f, 0f, 0f));
+        barNpc.Cold.RecordId = barRecruit.StringId;
+        barNpc.Cold.Race = new RaceData { StringId = HiveLineageRegistry.VanillaHiveWorkerId, Name = "Hive Worker" };
+
+        Assert.True(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
+            bridge, db, new DialogueCheck(testWorld.World, roninNpc.Id, westernPrince.Id, cond)));
+        Assert.False(HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(
+            bridge, db, new DialogueCheck(testWorld.World, barNpc.Id, westernPrince.Id, cond)));
+    }
 }

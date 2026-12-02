@@ -48,10 +48,6 @@ public sealed class UnlockedSubracesCompatTests
             Assert.Contains(CompatTestHarness.HumanTeethId, food);
             Assert.Contains(CompatTestHarness.RawMeatId, food);
             Assert.Contains(CompatTestHarness.FoulRawMeatId, food);
-
-            // Duplicate 96153 AI goal already applied broadly by HiverRaceData without duplication.
-            var goals = db.Find(id)!.GetReferences("AI Goals").Where(r => r.TargetStringId == CompatTestHarness.HealLegsGoalId).ToList();
-            Assert.Single(goals);
         }
 
         // Conflicting robotic Queen defaults to PH organic Queen.

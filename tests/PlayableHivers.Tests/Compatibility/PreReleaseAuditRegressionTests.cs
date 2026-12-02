@@ -432,6 +432,44 @@ public sealed class PreReleaseAuditRegressionTests
     }
 
     [Fact]
+    public void PlayableHiverClonesDoNotInjectHealCrippledLegsAiGoal()
+    {
+        using var harness = new CompatTestHarness();
+        var northernMod = new FcsFile { Author = "test", NextId = 1 };
+        northernMod.Records.Add(MakeRace(NorthernHiveWorkerId, "Northern Hive Worker", playable: false, hungerRate: 0.6f, minSpeed: 60, maxSpeed: 100));
+        northernMod.Records.Add(MakeRace(NorthernHiveSoldierId, "Northern Hive Soldier", playable: false, hungerRate: 0.6f, minSpeed: 60, maxSpeed: 100));
+        northernMod.Records.Add(MakeRace(NorthernHivePrinceId, "Northern Hive Prince", playable: false, hungerRate: 0.6f, minSpeed: 60, maxSpeed: 100));
+
+        var db = harness.Load(
+            ("vanilla.mod", CompatTestHarness.BuildVanillaBase()),
+            ("Northern Hive Race.mod", northernMod),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var run = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(run.Errors);
+
+        foreach (string raceId in new[]
+        {
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernWorkerId,
+            HiverRaceRegistry.SouthernSoldierId,
+            HiverRaceRegistry.SouthernPrinceId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveWorkerId,
+            HiverRaceRegistry.DeadhiveSoldierId,
+            HiverRaceRegistry.DeadhivePrinceId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            "120-PlayableHivers.mod",
+            "121-PlayableHivers.mod",
+            "122-PlayableHivers.mod",
+        })
+        {
+            var goals = db.Find(raceId)!.GetReferences("AI Goals");
+            Assert.DoesNotContain(goals, r => r.TargetStringId == CompatTestHarness.HealLegsGoalId);
+        }
+    }
+
+    [Fact]
     public void AllHiversTestStartAssignsDeterministicCharacterIdsAcrossModChanges()
     {
         using var harness = new CompatTestHarness();

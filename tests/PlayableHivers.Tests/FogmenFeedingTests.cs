@@ -4,12 +4,14 @@ using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Crime;
 using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Factions;
+using Meitou.Simulation.Kidnap;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
@@ -201,7 +203,7 @@ public sealed class FogmenFeedingTests
             var walkability = new FlatWalkability();
             using var paths = new PathService(walkability, synchronous: true);
             using var movement = new MovementSystem(paths);
-            var dialogue = new DialogueSystem(data);
+            var dialogue = new DialogueSystem(data, new DialogueSettings { AmbientEvents = true });
             var feedSystem = new FogmenFeedSystem(data, bridge, _ => { }, bindBloodRuntime: false);
 
             using var world = new World(
@@ -222,10 +224,10 @@ public sealed class FogmenFeedingTests
             world.Squads.Add(corpseSquad);
             var corpse = SpawnEatingTestCharacter(world, "Bandit", corpseSquad.Faction, corpseSquad.Id, isPlayer: false, HumanRace(), new Vector3(2f, 0f, 0f), MultiPartOrganicMedical(isDead: true));
 
-            // Start feeding and run a few ticks: first eating emote bubble must appear immediately.
+            // Start feeding and run ticks: first eating emote bubble must appear within the randomized initial delay (0.25–3.0 s).
             world.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = world.Tick });
             SpeechBubble? firstBubble = null;
-            for (int tick = 0; tick < 10 && firstBubble is null; tick++)
+            for (int tick = 0; tick < 120 && firstBubble is null; tick++)
             {
                 world.RunTicks(1);
                 firstBubble = dialogue.PublishSpeech().FirstOrDefault(bubble => bubble.Speaker == feeder.Id);
@@ -235,12 +237,12 @@ public sealed class FogmenFeedingTests
             Assert.Contains(firstBubble.Text, expectedEmotes);
             Assert.False(firstBubble.Large);
 
-            // Wait for the first bubble (~3s) to clear, then verify a second emote fires on the next bark interval (10s).
+            // Wait for the first bubble (~3 s) to clear, then verify a second emote fires within the randomized bark interval (6–14 s).
             world.RunTicks(150);
             Assert.DoesNotContain(dialogue.PublishSpeech(), bubble => bubble.Speaker == feeder.Id);
 
             SpeechBubble? secondBubble = null;
-            for (int tick = 0; tick < 200 && secondBubble is null; tick++)
+            for (int tick = 0; tick < 460 && secondBubble is null; tick++)
             {
                 world.RunTicks(1);
                 secondBubble = dialogue.PublishSpeech().FirstOrDefault(bubble => bubble.Speaker == feeder.Id);
@@ -970,6 +972,313 @@ public sealed class FogmenFeedingTests
 
         Assert.Null(exception);
         Assert.Equal(1, readerSystem.ActiveCount);
+    }
+
+    [Fact]
+    public void EatingNoiseTimingIsRandomizedAcrossFeedersAndIntervals()
+    {
+        string[] expectedEmotes = ["*crunch*", "*munch*", "*snap*", "*gurgle*"];
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ph-feed-jitter-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string modPath = Path.Combine(tempDir, "eating-barks.mod");
+            FcsWriter.WriteFile(BuildEatingSoundsMod(expectedEmotes), modPath);
+            var order = new LoadOrder();
+            order.Entries.Add(new LoadOrderEntry("eating-barks.mod", modPath));
+            var db = GameDatabase.Load(order);
+            var data = PopulationData.Create(db, []);
+            data.Relations.PlayerFaction = data.PlayerFaction;
+
+            var settings = new HiveSettings
+            {
+                DeadhiveConsumeCorpses = true,
+                DeadhiveFeedingEfficiency = 0.25f,
+                DeadhiveFeedingSpeed = 0.05f,
+            };
+            var bridge = new SettingsBridge(settings);
+            var walkability = new FlatWalkability();
+            using var paths = new PathService(walkability, synchronous: true);
+            using var movement = new MovementSystem(paths);
+            var dialogue = new DialogueSystem(data, new DialogueSettings { AmbientEvents = true });
+            var feedSystem = new FogmenFeedSystem(data, bridge, _ => { }, bindBloodRuntime: false);
+
+            using var world = new World(
+                new WorldSettings { Seed = 77, Threads = 1, PublishSnapshots = false },
+                walkability,
+                [movement, dialogue, feedSystem],
+                new CharacterTable(16));
+            world.Player.Faction = data.PlayerFaction;
+
+            var playerSquad = new Squad { Id = world.Squads.NextId(), TemplateId = "player-sq", Faction = data.PlayerFaction };
+            world.Squads.Add(playerSquad);
+            world.Player.Squad = playerSquad.Id;
+
+            var feeders = new SpawnedCharacter[4];
+            for (int i = 0; i < feeders.Length; i++)
+            {
+                feeders[i] = SpawnEatingTestCharacter(
+                    world,
+                    $"Deadhive Worker {i}",
+                    data.PlayerFaction,
+                    playerSquad.Id,
+                    isPlayer: true,
+                    FogWorkerRace(),
+                    new Vector3(i * 0.5f, 0f, 0f),
+                    MultiPartOrganicMedical());
+                feeders[i].Cold.Medical!.Hunger = 0.05f;
+            }
+
+            var corpseSquad = new Squad { Id = world.Squads.NextId(), TemplateId = "bandit-sq", Faction = data.FactionIndex("100-bandit.test") };
+            world.Squads.Add(corpseSquad);
+            var corpse = SpawnEatingTestCharacter(
+                world,
+                "Bandit",
+                corpseSquad.Faction,
+                corpseSquad.Id,
+                isPlayer: false,
+                HumanRace(),
+                new Vector3(2f, 0f, 0f),
+                MultiPartOrganicMedical(isDead: true));
+
+            foreach (var feeder in feeders)
+                world.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = world.Tick });
+
+            var barkTicksByFeeder = feeders.ToDictionary(f => f.Id, _ => new List<long>());
+            var wasSpeaking = feeders.ToDictionary(f => f.Id, _ => false);
+
+            // Run ~40 seconds (1200 ticks) at slow speed so each feeder emits multiple eating barks.
+            for (int tick = 0; tick < 1200; tick++)
+            {
+                world.RunTicks(1);
+                var activeSpeakers = dialogue.PublishSpeech().Select(b => b.Speaker).ToHashSet();
+                foreach (var feeder in feeders)
+                {
+                    bool speakingNow = activeSpeakers.Contains(feeder.Id);
+                    if (speakingNow && !wasSpeaking[feeder.Id])
+                        barkTicksByFeeder[feeder.Id].Add(world.Tick);
+                    wasSpeaking[feeder.Id] = speakingNow;
+                }
+            }
+
+            // Every feeder emitted multiple eating noises, their initial barks are staggered (not all same tick),
+            // and the gaps between successive barks are randomized rather than a fixed 300-tick metronome.
+            foreach (var feeder in feeders)
+                Assert.True(barkTicksByFeeder[feeder.Id].Count >= 2, $"Expected >= 2 barks for {feeder.Cold.Name}, saw {barkTicksByFeeder[feeder.Id].Count}.");
+
+            var firstBarkTicks = feeders.Select(f => barkTicksByFeeder[f.Id][0]).ToList();
+            Assert.True(
+                firstBarkTicks.Distinct().Count() > 1,
+                $"Expected staggered initial bark ticks across simultaneous feeders, but got [{string.Join(", ", firstBarkTicks)}].");
+
+            var allIntervals = barkTicksByFeeder.Values
+                .SelectMany(ticks => ticks.Zip(ticks.Skip(1), (a, b) => b - a))
+                .ToList();
+            Assert.True(
+                allIntervals.Distinct().Count() > 1,
+                $"Expected randomized intervals between eating noises, but all intervals were [{string.Join(", ", allIntervals)}].");
+
+            // Deterministic helper bounds and repeatability.
+            for (ulong feederId = 1; feederId <= 16; feederId++)
+            {
+                float initialA = FogmenFeedTypes.ComputeInitialBarkDelaySeconds(77, new LastingId(feederId), new LastingId(99), 0);
+                float initialB = FogmenFeedTypes.ComputeInitialBarkDelaySeconds(77, new LastingId(feederId), new LastingId(99), 0);
+                Assert.Equal(initialA, initialB);
+                Assert.InRange(initialA, FogmenFeedTypes.InitialBarkMinSeconds, FogmenFeedTypes.InitialBarkMaxSeconds);
+
+                float intervalA = FogmenFeedTypes.ComputeNextBarkIntervalSeconds(77, new LastingId(feederId), new LastingId(99), (long)feederId * 30);
+                float intervalB = FogmenFeedTypes.ComputeNextBarkIntervalSeconds(77, new LastingId(feederId), new LastingId(99), (long)feederId * 30);
+                Assert.Equal(intervalA, intervalB);
+                Assert.InRange(intervalA, FogmenFeedTypes.BarkMinIntervalSeconds, FogmenFeedTypes.BarkMaxIntervalSeconds);
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public void DeadAndUnconsciousVictimsStaySilentWhileBeingEatenEvenWhenLimbsSever()
+    {
+        string[] expectedEmotes = ["*crunch*", "*munch*", "*snap*"];
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ph-feed-silence-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string modPath = Path.Combine(tempDir, "victim-silence.mod");
+            FcsWriter.WriteFile(BuildEatingAndVictimVocalizationMod(expectedEmotes), modPath);
+            var order = new LoadOrder();
+            order.Entries.Add(new LoadOrderEntry("victim-silence.mod", modPath));
+            var db = GameDatabase.Load(order);
+            var data = PopulationData.Create(db, []);
+            data.Relations.PlayerFaction = data.PlayerFaction;
+
+            var settings = new HiveSettings
+            {
+                DeadhiveConsumeCorpses = true,
+                DeadhiveFeedOnIncapacitated = true,
+                DeadhiveFeedingEfficiency = 0.25f,
+                DeadhiveFeedingSpeed = 2.0f,
+            };
+            var bridge = new SettingsBridge(settings);
+            var walkability = new FlatWalkability();
+            using var paths = new PathService(walkability, synchronous: true);
+            using var movement = new MovementSystem(paths);
+            var dialogue = new DialogueSystem(data, new DialogueSettings { AmbientEvents = true });
+            var feedSystem = new FogmenFeedSystem(data, bridge, _ => { }, bindBloodRuntime: false);
+            var recordedDialogueEvents = new List<DialogueEvent>();
+            var eventSpy = new DialogueEventCaptureSystem(recordedDialogueEvents);
+
+            using var world = new World(
+                new WorldSettings { Seed = 41, Threads = 1, PublishSnapshots = false },
+                walkability,
+                [movement, eventSpy, dialogue, feedSystem],
+                new CharacterTable(16));
+            world.Player.Faction = data.PlayerFaction;
+
+            var playerSquad = new Squad { Id = world.Squads.NextId(), TemplateId = "player-sq", Faction = data.PlayerFaction };
+            world.Squads.Add(playerSquad);
+            world.Player.Squad = playerSquad.Id;
+
+            var banditSquad = new Squad { Id = world.Squads.NextId(), TemplateId = "bandit-sq", Faction = data.FactionIndex("100-bandit.test") };
+            world.Squads.Add(banditSquad);
+
+            var feeder1 = SpawnEatingTestCharacter(world, "Deadhive Worker 1", data.PlayerFaction, playerSquad.Id, isPlayer: true, FogWorkerRace(), new Vector3(0f, 0f, 0f), MultiPartOrganicMedical());
+            feeder1.Cold.Medical!.Hunger = 0.1f;
+            var deadVictim = SpawnEatingTestCharacter(world, "Dead Bandit", banditSquad.Faction, banditSquad.Id, isPlayer: false, HumanRace(), new Vector3(2f, 0f, 0f), SeverableLimbMedical(isDead: true));
+            deadVictim.Cold.RecordId = "108-bandit-char.test";
+
+            var feeder2 = SpawnEatingTestCharacter(world, "Deadhive Worker 2", data.PlayerFaction, playerSquad.Id, isPlayer: true, FogWorkerRace(), new Vector3(20f, 0f, 0f), MultiPartOrganicMedical());
+            feeder2.Cold.Medical!.Hunger = 0.1f;
+            var unconsciousVictim = SpawnEatingTestCharacter(world, "KO Bandit", banditSquad.Faction, banditSquad.Id, isPlayer: false, HumanRace(), new Vector3(22f, 0f, 0f), SeverableLimbMedical(isUnconscious: true));
+            unconsciousVictim.Cold.RecordId = "108-bandit-char.test";
+
+            // Control: an awake restrained captive DOES still emit torture screams / lost-limb cries while conscious.
+            var feeder3 = SpawnEatingTestCharacter(world, "Deadhive Worker 3", data.PlayerFaction, playerSquad.Id, isPlayer: true, FogWorkerRace(), new Vector3(40f, 0f, 0f), MultiPartOrganicMedical());
+            feeder3.Cold.Medical!.Hunger = 0.1f;
+            var consciousVictim = SpawnEatingTestCharacter(world, "Awake Captive", banditSquad.Faction, banditSquad.Id, isPlayer: false, HumanRace(), new Vector3(42f, 0f, 0f), SeverableLimbMedical());
+            consciousVictim.Cold.RecordId = "108-bandit-char.test";
+            consciousVictim.Cold.InSomething = Meitou.Simulation.Locks.HeldState.Imprisoned;
+            consciousVictim.Cold.InWhat = "pole-1";
+
+            // Control: verify the test character's dialogue package actually resolves lost-limb and torture-scream lines.
+            Assert.True(world.Characters.TryResolveNext(deadVictim.Id, out _));
+            Assert.NotEmpty(data.Dialogue.SetFor(deadVictim.Cold.RecordId, null, false, false, false, null).For(DialogueEvents.LostLeg));
+            Assert.NotEmpty(data.Dialogue.SetFor(deadVictim.Cold.RecordId, null, false, false, false, null).For(DialogueEvents.LostArm));
+            Assert.NotEmpty(data.Dialogue.SetFor(deadVictim.Cold.RecordId, null, false, false, false, null).For(CaptiveSystem.ScreamingTorture));
+
+            world.Commands.Enqueue(new FogmenFeedCommand(feeder1.Id, deadVictim.Id) { Tick = world.Tick });
+            world.Commands.Enqueue(new FogmenFeedCommand(feeder2.Id, unconsciousVictim.Id) { Tick = world.Tick });
+            world.Commands.Enqueue(new FogmenFeedCommand(feeder3.Id, consciousVictim.Id) { Tick = world.Tick });
+
+            var deadBubbles = new List<string>();
+            var unconsciousBubbles = new List<string>();
+            bool deadLimbSevered = false;
+            bool unconsciousLimbSevered = false;
+
+            for (int tick = 0; tick < 300; tick++)
+            {
+                world.RunTicks(1);
+                if (deadVictim.Cold.Medical!.Parts.Any(p => p.Limb == LimbState.Stump))
+                    deadLimbSevered = true;
+                if (unconsciousVictim.Cold.Medical!.Parts.Any(p => p.Limb == LimbState.Stump))
+                    unconsciousLimbSevered = true;
+
+                foreach (var bubble in dialogue.PublishSpeech())
+                {
+                    if (bubble.Speaker == deadVictim.Id)
+                        deadBubbles.Add(bubble.Text);
+                    if (bubble.Speaker == unconsciousVictim.Id)
+                        unconsciousBubbles.Add(bubble.Text);
+                }
+            }
+
+            Assert.True(deadLimbSevered, "Test setup must sever at least one limb on the dead corpse.");
+            Assert.True(unconsciousLimbSevered, "Test setup must sever at least one limb on the unconscious victim.");
+            Assert.Contains(recordedDialogueEvents, ev => ev.Npc == consciousVictim.Id);
+            Assert.DoesNotContain(recordedDialogueEvents, ev => ev.Npc == deadVictim.Id);
+            Assert.DoesNotContain(recordedDialogueEvents, ev => ev.Npc == unconsciousVictim.Id);
+            Assert.Empty(deadBubbles);
+            Assert.Empty(unconsciousBubbles);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    sealed class DialogueEventCaptureSystem(List<DialogueEvent> captured) : ITickSystem
+    {
+        public void Inputs(World world, IReadOnlyList<SimCommand> commands)
+        {
+            foreach (var ev in commands.OfType<DialogueEvent>())
+                captured.Add(ev);
+        }
+    }
+
+    static MedicalState SeverableLimbMedical(bool isDead = false, bool isUnconscious = false)
+    {
+        var chest = new HealthPart(new BodyPartTemplate { StringId = "chest", Name = "Chest", Vital = true, Type = BodyPartType.Torso, CollapsePart = 1 }, 100, 100f);
+        var leftArm = new HealthPart(new BodyPartTemplate { StringId = "larm", Name = "Left Arm", Vital = false, Type = BodyPartType.Arm, CollapsePart = 4, Severance = true }, 80, 30f);
+        var rightLeg = new HealthPart(new BodyPartTemplate { StringId = "rleg", Name = "Right Leg", Vital = false, Type = BodyPartType.Leg, CollapsePart = 0x10, Severance = true }, 80, 30f);
+        leftArm.Flesh = -25f;
+        rightLeg.Flesh = -25f;
+        var medical = new MedicalState([chest, leftArm, rightLeg]);
+        if (isDead)
+            medical.Kill(null);
+        else if (isUnconscious)
+            medical.KnockOut(120f, null);
+        return medical;
+    }
+
+    static FcsFile BuildEatingAndVictimVocalizationMod(string[] emotes)
+    {
+        var mod = BuildEatingSoundsMod(emotes);
+
+        // Attach a dialogue package to the bandit faction with both torture screams (event 11) and lost-limb cries (events 70/71).
+        var banditFaction = mod.Records.Single(r => r.StringId == "100-bandit.test");
+        banditFaction.References["dialog default"] = [new FcsReference("101-bandit-pkg.test", 0, 0, 0)];
+
+        static (FcsRecord Line, FcsRecord Dialogue) MakeMonologue(string lineId, string dlgId, string text)
+        {
+            var line = new FcsRecord { StringId = lineId, RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
+            line.Ints["speaker"] = 0;
+            line.Floats["chance permanent"] = 100f;
+            line.Floats["chance temporary"] = 100f;
+            line.Strings["text0"] = text;
+
+            var dlg = new FcsRecord { StringId = dlgId, RecordType = FcsRecordType.Dialogue, Name = dlgId };
+            dlg.Bools["monologue"] = true;
+            dlg.Floats["chance permanent"] = 100f;
+            dlg.Floats["chance temporary"] = 100f;
+            dlg.References["lines"] = [new FcsReference(lineId, 0, 0, 0)];
+            return (line, dlg);
+        }
+
+        var (screamLine, screamDlg) = MakeMonologue("102-scream-line.test", "103-scream-dlg.test", "AAARGH!");
+        var (legLine, legDlg) = MakeMonologue("104-leg-line.test", "105-leg-dlg.test", "MY LEG!");
+        var (armLine, armDlg) = MakeMonologue("106-arm-line.test", "107-arm-dlg.test", "MY ARM!");
+        mod.Records.Add(screamLine);
+        mod.Records.Add(screamDlg);
+        mod.Records.Add(legLine);
+        mod.Records.Add(legDlg);
+        mod.Records.Add(armLine);
+        mod.Records.Add(armDlg);
+
+        var pkg = new FcsRecord { StringId = "101-bandit-pkg.test", RecordType = FcsRecordType.DialoguePackage, Name = "bandit vocal" };
+        pkg.References["dialogs"] =
+        [
+            new FcsReference(screamDlg.StringId, 11, 0, 0),
+            new FcsReference(legDlg.StringId, 70, 0, 0),
+            new FcsReference(armDlg.StringId, 71, 0, 0),
+        ];
+        mod.Records.Add(pkg);
+
+        var banditChar = new FcsRecord { StringId = "108-bandit-char.test", RecordType = FcsRecordType.Character, Name = "Vocal Bandit" };
+        banditChar.References["dialogue package"] = [new FcsReference(pkg.StringId, 0, 0, 0)];
+        mod.Records.Add(banditChar);
+        return mod;
     }
 
     static ulong RunFeedHash(ulong seed)

@@ -7,7 +7,7 @@ namespace PlayableHivers.Compatibility;
 /// Compatibility adapter for <c>Unlocked Subraces</c> (<c>UnlockedSubraces.mod</c>, Workshop <c>1704271042</c>,
 /// internal StringId suffix <c>-UnlockRaces.mod</c>).
 /// <list type="bullet">
-///   <item><b>Duplicate (auto-ignored):</b> Deadhive acid immunity, Raw/Foul Raw Meat, Human Teeth (handled natively by per-Hive <c>Consume raw foods</c>), crippled-leg heal goal (<c>96153-rebirth.mod</c>), and <c>1535111-UnlockRaces.mod</c> Dead Hive group.</item>
+///   <item><b>Duplicate / ignored:</b> Deadhive acid immunity, Raw/Foul Raw Meat, Human Teeth (handled natively by per-Hive <c>Consume raw foods</c>), and <c>1535111-UnlockRaces.mod</c> Dead Hive group.</item>
 ///   <item><b>Conflicting (default Off):</b> robotic / zero-hunger Queen physiology from <c>1535114-UnlockRaces.mod</c>.</item>
 /// </list>
 /// Leaves all external NPC records untouched; applies selected features exclusively onto Playable Hivers'

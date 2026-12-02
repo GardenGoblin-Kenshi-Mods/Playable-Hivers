@@ -22,6 +22,7 @@ static class UniversalWastelandExpansionCompat
     public const string DeadhiveGroupId = "44-PlayableHivers.mod";
     public const string UweDeadhiveGroupId = "5022194-Universal Wasteland Expansion.mod";
     public const string UweSouthernExileStartId = "5037173-Universal Wasteland Expansion.mod";
+    public const string UweFogmanLeaderRecruitDialogueId = "5030388-Universal Wasteland Expansion.mod";
 
     /// <summary>UWE expanded Hive trader/barman/animal-boss/bribe-trader rejection lines gated by <c>DC 400000</c>.</summary>
     public static readonly string[] UweHiveShopRejectLineIds =

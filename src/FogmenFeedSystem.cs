@@ -317,6 +317,12 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         feederCold.Running = null;
         TaskStart.Stand(characters, feederSlot);
 
+        float initialBarkDelay = FogmenFeedTypes.ComputeInitialBarkDelaySeconds(
+            world.Seed,
+            feederLastingId,
+            targetLastingId,
+            world.Tick);
+
         _assignments[feederLastingId] = new FeedAssignment
         {
             TargetLastingId = targetLastingId,
@@ -325,7 +331,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             ConsumedHp = 0f,
             IsWorking = false,
             ElapsedSeconds = 0f,
-            NextBarkSeconds = 0f,
+            NextBarkSeconds = initialBarkDelay,
             HasReportedCrime = false,
             ResumeSneakAfterFeed = resumeSneakAfterFeed,
         };
@@ -441,9 +447,15 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
         float dt = world.TickSeconds;
         assignment.ElapsedSeconds += dt;
-        if (assignment.ElapsedSeconds >= assignment.NextBarkSeconds)
+        bool isBarkDue = assignment.ElapsedSeconds >= assignment.NextBarkSeconds;
+        if (isBarkDue)
         {
-            assignment.NextBarkSeconds = assignment.ElapsedSeconds + FogmenFeedTypes.BarkIntervalSeconds;
+            float nextBarkInterval = FogmenFeedTypes.ComputeNextBarkIntervalSeconds(
+                world.Seed,
+                feederLastingId,
+                assignment.TargetLastingId,
+                world.Tick);
+            assignment.NextBarkSeconds = assignment.ElapsedSeconds + nextBarkInterval;
             if (!IsUnseenIndoors(world, feederSlot))
             {
                 string? eatingDialogueId = _data?.Db.Find(FogmenFeedTypes.EatingSoundsDialogueId) is { Type: FcsRecordType.Dialogue }
@@ -451,13 +463,11 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
                     : null;
                 world.Defer(new DialogueEvent(feederId, targetId, CaptiveSystem.EatingSounds, eatingDialogueId) { Tick = world.Tick + 1 });
             }
-
-            if (!targetMedical.Dead && !targetMedical.Incapacitated)
-                world.Defer(new DialogueEvent(targetId, feederId, CaptiveSystem.ScreamingTorture) { Tick = world.Tick + 1 });
         }
 
         bool wasDead = targetMedical.Dead;
         bool wasUnconscious = !wasDead && targetMedical.Unconscious;
+        bool wasConsciousBeforeBite = CanVictimVocalize(targetMedical);
         float previousKoTimer = targetMedical.KoTimer;
         float beforeHp = FogmenFeedTypes.ComputeConsumableHp(targetMedical);
         float rate = FogmenFeedTypes.EatRateForToughness(
@@ -473,7 +483,11 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         // so feeding on an unconscious NPC never wakes them up.
         if (wasUnconscious && !targetMedical.Dead)
             targetMedical.KoTimer = MathF.Max(targetMedical.KoTimer, previousKoTimer);
-        ApplyBodyEvents(world, targetId, targetSlot, targetMedical);
+
+        if (isBarkDue && wasConsciousBeforeBite && CanVictimVocalize(targetMedical))
+            world.Defer(new DialogueEvent(targetId, feederId, CaptiveSystem.ScreamingTorture) { Tick = world.Tick + 1 });
+
+        ApplyBodyEvents(world, targetId, targetSlot, targetMedical, wasConsciousBeforeBite);
 
         float afterHp = FogmenFeedTypes.ComputeConsumableHp(targetMedical);
         float fleshRemoved = MathF.Max(0f, beforeHp - afterHp);
@@ -658,7 +672,15 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         };
     }
 
-    void ApplyBodyEvents(World world, CharacterId targetId, int targetSlot, MedicalState targetMedical)
+    static bool CanVictimVocalize(MedicalState medical) =>
+        !medical.Dead && !medical.Unconscious && !medical.Coma && !medical.Incapacitated;
+
+    void ApplyBodyEvents(
+        World world,
+        CharacterId targetId,
+        int targetSlot,
+        MedicalState targetMedical,
+        bool wasConsciousBeforeBite)
     {
         foreach (var medicalEvent in _medicalEvents)
         {
@@ -672,7 +694,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             {
                 var part = targetMedical.Parts[medicalEvent.Part].Template;
                 world.Characters.LimbsChanged.Enqueue((targetSlot, part.LimbSlot, false));
-                if (DialogueEvents.LostLimb(part) is { } cryEvent)
+                bool canCry = wasConsciousBeforeBite && medicalEvent.Conscious && CanVictimVocalize(targetMedical);
+                if (canCry && DialogueEvents.LostLimb(part) is { } cryEvent)
                     world.Defer(new DialogueEvent(targetId, CharacterId.None, cryEvent) { Tick = world.Tick + 1, AwakeAtSource = true });
             }
         }

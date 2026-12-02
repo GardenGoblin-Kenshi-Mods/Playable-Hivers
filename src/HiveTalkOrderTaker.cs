@@ -1,6 +1,7 @@
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Localisation;
 using Meitou.Simulation;
+using Meitou.Simulation.Carrying;
 using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
@@ -11,10 +12,11 @@ namespace PlayableHivers;
 /// <summary>
 /// First-class Meitou API v4 <see cref="IOrderTaker"/> replacing the legacy <c>DialogueSystem.GiveTalk</c>
 /// Harmony prefix (zero Harmony, zero private reflection). Intercepts <see cref="TalkOrder"/> on both live
-/// ticks and paused steps when a recognized, eligible player Hiver talks to an unprovoked wild NPC of the
-/// same <see cref="HiveId"/> whose faction relations are hostile, issuing
-/// <see cref="World.GiveOrder(CharacterId, TaskType, CharacterId?, string?, System.Numerics.Vector3, bool)"/>
-/// directly with <see cref="TaskType.PlayerTalkTo"/>.
+/// ticks and paused steps when a recognized player Hiver talks to an unprovoked hostile-faction NPC of the
+/// same <see cref="HiveId"/> (for recruitment, modded Hive merchant dialogue, or peaceful interaction),
+/// issuing <see cref="World.GiveOrder(CharacterId, TaskType, CharacterId?, string?, System.Numerics.Vector3, bool)"/>
+/// directly with <see cref="TaskType.PlayerTalkTo"/> when dialogue is available and preventing Meitou's
+/// hostile-talk <see cref="Meitou.Simulation.Combat.AttackOrder"/> redirect otherwise.
 /// </summary>
 public sealed class HiveTalkOrderTaker(
     PopulationData? data,
@@ -27,8 +29,7 @@ public sealed class HiveTalkOrderTaker(
         if (data is null
             || dialogue is null
             || commands.Count == 0
-            || !settings.LiveNpcDeadhiveRecognizePlayerDeadhive()
-            || !settings.LiveAllowDeadhiveRecruitment())
+            || !settings.LiveNpcDeadhiveRecognizePlayerDeadhive())
         {
             return commands;
         }
@@ -68,7 +69,10 @@ public sealed class HiveTalkOrderTaker(
         if (!hasPlayerSlot || !hasNpcSlot || playerCold is null || npcCold is null)
             return false;
 
-        if (!HiveDialogueConditions.CanSpeakerRecruitSameHive(settings, data.Relations, playerCold, npcCold))
+        if (!playerCold.IsPlayer || playerCold.Medical is { Dead: true } || npcCold.IsPlayer)
+            return false;
+
+        if (!data.Relations.IsHostile(npcCold.Faction, world.Player.Faction))
             return false;
 
         if (npcCold.IsImprisoned || npcCold.InCombat)
@@ -86,11 +90,18 @@ public sealed class HiveTalkOrderTaker(
             return true;
         }
 
-        if (npcCold.Medical is { Dead: true } or { Incapacitated: true } || npcCold.CarriedBy != CharacterId.None)
+        if (npcCold.Medical is { Dead: true } or { Incapacitated: true }
+            || npcCold.CarriedBy != CharacterId.None
+            || CarrySystem.Asleep(characters, npcSlot))
+        {
             return true;
+        }
 
+        // Recruitment lines remain independently gated by DialogueCondition 400001; if this recognized
+        // same-Hive NPC has no matching dialogue (e.g. recruitment is Off or non-leader caste), consume
+        // TalkOrder peacefully rather than falling through to DialogueSystem's hostile AttackOrder redirect.
         if (!dialogue.CanTalk(world, npcSlot, order.Talker))
-            return false;
+            return true;
 
         world.GiveOrder(order.Talker, TaskType.PlayerTalkTo, target: order.Target, queued: order.Queued);
         return true;

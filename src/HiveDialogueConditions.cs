@@ -35,6 +35,23 @@ public static class HiveDialogueConditions
     const string GenericHiveRecruitDialogueId = "79-PlayableHivers.mod";
     const string DeadhiveRecruitDialogueId = "61-PlayableHivers.mod";
 
+    /// <summary>
+    /// Conditional shared-package join dialogues (vanilla rescued-slave joins and UWE's shared Fogman leader
+    /// recruitment) that live on generic wild/faction Hive packages rather than dedicated bar-recruit NPCs.
+    /// Exempting these prevents them from blocking Playable Hivers' same-Hive recruitment on generic NPCs,
+    /// while dedicated direct hire dialogues (<c>dialogue</c> reference) and non-exempt join packages stay blocked.
+    /// </summary>
+    internal static readonly HashSet<string> ExemptSharedJoinDialogueIds = new(StringComparer.Ordinal)
+    {
+        UniversalWastelandExpansionCompat.UweFogmanLeaderRecruitDialogueId,
+        "48846-Dialogue.mod", // Saved hiver ronin from master (17908-Dialogue.mod)
+        "42654-Dialogue.mod", // Sundemon unlocked
+        "43513-Dialogue.mod", // Bought from slavery sundemon
+        "54741-Dialogue.mod", // Freed from slavery tough
+        "48891-Dialogue.mod", // Talk to tough rescued from slaver
+        "5424-Escapes.mod",   // Cannibal neighbour safe pt 6 talk to
+    };
+
     const float MixedSquadTradeRangeSq = 250f * 250f;
 
     /// <summary>Evaluates <see cref="WesternHiveRejectsOtherHivesCode"/> against the speaking Hive's live trade setting.</summary>
@@ -270,31 +287,42 @@ public static class HiveDialogueConditions
         var visitedLines = new HashSet<string>(StringComparer.Ordinal);
         var stack = new Stack<GameRecord>();
 
+        void EnqueueDialogue(string dialogueId, bool allowExemptSharedJoin)
+        {
+            if (string.Equals(dialogueId, GenericHiveRecruitDialogueId, StringComparison.Ordinal)
+                || string.Equals(dialogueId, DeadhiveRecruitDialogueId, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (allowExemptSharedJoin && ExemptSharedJoinDialogueIds.Contains(dialogueId))
+                return;
+
+            if (db.Find(dialogueId) is not { Type: FcsRecordType.Dialogue } dlg)
+                return;
+
+            foreach (var lineRef in dlg.GetReferences("lines"))
+            {
+                if (visitedLines.Add(lineRef.TargetStringId)
+                    && db.Find(lineRef.TargetStringId) is { Type: FcsRecordType.DialogueLine } line)
+                {
+                    stack.Push(line);
+                }
+            }
+        }
+
+        // Direct character hire/join dialogues (e.g. bar recruits like Sword for hire, Beep, Ray, UHM Hiver Recruit)
+        // are NEVER exempted.
+        foreach (var directDlgRef in charRecord.GetReferences("dialogue"))
+            EnqueueDialogue(directDlgRef.TargetStringId, allowExemptSharedJoin: false);
+
         foreach (var pkgRef in charRecord.GetReferences("dialogue package"))
         {
             if (db.Find(pkgRef.TargetStringId) is not { Type: FcsRecordType.DialoguePackage } pkg)
                 continue;
 
             foreach (var dlgRef in pkg.GetReferences("dialogs"))
-            {
-                if (string.Equals(dlgRef.TargetStringId, GenericHiveRecruitDialogueId, StringComparison.Ordinal)
-                    || string.Equals(dlgRef.TargetStringId, DeadhiveRecruitDialogueId, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                if (db.Find(dlgRef.TargetStringId) is not { Type: FcsRecordType.Dialogue } dlg)
-                    continue;
-
-                foreach (var lineRef in dlg.GetReferences("lines"))
-                {
-                    if (visitedLines.Add(lineRef.TargetStringId)
-                        && db.Find(lineRef.TargetStringId) is { Type: FcsRecordType.DialogueLine } line)
-                    {
-                        stack.Push(line);
-                    }
-                }
-            }
+                EnqueueDialogue(dlgRef.TargetStringId, allowExemptSharedJoin: true);
         }
 
         while (stack.Count > 0)

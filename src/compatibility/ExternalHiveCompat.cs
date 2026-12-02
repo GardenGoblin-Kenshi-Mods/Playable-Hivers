@@ -19,7 +19,6 @@ static class ExternalHiveCompat
 
     const string HiverDialoguePackageId = "18104-Dialogue.mod";
     const string HiverPersonalityId = "48770-Dialogue.mod";
-    const string HealCrippledLegsGoalId = "96153-rebirth.mod";
 
     const string FallbackWorkerLimits = @".\data\editor\editor_data_stick_people.xml";
     const string FallbackSoldierLimits = @".\data\editor\editor_data_stick_soldier.xml";
@@ -310,7 +309,6 @@ static class ExternalHiveCompat
 
             // Non-destructive Acid immunity append (preserves DustStorm, Burning, Gas, etc.).
             HiverRaceData.EnsureAcidWeatherImmunity(clone);
-            HiverRaceData.EnsureAiGoal(clone, HealCrippledLegsGoalId, value0: 4, value1: 100);
             HiverRaceData.ApplyRawMeatDiet(clone, allowRawMeatDiet);
         }
 

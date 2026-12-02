@@ -26,6 +26,8 @@ static class DialogueCompat
     const string WesternRoboticsTalkSameRaceCondId = "96272-__Southern hive.mod";
     const string RejectOtherHivesConditionId = "50-PlayableHivers.mod";
     const string GenericHiveRecruitDialogueId = "79-PlayableHivers.mod";
+    const string DeadhiveRecruitDialogueId = "61-PlayableHivers.mod";
+    const string DeadhiveDialoguePackageId = "42043-rebirth.mod";
 
     static readonly string[] ShopRejectLineIds =
     [
@@ -208,31 +210,49 @@ static class DialogueCompat
         if (session.Data.Find(GenericHiveRecruitDialogueId) is not { Type: FcsRecordType.Dialogue })
             return 0;
 
-        // Collect every character referenced as a shopkeeper/trader/leader of a shop squad so we never attach
-        // recruitment onto shopkeeper packages.
+        // Collect shop-squad members (real Kenshi "vendors" key + legacy keys + is trader) and squad-level
+        // faction memberships so shopkeepers and non-Hive squad bandits/guards stay excluded.
         var shopSquadCharIds = new HashSet<string>(StringComparer.Ordinal);
+        var squadFactionsByChar = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var squad in session.Data.OfType(FcsRecordType.SquadTemplate))
         {
-            bool isShopSquad = squad.GetReferences("vendor list").Count > 0
+            bool isShopSquad = squad.GetReferences("vendors").Count > 0
+                || squad.GetReferences("vendor list").Count > 0
+                || squad.GetBool("is trader")
                 || squad.GetInt("AI package", 0) != 0 && squad.GetReferences("vendor").Count > 0;
-            if (!isShopSquad)
-                continue;
+
+            var squadFactions = squad.GetReferences("faction");
+            void RecordMember(string charId)
+            {
+                if (string.IsNullOrEmpty(charId))
+                    return;
+
+                if (isShopSquad)
+                    shopSquadCharIds.Add(charId);
+
+                if (squadFactions.Count > 0)
+                {
+                    if (!squadFactionsByChar.TryGetValue(charId, out var set))
+                        squadFactionsByChar[charId] = set = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var factionRef in squadFactions)
+                        set.Add(factionRef.TargetStringId);
+                }
+            }
 
             foreach (var leader in squad.GetReferences("leader"))
-                shopSquadCharIds.Add(leader.TargetStringId);
+                RecordMember(leader.TargetStringId);
             foreach (var member in squad.GetReferences("squad"))
-                shopSquadCharIds.Add(member.TargetStringId);
+                RecordMember(member.TargetStringId);
         }
 
         var candidatePackages = new HashSet<string>(StringComparer.Ordinal);
         var ineligiblePackages = new HashSet<string>(StringComparer.Ordinal);
+        var directFallbackCharacters = new List<GameRecord>();
 
         foreach (var character in session.Data.OfType(FcsRecordType.Character)
                      .OrderBy(record => record.StringId, StringComparer.Ordinal))
         {
             var pkgRefs = character.GetReferences("dialogue package");
-            if (pkgRefs.Count == 0)
-                continue;
 
             bool isExcluded = character.GetBool("unique")
                 || character.GetBool("is trader")
@@ -243,18 +263,36 @@ static class DialogueCompat
 
             bool hasMappedNonDeadhiveRace = false;
             bool hasFactionedHiveRace = false;
-            foreach (var raceRef in character.GetReferences("race"))
+            bool hasOnlySameMappedNonDeadhiveRace = false;
+            HiveId? singleHive = null;
+            var raceRefs = character.GetReferences("race");
+            if (raceRefs.Count > 0)
             {
-                if (session.Lineages.TryGetNpcHive(raceRef.TargetStringId, out var hive) && hive != HiveId.Deadhive)
+                bool allSameNonDeadhive = true;
+                foreach (var raceRef in raceRefs)
                 {
-                    hasMappedNonDeadhiveRace = true;
-                    if (session.Lineages.HasRegisteredFactions(hive))
-                        hasFactionedHiveRace = true;
-                    break;
+                    if (session.Lineages.TryGetNpcHive(raceRef.TargetStringId, out var hive) && hive != HiveId.Deadhive)
+                    {
+                        hasMappedNonDeadhiveRace = true;
+                        if (session.Lineages.HasRegisteredFactions(hive))
+                            hasFactionedHiveRace = true;
+
+                        if (singleHive is null)
+                            singleHive = hive;
+                        else if (singleHive.Value != hive)
+                            allSameNonDeadhive = false;
+                    }
+                    else
+                    {
+                        allSameNonDeadhive = false;
+                    }
                 }
+
+                hasOnlySameMappedNonDeadhiveRace = hasMappedNonDeadhiveRace && allSameNonDeadhive;
             }
 
-            // If a character declares an explicit non-Hive faction, never attach Hive recruitment to its package.
+            // Explicit character faction takes precedence; if empty, fall back to squad-template factions so
+            // non-Hive bandit/guard squads that happen to use Hiver races are never treated as Hive NPCs.
             bool hasExplicitNonHiveFaction = false;
             var factionRefs = character.GetReferences("faction");
             if (factionRefs.Count > 0)
@@ -270,6 +308,21 @@ static class DialogueCompat
                 }
 
                 if (!anyHiveFaction)
+                    hasExplicitNonHiveFaction = true;
+            }
+            else if (squadFactionsByChar.TryGetValue(character.StringId, out var squadFactions) && squadFactions.Count > 0)
+            {
+                bool anyHiveSquadFaction = false;
+                foreach (string factionId in squadFactions)
+                {
+                    if (session.Lineages.TryGetFactionHive(factionId, out _))
+                    {
+                        anyHiveSquadFaction = true;
+                        break;
+                    }
+                }
+
+                if (!anyHiveSquadFaction)
                     hasExplicitNonHiveFaction = true;
             }
 
@@ -288,50 +341,153 @@ static class DialogueCompat
                     candidatePackages.Add(pkgId);
                 }
             }
+
+            bool isOwnTemplate = character.StringId.EndsWith("-PlayableHivers.mod", StringComparison.Ordinal);
+            if (!isOwnTemplate
+                && !isExcluded
+                && !hasExplicitNonHiveFaction
+                && hasOnlySameMappedNonDeadhiveRace
+                && !CharacterHasDisqualifyingDirectDialogue(session.Data, character))
+            {
+                directFallbackCharacters.Add(character);
+            }
         }
 
+        // Tier 1: attach directly to pure Hive DialoguePackages with no excluded co-users or disqualifying actions.
         int attached = 0;
+        var attachedPackages = new HashSet<string>(StringComparer.Ordinal);
+        var packageDisqualifiedCache = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+        bool IsPackageDisqualified(string pkgId)
+        {
+            if (packageDisqualifiedCache.TryGetValue(pkgId, out bool cached))
+                return cached;
+
+            bool disqualified = session.Data.Find(pkgId) is { Type: FcsRecordType.DialoguePackage } pkg
+                && PackageHasDisqualifyingActions(session.Data, pkg);
+            packageDisqualifiedCache[pkgId] = disqualified;
+            return disqualified;
+        }
+
         foreach (string pkgId in candidatePackages.OrderBy(static id => id, StringComparer.Ordinal))
         {
-            if (ineligiblePackages.Contains(pkgId))
+            if (ineligiblePackages.Contains(pkgId) || string.Equals(pkgId, DeadhiveDialoguePackageId, StringComparison.Ordinal))
                 continue;
 
-            if (session.Data.Find(pkgId) is not { Type: FcsRecordType.DialoguePackage } pkg)
+            if (session.Data.Find(pkgId) is not { Type: FcsRecordType.DialoguePackage })
                 continue;
 
-            if (PackageHasDisqualifyingActions(session.Data, pkg))
+            if (IsPackageDisqualified(pkgId))
                 continue;
 
             if (session.TryAppendReference(pkgId, "dialogs", GenericHiveRecruitDialogueId, value0: DialogueEvents.PlayerTalkToMe))
+                attached++;
+            attachedPackages.Add(pkgId);
+        }
+
+        // Tier 2: for individually eligible generic Hive NPCs whose shared package was skipped (because a unique
+        // boss, diplomat, named barfly, or non-Hive character co-uses it) or that have no dialogue package at all,
+        // attach 79-PlayableHivers.mod to the character's own "dialogue" reference so co-users stay untouched.
+        foreach (var character in directFallbackCharacters)
+        {
+            bool alreadyCovered = false;
+            bool hasDisqualifiedPackage = false;
+            foreach (var pkgRef in character.GetReferences("dialogue package"))
+            {
+                string pkgId = pkgRef.TargetStringId;
+                if (string.IsNullOrEmpty(pkgId))
+                    continue;
+
+                if (string.Equals(pkgId, DeadhiveDialoguePackageId, StringComparison.Ordinal)
+                    || attachedPackages.Contains(pkgId))
+                {
+                    alreadyCovered = true;
+                    break;
+                }
+
+                if (IsPackageDisqualified(pkgId))
+                {
+                    hasDisqualifiedPackage = true;
+                    break;
+                }
+            }
+
+            if (alreadyCovered || hasDisqualifiedPackage)
+                continue;
+
+            if (session.TryAppendReference(character.StringId, "dialogue", GenericHiveRecruitDialogueId))
                 attached++;
         }
 
         return attached;
     }
 
-    static bool PackageHasDisqualifyingActions(GameDatabase db, GameRecord package)
+    static bool CharacterHasDisqualifyingDirectDialogue(GameDatabase db, GameRecord character)
     {
+        var directRefs = character.GetReferences("dialogue");
+        if (directRefs.Count == 0)
+            return false;
+
         var visitedLines = new HashSet<string>(StringComparer.Ordinal);
         var stack = new Stack<GameRecord>();
-
-        foreach (var dialogRef in package.GetReferences("dialogs"))
+        foreach (var dialogRef in directRefs)
         {
-            if (string.Equals(dialogRef.TargetStringId, GenericHiveRecruitDialogueId, StringComparison.Ordinal))
-                continue;
-
-            if (db.Find(dialogRef.TargetStringId) is not { Type: FcsRecordType.Dialogue } dialogue)
-                continue;
-
-            foreach (var lineRef in dialogue.GetReferences("lines"))
+            if (string.Equals(dialogRef.TargetStringId, GenericHiveRecruitDialogueId, StringComparison.Ordinal)
+                || string.Equals(dialogRef.TargetStringId, DeadhiveRecruitDialogueId, StringComparison.Ordinal))
             {
-                if (visitedLines.Add(lineRef.TargetStringId)
-                    && db.Find(lineRef.TargetStringId) is { Type: FcsRecordType.DialogueLine } line)
-                {
-                    stack.Push(line);
-                }
+                continue;
             }
+
+            if (db.Find(dialogRef.TargetStringId) is { Type: FcsRecordType.Dialogue } dialogue)
+                EnqueueDialogueLines(db, dialogue, visitedLines, stack);
         }
 
+        return LinesHaveDisqualifyingActions(db, visitedLines, stack, allowJoinActions: false);
+    }
+
+    static bool PackageHasDisqualifyingActions(GameDatabase db, GameRecord package)
+    {
+        foreach (var dialogRef in package.GetReferences("dialogs"))
+        {
+            string dlgId = dialogRef.TargetStringId;
+            if (string.Equals(dlgId, GenericHiveRecruitDialogueId, StringComparison.Ordinal)
+                || string.Equals(dlgId, DeadhiveRecruitDialogueId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (db.Find(dlgId) is not { Type: FcsRecordType.Dialogue } dialogue)
+                continue;
+
+            bool isExemptSharedJoin = HiveDialogueConditions.ExemptSharedJoinDialogueIds.Contains(dlgId);
+            var visitedLines = new HashSet<string>(StringComparer.Ordinal);
+            var stack = new Stack<GameRecord>();
+            EnqueueDialogueLines(db, dialogue, visitedLines, stack);
+            if (LinesHaveDisqualifyingActions(db, visitedLines, stack, allowJoinActions: isExemptSharedJoin))
+                return true;
+        }
+
+        return false;
+    }
+
+    static void EnqueueDialogueLines(GameDatabase db, GameRecord dialogue, HashSet<string> visitedLines, Stack<GameRecord> stack)
+    {
+        foreach (var lineRef in dialogue.GetReferences("lines"))
+        {
+            if (visitedLines.Add(lineRef.TargetStringId)
+                && db.Find(lineRef.TargetStringId) is { Type: FcsRecordType.DialogueLine } line)
+            {
+                stack.Push(line);
+            }
+        }
+    }
+
+    static bool LinesHaveDisqualifyingActions(
+        GameDatabase db,
+        HashSet<string> visitedLines,
+        Stack<GameRecord> stack,
+        bool allowJoinActions)
+    {
         while (stack.Count > 0)
         {
             var line = stack.Pop();
@@ -341,13 +497,11 @@ static class DialogueCompat
                     continue;
 
                 int actionCode = action.GetInt("action name", -1);
-                if (actionCode is DialogueActions.Trade
-                    or DialogueActions.JoinSquadFast
-                    or DialogueActions.JoinSquadWithEdit
-                    or DialogueActions.CharacterEditor)
-                {
+                if (actionCode is DialogueActions.Trade or DialogueActions.CharacterEditor)
                     return true;
-                }
+
+                if (!allowJoinActions && actionCode is DialogueActions.JoinSquadFast or DialogueActions.JoinSquadWithEdit)
+                    return true;
             }
 
             foreach (var childRef in line.GetReferences("lines"))
