@@ -10,13 +10,14 @@ description: 'Play as Hive, Southern Hive, and Deadhive — including organic Qu
 
     '
 game_version: '>=0.25.0'
+has_wiki: true
 include_agents_md: true
 include_ci: true
 include_release_please: true
 license_spdx: GPL-3.0
 mod_name: Playable Hivers
 mod_slug: playable-hivers
-nexus_url: ''
+nexus_url: https://www.nexusmods.com/kenshi/mods/2318
 readme_extra_docs: '- **[Playable Hivers Wiki (GitHub Pages)](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/)**:
     full player guide, mechanics reference, settings reference, and compatibility
     guides (`docs-site/`).
@@ -97,4 +98,5 @@ readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https
     '
 readme_screenshots: ''
 repo_url: https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers
-steam_url: ''
+steam_url: https://steamcommunity.com/sharedfiles/filedetails/?id=3849826856
+wiki_url: https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/

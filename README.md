@@ -1,5 +1,9 @@
 ![Playable Hivers](assets/Playable_Hivers_readme_banner.png)
 
+<p align="center"><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3849826856">Steam Workshop</a> · <a href="https://www.nexusmods.com/kenshi/mods/2318">Nexus Mods</a></p>
+
+<p align="center"><a href="https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/">Mod Wiki</a></p>
+
 # Playable Hivers - A Meitou Client mod for Kenshi
 
 Play as Hive, Southern Hive, and Deadhive — including organic Queens who give birth directly into your squad, with built-in compatibility for major Hiver Workshop mods.
