@@ -1,0 +1,16 @@
+---
+title: Known Limitations
+description: Verified limitations and unsupported workflows for Playable Hivers.
+---
+
+This page tracks known limitations of the current Playable Hivers implementation.
+
+## Current limitations
+
+- **Meitou Client only (`>=0.25.0`):** Playable Hivers requires Meitou Client (API v4) and cannot run on original Kenshi or RE_Kenshi.
+- **No mid-campaign removal of `PlayableHivers.mod`:** While removing or disabling supported *external* Hive mods mid-campaign is automatically recovered by `SavedHiverRecoveryPatch`, removing `PlayableHivers.mod` itself from a save that still contains Playable Hivers characters (`33`–`41`, `68`–`70`, or `100`–`229-PlayableHivers.mod`) is **not supported**. See [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md).
+- **Manual Predatory Feeding only:** Predatory Feeding is triggered manually via hold-right-click **Feed**. Hivers do not automatically seek out corpses or prisoners as an idle AI job.
+- **Data-phase settings require a restart:** Per-Hive **Consume raw foods (meat, teeth, fish)**, external Hive **Enable `<Hive>` compatibility** master switches, and all **Compatibility — ...** toggles modify FCS records at data load and require restarting Meitou Client to take effect.
+- **Save caps on transient trackers:** Active Queen birth cooldown timestamps (`PHB1`), active feeding sessions (`PHF1`), and display-only feeding bloodspatter records are capped at `512` serialized entries per save (stale/expired entries are pruned automatically).
+- **Vendor blueprint changes apply on restock:** Enabling **Sell Hive Buildings blueprint** or changing **Hive Buildings blueprint weight** affects new or refreshed vendor inventories, not shop stock already generated in an existing save.
+- **Non-English localization:** Initial translations for the 9 non-English Kenshi Steam languages are AI-generated for accessibility; community review and pull requests are welcomed via [GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues).

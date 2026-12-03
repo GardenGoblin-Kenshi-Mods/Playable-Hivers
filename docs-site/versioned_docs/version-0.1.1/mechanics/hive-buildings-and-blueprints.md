@@ -1,0 +1,44 @@
+---
+title: Hive Buildings & Blueprints
+description: Native Hive Buildings research, building material costs, starter unlocks, and optional vendor blueprint rolls in Playable Hivers.
+---
+
+Playable Hivers lets player-run Hives build vanilla Kenshi's organic Hive village structures without requiring external building mods.
+
+## Included Hive structures
+
+The **Hive Buildings** research (`level 1`, `Core` category, `6` research time, cost `2` Books, blueprint value `1200` Cats) unlocks **six** vanilla Hive buildings and fittings:
+
+1. **Hive Commune Hut**
+2. **Hive Queen Hut**
+3. **HIVE Door A**
+4. **HIVE Door B**
+5. **HIVE Door C**
+6. **Hive Queen Throne**
+
+All six structures are standardized to **`16` Building Materials** (matching vanilla Storm House build costs) so an exiled Hive can construct its first village early in a campaign.
+
+## How to unlock Hive Buildings
+
+You have two ways to obtain **Hive Buildings** depending on your settings:
+
+### 1. Unlocked at start (default for Hive starts)
+
+- **Setting:** **Starts → Starter Hive Buildings research** (default **On**, applies live on New Game — see [Starts Settings](../settings/reference.md#starts)).
+- When **On**, Playable Hivers' starts (**Exiled Queen**, **Exiled Troupe**, **Deadhive Queen**, **The Hive Exile**, and **All Hivers (Test)**) begin with **Default Start**, **Small House** (Storm House), and **Hive Buildings** unlocked immediately.
+- Turn **Starter Hive Buildings research** **Off** before starting a New Game if you want to earn Hive structures through blueprint progression instead.
+
+### 2. Purchasing the blueprint from vendors (optional)
+
+- **Settings:** **Blueprints → Sell Hive Buildings blueprint** (default **Off**, live) and **Blueprints → Hive Buildings blueprint weight** (`0.25–5.0×`, default `1.0×`, live — see [Blueprints Settings](../settings/reference.md#blueprints)).
+- When **Sell Hive Buildings blueprint** is **On**, the **Hive Buildings** blueprint can roll across **7** town and caravan vendor lists:
+  - Town construction goods (`weight 5`)
+  - Town adventure shops (`weight 4`) and low-food adventure shops (`weight 4`)
+  - Rare blueprint vendors (`weight 20`)
+  - Hive shops (`weight 5`)
+  - Caravan survival (`weight 3`) and caravan materials (`weight 3`)
+- Scaling **Hive Buildings blueprint weight** multiplies these weights (minimum `1`) on **new or refreshed vendor inventories** — stock already generated in an active save is not modified until the vendor restocks.
+
+:::note Optional Hive building mods
+If you want even more Hive structures and custom Hive research trees, Playable Hivers also supports **Hive Buildings (`HiveBuildings.mod`)** and **Hoser's Hive Buildings** out of the box — see [Hive Building Mods Compatibility](../compatibility/buildings/hive-building-mods.md).
+:::
