@@ -64,11 +64,12 @@ readme_features: '- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in se
     trade with this Hive** toggles (including Western robotics shopkeepers).
 
     - Standardized live per-Hive gameplay toggles (**Deadhive** defaults to **Attacked
-    on sight = On** and **Feeding = On**; others **Off**): predatory feeding on corpses
-    and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured
-    bloodspatter shader with buildup/decay sliders and rain/water wash-off, efficiency/speed
-    sliders, stealth/crime rules), per-character attack-on-sight, NPC Hive recognition,
-    and guarded same-Hive NPC recruitment.
+    on sight = On** and **Feeding = On**; others **Off**) and **Hive Factions** toggles
+    (**NPC Hive recognition** and **guarded same-Hive NPC recruitment** default to
+    **On**): predatory feeding on corpses and incapacitated/restrained victims (eating
+    animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay
+    sliders and rain/water wash-off, efficiency/speed sliders, stealth/crime rules),
+    and per-character attack-on-sight.
 
     - Full localization across all 9 non-English Kenshi languages (settings, menus,
     notices, races, starts, and research).

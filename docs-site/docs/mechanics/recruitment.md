@@ -5,19 +5,19 @@ description: Optional dialogue recruitment of wild and roaming same-Hive NPCs in
 
 ![Deadhive same-Hive recruitment dialogue](../_assets/screenshots/ph_deadhive_recruitment.webp)
 
-Alongside [Queen birthing](./hive-birth.md), Playable Hivers offers an optional **Same-Hive NPC Recruitment** mechanic that lets your Hiver leaders recruit eligible roaming NPCs of their own Hive lineage directly through dialogue.
+Alongside [Queen birthing](./hive-birth.md), Playable Hivers includes a **Same-Hive NPC Recruitment** mechanic (enabled by default) that lets your Hiver leaders recruit eligible roaming NPCs of their own Hive lineage directly through dialogue.
 
-## Enabling recruitment
+## Settings
 
 Both settings live under **Settings → Mods → Playable Hivers → Hive Factions** and apply **live midgame** ([Hive Factions Settings](../settings/reference.md#hive-factions)):
 
-1. **Allow NPC Hive recruitment** (default **Off**): Enables same-Hive recruitment dialogue lines.
+1. **Allow NPC Hive recruitment** (default **On**): Enables same-Hive recruitment dialogue lines.
 2. **Any Hive caste can recruit** (default **Off**, visible when recruitment is On):
    - When **Off**, only **Princes** and **Queens** of the matching Hive qualify as recruiters.
    - When **On**, any playable caste of that Hive (Worker, Soldier, Prince, Queen — or Praetorian if added by a compatibility mod) can recruit matching NPCs.
 
-:::tip Pair with NPC Hive recognition for hostile Hives
-Wild Deadhive and Southern Hive patrols are hostile by default. Turn **Hive Factions → NPC Hives recognize matching player Hivers** **On** so unprovoked same-Hive NPCs spare your matching characters and let you walk up and right-click talk to them cleanly.
+:::tip Pairs with NPC Hive recognition for hostile Hives
+**Hive Factions → NPC Hives recognize matching player Hivers** is also **On** by default, so unprovoked wild Deadhive and Southern Hive patrols spare your matching characters and let you walk up and right-click talk to them cleanly. If you turn recognition **Off**, you can still recruit captured/caged same-Hive NPCs.
 :::
 
 ## How recruitment works

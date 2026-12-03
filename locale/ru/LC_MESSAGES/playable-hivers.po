@@ -506,8 +506,8 @@ msgstr "При включении (по умолчанию) играбельны
 msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
 msgstr "При включении старты Улья также автоматически открывают исследования Hive Technology и Campfire Cooking из HiveBuildings.mod при начале новой игры. Выключено по умолчанию для естественного развития. Требуется HiveBuildings.mod; применяется к новым играм."
 
-msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
-msgstr "При включении НИП-Ульи (Мёртвый Улей, Южный Улей, Западный Улей и загруженные внешние фракции Ульев) не атакуют, не похищают и не поедают ульевцев игрока своего Улья без провокации, не меняя отношения фракций и не щадя прочих бойцов отряда. По умолчанию выкл. Применяется сразу."
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
+msgstr "При включении НИП-Ульи (Мёртвый Улей, Южный Улей, Западный Улей и загруженные внешние фракции Ульев) не атакуют, не похищают и не поедают ульевцев игрока своего Улья без провокации, не меняя отношения фракций и не щадя прочих бойцов отряда. По умолчанию вкл. Применяется сразу."
 
 msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
 msgstr "При включении любая играбельная каста Улья (Рабочий, Солдат, Принц, Королева или Преторианец) может вербовать подходящих НИП-ульевцев через диалог вместо одних лишь Принцев и Королев. По умолчанию выкл. Применяется сразу."
@@ -515,8 +515,8 @@ msgstr "При включении любая играбельная каста �
 msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
 msgstr "При включении неисключённые фракции НИП атакуют отдельных ульевцев игрока этого Улья при виде независимо от союзов (кроме НИП того же Улья, животных и нанятых охранников), не меняя отношения фракций и не затрагивая других бойцов отряда. Применяется сразу."
 
-msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "При включении играбельные Принцы и Королевы при диалоге с подходящими неуникальными и неторговыми НИП-ульевцами своего Улья могут завербовать их в отряд игрока (открывается редактор). Другие персонажи этих реплик не получают. По умолчанию выкл. Применяется сразу."
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame."
+msgstr "При включении играбельные Принцы и Королевы при диалоге с подходящими неуникальными и неторговыми НИП-ульевцами своего Улья могут завербовать их в отряд игрока (открывается редактор). Другие персонажи этих реплик не получают. По умолчанию вкл. Применяется сразу."
 
 msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
 msgstr "При включении ульевцы игрока этого Улья могут удерживать ПКМ на подходящем нероботизированном трупе, чтобы питаться им, разрушая части тела для восполнения голода. Применяется сразу."
@@ -658,3 +658,6 @@ msgstr "Распространять общие механики UWE на вне
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
 msgstr "Необязательная межмодовая унификация (по умолчанию выкл.): при включении распространяет активные общие механики боя, анимаций и ИИ из UWE (FISTS- hiver, анимации Leisure Objects, цель ИИ вставания с кровати и доп. слоты атаки преторианцев) на другие загруженные внешние моды Ульев без изменения их базовых характеристик. После изменения требуется перезапуск игры."
+
+msgid "The Queen cannot give birth while unconscious."
+msgstr "Королева не может рожать, пока находится без сознания."

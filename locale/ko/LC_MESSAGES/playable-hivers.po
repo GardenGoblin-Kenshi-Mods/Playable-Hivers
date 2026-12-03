@@ -506,8 +506,8 @@ msgstr "켜짐(기본값)일 때 활성화된 모든 하이브의 플레이어�
 msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
 msgstr "켜면 새 게임의 하이브 시작 시 HiveBuildings.mod의 Hive Technology 및 Campfire Cooking 연구도 자동으로 해금됩니다. 자연스러운 연구 진행을 위해 기본 꺼짐입니다. HiveBuildings.mod가 필요하며 새 게임에 즉시 적용됩니다."
 
-msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
-msgstr "켜면 NPC 하이브 세력(데드하이브, 남부 하이브, 서부 하이브 및 로드된 외부 하이브)이 도발하지 않는 한 같은 하이브의 플레이어 캐릭터를 공격, 납치 또는 포식하지 않습니다(세력 관계는 변경되지 않으며 다른 종족 동료는 제외). 기본 꺼짐. 게임 중 즉시 적용됩니다."
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
+msgstr "켜면 NPC 하이브 세력(데드하이브, 남부 하이브, 서부 하이브 및 로드된 외부 하이브)이 도발하지 않는 한 같은 하이브의 플레이어 캐릭터를 공격, 납치 또는 포식하지 않습니다(세력 관계는 변경되지 않으며 다른 종족 동료는 제외). 기본 켜짐. 게임 중 즉시 적용됩니다."
 
 msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
 msgstr "켜면 프린스와 여왕뿐 아니라 하이브의 모든 플레이어블 계급(워커, 솔저, 프린스, 여왕, 프레토리안)이 대화로 같은 하이브의 NPC를 영입할 수 있습니다. 기본 꺼짐. 게임 중 즉시 적용됩니다."
@@ -515,8 +515,8 @@ msgstr "켜면 프린스와 여왕뿐 아니라 하이브의 모든 플레이어
 msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
 msgstr "켜면 예외 대상을 제외한 NPC 세력이 동맹 여부와 관계없이 이 하이브의 개별 플레이어 캐릭터를 발견 즉시 공격합니다(같은 하이브 NPC, 동물, 고용 용병 제외; 세력 관계나 다른 동료는 영향 없음). 게임 중 즉시 적용됩니다."
 
-msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "켜면 플레이어블 프린스와 여왕이 같은 하이브의 비고유·비상인 NPC 하이브와 대화할 때 플레이어 분대로 영입할 수 있습니다(영입 편집기 열림). 다른 종족 화자에게는 영입 대사가 나타나지 않습니다. 기본 꺼짐. 게임 중 즉시 적용됩니다."
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame."
+msgstr "켜면 플레이어블 프린스와 여왕이 같은 하이브의 비고유·비상인 NPC 하이브와 대화할 때 플레이어 분대로 영입할 수 있습니다(영입 편집기 열림). 다른 종족 화자에게는 영입 대사가 나타나지 않습니다. 기본 켜짐. 게임 중 즉시 적용됩니다."
 
 msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
 msgstr "켜면 이 하이브의 플레이어 캐릭터가 비로봇 시체를 우클릭 유지하여 포식할 수 있으며, 신체 부위를 소모해 허기를 회복합니다. 게임 중 즉시 적용됩니다."
@@ -658,3 +658,6 @@ msgstr "UWE 공통 메커니즘을 외부 하이브 모드로 확장"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
 msgstr "선택적 모드 간 조화 옵션(기본값 끔): 켜면 활성화된 UWE 공통 전투, 애니메이션 및 AI 메커니즘(FISTS- hiver, Leisure Objects 애니메이션, 침대 탈출 AI 목표, 프라에토리안 추가 공격 슬롯)을 계통 능력치를 변경하지 않고 다른 외부 플레이 가능 하이브 모드에도 확장합니다. 변경 후 게임 재시작이 필요합니다."
+
+msgid "The Queen cannot give birth while unconscious."
+msgstr "여왕이 기절한 상태에서는 출산할 수 없습니다."

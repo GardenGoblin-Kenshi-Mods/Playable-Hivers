@@ -24,14 +24,15 @@ Out of the box, Playable Hivers configures **Deadhive** with a distinct survival
 - **Attacked on sight = On:** Major towns and non-exempt factions attack your Deadhive characters on sight — you cannot casually walk into Mongrel or Holy Nation cities to buy food or trade. See [Faction Relations & Hostility](../mechanics/faction-relations.md).
 - **Consume corpses = On & Feed on incapacitated = On:** Your brood feeds on fallen enemies, downed wanderers, and restrained captives instead of relying on farms or bakeries. See [Predatory Feeding](../mechanics/predatory-feeding.md).
 - **50% Queen birth hunger costs & 300 s newborn KO:** Your Queen births Workers for `50` hunger, Soldiers for `90`, and Princes/Queens for `115`, letting you replace losses quickly if you keep your Queen fed. See [Hive Birth & Reproduction](../mechanics/hive-birth.md).
+- **NPC Hives recognize matching player Hivers = On & Allow NPC Hive recruitment = On:** Unprovoked wild Fogmen patrols treat your Deadhive brood as kin (sparing your Deadhive characters without sparing non-Deadhive squadmates), and your Queen (or any Deadhive Prince) can recruit roaming Fogmen with `/WREE/! (recruit)`.
 - **Acid immunity = On & Consume raw foods = On:** Protects you in acid zones and lets you eat raw meat and teeth.
 
 ## Recommended optional settings for different flavors
 
 All tweaks below apply **live midgame** via [Settings Reference](../settings/reference.md):
 
-- **Wild Fogman Hive Sovereign (recommended flavor):** Turn **Hive Factions → NPC Hives recognize matching player Hivers** **On** so wild Fogmen patrols treat your Deadhive brood as kin instead of attacking you, and optionally turn **Allow NPC Hive recruitment** **On** so your Queen (or any Deadhive Prince) can recruit roaming Fogmen with `/WREE/! (recruit)`.
-- **Hardcore Outcast:** Leave **NPC Hives recognize matching player Hivers** **Off** so even wild Fogmen treat your rival Queen as an enemy — your veteran Soldier (`~33` stats) is your lifeline while you ambush isolated patrols to feed your Queen.
+- **Hardcore Outcast:** Turn **Hive Factions → NPC Hives recognize matching player Hivers** **Off** (and optionally **Allow NPC Hive recruitment = Off**) so even wild Fogmen treat your rival Queen as an enemy — your veteran Soldier (`~33` stats) is your lifeline while you ambush isolated patrols to feed your Queen.
+- **Any-caste recruiting:** Turn **Hive Factions → Any Hive caste can recruit** **On** so even Deadhive Workers and Soldiers can rally roaming Fogmen.
 - **Slower, riskier scavenging:** Lower **Feeding → Feeding speed** toward `0.15×`–`0.50×` to mirror vanilla Fogman pole speed and add tension while eating near roaming squads.
 
 ## Early-game tips & campaign goals

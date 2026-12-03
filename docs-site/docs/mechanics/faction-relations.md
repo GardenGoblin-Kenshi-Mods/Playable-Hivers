@@ -38,18 +38,18 @@ When **On**:
 
 ## Generalized NPC Hive recognition
 
-- **Setting:** **Hive Factions → NPC Hives recognize matching player Hivers** ([Hive Factions Settings](../settings/reference.md#hive-factions), default **Off**, live midgame).
+- **Setting:** **Hive Factions → NPC Hives recognize matching player Hivers** ([Hive Factions Settings](../settings/reference.md#hive-factions), default **On**, live midgame).
 
-When **Off** (default):
-
-- Wild NPC Hives (such as Deadhive Fogmen and Southern Hive patrols) treat your player squad according to standard Kenshi faction relations (meaning wild Fogmen and Southern Hive remain hostile).
-
-When **On**:
+When **On** (default):
 
 - Unprovoked NPCs of a Hive lineage spare player-faction Hivers of the **exact same Hive** — they will not attack, target, kidnap, or eat your matching Hivers, and the hover cursor/outline will not flag unprovoked wild same-Hive NPCs as hostile.
 - **Right-click talking to wild same-Hive NPCs:** Recognized unprovoked same-Hive NPCs can be talked to directly (useful for [Same-Hive Recruitment](./recruitment.md)).
 - **Provocation:** Attacking or provoking a recognized same-Hive squad marks you as a temporary enemy (`TempEnemy`) and they will fight back normally.
 - **Mixed squads stay realistic:** Faction relations are not modified, so non-matching squadmates — including Humans, Shek, Skeletons, or Hivers from a *different* Hive — remain normal faction targets for wild patrols.
+
+When **Off**:
+
+- Wild NPC Hives (such as Deadhive Fogmen and Southern Hive patrols) treat your player squad according to standard Kenshi faction relations (meaning wild Fogmen and Southern Hive remain hostile).
 
 ## Racial dialogue recognition
 

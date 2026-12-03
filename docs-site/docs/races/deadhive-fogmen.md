@@ -30,10 +30,10 @@ Unlike Western and Southern Hives, Deadhive starts with four distinctive default
 
 ## Wild Fogmen recognition & recruitment
 
-By default, wild Deadhive patrols remain hostile to your squad just like in vanilla Kenshi. If you want a Fog Islands swarm campaign:
+Both **Hive Factions** settings default to **On** out of the box (and can be toggled Off live midgame for a hardcore outcast run):
 
-- Enable **Hive Factions → NPC Hives recognize matching player Hivers** so unprovoked wild Fogmen stop attacking, kidnapping, or eating your Deadhive characters (non-Deadhive squadmates are still fair game for wild Fogmen!).
-- Enable **Hive Factions → Allow NPC Hive recruitment** so Deadhive Princes and Queens (or any Deadhive caste when **Any Hive caste can recruit** is On) can talk to wild Fogmen and mirror their `/WREE/!` scream (`<scream> (recruit)`) to recruit them directly into your squad.
+- **Hive Factions → NPC Hives recognize matching player Hivers** (**On** by default): Unprovoked wild Fogmen spare your Deadhive characters instead of attacking, kidnapping, or eating them (non-Deadhive squadmates are still fair game for wild Fogmen!).
+- **Hive Factions → Allow NPC Hive recruitment** (**On** by default): Deadhive Princes and Queens (or any Deadhive caste when **Any Hive caste can recruit** is On) can talk to wild Fogmen and mirror their `/WREE/!` scream (`<scream> (recruit)`) to recruit them directly into your squad.
 
 ## Settings & related guides
 

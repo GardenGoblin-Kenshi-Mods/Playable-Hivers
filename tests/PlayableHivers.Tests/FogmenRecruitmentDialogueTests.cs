@@ -163,6 +163,7 @@ public sealed class FogmenRecruitmentDialogueTests
         cagedFogman.Cold.InSomething = Meitou.Simulation.Locks.HeldState.Imprisoned;
 
         // Recruitment Off: no dialogue.
+        env.Settings.AllowDeadhiveRecruitment = false;
         Assert.False(env.Dialogue.CanTalk(env.World, cagedFogman.Slot, fogPrince.Id));
 
         // Recruitment On, Recognition Off: caged Fogman is still talkable & recruitable by Fog Prince.

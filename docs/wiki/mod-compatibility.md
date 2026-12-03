@@ -166,7 +166,7 @@ All 16 supported Hives share the same standardized per-Hive settings layout in *
 
 *\*Cloned dynamically only when the corresponding patch/mod is loaded.*
 
-> **Note on Western Hive Trade & NPC Hive Factions:** Every Hive (including Western Hive) defaults to **Western Hivers trade with this Hive = Off** (Western Hive general and robotics shopkeepers reject them as Hiveless until enabled live midgame). Under **Hive Factions**, **NPC Hives recognize matching player Hivers** and **Allow NPC Hive recruitment** are **Off** by default and apply per matching Hive lineage (generic non-Deadhive recruitment spares traders, shop squads, unique/named characters, diplomats, and NPCs with existing join dialogue).
+> **Note on Western Hive Trade & NPC Hive Factions:** Every Hive (including Western Hive) defaults to **Western Hivers trade with this Hive = Off** (Western Hive general and robotics shopkeepers reject them as Hiveless until enabled live midgame). Under **Hive Factions**, **NPC Hives recognize matching player Hivers** and **Allow NPC Hive recruitment** are **On** by default (**Any Hive caste can recruit** defaults to **Off**) and apply per matching Hive lineage (generic non-Deadhive recruitment spares traders, shop squads, unique/named characters, diplomats, and NPCs with existing join dialogue).
 
 ---
 

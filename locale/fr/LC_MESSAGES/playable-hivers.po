@@ -506,8 +506,8 @@ msgstr "Lorsqu'actif (par défaut), les Reines jouables de toutes les Ruches act
 msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
 msgstr "Lorsqu'actif, les départs de la Ruche débloquent aussi automatiquement les recherches Hive Technology et Campfire Cooking de HiveBuildings.mod en nouvelle partie. Désactivé par défaut pour une progression naturelle. Nécessite HiveBuildings.mod ; s'applique aux nouvelles parties."
 
-msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
-msgstr "Lorsqu'actif, les Ruches PNJ (Ruche morte, Ruche du Sud, Ruche de l'Ouest et factions externes chargées) n'attaquent, n'enlèvent ni ne dévorent les Rucheux joueurs de leur propre Ruche sans provocation, sans modifier les relations de faction ni épargner les autres membres d'escouade. Désactivé par défaut. S'applique immédiatement."
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
+msgstr "Lorsqu'actif, les Ruches PNJ (Ruche morte, Ruche du Sud, Ruche de l'Ouest et factions externes chargées) n'attaquent, n'enlèvent ni ne dévorent les Rucheux joueurs de leur propre Ruche sans provocation, sans modifier les relations de faction ni épargner les autres membres d'escouade. Activé par défaut. S'applique immédiatement."
 
 msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
 msgstr "Lorsqu'actif, toute caste jouable d'une Ruche (Ouvrier, Soldat, Prince, Reine ou Prétorien) peut recruter les Rucheux PNJ de sa Ruche par dialogue au lieu des seuls Princes et Reines. Désactivé par défaut. S'applique immédiatement."
@@ -515,8 +515,8 @@ msgstr "Lorsqu'actif, toute caste jouable d'une Ruche (Ouvrier, Soldat, Prince, 
 msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
 msgstr "Lorsqu'actif, les factions PNJ non exemptées attaquent à vue les Rucheux joueurs individuels de cette Ruche quelle que soit l'alliance (hors PNJ de la même Ruche, animaux et mercenaires engagés), sans changer les relations de faction ni cibler les autres membres d'escouade. S'applique immédiatement."
 
-msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "Lorsqu'actif, les Princes et Reines jouables qui engagent le dialogue avec des Rucheux PNJ non uniques et non marchands de leur propre Ruche peuvent les recruter dans l'escouade du joueur (ouvre l'éditeur de recrue). Les autres interlocuteurs ne reçoivent jamais ces répliques. Désactivé par défaut. S'applique immédiatement."
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame."
+msgstr "Lorsqu'actif, les Princes et Reines jouables qui engagent le dialogue avec des Rucheux PNJ non uniques et non marchands de leur propre Ruche peuvent les recruter dans l'escouade du joueur (ouvre l'éditeur de recrue). Les autres interlocuteurs ne reçoivent jamais ces répliques. Activé par défaut. S'applique immédiatement."
 
 msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
 msgstr "Lorsqu'actif, les Rucheux joueurs de cette Ruche peuvent maintenir le clic droit sur un cadavre non robotique éligible pour s'en nourrir, dégradant ses membres pour restaurer leur faim. S'applique immédiatement."
@@ -658,3 +658,6 @@ msgstr "Étendre les mécaniques universelles d'UWE aux mods de Ruche externes"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
 msgstr "Harmonisation inter-mods optionnelle (désactivée par défaut) : lorsqu'activée, étend les mécaniques universelles activées de combat, d'animation et d'IA d'UWE (FISTS- hiver, animations Leisure Objects, objectif d'IA de sortie du lit et emplacements d'attaque supplémentaires des Prétoriens) aux autres mods de Ruche externes chargés sans modifier leurs statistiques de lignée. Nécessite un redémarrage."
+
+msgid "The Queen cannot give birth while unconscious."
+msgstr "La Reine ne peut pas donner naissance tant qu'elle est inconsciente."

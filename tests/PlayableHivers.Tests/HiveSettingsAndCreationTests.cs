@@ -67,10 +67,17 @@ public sealed class HiveSettingsAndCreationTests
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.SouthernConsumeRawFoods) && s.SubGroup == "Southern Hive" && s.Visible);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.DeadhiveConsumeRawFoods) && s.SubGroup == "Deadhive" && s.Visible);
 
-        // Defaults obey policy: per-Hive raw foods On, conflicting robotic Queen Off, Praetorian cost 230.
+        // Defaults obey policy: per-Hive raw foods On, Hive Factions recognition & recruitment On (any caste Off),
+        // conflicting robotic Queen Off, Praetorian cost 230.
         Assert.True(settings.WesternConsumeRawFoods);
         Assert.True(settings.SouthernConsumeRawFoods);
         Assert.True(settings.DeadhiveConsumeRawFoods);
+        Assert.True(settings.NpcDeadhiveRecognizePlayerDeadhive);
+        Assert.True(settings.AllowDeadhiveRecruitment);
+        Assert.False(settings.AnyDeadhiveCanRecruit);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.NpcDeadhiveRecognizePlayerDeadhive) && s.SubGroup == "Hive Factions" && s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.AllowDeadhiveRecruitment) && s.SubGroup == "Hive Factions" && s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.AnyDeadhiveCanRecruit) && s.SubGroup == "Hive Factions" && s.Visible);
         Assert.False(settings.UseUnlockedSubracesRoboticQueen);
         Assert.True(settings.PlayableHivesExpandedPraetorians);
         Assert.True(settings.AllowHivesExpandedPraetorianBirths);
@@ -307,6 +314,9 @@ public sealed class HiveSettingsAndCreationTests
         var newbornMedical = lastNewborn.Cold.Medical!;
         Assert.Equal(2.10f, newbornMedical.Hunger, precision: 2);
         Assert.Equal(420f, newbornMedical.KoTimer, precision: 2);
+
+        // Wake the Queen from her 25s birth recovery KO before checking the 6h cooldown guard.
+        queen.Cold.Medical.WakeUp();
 
         // Cooldown (6h): 2h later -> blocked without deducting hunger.
         testWorld.World.GameHours = 12.0;

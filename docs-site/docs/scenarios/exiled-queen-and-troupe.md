@@ -56,5 +56,5 @@ Standalone Playable Hivers does not add a dedicated start named "Southern Hive E
 1. Pick **Exiled Queen** (for a banished Southern Queen and attendant) or **Exiled Troupe** (for a trio of Southern outcasts), and switch every squad member to **Southern Hive** castes in character creation.
 2. Optional live setting tweaks ([Settings Reference](../settings/reference.md)):
    - Keep **Southern Hive → Western Hivers trade with this Hive = Off** so Western villages treat your red-shelled exiles with suspicion.
-   - Turn **Hive Factions → NPC Hives recognize matching player Hivers** **On** (and optionally **Allow NPC Hive recruitment = On**) if you plan to march southeast into the Royal Valley and rally unprovoked Southern Hive patrols under your Queen's banner.
+   - Keep **Hive Factions → NPC Hives recognize matching player Hivers = On** and **Allow NPC Hive recruitment = On** (both On by default) if you plan to march southeast into the Royal Valley and rally unprovoked Southern Hive patrols under your Queen's banner — or toggle them **Off** for a hostile banished-Hive run.
    - Turn **Starts → Starter Hive Buildings research** **Off** and **Blueprints → Sell Hive Buildings blueprint** **On** if you want to hunt down the Hive Buildings blueprint from shops before establishing a rival Southern settlement.

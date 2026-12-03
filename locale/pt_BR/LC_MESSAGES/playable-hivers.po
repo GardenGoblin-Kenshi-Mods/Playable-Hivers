@@ -506,8 +506,8 @@ msgstr "Quando ligado (padrão), Rainhas jogáveis de todas as Colmeias ativadas
 msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
 msgstr "Quando ligado, inícios de Colmeia também desbloqueiam automaticamente as pesquisas Hive Technology e Campfire Cooking do HiveBuildings.mod em um Novo Jogo. Desligado por padrão para progressão natural. Requer HiveBuildings.mod; aplica-se a novos jogos."
 
-msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
-msgstr "Quando ligado, Colmeias NPC (Colmeia Morta, Colmeia do Sul, Colmeia do Oeste e facções externas carregadas) não atacam, sequestram nem devoram Colmeeiros do jogador da mesma Colmeia sem provocação, sem alterar relações de facção nem poupar outros membros do esquadrão. Desligado por padrão. Aplica-se imediatamente."
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
+msgstr "Quando ligado, Colmeias NPC (Colmeia Morta, Colmeia do Sul, Colmeia do Oeste e facções externas carregadas) não atacam, sequestram nem devoram Colmeeiros do jogador da mesma Colmeia sem provocação, sem alterar relações de facção nem poupar outros membros do esquadrão. Ligado por padrão. Aplica-se imediatamente."
 
 msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
 msgstr "Quando ligado, qualquer casta jogável de uma Colmeia (Operário, Soldado, Príncipe, Rainha ou Pretoriano) pode recrutar Colmeeiros NPC correspondentes via diálogo, em vez de apenas Príncipes e Rainhas. Desligado por padrão. Aplica-se imediatamente."
@@ -515,8 +515,8 @@ msgstr "Quando ligado, qualquer casta jogável de uma Colmeia (Operário, Soldad
 msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
 msgstr "Quando ligado, facções NPC não isentas atacam à vista Colmeeiros individuais do jogador desta Colmeia independentemente de alianças (exceto NPCs da mesma Colmeia, animais e mercenários contratados), sem alterar relações de facção nem afetar outros membros do esquadrão. Aplica-se imediatamente."
 
-msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "Quando ligado, Príncipes e Rainhas jogáveis que iniciarem diálogo com Colmeeiros NPC não únicos e não comerciantes da própria Colmeia podem recrutá-los para o esquadrão do jogador (abre o editor de recrutas). Outros personagens nunca recebem linhas de recrutamento. Desligado por padrão. Aplica-se imediatamente."
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame."
+msgstr "Quando ligado, Príncipes e Rainhas jogáveis que iniciarem diálogo com Colmeeiros NPC não únicos e não comerciantes da própria Colmeia podem recrutá-los para o esquadrão do jogador (abre o editor de recrutas). Outros personagens nunca recebem linhas de recrutamento. Ligado por padrão. Aplica-se imediatamente."
 
 msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
 msgstr "Quando ligado, Colmeeiros do jogador desta Colmeia podem segurar o botão direito em um cadáver não robótico elegível para se alimentar, degradando partes do corpo para restaurar a fome. Aplica-se imediatamente."
@@ -658,3 +658,6 @@ msgstr "Estender mecânicas universais do UWE a mods externos de Colmeia"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
 msgstr "Harmonização opcional entre mods (desligada por padrão): quando ligada, estende as mecânicas universais ativadas de combate, animação e IA do UWE (FISTS- hiver, animações Leisure Objects, objetivo de IA para sair da cama e espaços extras de ataque de Pretorianos) a outros mods externos de Colmeia carregados sem alterar seus atributos de linhagem. Requer reiniciar o jogo."
+
+msgid "The Queen cannot give birth while unconscious."
+msgstr "A Rainha não pode dar à luz enquanto estiver inconsciente."

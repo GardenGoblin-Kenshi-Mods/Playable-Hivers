@@ -312,8 +312,9 @@ public sealed class QueenBirthUi : IUiExtension
             }
         }
 
+        bool isUnconscious = IsQueenUnconscious(queenSnapshot);
         bool isOnCooldown = IsQueenOnCooldown(queenSnapshot.Id, out _);
-        if (chosen is not { IsAffordable: true } || isOnCooldown)
+        if (isUnconscious || chosen is not { IsAffordable: true } || isOnCooldown)
             return false;
 
         long tick = _tickProvider();
@@ -325,12 +326,13 @@ public sealed class QueenBirthUi : IUiExtension
         return true;
     }
 
-    /// <summary>Returns the single <c>Give birth</c> context-menu verb for an eligible selected player Queen.</summary>
+    /// <summary>Returns the single <c>Give birth</c> context-menu verb for an eligible conscious selected player Queen.</summary>
     internal IEnumerable<UiMenuVerb> Verbs(UiMenuContext context)
     {
         if (!_settings.LiveAllowQueenBirths()
             || !context.Target.IsPlayer
             || context.Target.Body?.Dead == true
+            || IsQueenUnconscious(context.Target)
             || !context.Selected.Contains(context.Target.Id)
             || QueenProfile.Of(context.Target.Appearance?.Race?.StringId ?? "") is null)
         {
@@ -376,6 +378,9 @@ public sealed class QueenBirthUi : IUiExtension
     void OpenModal(UiMenuContext context)
     {
         DrainPendingClose();
+        if (context.Target.Body?.Dead == true || IsQueenUnconscious(context.Target))
+            return;
+
         _openQueenId = context.Target.Id;
         _fallbackQueenSnapshot = context.Target;
         _selectedKind = null;
@@ -487,8 +492,9 @@ public sealed class QueenBirthUi : IUiExtension
                 _selectedKind = null;
         }
 
+        bool isUnconscious = IsQueenUnconscious(queenSnapshot);
         bool isOnCooldown = IsQueenOnCooldown(queenSnapshot.Id, out double remainingCooldownHours);
-        bool canConfirm = selectedOption is { IsAffordable: true } && !isOnCooldown;
+        bool canConfirm = !isUnconscious && selectedOption is { IsAffordable: true } && !isOnCooldown;
 
         float currentHunger = queenSnapshot.Body?.Hunger ?? 0f;
         int currentHungerDisplay = RoundHungerDisplay(currentHunger);
@@ -530,9 +536,9 @@ public sealed class QueenBirthUi : IUiExtension
             Pickable = true,
         };
 
-        window.Children.Add(BuildHeader(queenSnapshot, currentHungerText, hungerFraction, isOnCooldown, remainingCooldownHours, headerHeight, scale));
+        window.Children.Add(BuildHeader(queenSnapshot, currentHungerText, hungerFraction, isUnconscious, isOnCooldown, remainingCooldownHours, headerHeight, scale));
         window.Children.Add(BuildCardList(options, listHeight, cardHeight, cardGap, scale));
-        window.Children.Add(BuildFooter(selectedOption, currentHungerText, isOnCooldown, remainingCooldownHours, canConfirm, footerHeight, scale));
+        window.Children.Add(BuildFooter(selectedOption, currentHungerText, isUnconscious, isOnCooldown, remainingCooldownHours, canConfirm, footerHeight, scale));
 
         backdrop.Children.Add(window);
         return backdrop;
@@ -542,6 +548,7 @@ public sealed class QueenBirthUi : IUiExtension
         CharacterSnapshot queenSnapshot,
         string currentHungerText,
         float hungerFraction,
+        bool isUnconscious,
         bool isOnCooldown,
         double remainingCooldownHours,
         float headerHeight,
@@ -633,15 +640,17 @@ public sealed class QueenBirthUi : IUiExtension
         });
         infoColumn.Children.Add(hungerBar);
 
-        string subLine = isOnCooldown
-            ? _translator.TrFormat("Cooldown: {1,num=fix,p=1} h remaining", remainingCooldownHours)
-            : _translator.Tr("Select one caste to give birth.");
+        string subLine = isUnconscious
+            ? _translator.Tr("The Queen cannot give birth while unconscious.")
+            : isOnCooldown
+                ? _translator.TrFormat("Cooldown: {1,num=fix,p=1} h remaining", remainingCooldownHours)
+                : _translator.Tr("Select one caste to give birth.");
         infoColumn.Children.Add(new UiNode("birth-header-status", UiNodeKind.Label)
         {
             Placement = new UiPlacement(UiLength.Fill, 18f * scale),
             Style = _labelStyle,
             Text = subLine,
-            TextColour = isOnCooldown ? TextBad : TextMuted,
+            TextColour = isUnconscious || isOnCooldown ? TextBad : TextMuted,
             TextScale = 0.92f,
             Pickable = false,
         });
@@ -765,6 +774,7 @@ public sealed class QueenBirthUi : IUiExtension
     UiNode BuildFooter(
         BirthCardOption? selectedOption,
         string currentHungerText,
+        bool isUnconscious,
         bool isOnCooldown,
         double remainingCooldownHours,
         bool canConfirm,
@@ -779,7 +789,12 @@ public sealed class QueenBirthUi : IUiExtension
 
         string summaryText;
         Vector4 summaryColour;
-        if (isOnCooldown)
+        if (isUnconscious)
+        {
+            summaryText = _translator.Tr("The Queen cannot give birth while unconscious.");
+            summaryColour = TextBad;
+        }
+        else if (isOnCooldown)
         {
             summaryText = _translator.TrFormat(
                 "The Queen must wait {1,num=fix,p=1} more hour(s) before giving birth again.",
@@ -845,6 +860,9 @@ public sealed class QueenBirthUi : IUiExtension
 
         return footer;
     }
+
+    static bool IsQueenUnconscious(CharacterSnapshot queenSnapshot) =>
+        queenSnapshot.Body?.Unconscious == true;
 
     static int RoundHungerDisplay(float hunger) =>
         float.IsFinite(hunger) ? (int)MathF.Round(Math.Max(0f, hunger) * 100f) : 0;

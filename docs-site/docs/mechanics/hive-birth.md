@@ -16,13 +16,13 @@ Organic player Queens can expand your Hive directly into your squad without recr
 ## How to give birth
 
 1. Make sure **Birth → Allow Queen births** is **On** (default).
-2. **Select** a living player-faction Queen in your squad.
+2. **Select** a living, **conscious** player-faction Queen in your squad (unconscious Queens do not show **Give birth** in the context menu).
 3. **Hold right-click** directly on that Queen and select **Give birth**.
 4. The game automatically pauses while the **Give birth** modal is open.
 5. Inspect the header and caste cards:
-   - **Header:** Shows the Queen's live portrait, name, current hunger bar (`current / 300`), and any remaining cooldown timer.
+   - **Header:** Shows the Queen's live portrait, name, current hunger bar (`current / 300`), and any remaining cooldown timer (or unconscious warning if she falls unconscious while the modal is open).
    - **Caste cards:** Lists each enabled caste with a live 3D character preview, its live hunger cost, and either your Queen's hunger remaining **After birth** (in green) or how much more hunger you need (in red).
-6. Click **one** caste card to select it, then click **Give birth** to confirm (or **Cancel**, **X**, or **Escape** to close without spending hunger).
+6. Click **one** caste card to select it, then click **Give birth** to confirm (confirm stays disabled if the Queen is unconscious, on cooldown, or lacks hunger — or click **Cancel**, **X**, or **Escape** to close without spending hunger).
 
 :::tip Mixed squads & multiple Queens
 The **Give birth** menu verb only appears when the Queen you hold right-click on is currently part of your active selection. If you select a group containing a Queen, holding right-click on that Queen opens her birth modal.
@@ -45,7 +45,7 @@ All hunger costs are configurable per Hive from `0` to `300` (step `5`) and appl
 
 When you confirm a birth, the simulation runs authoritative validation before spending any resources:
 
-1. **Validation guards:** Checks that birthing is enabled, the Queen is alive and in a player squad, her cooldown has expired, her hunger meets or exceeds the caste cost, and the squad/faction/terrain can accept a new character.
+1. **Validation guards:** Checks that birthing is enabled, the Queen is alive, conscious, and in a player squad, her cooldown has expired, her hunger meets or exceeds the caste cost, and the squad/faction/terrain can accept a new character.
    - If **any** guard fails (for example, your squad or faction is at its member cap), Playable Hivers posts an explanatory message and **never** deducts hunger, triggers a cooldown, or knocks out the Queen.
 2. **Spawn & hunger deduction:**
    - The newborn spawns beside the Queen (`X + 2` world units) in the same squad.

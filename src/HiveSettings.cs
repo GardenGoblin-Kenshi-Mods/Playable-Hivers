@@ -405,14 +405,14 @@ public sealed class HiveSettings
     // ==================== Global: Hive Factions ====================
 
     [Setting("NPC Hives recognize matching player Hivers",
-        Hint = "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame.",
+        Hint = "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame.",
         SubGroup = "Hive Factions")]
-    public bool NpcDeadhiveRecognizePlayerDeadhive { get; set; }
+    public bool NpcDeadhiveRecognizePlayerDeadhive { get; set; } = true;
 
     [Setting("Allow NPC Hive recruitment",
-        Hint = "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame.",
+        Hint = "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame.",
         SubGroup = "Hive Factions")]
-    public bool AllowDeadhiveRecruitment { get; set; }
+    public bool AllowDeadhiveRecruitment { get; set; } = true;
 
     [Setting("Any Hive caste can recruit",
         Hint = "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame.",

@@ -262,6 +262,129 @@ public sealed class QueenBirthModalTests
         Assert.Contains(controls, c => c.Properties.GetValueOrDefault("Portrait") == "999-KenshiKids.mod");
     }
 
+    [Fact]
+    public void UnconsciousQueenHidesContextMenuVerbDisablesModalConfirmAndRejectsBirthCommand()
+    {
+        var settings = new HiveSettings { BirthCooldownHours = 6 };
+        var bridge = new SettingsBridge(settings);
+        var offspring = new OffspringHub();
+        var cooldowns = new BirthCooldownTracker();
+        var birthUi = new QueenBirthUi(bridge, PlayableHiversTranslator.English, offspring, cooldowns: cooldowns);
+
+        int spawnCount = 0;
+        MeitouTestWorld? worldRef = null;
+        var birthSystem = new BirthSystem(
+            spawnIntoPlayerSquad: (_, _, _, position) =>
+            {
+                spawnCount++;
+                return worldRef!.SpawnPlayer("Newborn", new Vector3(position.X, 0f, position.Y)).Id;
+            },
+            openCharacterEditor: (_, _) => { },
+            log: _ => { },
+            offspring: offspring,
+            settings: bridge,
+            cooldowns: cooldowns);
+
+        var uiHost = new UiHost();
+        using var registration = uiHost.Register(birthUi);
+
+        using var testWorld = new MeitouTestWorld(modSystems: [birthSystem], publishSnapshots: true);
+        worldRef = testWorld;
+
+        var queen = testWorld.SpawnPlayer(
+            "Western Queen",
+            new Vector3(10f, 0f, 10f),
+            race: new RaceData { StringId = WesternQueenRaceId, Name = "Hive Queen" },
+            appearance: BuildAppearance(WesternQueenRaceId, "Hive Queen"));
+        queen.Cold.Medical!.Hunger = 2.50f;
+
+        // 1. Conscious Queen exposes Give birth, opens modal, and enables Confirm when an affordable caste is selected.
+        testWorld.RunTicks(1);
+        var consciousSnapshot = testWorld.World.Snapshot!;
+        var consciousQueenSnapshot = consciousSnapshot.Characters.Single(character => character.Id == queen.Id);
+        Assert.False(consciousQueenSnapshot.Body?.Unconscious == true);
+
+        var queued = new List<SimCommand>();
+        var consciousMenu = new UiMenuContext(
+            consciousQueenSnapshot,
+            [queen.Id],
+            Vector2.Zero,
+            static () => false,
+            () => testWorld.World.Tick,
+            queued.Add);
+
+        var consciousVerb = Assert.Single(uiHost.CharacterMenuVerbs(consciousMenu));
+        Assert.Equal("Give birth", consciousVerb.Caption);
+        consciousVerb.Choose();
+        birthUi.UpdateSnapshot(consciousSnapshot, 1f);
+
+        var initialControls = ArrangeOverlay(uiHost);
+        Assert.True(uiHost.Dispatch(Assert.Single(initialControls, c => c.Name == "birth-card-Worker")));
+        var selectedControls = ArrangeOverlay(uiHost);
+        Assert.True(Assert.Single(selectedControls, c => c.Name == "birth-confirm").Enabled);
+
+        // 2. Queen goes unconscious while the picker modal is open:
+        //    - Context menu hides Give birth completely.
+        //    - Modal stays open with Confirm disabled and displays unconscious warning.
+        //    - Confirm() returns false and enqueues nothing.
+        queen.Cold.Medical.KnockOut(30f);
+        testWorld.RunTicks(1);
+        var unconsciousSnapshot = testWorld.World.Snapshot!;
+        var unconsciousQueenSnapshot = unconsciousSnapshot.Characters.Single(character => character.Id == queen.Id);
+        Assert.True(unconsciousQueenSnapshot.Body?.Unconscious == true);
+
+        var unconsciousMenu = new UiMenuContext(
+            unconsciousQueenSnapshot,
+            [queen.Id],
+            Vector2.Zero,
+            static () => false,
+            () => testWorld.World.Tick,
+            queued.Add);
+        Assert.Empty(uiHost.CharacterMenuVerbs(unconsciousMenu));
+
+        birthUi.UpdateSnapshot(unconsciousSnapshot, 1f);
+        Assert.True(birthUi.IsOpen);
+        var unconsciousControls = ArrangeOverlay(uiHost);
+        var disabledConfirm = Assert.Single(unconsciousControls, c => c.Name == "birth-confirm");
+        Assert.False(disabledConfirm.Enabled);
+        Assert.Contains(unconsciousControls, c => c.Caption.Contains("unconscious", StringComparison.OrdinalIgnoreCase));
+        Assert.False(birthUi.Confirm());
+        Assert.True(birthUi.IsOpen);
+        Assert.Empty(queued);
+
+        // 3. Authoritative BirthSystem also rejects a QueenBirthCommand while unconscious without spending hunger or starting cooldown.
+        testWorld.World.Commands.Enqueue(new QueenBirthCommand(queen.Id, BirthKind.Worker) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(1);
+        Assert.Equal(0, spawnCount);
+        Assert.Equal(0, birthSystem.TrackedCooldownCount);
+        Assert.InRange(queen.Cold.Medical.Hunger, 2.45f, 2.55f);
+        Assert.Contains("The Queen cannot give birth while unconscious.", testWorld.World.TakeMessages());
+
+        // 4. Once the Queen wakes up, context menu returns and the open modal re-enables Confirm cleanly.
+        queen.Cold.Medical.WakeUp();
+        testWorld.RunTicks(1);
+        var awakeSnapshot = testWorld.World.Snapshot!;
+        var awakeQueenSnapshot = awakeSnapshot.Characters.Single(character => character.Id == queen.Id);
+        Assert.False(awakeQueenSnapshot.Body?.Unconscious == true);
+
+        var awakeMenu = new UiMenuContext(
+            awakeQueenSnapshot,
+            [queen.Id],
+            Vector2.Zero,
+            static () => false,
+            () => testWorld.World.Tick,
+            queued.Add);
+        Assert.Single(uiHost.CharacterMenuVerbs(awakeMenu));
+
+        birthUi.UpdateSnapshot(awakeSnapshot, 1f);
+        var awakeControls = ArrangeOverlay(uiHost);
+        var reenabledConfirm = Assert.Single(awakeControls, c => c.Name == "birth-confirm");
+        Assert.True(reenabledConfirm.Enabled);
+        Assert.True(uiHost.Dispatch(reenabledConfirm));
+        Assert.False(birthUi.IsOpen);
+        Assert.Single(queued);
+    }
+
     static IReadOnlyList<UiControl> ArrangeOverlay(UiHost uiHost) =>
         uiHost.Arrange(UiMode.Meitou, 1280, 720, new UiBindings(), DefaultSlots);
 

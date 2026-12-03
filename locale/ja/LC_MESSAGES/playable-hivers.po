@@ -506,8 +506,8 @@ msgstr "オン（既定）のとき、有効化された全ハイブのプレイ
 msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
 msgstr "オンのとき、新規ゲームのハイブ系スタートで HiveBuildings.mod の Hive Technology と Campfire Cooking 研究も自動解放します。自然な進行のため既定はオフ。HiveBuildings.mod が必要で、新規ゲームに即時反映されます。"
 
-msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
-msgstr "オンのとき、NPCハイブ勢力（デッドハイブ、南ハイブ、西ハイブ、導入済み外部ハイブ）は挑発されない限り同種プレイヤーハイブを攻撃・拉致・捕食しません（友好度は変更せず他種族の仲間も対象外）。既定オフ。プレイ中に即時反映されます。"
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
+msgstr "オンのとき、NPCハイブ勢力（デッドハイブ、南ハイブ、西ハイブ、導入済み外部ハイブ）は挑発されない限り同種プレイヤーハイブを攻撃・拉致・捕食しません（友好度は変更せず他種族の仲間も対象外）。既定オン。プレイ中に即時反映されます。"
 
 msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
 msgstr "オンのとき、プリンスやクイーンだけでなくハイブの全プレイアブルカースト（ワーカー、ソルジャー、プリンス、クイーン、プレトリアン）が会話で同種NPCハイブを勧誘できます。既定オフ。プレイ中に即時反映されます。"
@@ -515,8 +515,8 @@ msgstr "オンのとき、プリンスやクイーンだけでなくハイブの
 msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
 msgstr "オンのとき、対象外を除くNPC勢力が同盟関係にかかわらずこのハイブのプレイヤーキャラを個別に視認即攻撃します（同種ハイブNPC・動物・雇用護衛は除外、友好度や他種族の仲間は変更なし）。プレイ中に即時反映されます。"
 
-msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "オンのとき、プレイアブルなプリンスとクイーンが同種ハイブの非固有・非商人NPCハイブに話しかけると部隊へ勧誘できます（キャラ編集が開きます）。他種族の話者には選択肢が出ません。既定オフ。プレイ中に即時反映されます。"
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame."
+msgstr "オンのとき、プレイアブルなプリンスとクイーンが同種ハイブの非固有・非商人NPCハイブに話しかけると部隊へ勧誘できます（キャラ編集が開きます）。他種族の話者には選択肢が出ません。既定オン。プレイ中に即時反映されます。"
 
 msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
 msgstr "オンのとき、このハイブのプレイヤーキャラは対象となる非ロボットの死体を右クリック長押しして捕食し、部位を削りながら空腹を回復できます。プレイ中に即時反映されます。"
@@ -658,3 +658,6 @@ msgstr "UWE共通メカニクスを外部ハイブMODへ拡張"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
 msgstr "任意のMOD間調和オプション（既定オフ）：オン時、有効なUWEの共通戦闘・アニメ・AIメカニクス（FISTS- hiver、Leisure Objectsアニメ、危険時離床AI、プラエトリアン追加攻撃スロット）を、各系統ステータスを変更せずに他の外部プレイ可能ハイブMODへも適用します。変更後は再起動が必要です。"
+
+msgid "The Queen cannot give birth while unconscious."
+msgstr "気絶中のクイーンは出産できません。"

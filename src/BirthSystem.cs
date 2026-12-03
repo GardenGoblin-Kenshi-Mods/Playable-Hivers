@@ -295,6 +295,12 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
             return;
         }
 
+        if (medical.Unconscious)
+        {
+            world.Post(_translator.Tr("The Queen cannot give birth while unconscious."));
+            return;
+        }
+
         if (queenCold.SquadId < 0 || _spawnIntoPlayerSquad is null)
         {
             world.Post(_translator.Tr("The Queen must belong to a player squad."));

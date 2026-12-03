@@ -506,8 +506,8 @@ msgstr "Wenn Ein (Standard), sind spielbare Königinnen aller aktivierten Schwä
 msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
 msgstr "Wenn Ein, schalten Schwarm-Starts bei einem neuen Spiel automatisch die Forschungen „Hive Technology“ und „Campfire Cooking“ aus HiveBuildings.mod frei. Standardmäßig Aus für natürlichen Forschungsfortschritt. Erfordert HiveBuildings.mod in der Ladereihenfolge; wirkt sofort für neue Spiele."
 
-msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
-msgstr "Wenn Ein, greifen NSC-Schwärme (Toter Schwarm, Südschwarm, Westschwarm und geladene externe Schwarmfraktionen) passende Spieler-Schwarmwesen ohne Provokation nicht an, entführen oder fressen sie nicht, ohne das Fraktionsverhältnis zu ändern oder andere Truppmitglieder zu verschonen. Standardmäßig Aus. Wirkt sofort im laufenden Spiel."
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
+msgstr "Wenn Ein, greifen NSC-Schwärme (Toter Schwarm, Südschwarm, Westschwarm und geladene externe Schwarmfraktionen) passende Spieler-Schwarmwesen ohne Provokation nicht an, entführen oder fressen sie nicht, ohne das Fraktionsverhältnis zu ändern oder andere Truppmitglieder zu verschonen. Standardmäßig Ein. Wirkt sofort im laufenden Spiel."
 
 msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
 msgstr "Wenn Ein, kann jede spielbare Kaste eines Schwarms (Arbeiter, Soldat, Prinz, Königin oder Prätorianer) passende NSC-Schwarmwesen per Dialog rekrutieren statt nur Prinzen und Königinnen. Standardmäßig Aus. Wirkt sofort im laufenden Spiel."
@@ -515,8 +515,8 @@ msgstr "Wenn Ein, kann jede spielbare Kaste eines Schwarms (Arbeiter, Soldat, Pr
 msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
 msgstr "Wenn Ein, greifen nicht ausgenommene NSC-Fraktionen einzelne Spieler-Schwarmwesen dieses Schwarms unabhängig von Bündnissen bei Sichtkontakt an (ausgenommen NSCs desselben Schwarms, Tiere und angeheuerte Söldner), ohne Fraktionsbeziehungen zu ändern oder andere Truppmitglieder als feindlich zu markieren. Wirkt sofort im laufenden Spiel."
 
-msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "Wenn Ein, können spielbare Prinzen und Königinnen im Gespräch mit geeigneten nicht-einzigartigen, nicht-handelnden NSC-Schwarmwesen ihres eigenen Schwarms diese in den Spielertrupp rekrutieren (öffnet den Rekruten-Editor). Unpassende Sprecher erhalten nie Rekrutierungszeilen. Standardmäßig Aus. Wirkt sofort im laufenden Spiel."
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame."
+msgstr "Wenn Ein, können spielbare Prinzen und Königinnen im Gespräch mit geeigneten nicht-einzigartigen, nicht-handelnden NSC-Schwarmwesen ihres eigenen Schwarms diese in den Spielertrupp rekrutieren (öffnet den Rekruten-Editor). Unpassende Sprecher erhalten nie Rekrutierungszeilen. Standardmäßig Ein. Wirkt sofort im laufenden Spiel."
 
 msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
 msgstr "Wenn Ein, können Spieler-Schwarmwesen dieses Schwarms durch Gedrückthalten der rechten Maustaste auf geeignete nicht-robotische Leichen diese verzehren und dabei Körperteile abbauen, um Hunger zu stillen. Wirkt sofort im laufenden Spiel."
@@ -658,3 +658,6 @@ msgstr "Allgemeine UWE-Mechaniken auf externe Schwarm-Mods ausweiten"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
 msgstr "Optionale Mod-übergreifende Angleichung (standardmäßig Aus): Wenn Ein, werden aktivierte allgemeine Kampf-, Animations- und KI-Mechaniken aus UWE (FISTS- hiver, Leisure-Objects-Animationen, Bett-verlassen-KI-Ziel und zusätzliche Prätorianer-Angriffsslots) auf andere geladene externe spielbare Schwarm-Mods ausgeweitet, ohne deren Linienwerte zu ändern. Erfordert nach Änderung einen Neustart."
+
+msgid "The Queen cannot give birth while unconscious."
+msgstr "Die Königin kann nicht gebären, solange sie bewusstlos ist."

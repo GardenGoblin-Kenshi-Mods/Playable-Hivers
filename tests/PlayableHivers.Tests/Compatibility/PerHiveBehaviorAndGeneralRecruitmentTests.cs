@@ -59,6 +59,11 @@ public sealed class PerHiveBehaviorAndGeneralRecruitmentTests
             Assert.Equal(230, bridge.LiveBirthHungerCost(hive, BirthKind.Queen));
         }
 
+        // Global Hive Factions defaults: NPC recognition On, same-Hive recruitment On, any-caste recruitment Off.
+        Assert.True(bridge.LiveNpcDeadhiveRecognizePlayerDeadhive());
+        Assert.True(bridge.LiveAllowDeadhiveRecruitment());
+        Assert.False(bridge.LiveAnyDeadhiveCanRecruit());
+
         // AggroSystem.EmployerOf reflection delegate must resolve cleanly on Meitou v0.25.0!
         Assert.True(FogmenAggroRuntime.IsEmployerOfResolved);
     }

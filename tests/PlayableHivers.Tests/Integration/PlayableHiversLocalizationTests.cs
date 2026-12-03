@@ -59,6 +59,7 @@ public sealed class PlayableHiversLocalizationTests
         "Queen offspring births are disabled in Playable Hivers settings.",
         "Praetorian births are disabled in Playable Hivers settings.",
         "Give birth requires a Playable Hivers player Queen.",
+        "The Queen cannot give birth while unconscious.",
         "The Queen must belong to a player squad.",
         "Unknown Queen birth type.",
         "The Queen must wait {1,num=fix,p=1} more hour(s) before giving birth again.",
@@ -437,6 +438,8 @@ public sealed class PlayableHiversLocalizationTests
         Assert.Equal(englishBirthNotices.Count, frenchBirthNotices.Count);
         Assert.Contains("The Queen needs 100 hunger to give birth.", englishBirthNotices);
         Assert.Contains("La Reine a besoin de 100 de faim pour donner naissance.", frenchBirthNotices);
+        Assert.Contains("The Queen cannot give birth while unconscious.", englishBirthNotices);
+        Assert.Contains("La Reine ne peut pas donner naissance tant qu'elle est inconsciente.", frenchBirthNotices);
         Assert.Contains(englishBirthNotices, msg => msg.Contains("more hour(s) before giving birth again.", StringComparison.Ordinal));
         Assert.Contains(frenchBirthNotices, msg => msg.Contains("heure(s) avant de pouvoir donner naissance à nouveau.", StringComparison.Ordinal));
 
@@ -510,8 +513,14 @@ public sealed class PlayableHiversLocalizationTests
         testWorld.RunTicks(1);
         notices.AddRange(testWorld.World.TakeMessages());
 
-        // Immediate second birth triggers cooldown notice
+        // Immediate second birth while still knocked out triggers unconscious notice
         queen.Cold.Medical.Hunger = 2.5f;
+        testWorld.World.Commands.Enqueue(new QueenBirthCommand(queen.Id, BirthKind.Worker) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(1);
+        notices.AddRange(testWorld.World.TakeMessages());
+
+        // Waking up and immediately retrying triggers cooldown notice
+        queen.Cold.Medical.WakeUp();
         testWorld.World.Commands.Enqueue(new QueenBirthCommand(queen.Id, BirthKind.Worker) { Tick = testWorld.World.Tick });
         testWorld.RunTicks(1);
         notices.AddRange(testWorld.World.TakeMessages());

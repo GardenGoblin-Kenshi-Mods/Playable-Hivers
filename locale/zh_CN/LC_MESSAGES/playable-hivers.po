@@ -506,8 +506,8 @@ msgstr "开启（默认）时，所有已启用蜂巢的可玩蜂后均可在角
 msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
 msgstr "开启时，蜂巢开局会在新游戏中自动解锁 HiveBuildings.mod 的 Hive Technology 与 Campfire Cooking 研究。默认关闭以保持自然科技进度。需加载 HiveBuildings.mod；即时生效于新游戏。"
 
-msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
-msgstr "开启时，NPC 蜂巢（死蜂巢、南蜂巢、西蜂巢及已加载的外部蜂巢阵营）除非受到挑衅，否则不会攻击、绑架或吞食同类玩家蜂巢，且不改变阵营好感也不豁免非同类队友。默认关闭。局内即时生效。"
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
+msgstr "开启时，NPC 蜂巢（死蜂巢、南蜂巢、西蜂巢及已加载的外部蜂巢阵营）除非受到挑衅，否则不会攻击、绑架或吞食同类玩家蜂巢，且不改变阵营好感也不豁免非同类队友。默认开启。局内即时生效。"
 
 msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
 msgstr "开启时，蜂巢的任意可玩阶级（工蜂、士兵、王子、蜂后或禁卫）均可通过对话招募同类 NPC 蜂巢，不再限于王子和蜂后。默认关闭。局内即时生效。"
@@ -515,8 +515,8 @@ msgstr "开启时，蜂巢的任意可玩阶级（工蜂、士兵、王子、蜂
 msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
 msgstr "开启时，未豁免的 NPC 阵营无论阵营同盟关系如何都会见即攻击该蜂巢的单个玩家角色（同蜂巢 NPC、动物及雇佣护卫除外），且不改变阵营关系也不影响非同类队友。局内即时生效。"
 
-msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "开启时，可玩王子与蜂后与所属蜂巢的非独特、非商人 NPC 蜂巢对话时可将其招募入队（打开招募编辑器）。非同类对话者不会出现招募选项。默认关闭。局内即时生效。"
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame."
+msgstr "开启时，可玩王子与蜂后与所属蜂巢的非独特、非商人 NPC 蜂巢对话时可将其招募入队（打开招募编辑器）。非同类对话者不会出现招募选项。默认开启。局内即时生效。"
 
 msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
 msgstr "开启时，该蜂巢的玩家角色可长按右键点击符合条件的非机械尸体进食，消耗肢体以恢复饥饿值。局内即时生效。"
@@ -658,3 +658,6 @@ msgstr "将 UWE 通用机制扩展至外部蜂巢模组"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
 msgstr "可选跨模组统一（默认关闭）：开启时，将已启用的 UWE 通用战斗、动画与 AI 机制（FISTS- hiver、Leisure Objects 动画、遇险起床 AI 与禁卫额外攻击位）扩展至其他已加载的外部可玩蜂巢模组，同时保留其原有血脉属性。更改后需重启游戏。"
+
+msgid "The Queen cannot give birth while unconscious."
+msgstr "蜂后在昏迷状态下无法繁殖。"

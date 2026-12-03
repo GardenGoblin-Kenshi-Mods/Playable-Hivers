@@ -58,7 +58,7 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 
 - **Given** a player holds right-click on a character,
 - **When** `QueenBirthUi.Verbs` evaluates `ContextTarget` and `Selected`,
-- **Then** a single **`Give birth`** verb appears **only** if `Allow Queen births` is On (default), `Target.IsPlayer`, `Target.Body?.Dead != true`, `Selected.Contains(Target.Id)`, and `Target.Appearance?.Race?.StringId` is a registered playable Queen (`33`, `37`, `41`, or any active external Hive Queen `103`/`113`/`123`/`133`/`143`/`163`/`173`/`183`/`193`/`203`/`213`/`223-PlayableHivers.mod`).
+- **Then** a single **`Give birth`** verb appears **only** if `Allow Queen births` is On (default), `Target.IsPlayer`, `Target.Body?.Dead != true`, `Target.Body?.Unconscious != true`, `Selected.Contains(Target.Id)`, and `Target.Appearance?.Race?.StringId` is a registered playable Queen (`33`, `37`, `41`, or any active external Hive Queen `103`/`113`/`123`/`133`/`143`/`163`/`173`/`183`/`193`/`203`/`213`/`223-PlayableHivers.mod`).
 - **When** the player chooses `Give birth`,
 - **Then** a centered, Kenshi-styled **single-select card-list modal** opens on `UiSlots.Overlay` (`UiOverlayLayer.Popup`), holding pause via `ModInterface.HoldPause()` while open, dismissing cleanly on `Cancel`, `X`, `Escape`, Queen loss/death, or world reload (`IWorldReady.Ready`):
   - **Header:** displays the Queen's live portrait (`PortraitOf`), name, live **Queen hunger** (`current / 300`) with progress bar, and remaining birth cooldown when active (`BirthCooldownTracker`).
@@ -68,12 +68,12 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
     - `Prince` — default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
     - `Praetorian` — shown only when `Queen Praetorian births` is On (default) **and that specific Queen's Hive lineage has a loaded Praetorian spawn character** (`QueenProfile.GiantPraetorian is not null`); default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
     - `Queen` — shown only when `Allow Queen offspring` is On (default); default Western/Southern/External `230` (`2.30` hunger); default Deadhive `115` (`1.15` hunger)
-  - **Selection & confirm rules:** Clicking any card selects **only that one caste** (replacing any prior selection). The `Give birth` confirm button stays disabled until one affordable caste is selected and the Queen is off cooldown; confirming closes the modal, releases pause, and queues `QueenBirthCommand(queenId, selectedKind)` for authoritative validation in `BirthSystem` (`B-06`).
+  - **Selection & confirm rules:** Clicking any card selects **only that one caste** (replacing any prior selection). The `Give birth` confirm button stays disabled until one affordable caste is selected, the Queen is conscious (`Body?.Unconscious != true`), and the Queen is off cooldown; if the Queen becomes unconscious while the modal is open, Confirm disables (`Confirm()` returns `false`) and the header/footer report `"The Queen cannot give birth while unconscious."`. Confirming closes the modal, releases pause, and queues `QueenBirthCommand(queenId, selectedKind)` for authoritative validation in `BirthSystem` (`B-06`).
 
 ### `B-06` Birth execution, hunger/squad/cooldown guards & knockout timers
 
 - **Given** `QueenBirthCommand` executes in serial `BirthSystem.Inputs`,
-- **When** validating `Allow Queen births`, `Allow Queen offspring` (for `BirthKind.Queen`), `Queen Praetorian births` + per-Queen `GiantPraetorian` presence (for `BirthKind.GiantPraetorian`), the Queen (`IsPlayer`, `!Dead`, `QueenProfile.IsQueen`), squad (`SquadId >= 0`), `Birth.Of`, per-Queen `Birth cooldown (hours)` (`world.GameHours`, persisted via `IStateHashed` + `IModSaveData` `'PHB1'`, pruned & capped at 512 entries), and `medical.Hunger >= birth.HungerCost`,
+- **When** validating `Allow Queen births`, `Allow Queen offspring` (for `BirthKind.Queen`), `Queen Praetorian births` + per-Queen `GiantPraetorian` presence (for `BirthKind.GiantPraetorian`), the Queen (`IsPlayer`, `!Dead`, `!Unconscious`, `QueenProfile.IsQueen`), squad (`SquadId >= 0`), `Birth.Of`, per-Queen `Birth cooldown (hours)` (`world.GameHours`, persisted via `IStateHashed` + `IModSaveData` `'PHB1'`, pruned & capped at 512 entries), and `medical.Hunger >= birth.HungerCost`,
 - **Then**
   - Any failed guard or failed `PopulationSystem.SpawnIntoPlayerSquad` (`newborn.IsNone`) posts an explanatory message and **never deducts hunger, updates cooldown, or knocks out the Queen**.
   - On spawn at `(queenPos.X + 2, queenPos.Z)`:
@@ -143,7 +143,7 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 
 ### `B-14` Generalized NPC Hive recognition
 
-- **Given** `NPC Hives recognize matching player Hivers` (`Hive Factions`, default Off) is evaluated live per character,
+- **Given** `NPC Hives recognize matching player Hivers` (`Hive Factions`, default On) is evaluated live per character,
 - **When** any mapped NPC Hive (`Western`, `Southern`, `Deadhive`, `Pearl`, `Primordial`, `Northern`, `Dark`, `Veil`, `Eastern`, `Ashland`, `Feral`, `Sandstorm`, `Swampland`, `Ashen`, `Visceral`, `Midland`) senses, targets, kidnaps, or scavenges near a player squad containing matching-`HiveId` player Hivers,
 - **Then**
   - **When On:** NPCs of that Hive spare unprovoked player-faction Hivers of the **same `HiveId`** in `AggroSystem` (`Enemies` & `EnemiesAndNeutrals`), `CharacterFacts.RegardsEnemy`, `ICombatEngageFilter`, `KidnapSystem.IsVictim`, and `CaptiveSystem.BodyToEat` unless provoked (`MemoryTag.TempEnemy` / active fight). For hostile-faction same-Hive NPCs, `SightSystem.SeeOther` is also suppressed on unprovoked same-Hive player Hivers (preventing hostile `EV_I_SEE_ENEMY_PLAYER` barks such as UWE's `5054693` `DA6` `AttackChaseForever` and combat-time `TagBandit` from silently poisoning squad memory with `MemoryTag.TempEnemy`, while leaving non-hostile Hive greetings untouched). `PointerView.Hostile` / `PointerView.StandingHostile` suppress hostile cursors/outlines on unprovoked wild same-Hive NPCs while respecting `MemoryTag.TempEnemy` so provoked squads truthfully display the attack cursor.
@@ -312,8 +312,8 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 | `Feeding` | `Feeding bloodspatter` | `DeadhiveFeedingBloodspatter` | `bool` | `true` | Always visible; live midgame (`FogmenFeedBloodRuntime`) |
 | `Feeding` | `Feeding bloodspatter buildup` | `DeadhiveFeedingBloodspatterBuildupRate` | `float` (`0.25`–`5.0`, step `0.25`) | `1.0` | Visible when `Feeding bloodspatter` is On; live |
 | `Feeding` | `Feeding bloodspatter decay` | `DeadhiveFeedingBloodspatterDecayRate` | `float` (`0.25`–`5.0`, step `0.25`) | `1.0` | Visible when `Feeding bloodspatter` is On; live |
-| `Hive Factions` | `NPC Hives recognize matching player Hivers` | `NpcDeadhiveRecognizePlayerDeadhive` | `bool` | `false` | Always visible; live midgame across all mapped Hives |
-| `Hive Factions` | `Allow NPC Hive recruitment` | `AllowDeadhiveRecruitment` | `bool` | `false` | Always visible; live midgame (`DialogueCondition` `400001`) |
+| `Hive Factions` | `NPC Hives recognize matching player Hivers` | `NpcDeadhiveRecognizePlayerDeadhive` | `bool` | `true` | Always visible; live midgame across all mapped Hives |
+| `Hive Factions` | `Allow NPC Hive recruitment` | `AllowDeadhiveRecruitment` | `bool` | `true` | Always visible; live midgame (`DialogueCondition` `400001`) |
 | `Hive Factions` | `Any Hive caste can recruit` | `AnyDeadhiveCanRecruit` | `bool` | `false` | Visible when `Allow NPC Hive recruitment` is On; live midgame |
 | `Compatibility — Queen Retexture` | `Use alternate Queen meshes` | `UseAlternateQueenMeshes` | `bool` | `true` | Visible when `QueenRetexture.mod` loaded; requires restart |
 | `Compatibility — Queen Retexture` | `Use Queen Retexture stats & traits` | `UseQueenRetextureStatsAndTraits` | `bool` | `true` | Visible when `QueenRetexture.mod` loaded; requires restart |

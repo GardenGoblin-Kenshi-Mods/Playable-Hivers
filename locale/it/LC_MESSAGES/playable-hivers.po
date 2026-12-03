@@ -506,8 +506,8 @@ msgstr "Se attivo (predefinito), le Regine giocabili di tutti gli Alveari abilit
 msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
 msgstr "Se attivo, gli inizi dell'Alveare sbloccano automaticamente anche le ricerche Hive Technology e Campfire Cooking di HiveBuildings.mod all'inizio di una nuova partita. Disattivato di default per una progressione naturale. Richiede HiveBuildings.mod; si applica alle nuove partite."
 
-msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
-msgstr "Se attivo, gli Alveari PNG (Alveare Morto, Alveare Meridionale, Alveare Occidentale e fazioni esterne caricate) non attaccano, rapiscono o divorano gli Alveari giocatore della stessa specie se non provocati, senza alterare le relazioni di fazione né risparmiare altri compagni di squadra. Disattivato di default. Si applica subito."
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
+msgstr "Se attivo, gli Alveari PNG (Alveare Morto, Alveare Meridionale, Alveare Occidentale e fazioni esterne caricate) non attaccano, rapiscono o divorano gli Alveari giocatore della stessa specie se non provocati, senza alterare le relazioni di fazione né risparmiare altri compagni di squadra. Attivo di default. Si applica subito."
 
 msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
 msgstr "Se attivo, qualsiasi casta giocabile di un Alveare (Operaio, Soldato, Principe, Regina o Pretoriano) può reclutare gli Alveari PNG corrispondenti tramite dialogo anziché solo Principi e Regine. Disattivato di default. Si applica subito."
@@ -515,8 +515,8 @@ msgstr "Se attivo, qualsiasi casta giocabile di un Alveare (Operaio, Soldato, Pr
 msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
 msgstr "Se attivo, le fazioni PNG non esenti attaccano a vista i singoli Alveari giocatore di questo Alveare indipendentemente dalle alleanze (esclusi PNG dello stesso Alveare, animali e mercenari assoldati), senza modificare le relazioni di fazione né colpire altri compagni di squadra. Si applica subito."
 
-msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "Se attivo, Principi e Regine giocabili che avviano un dialogo con Alveari PNG idonei (non unici e non mercanti) del proprio Alveare possono reclutarli nella squadra del giocatore (apre l'editor reclute). Gli altri personaggi non ricevono mai opzioni di reclutamento. Disattivato di default. Si applica subito."
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame."
+msgstr "Se attivo, Principi e Regine giocabili che avviano un dialogo con Alveari PNG idonei (non unici e non mercanti) del proprio Alveare possono reclutarli nella squadra del giocatore (apre l'editor reclute). Gli altri personaggi non ricevono mai opzioni di reclutamento. Attivo di default. Si applica subito."
 
 msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
 msgstr "Se attivo, gli Alveari giocatore di questo Alveare possono tenere premuto il tasto destro su un cadavere non robotico idoneo per nutrirsene, degradandone gli arti per ripristinare la fame. Si applica subito."
@@ -658,3 +658,6 @@ msgstr "Estendi meccaniche universali di UWE alle mod Alveare esterne"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
 msgstr "Armonizzazione opzionale tra mod (disattivata di default): quando attiva, estende le meccaniche universali abilitate di combattimento, animazione e IA di UWE (FISTS- hiver, animazioni Leisure Objects, obiettivo IA per alzarsi dal letto e slot d'attacco extra dei Pretoriani) alle altre mod Alveare esterne caricate senza alterarne le statistiche di lignaggio. Richiede il riavvio del gioco."
+
+msgid "The Queen cannot give birth while unconscious."
+msgstr "La Regina non può partorire mentre è priva di sensi."

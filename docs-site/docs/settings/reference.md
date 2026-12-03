@@ -81,8 +81,8 @@ See [Faction Relations & Hostility](../mechanics/faction-relations.md) and [Same
 
 | Setting Label | Type / Range | Default | Visibility | Scope & Gameplay Effect |
 | --- | --- | --- | --- | --- |
-| **NPC Hives recognize matching player Hivers** | Toggle (`On` / `Off`) | `Off` | Always visible | **Live.** Unprovoked NPCs of any mapped Hive spare player Hivers of the **same** Hive (no attacking, kidnapping, or eating; non-hostile talk cursor), without modifying faction relations or sparing non-matching squadmates. |
-| **Allow NPC Hive recruitment** | Toggle (`On` / `Off`) | `Off` | Always visible | **Live.** Allows matching-Hive Princes and Queens to recruit eligible non-unique, non-trader NPC Hivers of their own Hive via dialogue. |
+| **NPC Hives recognize matching player Hivers** | Toggle (`On` / `Off`) | `On` | Always visible | **Live.** Unprovoked NPCs of any mapped Hive spare player Hivers of the **same** Hive (no attacking, kidnapping, or eating; non-hostile talk cursor), without modifying faction relations or sparing non-matching squadmates. |
+| **Allow NPC Hive recruitment** | Toggle (`On` / `Off`) | `On` | Always visible | **Live.** Allows matching-Hive Princes and Queens to recruit eligible non-unique, non-trader NPC Hivers of their own Hive via dialogue. |
 | **Any Hive caste can recruit** | Toggle (`On` / `Off`) | `Off` | Visible when **Allow NPC Hive recruitment** is On | **Live.** Expands same-Hive NPC recruitment from Princes/Queens to all playable castes of that Hive. |
 
 ---

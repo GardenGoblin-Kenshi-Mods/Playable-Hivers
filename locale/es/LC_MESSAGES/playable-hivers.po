@@ -506,8 +506,8 @@ msgstr "Al activarse (por defecto), las Reinas jugables de todas las Colmenas ac
 msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
 msgstr "Al activarse, los inicios de Colmena también desbloquean automáticamente las investigaciones Hive Technology y Campfire Cooking de HiveBuildings.mod al iniciar partida nueva. Desactivado por defecto para una progresión natural. Requiere HiveBuildings.mod; se aplica a partidas nuevas."
 
-msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. Off by default. Applies live midgame."
-msgstr "Al activarse, las Colmenas PNJ (Colmena Muerta, Colmena del Sur, Colmena del Oeste y facciones externas cargadas) no atacan, secuestran ni devoran a los Colmeneros del jugador de su misma Colmena sin provocación, sin alterar las relaciones de facción ni perdonar a otros compañeros. Desactivado por defecto. Se aplica al instante."
+msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
+msgstr "Al activarse, las Colmenas PNJ (Colmena Muerta, Colmena del Sur, Colmena del Oeste y facciones externas cargadas) no atacan, secuestran ni devoran a los Colmeneros del jugador de su misma Colmena sin provocación, sin alterar las relaciones de facción ni perdonar a otros compañeros. Activado por defecto. Se aplica al instante."
 
 msgid "When On, any playable caste of a Hive (Worker, Soldier, Prince, Queen, or Praetorian) can recruit matching NPC Hivers through dialogue instead of only Princes and Queens. Off by default. Applies live midgame."
 msgstr "Al activarse, cualquier casta jugable de una Colmena (Obrero, Soldado, Príncipe, Reina o Pretoriano) puede reclutar a Colmeneros PNJ de su misma Colmena mediante diálogo en lugar de solo Príncipes y Reinas. Desactivado por defecto. Se aplica al instante."
@@ -515,8 +515,8 @@ msgstr "Al activarse, cualquier casta jugable de una Colmena (Obrero, Soldado, P
 msgid "When On, non-exempt NPC factions attack individual player Hivers of this Hive on sight regardless of faction alliance (exempting same-Hive NPCs, animals, and hired contracts), without altering faction relations or non-matching squadmates. Applies live midgame."
 msgstr "Al activarse, las facciones PNJ no exentas atacan al instante a los Colmeneros individuales de esta Colmena sin importar alianzas (excepto PNJ de la misma Colmena, animales y mercenarios contratados), sin cambiar relaciones de facción ni afectar a otros miembros del escuadrón. Se aplica al instante."
 
-msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. Off by default. Applies live midgame."
-msgstr "Al activarse, los Príncipes y Reinas jugables que inicien diálogo con Colmeneros PNJ no únicos ni comerciantes de su propia Colmena pueden reclutarlos para el escuadrón del jugador (abre el editor de reclutas). Otros hablantes nunca reciben líneas de reclutamiento. Desactivado por defecto. Se aplica al instante."
+msgid "When On, playable Princes and Queens who initiate dialogue with eligible non-unique, non-trader NPC Hivers of their own Hive can recruit them into the player squad (opens recruit editor). Non-matching speakers never receive recruitment lines. On by default. Applies live midgame."
+msgstr "Al activarse, los Príncipes y Reinas jugables que inicien diálogo con Colmeneros PNJ no únicos ni comerciantes de su propia Colmena pueden reclutarlos para el escuadrón del jugador (abre el editor de reclutas). Otros hablantes nunca reciben líneas de reclutamiento. Activado por defecto. Se aplica al instante."
 
 msgid "When On, player Hivers of this Hive can hold right-click an eligible non-robot corpse to feed on it, degrading body parts to restore hunger. Applies live midgame."
 msgstr "Al activarse, los Colmeneros del jugador de esta Colmena pueden mantener clic derecho sobre un cadáver no robótico elegible para alimentarse, degradando extremidades para recuperar hambre. Se aplica al instante."
@@ -658,3 +658,6 @@ msgstr "Extender mecánicas universales de UWE a mods externos de Colmena"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
 msgstr "Armonización opcional entre mods (desactivada por defecto): al activarse, extiende las mecánicas universales habilitadas de combate, animación e IA de UWE (FISTS- hiver, animaciones Leisure Objects, objetivo de IA para salir de la cama y ranuras de ataque extra de Pretorianos) a otros mods externos de Colmena cargados sin alterar sus estadísticas de linaje. Requiere reiniciar el juego."
+
+msgid "The Queen cannot give birth while unconscious."
+msgstr "La Reina no puede dar a luz mientras está inconsciente."
