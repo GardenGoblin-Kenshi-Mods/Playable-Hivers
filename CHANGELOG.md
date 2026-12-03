@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/compare/v0.1.0...v0.1.1) (2026-12-03)
+
+
+### Features
+
+* default Hive Factions recognition/recruitment On and block unconscious Queen births ([a1ce6e8](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/commit/a1ce6e88859aa03e90ce03acc2579a3cded3a894))
+
 ## [0.1.0](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/compare/v0.0.1...v0.1.0) (2026-12-03)
 
 
