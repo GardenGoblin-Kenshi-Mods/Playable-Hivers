@@ -4,7 +4,7 @@ _src_path: gh:GardenGoblin-Kenshi-Mods/mod-template
 api_version: 4
 assembly_name: PlayableHivers
 author: Garden Goblin
-description: 'Play as Hive, Southern Hive, and Deadhive — including organic Queens
+description: 'Play as Western Hive, Southern Hive, and Deadhive — including organic Queens
     who give birth directly into your squad, with built-in compatibility for major
     Hiver Workshop mods.
 
@@ -34,7 +34,7 @@ readme_extra_docs: '- **[Playable Hivers Wiki (GitHub Pages)](https://gardengobl
     Node/npm) and release versioning workflow.
 
     '
-readme_features: '- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate
+readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playable in separate
     race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races
     → Playable Queens** and **Playable Praetorians** toggles).
 

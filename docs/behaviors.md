@@ -4,7 +4,7 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 
 ## Overview & scope
 
-`Playable Hivers` is a clean-room Meitou `apiVersion: 4` (`gameVersion: ">=0.25.0"`) data + C# code mod (`PlayableHivers.mod` + `PlayableHivers.dll`) making Hive, Southern Hive, and Deadhive playable across separate race groups with organic Queens capable of giving birth into the player squad, Hive Buildings research, optional vendor blueprint rolls, standardized per-Hive gameplay settings, load-order-independent two-pass (`EditData` + `EditLateData`) compatibility with 24 Hiver Workshop mods & patches (including 13 external Hive lineages / 16 total Hives, `Universal Wasteland Expansion`, `Ultimate Hive Mod`, `Just a Hiver Mod`, `Praetorian fix`, `Hive Buildings`, `Hoser's Hive Buildings`, `QueenRetexture.mod`, `Playable Races Unlocked`, `Unlocked Subraces`, `Hives Expanded`, and `Hive Prosthetics`), mid-campaign mod-removal save recovery, incompatible RE_Kenshi DLL detection, and the `OffspringHub` extension contract.
+`Playable Hivers` is a clean-room Meitou `apiVersion: 4` (`gameVersion: ">=0.25.0"`) data + C# code mod (`PlayableHivers.mod` + `PlayableHivers.dll`) making Western Hive, Southern Hive, and Deadhive playable across separate race groups with organic Queens capable of giving birth into the player squad, Hive Buildings research, optional vendor blueprint rolls, standardized per-Hive gameplay settings, load-order-independent two-pass (`EditData` + `EditLateData`) compatibility with 24 Hiver Workshop mods & patches (including 13 external Hive lineages / 16 total Hives, `Universal Wasteland Expansion`, `Ultimate Hive Mod`, `Just a Hiver Mod`, `Praetorian fix`, `Hive Buildings`, `Hoser's Hive Buildings`, `QueenRetexture.mod`, `Playable Races Unlocked`, `Unlocked Subraces`, `Hives Expanded`, and `Hive Prosthetics`), mid-campaign mod-removal save recovery, incompatible RE_Kenshi DLL detection, and the `OffspringHub` extension contract.
 
 - **Explicit non-goals:** No bundling or loading of RE_Kenshi native DLLs (`QueenBirth.dll`, `DarkHiveBirthing.dll`) or third-party Workshop mod files; no softlinking Workshop directories into `$KENSHI_PATH/mods`; removing `PlayableHivers.mod` itself mid-campaign is unsupported (though removing or disabling compatible third-party Hive mods recovers safely).
 
@@ -23,7 +23,7 @@ This document is the authoritative **BDD North Star** for `Playable Hivers`: obs
 - **Shared Hiver traits (`ApplyHiverTraits` & `CompatRaceMechanics.ApplyRawFoodsDiet`):** All 9 races copy `weather immunity*` ints from `18960-gamedata.base` (acid/weather protection). Per-Hive `<Hive> → Consume raw foods (meat, teeth, fish)` (default On; restart required) governs `special food` expansively across vanilla `Raw Meat` (`42243-rebirth.mod`), `Foul Raw Meat` (`50567-rebirth.mod`), `Human Teeth` (`51372-rebirth.mod`), UWE `Grand Fish`/`Thinfish` (`50514`/`50517-Newwworld.mod`), and every loaded `item function = 15` raw food; turning a Hive Off strips all raw foods from that Hive's playable castes. All 3 Queens (`33`, `37`, `41`) set `is robot = false`, `hunger rate = 3.0f` when `<= 0f`, `speed min skill = 60`, and `speed max skill = 90`. Both playable Soldiers (`35`, `39`) standardize `no hats = true` (see `B-28` for `Hiver Shell` helmet compatibility).
 - **Guards:** Throws `InvalidOperationException` if base Hive Worker (`18960-gamedata.base`) or any source race record is missing.
 
-### `B-02` Separate Hive, Southern Hive & Deadhive race groups
+### `B-02` Separate Western Hive, Southern Hive & Deadhive race groups
 
 - **Given** `PlayableHivers.mod` merges race groups during data load,
 - **When** character creation or race groups resolve,
@@ -362,7 +362,7 @@ External mod Hives (`Pearl Hive`, `Primordial Hive`, `Northern Hive`, `Dark Hive
 
 | Behavior ID | Data / Static Gate | Determinism Gate | Playtest / Save Gate |
 | --- | --- | --- | --- |
-| `B-01`–`B-03` | `--data-check`, `--list-starts`, `FogmenQueenStartTests` | `meitou-tools mod-check` | `Hive`/`Southern Hive`/`Deadhive` groups separate; `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen`, `The Hive Exile` start squads, locations & research |
+| `B-01`–`B-03` | `--data-check`, `--list-starts`, `FogmenQueenStartTests` | `meitou-tools mod-check` | Western Hive (vanilla `Hive` group)/`Southern Hive`/`Deadhive` groups separate; `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen`, `The Hive Exile` start squads, locations & research |
 | `B-04` | `--data-check` | `mod-check` | Building Material cost `16`; `Sell Hive Buildings blueprint` Off vs On vendor roll |
 | `B-05`–`B-07` | `BirthCostSettingsTests`, `HiveSettingsAndCreationTests`, `QueenBirthModalTests` | `mod-check` | Single `Give birth` verb on living selected PH Queen opening birth modal; Drone/Soldier Drone/Prince/Queen (+ Praetorian) + Deadhive `50%` cost; failed hunger/squad safety; Queen `10s` KO toggle; `600s`/`300s` newborn KO + recruit editor open/close |
 | `B-08` | `--data-check`, `--list-starts` | — | With `QueenRetexture.mod`: alternate meshes On vs Western fallback Off & hidden competing races; without `QueenRetexture.mod`: clean Western fallback |
@@ -390,7 +390,7 @@ External mod Hives (`Pearl Hive`, `Primordial Hive`, `Northern Hive`, `Dark Hive
 
 | Behavior IDs | Distilled `README.md` Feature |
 | --- | --- |
-| `B-01`, `B-02` | Playable `Hive`, `Southern Hive`, and `Deadhive` across separate race groups with Worker, Soldier Drone, Prince, and Queen castes; playable Queens are organic (`is robot = false`, hunger bar, `60–90` speed range) so they match other Hivers and have a proper hunger mechanic for birthing. |
+| `B-01`, `B-02` | Playable `Western Hive`, `Southern Hive`, and `Deadhive` across separate race groups with Worker, Soldier Drone, Prince, and Queen castes; playable Queens are organic (`is robot = false`, hunger bar, `60–90` speed range) so they match other Hivers and have a proper hunger mechanic for birthing. |
 | `B-03`, `B-04`, `B-25` | `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen` (Fog Islands), and `The Hive Exile` starts plus `Hive Buildings` research (`16` Building Materials), optional vendor blueprints, and built-in compatibility with `Hive Buildings` (`HiveBuildings.mod`) and `Hoser's Hive Buildings`. |
 | `B-08`, `B-17`–`B-21`, `B-23`, `B-24`, `B-26`, `B-27`, `B-28` | Built-in, load-order-independent compatibility with 24 Hiver Workshop mods & patches (including `Pearl Hive`, `Radiant Primordial Hive`, `Northern Hive Race`, `Dark Hive`, `Veil Hive`, `Hive Life`, `Ashen Hive`, `Visceral Hive`, `Universal Wasteland Expansion`, `Ultimate Hive Mod`, `Just a Hiver Mod`, `Praetorian fix`, `Hives Expanded`, `Hive Prosthetics`, `QueenRetexture.mod`, `Playable Races Unlocked`, and `Unlocked Subraces`), with per-Hive settings, mid-campaign mod-removal save recovery, and incompatible RE_Kenshi DLL detection. |
 | `B-05`, `B-06`, `B-07` | Hold right-click Queen births (Drone, Soldier Drone, Prince, Queen, plus giant Praetorian wherever that Hive has one) with per-Hive per-caste hunger costs (Deadhive defaults to 50%), native recruit editor handoff, and optional Queen KO. |

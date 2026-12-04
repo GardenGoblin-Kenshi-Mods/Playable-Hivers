@@ -6,11 +6,11 @@
 
 # Playable Hivers - A Meitou Client mod for Kenshi
 
-Play as Hive, Southern Hive, and Deadhive — including organic Queens who give birth directly into your squad, with built-in compatibility for major Hiver Workshop mods.
+Play as Western Hive, Southern Hive, and Deadhive — including organic Queens who give birth directly into your squad, with built-in compatibility for major Hiver Workshop mods.
 
 ## Features
 
-- Makes `Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races → Playable Queens** and **Playable Praetorians** toggles).
+- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races → Playable Queens** and **Playable Praetorians** toggles).
 - Converts playable Queens to organic (`is robot = false`, hunger bar, `60–90` speed range) so they match other Hivers and have a proper hunger mechanic to fuel birthing.
 - Hold right-click a selected Queen for `Give birth` to open a single-select birth picker with 3D caste portraits, live per-Hive hunger costs (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` when loaded; Deadhive defaults to 50% costs and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), recruit editor handoff, and recovery KO timers.
 - Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` starter research, 16-material hive structures, and an optional vendor blueprint roll).
