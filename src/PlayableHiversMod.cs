@@ -175,6 +175,12 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         context.AddUi(feedUi);
         context.AddUi(textUi);
 
+        context.AddConsoleCommand(
+            HiverFcsInspectorCommand.CommandName,
+            HiverFcsInspectorCommand.Usage,
+            HiverFcsInspectorCommand.Help,
+            commandContext => HiverFcsInspectorCommand.Execute(context.Data, lineages, commandContext, context.Log));
+
         context.Harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
         VerifyHarmonyPatches(context);
 
