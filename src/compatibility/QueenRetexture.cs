@@ -12,6 +12,7 @@ namespace PlayableHivers.Compatibility;
 /// </summary>
 static class QueenRetexture
 {
+    public const string ModFileName = "QueenRetexture.mod";
     public const string SouthernQueenId = HiverRaceRegistry.QueenRetextureSouthernQueenId;
     public const string DeadhiveQueenId = HiverRaceRegistry.QueenRetextureDeadhiveQueenId;
 
@@ -36,8 +37,11 @@ static class QueenRetexture
 
     /// <summary>Returns whether <c>QueenRetexture.mod</c> Queen races are loaded in <paramref name="data"/>.</summary>
     public static bool IsPresent(GameDatabase data) =>
-        data.Find(SouthernQueenId) is { Type: FcsRecordType.Race }
-        || data.Find(DeadhiveQueenId) is { Type: FcsRecordType.Race };
+        CompatEditSession.HasModHeaderOrFallback(
+            data,
+            ModFileName,
+            static db => (db.Find(SouthernQueenId) is { Type: FcsRecordType.Race } southQueen && CompatEditSession.IsRealRecord(southQueen))
+                || (db.Find(DeadhiveQueenId) is { Type: FcsRecordType.Race } deadQueen && CompatEditSession.IsRealRecord(deadQueen)));
 
     /// <summary>
     /// Data-phase: when <c>QueenRetexture.mod</c> is present, borrows alternate meshes/skins/heads when

@@ -233,7 +233,9 @@ static class ExternalHiveCompat
         // Special handling for Pearl Hive Executor (5007342-Pearl Hive.mod):
         // - When Pearl Hive Praetorian.mod is loaded, suppress 5007342 from creation (replaced by Praetorian).
         // - When UHM unlocks 5007342 without Pearl Hive Praetorian.mod, keep it registered under HiveId.Pearl so per-Hive settings apply cleanly.
-        if (spec.Hive == HiveId.Pearl && session.Data.Find(HiveLineageRegistry.PearlExecutorRaceId) is { Type: FcsRecordType.Race })
+        if (spec.Hive == HiveId.Pearl
+            && session.Data.Find(HiveLineageRegistry.PearlExecutorRaceId) is { Type: FcsRecordType.Race } pearlExecutor
+            && CompatEditSession.IsRealRecord(pearlExecutor))
         {
             if (hasPraetorian)
             {
@@ -306,8 +308,11 @@ static class ExternalHiveCompat
             return false;
         }
 
-        if (session.Data.Find(sourceRaceId) is not { Type: FcsRecordType.Race } source)
+        if (session.Data.Find(sourceRaceId) is not { Type: FcsRecordType.Race } source
+            || !CompatEditSession.IsRealRecord(source))
+        {
             return false;
+        }
 
         if (source.GetPath("male mesh").Length == 0)
         {
@@ -352,7 +357,7 @@ static class ExternalHiveCompat
         foreach (string startId in AllHiveExileStartIds)
             session.TryAppendReference(startId, "force race", sourceRaceId);
 
-        string sourceModFile = !string.IsNullOrEmpty(source.DefinedBy) ? source.DefinedBy : spec.PrimaryModFile;
+        string sourceModFile = CompatEditSession.ResolveRealSourceModFile(source, spec.PrimaryModFile);
         session.Lineages.RegisterClonedRace(
             spec.Hive,
             caste,
@@ -390,7 +395,7 @@ static class ExternalHiveCompat
     {
         if (!string.IsNullOrEmpty(primaryId)
             && !string.Equals(primaryId, chosenSourceId, StringComparison.Ordinal)
-            && session.Data.Find(primaryId) is { Type: FcsRecordType.Race })
+            && HasRace(session.Data, primaryId))
         {
             session.Lineages.RegisterSourceAlias(hive, caste, primaryId, cloneRaceId, suppressInCreation: true);
         }
@@ -400,7 +405,7 @@ static class ExternalHiveCompat
             if (string.Equals(altId, chosenSourceId, StringComparison.Ordinal))
                 continue;
 
-            if (session.Data.Find(altId) is { Type: FcsRecordType.Race })
+            if (HasRace(session.Data, altId))
                 session.Lineages.RegisterSourceAlias(hive, caste, altId, cloneRaceId, suppressInCreation: true);
         }
     }
@@ -457,7 +462,9 @@ static class ExternalHiveCompat
     }
 
     static bool HasRace(GameDatabase data, string? id) =>
-        !string.IsNullOrEmpty(id) && data.Find(id) is { Type: FcsRecordType.Race };
+        !string.IsNullOrEmpty(id)
+        && data.Find(id) is { Type: FcsRecordType.Race } race
+        && CompatEditSession.IsRealRecord(race);
 
     static string NormalizeRaceName(string rawName)
     {

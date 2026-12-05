@@ -90,6 +90,7 @@ const sidebars: SidebarsConfig = {
             'compatibility/equipment-visuals/queen-retexture',
             'compatibility/equipment-visuals/just-a-hiver-mod',
             'compatibility/equipment-visuals/hive-prosthetics',
+            'compatibility/equipment-visuals/animation-collection-pack',
           ],
         },
         {

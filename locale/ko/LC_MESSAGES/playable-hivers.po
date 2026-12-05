@@ -407,6 +407,12 @@ msgstr "호환되지 않는 모드 감지됨: DarkHiveBirthing.mod (RE_Kenshi). 
 msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
 msgstr "호환되지 않는 모드 감지됨: QueenBirth.mod (RE_Kenshi). 비활성화하세요 — Playable Hivers가 이를 완전히 대체합니다."
 
+msgid "Incompatible mod detected: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Disable it — Playable Hivers replaces it natively."
+msgstr "호환되지 않는 모드 감지됨: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). 비활성화하세요 — Playable Hivers가 이를 완전히 대체합니다."
+
+msgid "Load order warning: Animation - Collection Pack.mod is loaded after Hiver race/equipment mods. Move it above race and armor mods."
+msgstr "로드 순서 경고: Animation - Collection Pack.mod가 하이브 종족/장비 모드 뒤에 로드되었습니다. 종족 및 방어구 모드 위로 이동하세요."
+
 msgid "Join the Hive (recruit)"
 msgstr "하이브에 합류하기 (영입)"
 

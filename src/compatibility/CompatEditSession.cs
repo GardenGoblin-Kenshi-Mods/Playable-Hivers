@@ -142,6 +142,22 @@ internal sealed class CompatEditSession
         return headerlessFallback(data);
     }
 
+    /// <summary>
+    /// Returns whether <paramref name="record"/> exists solely as a phantom stub pre-declared by
+    /// <c>Animation - Collection Pack.mod</c> and/or <c>Juryrigged - All Races Playable.mod</c> without any real
+    /// owning mod loaded.
+    /// </summary>
+    public static bool IsPhantomStub(GameRecord? record) =>
+        AnimationCollectionPackCompat.IsPhantomStub(record);
+
+    /// <summary>Returns whether <paramref name="record"/> is non-null and backed by at least one real (non-stub-pack) mod.</summary>
+    public static bool IsRealRecord(GameRecord? record) =>
+        AnimationCollectionPackCompat.IsRealRecord(record);
+
+    /// <summary>Resolves the real owning mod filename for <paramref name="record"/>, looking past leading stub packs.</summary>
+    public static string ResolveRealSourceModFile(GameRecord record, string fallbackModFile) =>
+        AnimationCollectionPackCompat.ResolveRealSourceModFile(record, fallbackModFile);
+
     /// <summary>Returns whether a <see cref="FcsRecordType.Race"/> with <paramref name="raceId"/> exists or was added in this pass.</summary>
     public bool HasRace(string raceId) =>
         Data.Find(raceId) is { Type: FcsRecordType.Race }

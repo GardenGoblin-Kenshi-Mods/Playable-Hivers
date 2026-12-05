@@ -407,6 +407,12 @@ msgstr "检测到不兼容模组：DarkHiveBirthing.mod（RE_Kenshi）。请禁�
 msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
 msgstr "检测到不兼容模组：QueenBirth.mod（RE_Kenshi）。请禁用它——Playable Hivers 已完全原生替代该模组。"
 
+msgid "Incompatible mod detected: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Disable it — Playable Hivers replaces it natively."
+msgstr "检测到不兼容模组：QueenBirthing.mod（[Meitou Client] Queen Birthing Port）。请禁用它——Playable Hivers 已完全原生替代该模组。"
+
+msgid "Load order warning: Animation - Collection Pack.mod is loaded after Hiver race/equipment mods. Move it above race and armor mods."
+msgstr "加载顺序警告：Animation - Collection Pack.mod 位于蜂巢种族/装备模组之后。请将其移至种族与护甲模组上方。"
+
 msgid "Join the Hive (recruit)"
 msgstr "加入蜂巢（招募）"
 

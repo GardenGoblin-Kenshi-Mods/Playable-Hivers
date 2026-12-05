@@ -407,6 +407,12 @@ msgstr "Mod incompatible détecté : DarkHiveBirthing.mod (RE_Kenshi). Désactiv
 msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
 msgstr "Mod incompatible détecté : QueenBirth.mod (RE_Kenshi). Désactivez-le — Playable Hivers le remplace nativement."
 
+msgid "Incompatible mod detected: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Disable it — Playable Hivers replaces it natively."
+msgstr "Mod incompatible détecté : QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Désactivez-le — Playable Hivers le remplace nativement."
+
+msgid "Load order warning: Animation - Collection Pack.mod is loaded after Hiver race/equipment mods. Move it above race and armor mods."
+msgstr "Avertissement d'ordre de chargement : Animation - Collection Pack.mod est chargé après des mods de races/équipement de la Ruche. Placez-le au-dessus des mods de races et d'armures."
+
 msgid "Join the Hive (recruit)"
 msgstr "Rejoindre la Ruche (recruter)"
 

@@ -62,6 +62,9 @@ static class EquipmentCompat
 
             foreach (var item in records)
             {
+                if (CompatEditSession.IsPhantomStub(item))
+                    continue;
+
                 var allowList = item.GetReferences("races");
                 string? category = allowList.Count > 0
                     ? "races"
@@ -77,7 +80,7 @@ static class EquipmentCompat
                 if (exactDerivedMap.Count > 0)
                     added += session.AppendDerivedReferences(item, category, exactDerivedMap);
 
-                if (casteTemplateMap.Count > 0 && IsCasteTemplateAllowedMod(item.DefinedBy))
+                if (casteTemplateMap.Count > 0 && IsCasteTemplateAllowedMod(item))
                 {
                     added += session.AppendDerivedReferences(
                         item,
@@ -106,8 +109,14 @@ static class EquipmentCompat
         return updatedItems;
     }
 
-    static bool IsCasteTemplateAllowedMod(string? definedBy) =>
-        string.IsNullOrEmpty(definedBy) || s_casteTemplateAllowedMods.Contains(definedBy);
+    static bool IsCasteTemplateAllowedMod(GameRecord item)
+    {
+        if (string.IsNullOrEmpty(item.DefinedBy) || s_casteTemplateAllowedMods.Contains(item.DefinedBy))
+            return true;
+
+        return AnimationCollectionPackCompat.IsStubPackModFile(item.DefinedBy)
+            && item.ModifiedBy.Any(s_casteTemplateAllowedMods.Contains);
+    }
 
     static bool ShouldApplyCasteTemplateToClone(
         CompatEditSession session,

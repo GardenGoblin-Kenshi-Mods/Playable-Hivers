@@ -6,5 +6,8 @@
     "PlayableHivers.dll"
   ],
   "entry": "PlayableHivers.PlayableHiversMod",
+  "incompatible": [
+    "dxseba.queenbirthing"
+  ],
   "gameVersion": ">=0.25.0"
 }

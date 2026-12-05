@@ -248,8 +248,11 @@ public static class HiverRaceRegistry
 
         void AddMapping(HiverRaceMapping mapping)
         {
-            if (session.Data.Find(mapping.SourceRaceId) is not { Type: FcsRecordType.Race })
+            if (session.Data.Find(mapping.SourceRaceId) is not { Type: FcsRecordType.Race } sourceRace
+                || !CompatEditSession.IsRealRecord(sourceRace))
+            {
                 return;
+            }
 
             List<string> activeTargets = map.TryGetValue(mapping.SourceRaceId, out var existing)
                 ? [.. existing]

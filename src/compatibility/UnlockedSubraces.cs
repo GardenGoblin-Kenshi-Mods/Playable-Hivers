@@ -15,6 +15,7 @@ namespace PlayableHivers.Compatibility;
 /// </summary>
 static class UnlockedSubraces
 {
+    public const string ModFileName = "UnlockedSubraces.mod";
     public const string DeadhiveGroupId = "1535111-UnlockRaces.mod";
     public const string CompetingQueenId = HiverRaceRegistry.UnlockedSubracesQueenId;
     public const string HumanTeethItemId = "51372-rebirth.mod";
@@ -28,8 +29,11 @@ static class UnlockedSubraces
 
     /// <summary>Returns whether <c>UnlockedSubraces.mod</c> is detected in <paramref name="data"/>.</summary>
     public static bool IsPresent(GameDatabase data) =>
-        data.Find(CompetingQueenId) is { Type: FcsRecordType.Race }
-        || data.Find(DeadhiveGroupId) is { Type: FcsRecordType.RaceGroup };
+        CompatEditSession.HasModHeaderOrFallback(
+            data,
+            ModFileName,
+            static db => (db.Find(CompetingQueenId) is { Type: FcsRecordType.Race } queen && CompatEditSession.IsRealRecord(queen))
+                || db.Find(DeadhiveGroupId) is { Type: FcsRecordType.RaceGroup });
 
     /// <summary>
     /// Selectively applies enabled <c>Unlocked Subraces</c> conflicting modifications onto Playable Hivers'

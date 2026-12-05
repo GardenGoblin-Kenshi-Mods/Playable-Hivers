@@ -35,9 +35,13 @@ Inspect Meitou's `log.txt` for lines prefixed with `playable-hivers:` or `Playab
 - Confirm the extracted folder structure is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod` with `PlayableHivers.dll`, `meitou.json`, and `locale/` sitting directly beside `PlayableHivers.mod`.
 - Confirm `PlayableHivers.mod` is enabled in your launcher or `mods.cfg`.
 
-### Startup warning about `QueenBirth.mod` or `DarkHiveBirthing.mod`
+### Startup warning about `QueenBirth.mod`, `QueenBirthing.mod`, or `DarkHiveBirthing.mod`
 
-Playable Hivers logs an error and displays a one-time startup warning if either RE_Kenshi native DLL mod is active. Disable `QueenBirth.mod` (`3777203526`) and `DarkHiveBirthing.mod` (`3786129514`) in `mods.cfg` — Playable Hivers replaces both natively.
+Playable Hivers declares `"incompatible": ["dxseba.queenbirthing"]` in `meitou.json` (flagged in the Meitou Launcher and refused by Meitou's mod loader in either load order so both birthing DLLs never collide) and logs an explicit `INCOMPATIBLE MOD DETECTED` error + one-time startup warning if `QueenBirth.mod` (`3777203526`), `QueenBirthing.mod` (`3844431111`, `[Meitou Client] Queen Birthing Port`), or `DarkHiveBirthing.mod` (`3786129514`) is active. Disable all three in `mods.cfg` — Playable Hivers replaces them natively.
+
+### Startup warning about `Animation - Collection Pack.mod` load order
+
+If you see **`Load order warning: Animation - Collection Pack.mod is loaded after Hiver race/equipment mods`**, move `Animation - Collection Pack.mod` (`3066628535`) near the **top** of `mods.cfg` — above external Hiver race, visual, armor, and overhaul mods (check `log.txt` for the exact list of overwritten mods). See the [MEGA All-In-One Compatibility Pack guide](../compatibility/equipment-visuals/animation-collection-pack.md#required-load-order).
 
 ### `Give birth` does not appear or fails
 

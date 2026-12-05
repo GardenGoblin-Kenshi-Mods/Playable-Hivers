@@ -44,6 +44,8 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         bool? useUhmPraetorianHealth = null)
     {
         session.TryRunPass("IncompatibleModDetector", () => IncompatibleModDetector.EditData(session));
+        session.TryRunPass("AnimationCollectionPackCompat", () => AnimationCollectionPackCompat.EditData(session));
+        session.TryRunPass("JuryriggedAllRacesPlayableCompat", () => JuryriggedAllRacesPlayableCompat.EditData(session));
         session.TryRunPass("ExternalHiveCompat", () => ExternalHiveCompat.EditData(session, allowRawMeatDietOverride, externalHiveEnables));
         session.TryRunPass("QueenRetexture", () => QueenRetexture.EditData(session));
         session.TryRunPass("PlayableRacesUnlocked", () => PlayableRacesUnlocked.EditData(session));
@@ -74,6 +76,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
     internal static void RunEditLateDataPasses(CompatEditSession session)
     {
+        session.TryRunPass("QueenAnimations", () => AnimationCollectionPackCompat.EditLateData(session));
         session.TryRunPass("EquipmentCompat", () => EquipmentCompat.EditLateData(session));
         session.TryRunPass("HiverHeadAndShirtRules", () => CompatRaceMechanics.ReconcileHiverHeadAndShirtRules(session));
         session.TryRunPass("DialogueCompat", () => DialogueCompat.EditLateData(session));

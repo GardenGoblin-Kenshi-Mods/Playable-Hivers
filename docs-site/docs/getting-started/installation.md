@@ -33,10 +33,14 @@ Playable Hivers is a native **Meitou Client** C# code + data mod (`PlayableHiver
 
 ## Load order
 
-Playable Hivers' compatibility layer runs in two passes (`EditData` and `EditLateData`) and is **load-order-independent** with all 24 supported Workshop mods. You can place `PlayableHivers.mod` above or below supported Hiver race, overhaul, equipment, visual, and building mods without needing manual compatibility patches.
+Playable Hivers' compatibility layer runs in two passes (`EditData` and `EditLateData`) and is **load-order-independent** with all 26 supported Workshop mods. You can place `PlayableHivers.mod` above or below supported Hiver race, overhaul, equipment, visual, animation, unlocker, and building mods without needing manual compatibility patches.
 
-:::warning Disable incompatible RE_Kenshi DLL birthing mods
-Do **not** enable `QueenBirth.mod` (`3777203526`) or `DarkHiveBirthing.mod` (`3786129514`) alongside Playable Hivers. Meitou Client cannot run RE_Kenshi native DLLs, and Playable Hivers replaces both natively. See [Race Unlockers & Incompatible Mods](../compatibility/unlockers/race-unlockers.md#incompatible-re_kenshi-dll-mods).
+:::tip Using `MEGA All-In-One Compatibility Pack` (`Animation - Collection Pack.mod`)
+If you use [MEGA All-In-One Compatibility Pack](../compatibility/equipment-visuals/animation-collection-pack.md) (`3066628535`), keep `Animation - Collection Pack.mod` near the **top** of your load order (above external race, armor, and overhaul mods per Anrhaa's guide). Playable Hivers warns you automatically if it is misordered below a Hiver mod.
+:::
+
+:::warning Disable incompatible Queen birthing mods
+Do **not** enable `QueenBirth.mod` (`3777203526`), `QueenBirthing.mod` (`3844431111`, `[Meitou Client] Queen Birthing Port`, id `dxseba.queenbirthing`), or `DarkHiveBirthing.mod` (`3786129514`) alongside Playable Hivers. Playable Hivers replaces all three natively, declares `dxseba.queenbirthing` in `meitou.json` `incompatible` (flagged in the Meitou Launcher and refused by the mod loader), and logs an explicit error + startup warning if any of them is active. See [Race Unlockers & Incompatible Mods](../compatibility/unlockers/race-unlockers.md#incompatible-re_kenshi-dll-mods).
 :::
 
 ## Mid-campaign installation and removal

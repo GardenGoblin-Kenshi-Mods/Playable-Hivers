@@ -103,7 +103,7 @@ static class HivesExpanded
         CompatEditSession.HasAnyModHeaderOrFallback(
             data,
             ProviderModFiles,
-            static db => Specs.Any(spec => db.Find(spec.SourceRaceId) is { Type: FcsRecordType.Race }));
+            static db => Specs.Any(spec => db.Find(spec.SourceRaceId) is { Type: FcsRecordType.Race } race && CompatEditSession.IsRealRecord(race)));
 
     /// <summary>
     /// Data-phase: validates and clones each present <c>Hiver_Expansion.mod</c> Praetorian race from the
@@ -123,8 +123,11 @@ static class HivesExpanded
         int updated = 0;
         foreach (var spec in Specs)
         {
-            if (session.Data.Find(spec.SourceRaceId) is not { Type: FcsRecordType.Race } source)
+            if (session.Data.Find(spec.SourceRaceId) is not { Type: FcsRecordType.Race } source
+                || !CompatEditSession.IsRealRecord(source))
+            {
                 continue;
+            }
 
             if (!IsValidPraetorianSource(source, out string reason))
             {

@@ -1,9 +1,9 @@
 ---
 title: Race Unlockers & Incompatible Mods
-description: Compatibility notes for Playable Races Unlocked, Unlocked Subraces, and hard-incompatible RE_Kenshi DLL birthing mods.
+description: Compatibility notes for Playable Races Unlocked, Unlocked Subraces, Juryrigged - All Races Playable, and hard-incompatible Queen birthing mods (RE_Kenshi DLLs and conflicting Meitou ports).
 ---
 
-This page covers overlapping race-unlocker mods that Playable Hivers automatically deduplicates, as well as RE_Kenshi native DLL birthing mods that are **hard-incompatible** on Meitou Client.
+This page covers overlapping race-unlocker mods that Playable Hivers automatically deduplicates, as well as conflicting Queen birthing mods (RE_Kenshi native DLL mods and standalone Meitou Queen birthing ports) that are **hard-incompatible** with Playable Hivers.
 
 ## Mod links & attribution
 
@@ -11,7 +11,9 @@ This page covers overlapping race-unlocker mods that Playable Hivers automatical
 | --- | --- | --- | --- | --- |
 | **Overlapping Race Unlocker** | **Playable Races Unlocked** | [Workshop `1701635693`](https://steamcommunity.com/sharedfiles/filedetails/?id=1701635693) | `pru.mod` | Supported (auto-deduplicated) |
 | **Overlapping Race Unlocker** | **Unlocked Subraces** | [Workshop `1704271042`](https://steamcommunity.com/sharedfiles/filedetails/?id=1704271042) | `UnlockedSubraces.mod` | Supported (auto-deduplicated + opt-in robotic Queen) |
+| **Overlapping Race Unlocker** | **Juryrigged - All Races Playable** *(by Wirlocke)* | [Workshop `3544471746`](https://steamcommunity.com/sharedfiles/filedetails/?id=3544471746) | `Juryrigged - All Races Playable.mod` | Supported (auto-deduplicated + phantom-stub safe) |
 | **Replaced Native DLL Mod** | **Queen Start with Birthing** | [Workshop `3777203526`](https://steamcommunity.com/sharedfiles/filedetails/?id=3777203526) | `QueenBirth.mod` (+ `QueenBirth.dll`) | **Hard-Incompatible — Disable** |
+| **Conflicting Meitou Code Mod** | **[Meitou Client] Queen Birthing Port** *(by dxseba)* | [Workshop `3844431111`](https://steamcommunity.com/sharedfiles/filedetails/?id=3844431111) | `QueenBirthing.mod` (+ `QueenBirthing.dll`, id `dxseba.queenbirthing`) | **Hard-Incompatible — Disable** |
 | **Replaced Native DLL Mod** | **Dark Hive Queen Birthing** | [Workshop `3786129514`](https://steamcommunity.com/sharedfiles/filedetails/?id=3786129514) | `DarkHiveBirthing.mod` (+ `DarkHiveBirthing.dll`) | **Hard-Incompatible — Disable** |
 
 All original mod work belongs to its respective Steam Workshop creators — see the linked Workshop pages for full credits.
@@ -41,9 +43,22 @@ See [Settings Reference — Compatibility Settings](../../settings/reference.md#
 
 ---
 
-## Incompatible RE_Kenshi DLL mods {#incompatible-re_kenshi-dll-mods}
+## Juryrigged - All Races Playable (`Juryrigged - All Races Playable.mod`) {#juryrigged-all-races-playable}
 
-Meitou Client intentionally does **not** load Windows native RE_Kenshi `.dll` plugins. Playable Hivers is a clean-room Meitou-native replacement for both of the following mods and detects them explicitly at startup (`IncompatibleModDetector`):
+**Juryrigged - All Races Playable** (by Wirlocke) depends on [MEGA All-In-One Compatibility Pack](../equipment-visuals/animation-collection-pack.md) (`Animation - Collection Pack.mod`) and sets `playable = true` across 1,116 vanilla and modded races.
 
-- **`QueenBirth.mod` (`3777203526`, `Queen Start with Birthing`):** Logs an actionable error (`INCOMPATIBLE MOD DETECTED`) and shows a one-time startup warning telling you to disable `QueenBirth.mod` in `mods.cfg`.
-- **`DarkHiveBirthing.mod` (`3786129514`, `Dark Hive Queen Birthing`):** Logs an actionable error, shows a one-time startup warning, and repairs its conflicting `"Dark Hive DQuen"` race rename on `Dark Hive Queen` (`5010537-Dark Hive.mod`). **Disable `DarkHiveBirthing.mod`** and keep **`Dark Hive.mod`** enabled — Playable Hivers provides native Dark Hive Queen birthing out of the box (see [Dark Hive](../lineages/dark-hive.md)).
+- **What is preserved:** All non-Hiver race unlocks (Cannibals, Fishmen, Skeleton variants, Flayed Men, and modded non-Hiver races) remain 100% untouched.
+- **What Playable Hivers deduplicates:** Competing vanilla `Hive Queen` (`57335-Newwworld.mod`) and `QueenRetexture.mod` Queen entries (`1535099`, `1535101`), as well as correlated external Hive alternates (e.g. duplicate Northern Hive or `Pearl Hive Soldier Executor` when `Pearl Hive Praetorian.mod` is loaded), stay suppressed cleanly in character creation with zero extra settings clutter and in any load order relative to `PlayableHivers.mod`.
+- **Live filters stay authoritative:** Turning **Races → Playable Queens** or **Races → Playable Praetorians** **Off** continues to hide playable Queens and Praetorians cleanly in character creation even while `Juryrigged - All Races Playable.mod` is enabled.
+- **Phantom-stub safety:** Because `Juryrigged - All Races Playable.mod` touches races from hundreds of optional Workshop mods, Playable Hivers ignores phantom stub records for uninstalled external Hives (whether loaded with or without `Animation - Collection Pack.mod`), so absent mods never create ghost settings sections or broken races.
+- **Existing saves:** Any player-faction character saved on vanilla `Hive Queen` (`57335`) or competing `QueenRetexture` Queen IDs converts safely onto its canonical Playable Hivers organic Queen on load while preserving stats, injuries, prosthetics, and gear.
+
+---
+
+## Incompatible Queen birthing mods {#incompatible-re_kenshi-dll-mods}
+
+Playable Hivers is a complete Meitou-native replacement for the following Queen birthing mods and detects all three explicitly at startup (`IncompatibleModDetector`):
+
+- **`QueenBirth.mod` (`3777203526`, `Queen Start with Birthing` — RE_Kenshi DLL):** Meitou Client intentionally does not load Windows native RE_Kenshi `.dll` plugins. Logs an actionable error (`INCOMPATIBLE MOD DETECTED`) and shows a one-time startup warning telling you to disable `QueenBirth.mod` in `mods.cfg`.
+- **`QueenBirthing.mod` (`3844431111`, `[Meitou Client] Queen Birthing Port` by `dxseba`, manifest id `dxseba.queenbirthing` — conflicting Meitou code mod):** Standalone Meitou port of `Queen Start with Birthing` that competes directly with Playable Hivers' Queen inventory `GIVE BIRTH` / `ARRANGE` UI, birth commands, and `Exiled Queen` start (and lists `QueenBirth.mod` as a required item). Playable Hivers declares `"incompatible": ["dxseba.queenbirthing"]` in `meitou.json`, so the Meitou Launcher flags the conflict and Meitou's mod loader refuses whichever code mod loads second (with an explicit error + notice) so both DLLs never run together; when Playable Hivers loads first, `IncompatibleModDetector` also logs `INCOMPATIBLE MOD DETECTED` and displays a one-time localized startup warning telling you to disable `QueenBirthing.mod` (and `QueenBirth.mod`) in `mods.cfg`.
+- **`DarkHiveBirthing.mod` (`3786129514`, `Dark Hive Queen Birthing` — RE_Kenshi DLL):** Logs an actionable error, shows a one-time startup warning, and repairs its conflicting `"Dark Hive DQuen"` race rename on `Dark Hive Queen` (`5010537-Dark Hive.mod`). **Disable `DarkHiveBirthing.mod`** and keep **`Dark Hive.mod`** enabled — Playable Hivers provides native Dark Hive Queen birthing out of the box (see [Dark Hive](../lineages/dark-hive.md)).

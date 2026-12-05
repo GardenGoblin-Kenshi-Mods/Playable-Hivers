@@ -53,11 +53,11 @@ readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playab
     alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` starter
     research, 16-material hive structures, and an optional vendor blueprint roll).
 
-    - Built-in, load-order-independent compatibility for **24 Hiver Workshop mods
+    - Built-in, load-order-independent compatibility for **26 Hiver Workshop mods
     & companion patches** (external Hive lineages, `Hives Expanded`, `UWE`, `Ultimate
-    Hive Mod`, `QueenRetexture.mod`, equipment, race unlockers, and Hive building
-    mods) with collapsible per-Hive toggles and automatic mid-save recovery ([Wiki
-    Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
+    Hive Mod`, `QueenRetexture.mod`, equipment, animation/compatibility packs, race
+    unlockers, and Hive building mods) with collapsible per-Hive toggles and automatic
+    mid-save recovery ([Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
 
     - Grants per-Hive raw foods diets (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`,
     modded fish/raw foods) and live bidirectional acid immunity, with racial dialogue
@@ -94,9 +94,10 @@ readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https
 
     ### Optional Compatibility Layers
 
-    - Built-in, load-order-independent compatibility for **24 Hiver Workshop mods
+    - Built-in, load-order-independent compatibility for **26 Hiver Workshop mods
     & companion patches** (external Hiver races, Praetorian/Queen patches, UWE, equipment,
-    and Hive building mods) — see the full [Mod Compatibility Guide](docs/wiki/mod-compatibility.md).
+    animation/compatibility packs, race unlockers, and Hive building mods) — see the
+    full [Mod Compatibility Guide](docs/wiki/mod-compatibility.md).
 
     '
 readme_screenshots: ''

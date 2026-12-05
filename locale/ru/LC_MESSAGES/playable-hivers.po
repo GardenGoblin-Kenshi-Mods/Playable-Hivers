@@ -407,6 +407,12 @@ msgstr "Обнаружен несовместимый мод: DarkHiveBirthing.m
 msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
 msgstr "Обнаружен несовместимый мод: QueenBirth.mod (RE_Kenshi). Отключите его — Playable Hivers полностью заменяет его."
 
+msgid "Incompatible mod detected: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Disable it — Playable Hivers replaces it natively."
+msgstr "Обнаружен несовместимый мод: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Отключите его — Playable Hivers полностью заменяет его."
+
+msgid "Load order warning: Animation - Collection Pack.mod is loaded after Hiver race/equipment mods. Move it above race and armor mods."
+msgstr "Предупреждение о порядке загрузки: Animation - Collection Pack.mod загружен после модов на расы/снаряжение Улья. Переместите его выше модов на расы и броню."
+
 msgid "Join the Hive (recruit)"
 msgstr "Присоединиться к Улью (вербовка)"
 

@@ -37,9 +37,10 @@ internal static class CompatRaceMechanics
         HiveLineageRegistry.VanillaHivePrinceId,
     ];
 
-    /// <summary>Returns whether <c>Hiver Shell</c> (<c>1532526-Hiver Shell Experiment.mod</c>) is loaded in <paramref name="data"/>.</summary>
+    /// <summary>Returns whether a real (non-phantom-stub) <c>Hiver Shell</c> (<c>1532526-Hiver Shell Experiment.mod</c>) armour record is loaded in <paramref name="data"/>.</summary>
     public static bool HasHiverShellItem(GameDatabase data) =>
-        data.Find(HiverShellId) is { Type: FcsRecordType.Armour };
+        data.Find(HiverShellId) is { Type: FcsRecordType.Armour } armour
+        && CompatEditSession.IsRealRecord(armour);
 
     public const int SpecialFoodItemFunction = 15;
     public const string RawMeatId = "42243-rebirth.mod";
@@ -283,6 +284,9 @@ internal static class CompatRaceMechanics
                      .OfType(FcsRecordType.Armour)
                      .OrderBy(static r => r.StringId, StringComparer.Ordinal))
         {
+            if (CompatEditSession.IsPhantomStub(armour))
+                continue;
+
             int slot = armour.GetInt("slot", -1);
 
             // 2. Head slot (slot == 3) when Hiver Shell is loaded: exclude Soldiers & Praetorians from normal helmets.
@@ -430,7 +434,8 @@ internal static class CompatRaceMechanics
         return queen.GetReferences("natural armour").Any(r =>
             (string.Equals(r.TargetStringId, HiverExoskeletonId, StringComparison.Ordinal)
                 || string.Equals(r.TargetStringId, HiverShellId, StringComparison.Ordinal))
-            && data.Find(r.TargetStringId) is { Type: FcsRecordType.Armour });
+            && data.Find(r.TargetStringId) is { Type: FcsRecordType.Armour } armour
+            && CompatEditSession.IsRealRecord(armour));
     }
 
     /// <summary>
@@ -456,7 +461,8 @@ internal static class CompatRaceMechanics
             .Select(static r => r.TargetStringId)
             .Where(id => (string.Equals(id, HiverExoskeletonId, StringComparison.Ordinal)
                     || string.Equals(id, HiverShellId, StringComparison.Ordinal))
-                && session.Data.Find(id) is { Type: FcsRecordType.Armour })
+                && session.Data.Find(id) is { Type: FcsRecordType.Armour } armour
+                && CompatEditSession.IsRealRecord(armour))
             .Distinct(StringComparer.Ordinal)
             .OrderBy(static id => id, StringComparer.Ordinal)
             .ToList();

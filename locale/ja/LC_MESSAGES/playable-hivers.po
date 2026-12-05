@@ -407,6 +407,12 @@ msgstr "非互換MODを検出：DarkHiveBirthing.mod（RE_Kenshi）。無効化�
 msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
 msgstr "非互換MODを検出：QueenBirth.mod（RE_Kenshi）。無効化してください — Playable Hivers が完全にネイティブ置換します。"
 
+msgid "Incompatible mod detected: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Disable it — Playable Hivers replaces it natively."
+msgstr "非互換MODを検出：QueenBirthing.mod（[Meitou Client] Queen Birthing Port）。無効化してください — Playable Hivers が完全にネイティブ置換します。"
+
+msgid "Load order warning: Animation - Collection Pack.mod is loaded after Hiver race/equipment mods. Move it above race and armor mods."
+msgstr "ロード順の警告：Animation - Collection Pack.mod がハイブ種族・装備MODより後に読み込まれています。種族・防具MODより上に移動してください。"
+
 msgid "Join the Hive (recruit)"
 msgstr "ハイブに加わる（勧誘）"
 

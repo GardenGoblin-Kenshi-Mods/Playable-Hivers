@@ -1,5 +1,12 @@
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Meitou.Content;
+using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
+using Meitou.Modding;
 using PlayableHivers.Compatibility;
 using Xunit;
 
@@ -55,6 +62,203 @@ public sealed class DuplicateAndIncompatibleModTests
         Assert.Equal(3.0f, phDarkQueen.GetFloat("hunger rate"), precision: 2);
         Assert.Equal(80, phDarkQueen.GetInt("speed min skill"));
         Assert.Equal(135, phDarkQueen.GetInt("speed max skill"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void QueenBirthingMeitouPortTriggersExplicitErrorAndStartupWarning(bool portBeforePlayableHivers)
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = CompatTestHarness.BuildPlayableHiversStub();
+        var queenBirthingPort = new FcsFile
+        {
+            Author = "dxseba",
+            Description = "[Meitou Client] Queen Birthing Port",
+            NextId = 10,
+        };
+
+        var db = portBeforePlayableHivers
+            ? harness.Load(("gamedata.base", vanilla), ("QueenBirthing.mod", queenBirthingPort), ("PlayableHivers.mod", ph))
+            : harness.Load(("gamedata.base", vanilla), ("PlayableHivers.mod", ph), ("QueenBirthing.mod", queenBirthingPort));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+
+        Assert.Contains(result.Errors, e =>
+            e.Contains("QueenBirthing.mod", StringComparison.Ordinal)
+            && e.Contains("3844431111", StringComparison.Ordinal));
+        Assert.Contains(lineages.GetIncompatibleWarnings(), w =>
+            w.Contains("QueenBirthing.mod", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void MeitouManifestDeclaresQueenBirthingPortIncompatibleAndLauncherCheckFlagsBothOrders()
+    {
+        string modRoot = LocatePlayableHiversRoot();
+        var playableHiversManifest = CodeModManifest.Read(Path.Combine(modRoot, ModList.CodeManifestFile));
+
+        Assert.Contains(
+            playableHiversManifest.Incompatible,
+            conflict => string.Equals(conflict.Id, "dxseba.queenbirthing", StringComparison.Ordinal));
+
+        var queenBirthingManifest = new CodeModManifest(
+            Id: "dxseba.queenbirthing",
+            ApiVersion: 2,
+            Assemblies: ["QueenBirthing.dll"],
+            Entry: "Meitou.QueenBirthing.QueenBirthingMod")
+        {
+            GameVersion = CodeModVersionRange.Parse(">=0.22.2"),
+        };
+
+        var phEntry = new CodeModEntry("PlayableHivers", playableHiversManifest, Enabled: true);
+        var qbEntry = new CodeModEntry("QueenBirthing", queenBirthingManifest, Enabled: true);
+
+        // Launcher / loader check when Playable Hivers loads first: QueenBirthing is refused.
+        var problemsPhFirst = CodeModChecks.Check([phEntry, qbEntry]);
+        Assert.False(problemsPhFirst.ContainsKey("PlayableHivers"));
+        Assert.True(problemsPhFirst.TryGetValue("QueenBirthing", out var qbProblems));
+        Assert.Contains(qbProblems, p =>
+            p.Contains("incompatible", StringComparison.OrdinalIgnoreCase)
+            && p.Contains("playable-hivers", StringComparison.Ordinal));
+
+        // Launcher / loader check when QueenBirthing loads first: Playable Hivers is refused (preventing dual-DLL collision).
+        var problemsQbFirst = CodeModChecks.Check([qbEntry, phEntry]);
+        Assert.False(problemsQbFirst.ContainsKey("QueenBirthing"));
+        Assert.True(problemsQbFirst.TryGetValue("PlayableHivers", out var phProblems));
+        Assert.Contains(phProblems, p =>
+            p.Contains("incompatible", StringComparison.OrdinalIgnoreCase)
+            && p.Contains("dxseba.queenbirthing", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ModHostRefusesIncompatibleQueenBirthingPortInBothLoadOrdersOffline(bool queenBirthingFirst)
+    {
+        string tempRoot = Directory.CreateTempSubdirectory("ph-qb-incompat-").FullName;
+        try
+        {
+            var playableHiversMod = StageRealPlayableHiversMod(tempRoot);
+            var queenBirthingMod = StageStubQueenBirthingPortMod(tempRoot);
+
+            ModInfo[] order = queenBirthingFirst
+                ? [queenBirthingMod, playableHiversMod]
+                : [playableHiversMod, queenBirthingMod];
+
+            var host = ModHost.Prepare(order);
+
+            if (queenBirthingFirst)
+            {
+                Assert.True(host.Refused.TryGetValue("PlayableHivers", out string? reason));
+                Assert.Contains("incompatible", reason, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("dxseba.queenbirthing", reason, StringComparison.Ordinal);
+                Assert.Contains(host.Notices, n =>
+                    n.Contains("PlayableHivers", StringComparison.Ordinal)
+                    && n.Contains("dxseba.queenbirthing", StringComparison.Ordinal));
+                Assert.False(host.Refused.ContainsKey("QueenBirthing"));
+            }
+            else
+            {
+                Assert.True(host.Refused.TryGetValue("QueenBirthing", out string? reason));
+                Assert.Contains("incompatible", reason, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("playable-hivers", reason, StringComparison.Ordinal);
+                Assert.Contains(host.Notices, n =>
+                    n.Contains("QueenBirthing", StringComparison.Ordinal)
+                    && n.Contains("playable-hivers", StringComparison.Ordinal));
+                Assert.False(host.Refused.ContainsKey("PlayableHivers"));
+            }
+        }
+        finally
+        {
+            TryDeleteDirectory(tempRoot);
+        }
+    }
+
+    [Fact]
+    public void RealSubscribedQueenBirthingWorkshopFilesRefusedByModHostAndDetectedInDataPhase()
+    {
+        string? workshopRoot = TryLocateSteamWorkshopRoot();
+        string? queenBirthingDir = workshopRoot is null ? null : Path.Combine(workshopRoot, "3844431111");
+        string? queenBirthingModPath = queenBirthingDir is null ? null : Path.Combine(queenBirthingDir, "QueenBirthing.mod");
+        string? queenBirthingManifestPath = queenBirthingDir is null ? null : Path.Combine(queenBirthingDir, ModList.CodeManifestFile);
+        if (queenBirthingModPath is null || queenBirthingManifestPath is null
+            || !File.Exists(queenBirthingModPath) || !File.Exists(queenBirthingManifestPath))
+        {
+            Assert.Skip("Subscribed Steam Workshop item 3844431111 ([Meitou Client] Queen Birthing Port) not present on this machine.");
+        }
+
+        // Verify the real Workshop manifest matches the incompatible ID declared in Playable Hivers' meitou.json.
+        var realPortManifest = CodeModManifest.Read(queenBirthingManifestPath);
+        Assert.Equal("dxseba.queenbirthing", realPortManifest.Id);
+
+        string tempRoot = Directory.CreateTempSubdirectory("ph-qb-real-").FullName;
+        try
+        {
+            var playableHiversMod = StageRealPlayableHiversMod(tempRoot);
+            var realQueenBirthingMod = new ModInfo("QueenBirthing", queenBirthingModPath, ModSource.Workshop);
+
+            // Real ModHost.Prepare order 1: PlayableHivers first -> real QueenBirthing.dll is refused before loading.
+            var hostPhFirst = ModHost.Prepare([playableHiversMod, realQueenBirthingMod]);
+            Assert.False(hostPhFirst.Refused.ContainsKey("PlayableHivers"));
+            Assert.True(hostPhFirst.Refused.TryGetValue("QueenBirthing", out string? qbRefusal));
+            Assert.Contains("incompatible", qbRefusal, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("playable-hivers", qbRefusal, StringComparison.Ordinal);
+            Assert.Contains(hostPhFirst.Notices, n =>
+                n.Contains("QueenBirthing", StringComparison.Ordinal)
+                && n.Contains("playable-hivers", StringComparison.Ordinal));
+
+            // Real ModHost.Prepare order 2: real 3844431111 QueenBirthing.dll first -> PlayableHivers is refused before loading.
+            var hostQbFirst = ModHost.Prepare([realQueenBirthingMod, playableHiversMod]);
+            Assert.False(hostQbFirst.Refused.ContainsKey("QueenBirthing"));
+            Assert.True(hostQbFirst.Refused.TryGetValue("PlayableHivers", out string? phRefusal));
+            Assert.Contains("incompatible", phRefusal, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("dxseba.queenbirthing", phRefusal, StringComparison.Ordinal);
+            Assert.Contains(hostQbFirst.Notices, n =>
+                n.Contains("PlayableHivers", StringComparison.Ordinal)
+                && n.Contains("dxseba.queenbirthing", StringComparison.Ordinal));
+
+            // Real binary FCS files: load actual 3844431111/QueenBirthing.mod (and 3777203526/QueenBirth.mod if subscribed)
+            // into GameDatabase and verify IncompatibleModDetector fires explicit errors + player callouts.
+            string vanillaPath = Path.Combine(tempRoot, "gamedata.base");
+            string phModPath = Path.Combine(tempRoot, "PlayableHivers.mod");
+            FcsWriter.WriteFile(CompatTestHarness.BuildVanillaBase(), vanillaPath);
+            FcsWriter.WriteFile(CompatTestHarness.BuildPlayableHiversStub(), phModPath);
+
+            var loadOrder = new LoadOrder();
+            loadOrder.Entries.Add(new LoadOrderEntry("gamedata.base", vanillaPath));
+            loadOrder.Entries.Add(new LoadOrderEntry("PlayableHivers.mod", phModPath));
+            loadOrder.Entries.Add(new LoadOrderEntry("QueenBirthing.mod", queenBirthingModPath));
+
+            string queenBirthModPath = Path.Combine(workshopRoot!, "3777203526", "QueenBirth.mod");
+            bool hasQueenBirth = File.Exists(queenBirthModPath);
+            if (hasQueenBirth)
+                loadOrder.Entries.Add(new LoadOrderEntry("QueenBirth.mod", queenBirthModPath));
+
+            var db = GameDatabase.Load(loadOrder);
+            var result = CompatTestHarness.RunDataPhase(db);
+            var lineages = HiveLineageRegistry.ForDatabase(db);
+
+            Assert.Contains(result.Errors, e =>
+                e.Contains("QueenBirthing.mod", StringComparison.Ordinal)
+                && e.Contains("3844431111", StringComparison.Ordinal));
+            Assert.Contains(lineages.GetIncompatibleWarnings(), w =>
+                string.Equals(w, IncompatibleModDetector.QueenBirthingPortWarningMessage, StringComparison.Ordinal));
+
+            if (hasQueenBirth)
+            {
+                Assert.Contains(result.Errors, e =>
+                    e.Contains("QueenBirth.mod", StringComparison.Ordinal)
+                    && e.Contains("3777203526", StringComparison.Ordinal));
+                Assert.Contains(lineages.GetIncompatibleWarnings(), w =>
+                    w.Contains("QueenBirth.mod", StringComparison.Ordinal));
+            }
+        }
+        finally
+        {
+            TryDeleteDirectory(tempRoot);
+        }
     }
 
     [Fact]
@@ -146,5 +350,140 @@ public sealed class DuplicateAndIncompatibleModTests
         r.Filenames["male mesh"] = "data/character/meshes/hiver.mesh";
         r.Filenames["editor limits"] = "data/character/hive.limits";
         return r;
+    }
+
+    static string LocatePlayableHiversRoot()
+    {
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            if (File.Exists(Path.Combine(current.FullName, ModList.CodeManifestFile)))
+                return current.FullName;
+
+            current = current.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate Playable Hivers root containing meitou.json.");
+    }
+
+    static ModInfo StageRealPlayableHiversMod(string root)
+    {
+        string modRoot = LocatePlayableHiversRoot();
+        string folder = Directory.CreateDirectory(Path.Combine(root, "PlayableHivers")).FullName;
+
+        // PlayableHivers.dll sits in the test host's TRUSTED_PLATFORM_ASSEMBLIES because the test project
+        // references PlayableHivers.csproj, so ModLoadContext.IsShipped rejects that assembly filename in-process.
+        // Preserve every real manifest field from mods/playable-hivers/meitou.json (id, apiVersion, version,
+        // incompatible, gameVersion) and point assemblies/entry at a thin unique delegating IMod entry assembly.
+        var manifestNode = JsonNode.Parse(File.ReadAllText(Path.Combine(modRoot, ModList.CodeManifestFile)))!.AsObject();
+        string suffix = Guid.NewGuid().ToString("N");
+        string probeAssemblyName = $"PlayableHiversCompatProbe_{suffix}";
+        string probeAssemblyFile = probeAssemblyName + ".dll";
+        string probeTypeName = "PlayableHiversCompatProbe";
+        EmitEmptyIModAssembly(Path.Combine(folder, probeAssemblyFile), probeAssemblyName, probeTypeName);
+
+        manifestNode["assemblies"] = new JsonArray(probeAssemblyFile);
+        manifestNode["entry"] = probeTypeName;
+        File.WriteAllText(
+            Path.Combine(folder, ModList.CodeManifestFile),
+            manifestNode.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+
+        string modFilePath = Path.Combine(folder, "PlayableHivers.mod");
+        FcsWriter.WriteFile(CompatTestHarness.BuildPlayableHiversStub(), modFilePath);
+        return new ModInfo("PlayableHivers", modFilePath, ModSource.Local);
+    }
+
+    static ModInfo StageStubQueenBirthingPortMod(string root)
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(root, "QueenBirthing")).FullName;
+        string manifestJson = """
+            {
+              "id": "dxseba.queenbirthing",
+              "apiVersion": 2,
+              "assemblies": ["QueenBirthing.dll"],
+              "entry": "Meitou.QueenBirthing.QueenBirthingMod",
+              "gameVersion": ">=0.22.2"
+            }
+            """;
+        File.WriteAllText(Path.Combine(folder, ModList.CodeManifestFile), manifestJson);
+        EmitEmptyIModAssembly(Path.Combine(folder, "QueenBirthing.dll"), "QueenBirthing", "Meitou.QueenBirthing.QueenBirthingMod");
+
+        string modFilePath = Path.Combine(folder, "QueenBirthing.mod");
+        FcsWriter.WriteFile(new FcsFile { Author = "dxseba", Description = "", NextId = 10 }, modFilePath);
+        return new ModInfo("QueenBirthing", modFilePath, ModSource.Workshop);
+    }
+
+    static void EmitEmptyIModAssembly(string destinationPath, string assemblyName, string typeName)
+    {
+        var assemblyBuilder = new PersistedAssemblyBuilder(new AssemblyName(assemblyName), typeof(object).Assembly);
+        var moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyName);
+        var typeBuilder = moduleBuilder.DefineType(
+            typeName,
+            TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.Class,
+            typeof(object),
+            [typeof(IMod)]);
+
+        typeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
+
+        var initializeMethod = typeBuilder.DefineMethod(
+            nameof(IMod.Initialize),
+            MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.Final | MethodAttributes.HideBySig | MethodAttributes.NewSlot,
+            typeof(void),
+            [typeof(ModContext)]);
+        initializeMethod.GetILGenerator().Emit(OpCodes.Ret);
+
+        typeBuilder.CreateType();
+        assemblyBuilder.Save(destinationPath);
+    }
+
+    static string? TryLocateSteamWorkshopRoot()
+    {
+        string? envDir = Environment.GetEnvironmentVariable("KENSHI_WORKSHOP_DIR");
+        if (!string.IsNullOrWhiteSpace(envDir) && Directory.Exists(envDir))
+            return envDir;
+
+        string? kenshiPath = Environment.GetEnvironmentVariable("KENSHI_PATH");
+        if (!string.IsNullOrWhiteSpace(kenshiPath))
+        {
+            string? steamapps = Directory.GetParent(kenshiPath)?.Parent?.FullName;
+            if (steamapps is not null)
+            {
+                string candidate = Path.Combine(steamapps, "workshop", "content", "233860");
+                if (Directory.Exists(candidate))
+                    return candidate;
+            }
+        }
+
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrWhiteSpace(home))
+        {
+            string[] candidates =
+            [
+                Path.Combine(home, ".local", "share", "Steam", "steamapps", "workshop", "content", "233860"),
+                Path.Combine(home, ".steam", "steam", "steamapps", "workshop", "content", "233860"),
+            ];
+            foreach (string candidate in candidates)
+            {
+                if (Directory.Exists(candidate))
+                    return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+                Directory.Delete(path, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 }
