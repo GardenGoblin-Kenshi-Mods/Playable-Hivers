@@ -29,9 +29,8 @@ All Playable Hivers options live in-game under **Settings → Mods → Playable 
 
 | Setting Label | Type / Range | Default | Visibility | Scope & Gameplay Effect |
 | --- | --- | --- | --- | --- |
-| **Enable custom Hive starts** | Toggle (`On` / `Off`) | `On` | Always visible | **Live.** Shows or hides **Exiled Queen**, **Exiled Troupe**, and **Deadhive Queen** in New Game. Vanilla **The Hive Exile** remains available. |
-| **Starter Hive Buildings research** | Toggle (`On` / `Off`) | `On` | Always visible | **Live (New Game).** Unlocks **Hive Buildings** research at start for Hive starts. Turn Off for blueprint progression. |
-| **Starter Hive Technology research** | Toggle (`On` / `Off`) | `Off` | Visible when `HiveBuildings.mod` is loaded | **Live (New Game).** Unlocks `HiveBuildings.mod`'s **Hive Technology** and **Campfire Cooking** research on Hive starts. |
+| **Enable custom Hive starts** | Toggle (`On` / `Off`) | `On` | Always visible | **Live.** Shows or hides **Exiled Queen**, **Exiled Troupe**, **Deadhive Queen**, and **Fog Prince** in New Game. Vanilla **The Hive Exile** remains available. |
+| **Starter Hive Buildings research** | Toggle (`On` / `Off`) | `On` | Always visible | **Live (New Game).** Unlocks **Hive Buildings** research (including any enabled Hive building mod integrations) at start for Hive starts. Turn Off for blueprint progression. |
 | **All-Hivers test start** | Toggle (`On` / `Off`) | `Off` | Always visible | **Live.** Adds the **All Hivers (Test)** start (one character of every loaded Playable Hivers race/subrace grouped one squad per Hive at The Hub). Also enabled when `MEITOU_PLAYABLE_HIVERS_DEBUG=1`. |
 
 ---
@@ -62,7 +61,7 @@ See [Hive Birth & Reproduction](../mechanics/hive-birth.md) for full gameplay de
 
 ---
 
-## Feeding {#feeding}
+## Predatory Feeding {#feeding}
 
 See [Predatory Feeding](../mechanics/predatory-feeding.md) for exact formulas and gameplay tradeoffs.
 
@@ -139,3 +138,5 @@ All settings below are **Restart**-scoped data-phase controls and stay completel
 | **Compatibility — Universal Wasteland Expansion** | **Apply UWE Hiver heads, Leisure anims & bed AI** | `On` | `Universal Wasteland Expansion.mod` loaded | Propagates UWE's expanded Hiver head variants (`+26` Southern, `+8` Deadhive), body mask, `Leisure Objects` animations, and `get out of bed` AI goal onto UWE-touched Hivers. |
 | **Compatibility — Universal Wasteland Expansion** | **Apply UWE Hive trader & Wrath of the Fog hooks** | `On` | `Universal Wasteland Expansion.mod` loaded | Gates UWE's expanded Hive traders/bars/caravans with per-Hive Western trade toggles, registers `The Southern Hive Exile` for starter research, and aligns Deadhive race-group parity for `Wrath of the Fog`. |
 | **Compatibility — Universal Wasteland Expansion** | **Extend UWE universal mechanics to external Hive mods** | `Off` | `Universal Wasteland Expansion.mod` loaded | Optional opt-in: extends enabled UWE universal combat/animation/AI mechanics (`FISTS- hiver`, `Leisure Objects`, `get out of bed`, Praetorian extra attack slots) to other external playable Hive mods without altering their lineage stats. |
+| **Compatibility — Hive Buildings** | **Include Hive Buildings mod in Hive Buildings tech** | `On` | `HiveBuildings.mod` loaded | Merges `HiveBuildings.mod`'s `Hive Technology` and `Campfire Cooking` dwellings, furniture, and campfire cooking unlocks into Playable Hivers' **Hive Buildings** starter/blueprint research. Turn Off to leave them on `HiveBuildings.mod`'s own research tree. |
+| **Compatibility — Hoser's Hive Buildings** | **Include Hoser's Hive Buildings in Hive Buildings tech** | `On` | `Hoser_Hive_Buildings.mod` loaded | Merges `Hoser_Hive_Buildings.mod`'s hive huts, towers, walls, and gates into Playable Hivers' **Hive Buildings** starter/blueprint research without unlocking unrelated vanilla research tiers. Turn Off to leave them on vanilla research tiers. |

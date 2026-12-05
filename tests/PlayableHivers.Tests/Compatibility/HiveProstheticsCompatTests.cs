@@ -29,8 +29,29 @@ public sealed class HiveProstheticsCompatTests
         };
         prostheticsMod.Records.Add(roboticArm);
 
+        // Also test a Western-Hiver-restricted LimbReplacement (from vanilla/base) to ensure EquipmentCompat
+        // actively propagates race-restricted prosthetics to Southern, Deadhive, and Queens when whitelisted.
+        const string restrictedLimbId = "50002-gamedata.base";
+        var restrictedLimb = new FcsRecord
+        {
+            StringId = restrictedLimbId,
+            RecordType = FcsRecordType.LimbReplacement,
+            Name = "Hiver Specialist Arm",
+        };
+        restrictedLimb.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.HivesExpandedWesternPraetorianId, 0, 0, 0),
+        ];
+
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        vanilla.Records.Add(restrictedLimb);
+
         var db = harness.Load(
-            ("vanilla.mod", CompatTestHarness.BuildVanillaBase()),
+            ("gamedata.base", vanilla),
             ("Hiver_Expansion.mod", CompatTestHarness.BuildHivesExpandedMod()),
             ("Hive Prosthetics.mod", prostheticsMod),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
@@ -38,6 +59,7 @@ public sealed class HiveProstheticsCompatTests
         Assert.Empty(run.Errors);
 
         var limbRecord = db.Find(HiveProstheticArmId)!;
+        var restrictedRecord = db.Find(restrictedLimbId)!;
         foreach (string raceId in new[]
         {
             CompatTestHarness.VanillaHiveWorkerId,
@@ -56,6 +78,7 @@ public sealed class HiveProstheticsCompatTests
         })
         {
             Assert.True(RaceLimiter.Allows(limbRecord, db.Find(raceId)!), $"Expected {raceId} to be allowed to equip {HiveProstheticArmId}.");
+            Assert.True(RaceLimiter.Allows(restrictedRecord, db.Find(raceId)!), $"Expected {raceId} to inherit restricted {restrictedLimbId} via EquipmentCompat.");
         }
     }
 

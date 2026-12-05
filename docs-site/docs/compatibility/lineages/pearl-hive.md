@@ -45,4 +45,5 @@ Playable Hivers activates only the castes actually provided by your installed mo
 
 - **With Ultimate Hive Mod:** If you want Pearl Hive's original `4.0–5.0` heal rate and `0.15` bleed rate instead of UHM's stat rebalance, turn **Compatibility — Ultimate Hive Mod → Apply UHM Hive & Queen stat rebalance** Off and restart.
 - **Playstyle:** Pearl Hivers' fragile HP makes early-game skirmishes punishing, so leverage their high healing rate and low bleed to recover rapidly between fights, and use `DustStorm` immunity to travel and settle safely in desert/duststorm zones.
+- **Companion-patch requirement:** `Pearl queen patch.mod` and `Pearl Hive Praetorian.mod` require `Pearl Hive.mod` to be loaded; if either companion patch is loaded alone without base Pearl Hive castes, Playable Hivers skips registering it cleanly rather than letting a Pearl Queen birth Western Hivers.
 - **Safe mid-save removal:** Toggling **Enable Pearl Hive compatibility** Off or removing Pearl mods recovers characters cleanly via [Save Safety](../save-safety.md).

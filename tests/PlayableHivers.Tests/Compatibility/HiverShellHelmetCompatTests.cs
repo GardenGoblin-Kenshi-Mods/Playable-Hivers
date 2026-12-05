@@ -7,9 +7,10 @@ using Xunit;
 namespace PlayableHivers.Tests.Compatibility;
 
 /// <summary>
-/// Verifies standardized <c>no hats = true</c> enforced wholesale post-FCS-merge across all playable Hive
-/// Soldiers and Praetorians (including when <c>Just a Hiver Mod</c> or <c>Ultimate Hive Mod</c> attempts
-/// to unlock headgear slots).
+/// Verifies unified post-FCS-merge Hiver headgear and shirt rules: vanilla <c>no hats = true</c> on Soldiers
+/// and Praetorians when <c>Hiver Shell</c> is absent, automatic <c>Hiver Shell</c>-only unlock for all playable
+/// Hivers/Soldiers/Praetorians when any mod provides <c>Hiver Shell</c> (excluding normal helmets), and
+/// non-Queen Hiver shirt / <c>Hiver Exoskeleton</c> access while preserving vanilla Human shirt exclusions.
 /// </summary>
 public sealed class HiverShellHelmetCompatTests
 {

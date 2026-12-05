@@ -18,7 +18,7 @@ All Praetorian meshes, Hiver armor sets, research tiers, and body morphs belong 
 
 ### Preserved natively from Hives Expanded
 
-- **Giant Praetorian anatomy & visuals:** Preserves Hives Expanded's giant Praetorian stats (`300–600 HP`), `hunger rate = 3.0`, `no hats / no shirts / no shoes`, custom meshes, and `editor limits`.
+- **Giant Praetorian anatomy & visuals:** Preserves Hives Expanded's giant Praetorian stats (`300–600 HP`), `hunger rate = 3.0`, `no shoes = true`, custom meshes, and `editor limits`. (Playable Hivers' unified equipment reconciliation unlocks `no shirts = false` on all non-Queen Hivers for Hiver-whitelisted shirts while preserving Human shirt exclusions, and keeps `no hats = true` unless a mod providing `Hiver Shell` is loaded.)
 - **Hive Armor Tier 1–3 research, Soldier Plate armor, & NPC campaigns:** Hives Expanded's NPC Hive armor loadouts, armor research, and NPC Queen rescue/revenge campaigns remain completely untouched.
 
 ### Added & integrated by Playable Hivers

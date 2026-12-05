@@ -4,10 +4,13 @@ using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.Gameplay.Combat;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Combat;
 using Meitou.Simulation.Crime;
 using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Factions;
@@ -15,6 +18,7 @@ using Meitou.Simulation.Kidnap;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
+using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
 using Xunit;
 
@@ -23,6 +27,7 @@ namespace PlayableHivers.Tests;
 public sealed class FogmenFeedingTests
 {
     static RaceData FogWorkerRace() => new() { StringId = FogmenRaces.PlayableWorkerId, Name = "Fog Worker Drone" };
+    static RaceData SouthernWorkerRace() => new() { StringId = HiverRaceRegistry.SouthernWorkerId, Name = "South Hive Worker Drone" };
     static RaceData HumanRace() => new() { StringId = "17-gamedata.quack", Name = "Greenlander" };
     static RaceData SkeletonRace() => new() { StringId = "22-gamedata.base", Name = "Skeleton", IsRobot = true };
 
@@ -346,6 +351,7 @@ public sealed class FogmenFeedingTests
 
         fullExact.Cold.Medical!.Hunger = MedicalState.MaxHunger;
         fullDecayed.Cold.Medical!.Hunger = 2.995f; // freshly-full (~299.5 after 1-2s decay)
+        digestingToFull.Cold.Stats = new CharacterStats();
         digestingToFull.Cold.Medical!.Hunger = 2.75f;
         digestingToFull.Cold.Medical!.Fed = 0.25f;
         hungry.Cold.Medical!.Hunger = 2.50f;
@@ -354,27 +360,74 @@ public sealed class FogmenFeedingTests
         corpse.Cold.Race = HumanRace();
         corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
 
+        // Select digestingToFull so WorldPublish populates CharacterSnapshot.Hud.Fed (M-4).
+        testWorld.World.Player.Selection.Add(digestingToFull.Id);
         testWorld.RunTicks(1);
         var snapshot = testWorld.World.Snapshot;
         Assert.NotNull(snapshot);
         var cache = new FogmenSnapshotCache();
         cache.Update(snapshot);
 
-        // UI cache filters out fullExact and fullDecayed, keeping only genuinely hungry Fogmen.
-        var eligible = cache.CollectEligibleFeeders([fullExact.Id, fullDecayed.Id, hungry.Id], corpse.Id);
+        // UI cache filters out fullExact, fullDecayed, and selected digestingToFull, keeping only genuinely hungry Fogmen.
+        var eligible = cache.CollectEligibleFeeders([fullExact.Id, fullDecayed.Id, digestingToFull.Id, hungry.Id], corpse.Id);
         Assert.Equal([hungry.Id], eligible);
+        var fullDigesting = cache.CollectFullFeeders([digestingToFull.Id], corpse.Id, bridge, isDeadTarget: true);
+        Assert.Equal([digestingToFull.Id], fullDigesting);
 
-        // Selecting only already-full Fogmen hides the Feed menu verb completely.
+        // Selecting only already-full feeding-capable Fogmen surfaces Feed as Unavailable (greyed out)
+        // so the player can tell feeding is enabled and the target is valid, rather than vanishing silently.
         var targetSnapshot = snapshot.Characters.Single(character => character.Id == corpse.Id);
         var feedUi = new FogmenFeedUi(bridge, cache, _ => { });
+        var fullOnlyDispatched = new List<SimCommand>();
         var fullOnlyContext = new UiMenuContext(
             target: targetSnapshot,
             selected: [fullExact.Id, fullDecayed.Id],
             cursor: Vector2.Zero,
             shift: static () => false,
             tick: () => testWorld.World.Tick,
-            enqueue: _ => { });
+            enqueue: fullOnlyDispatched.Add);
+        var fullOnlyVerbs = feedUi.Verbs(fullOnlyContext).ToList();
+        var fullOnlyVerb = Assert.Single(fullOnlyVerbs);
+        Assert.Equal(FogmenFeedTypes.FeedVerbCaption, fullOnlyVerb.Caption);
+        Assert.True(fullOnlyVerb.Unavailable, "Full-only selection should render Feed as Unavailable (greyed out).");
+
+        // Clicking the unavailable row (Faithful mode) dispatches at most ONE command so "Already full." posts once (M-3).
+        fullOnlyVerb.Choose();
+        Assert.Single(fullOnlyDispatched);
+
+        // Shift-clicking the unavailable row (Greyed mode) is a clean no-op with zero commands dispatched (M-3).
+        var shiftDispatched = new List<SimCommand>();
+        var fullOnlyShiftContext = new UiMenuContext(
+            target: targetSnapshot,
+            selected: [fullExact.Id, fullDecayed.Id],
+            cursor: Vector2.Zero,
+            shift: static () => true,
+            tick: () => testWorld.World.Tick,
+            enqueue: shiftDispatched.Add);
+        var shiftVerb = Assert.Single(feedUi.Verbs(fullOnlyShiftContext));
+        Assert.True(shiftVerb.Unavailable);
+        shiftVerb.Choose();
+        Assert.Empty(shiftDispatched);
+
+        // Mixed selection (full + hungry) keeps Feed enabled and dispatches ONLY to the hungry feeder.
+        var mixedDispatched = new List<SimCommand>();
+        var mixedContext = new UiMenuContext(
+            target: targetSnapshot,
+            selected: [fullExact.Id, hungry.Id],
+            cursor: Vector2.Zero,
+            shift: static () => false,
+            tick: () => testWorld.World.Tick,
+            enqueue: mixedDispatched.Add);
+        var mixedVerb = Assert.Single(feedUi.Verbs(mixedContext));
+        Assert.False(mixedVerb.Unavailable);
+        mixedVerb.Choose();
+        var mixedCmd = Assert.IsType<FogmenFeedCommand>(Assert.Single(mixedDispatched));
+        Assert.Equal(hungry.Id, mixedCmd.Feeder);
+
+        // When the Hive's feeding toggle is Off, even full Hivers see NO Feed verb at all.
+        settings.DeadhiveConsumeCorpses = false;
         Assert.Empty(feedUi.Verbs(fullOnlyContext));
+        settings.DeadhiveConsumeCorpses = true;
 
         // Even if FogmenFeedCommand is dispatched directly for fullExact, fullDecayed, or digestingToFull,
         // none of them start feeding or move toward the distant corpse.
@@ -462,7 +515,7 @@ public sealed class FogmenFeedingTests
         Assert.Empty(feedUi.Verbs(crawlingContext));
     }
 
-    static GameRecord CreateRaceRecord(string stringId, string name)
+    static GameRecord CreateRaceRecord(string stringId, string name, bool isRobot = false)
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"ph-race-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
@@ -470,7 +523,10 @@ public sealed class FogmenFeedingTests
         {
             string modPath = Path.Combine(tempDir, "race.mod");
             var mod = new FcsFile { Author = "Test", Description = "Single race record", NextId = 1 };
-            mod.Records.Add(new FcsRecord { StringId = stringId, RecordType = FcsRecordType.Race, Name = name });
+            var rec = new FcsRecord { StringId = stringId, RecordType = FcsRecordType.Race, Name = name };
+            if (isRobot)
+                rec.Bools["is robot"] = true;
+            mod.Records.Add(rec);
             FcsWriter.WriteFile(mod, modPath);
             var order = new LoadOrder();
             order.Entries.Add(new LoadOrderEntry("race.mod", modPath));
@@ -813,6 +869,456 @@ public sealed class FogmenFeedingTests
         }
     }
 
+    sealed class SpyCrimeObserver(List<CrimeEvent> events) : ITickSystem, ICrimeObserver
+    {
+        public void CrimeNoted(World world, in CrimeEvent crime) => events.Add(crime);
+    }
+
+    sealed class SpyDeathObserver(List<CharacterDeath> deaths) : ITickSystem, ICharacterDeathObserver
+    {
+        public void Died(World world, in CharacterDeath death) => deaths.Add(death);
+    }
+
+    [Fact]
+    public void FeedUiAndSystemEnforceInBedPlayerFactionAndRoboticFeederParity()
+    {
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedOnIncapacitated = true };
+        var bridge = new SettingsBridge(settings);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+
+        using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], publishSnapshots: true);
+        testWorld.World.Player.Faction = 0;
+
+        var fogRaceRecord = CreateRaceRecord(FogmenRaces.PlayableWorkerId, "Deadhive Worker");
+        var robotQueenRecord = CreateRaceRecord(HiverRaceRegistry.DeadhiveQueenId, "Deadhive Queen", isRobot: true);
+
+        var hungry = testWorld.SpawnPlayer("Hungry Fogman", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
+        hungry.Cold.Faction = 0;
+        hungry.Cold.Appearance = new CharacterAppearance { Race = fogRaceRecord };
+        hungry.Cold.Medical!.Hunger = 1.0f;
+
+        var roboticQueen = testWorld.SpawnPlayer("Robotic Queen", new Vector3(3f, 0f, 0f),
+            race: new RaceData { StringId = HiverRaceRegistry.DeadhiveQueenId, Name = "Deadhive Queen", IsRobot = true });
+        roboticQueen.Cold.Faction = 0;
+        roboticQueen.Cold.Appearance = new CharacterAppearance { Race = robotQueenRecord };
+        roboticQueen.Cold.Medical!.Hunger = 1.0f;
+
+        // H-3: Unconscious NPC resting in a bed (HeldState.Bed).
+        var bedNpc = testWorld.SpawnNpc("Sleeping Injured", new Vector3(6f, 0f, 0f));
+        bedNpc.Cold.Faction = 1;
+        bedNpc.Cold.Race = HumanRace();
+        bedNpc.Cold.Medical = MultiPartOrganicMedical(isDead: false, isUnconscious: true);
+        bedNpc.Cold.InSomething = Meitou.Simulation.Locks.HeldState.Bed;
+
+        // L-1: Living non-IsPlayer character belonging to Player.Faction.
+        var playerFactionNpc = testWorld.SpawnNpc("Player Faction Ally", new Vector3(9f, 0f, 0f));
+        playerFactionNpc.Cold.Faction = 0;
+        playerFactionNpc.Cold.Race = HumanRace();
+        playerFactionNpc.Cold.Medical = MultiPartOrganicMedical(isDead: false, isUnconscious: true);
+
+        // Valid corpse for testing robotic Queen rejection (L-2).
+        var validCorpse = testWorld.SpawnNpc("Bandit Corpse", new Vector3(12f, 0f, 0f), isDead: true);
+        validCorpse.Cold.Faction = 2;
+        validCorpse.Cold.Race = HumanRace();
+        validCorpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+        testWorld.RunTicks(1);
+        var snapshot = testWorld.World.Snapshot!;
+        var cache = new FogmenSnapshotCache();
+        cache.Update(snapshot);
+        var feedUi = new FogmenFeedUi(bridge, cache, _ => { });
+
+        UiMenuContext MakeContext(CharacterId targetId, params CharacterId[] selected) => new(
+            target: snapshot.Characters.Single(c => c.Id == targetId),
+            selected: selected,
+            cursor: Vector2.Zero,
+            shift: static () => false,
+            tick: () => testWorld.World.Tick,
+            enqueue: _ => { });
+
+        Assert.Empty(feedUi.Verbs(MakeContext(bedNpc.Id, hungry.Id)));
+        Assert.Empty(feedUi.Verbs(MakeContext(playerFactionNpc.Id, hungry.Id)));
+        Assert.Empty(feedUi.Verbs(MakeContext(validCorpse.Id, roboticQueen.Id)));
+
+        // Simulation also rejects robotic feeder (L-2) and InBed target (H-3).
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(roboticQueen.Id, validCorpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(hungry.Id, bedNpc.Id) { Tick = testWorld.World.Tick });
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(hungry.Id, playerFactionNpc.Id) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(10);
+        Assert.Equal(0, feedSystem.ActiveCount);
+    }
+
+    [Fact]
+    public void FeedingTriggersModBlowDeathsReportAndCleanWitnessEscalationWithoutReentrancy()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ph-feed-crime-aggro-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var mod = new FcsFile { Author = "Test", Description = "Feeding crime/ModBlow fixture", NextId = 400 };
+            var playerFactionRec = new FcsRecord { RecordType = FcsRecordType.Faction, StringId = "204-gamedata.base", Name = "Nameless" };
+            playerFactionRec.Ints["fundamental type"] = (int)FundamentalType.Adventurer;
+            var swampersRec = new FcsRecord { RecordType = FcsRecordType.Faction, StringId = "205-swampers.test", Name = "Swampers" };
+            swampersRec.Ints["fundamental type"] = (int)FundamentalType.Adventurer;
+            var driftersRec = new FcsRecord { RecordType = FcsRecordType.Faction, StringId = "206-drifters.test", Name = "Drifters" };
+            driftersRec.Ints["fundamental type"] = (int)FundamentalType.Adventurer;
+            var policeRec = new FcsRecord { RecordType = FcsRecordType.Faction, StringId = "207-police.test", Name = "United Cities" };
+            policeRec.Ints["fundamental type"] = (int)FundamentalType.LawEnforcement;
+            var allyRec = new FcsRecord { RecordType = FcsRecordType.Faction, StringId = "208-allies.test", Name = "Tech Hunters" };
+            allyRec.Ints["fundamental type"] = (int)FundamentalType.Adventurer;
+            var warEnemyRec = new FcsRecord { RecordType = FcsRecordType.Faction, StringId = "209-enemy.test", Name = "Holy Nation" };
+            warEnemyRec.Ints["fundamental type"] = (int)FundamentalType.Military;
+            mod.Records.Add(playerFactionRec);
+            mod.Records.Add(swampersRec);
+            mod.Records.Add(driftersRec);
+            mod.Records.Add(policeRec);
+            mod.Records.Add(allyRec);
+            mod.Records.Add(warEnemyRec);
+
+            string modPath = Path.Combine(tempDir, "factions.mod");
+            FcsWriter.WriteFile(mod, modPath);
+            var order = new LoadOrder();
+            order.Entries.Add(new LoadOrderEntry("factions.mod", modPath));
+            var db = GameDatabase.Load(order);
+            var popData = PopulationData.Create(db, []);
+            int playerFaction = popData.FactionIndex("204-gamedata.base");
+            int swampersFaction = popData.FactionIndex("205-swampers.test");
+            int driftersFaction = popData.FactionIndex("206-drifters.test");
+            int policeFaction = popData.FactionIndex("207-police.test");
+            int allyFaction = popData.FactionIndex("208-allies.test");
+            int warEnemyFaction = popData.FactionIndex("209-enemy.test");
+            popData.Relations.PlayerFaction = playerFaction;
+            var relations = popData.Relations;
+            relations.Set(allyFaction, playerFaction, 60f);
+            relations.Set(playerFaction, allyFaction, 60f);
+            relations.Set(warEnemyFaction, playerFaction, -100f);
+            relations.Set(playerFaction, warEnemyFaction, -100f);
+
+            var settings = new HiveSettings
+            {
+                SouthernFeedOnIncapacitated = true,
+                SouthernConsumeCorpses = true,
+                DeadhiveFeedingSpeed = 3.0f,
+            };
+            var bridge = new SettingsBridge(settings);
+
+            // 1. Unwitnessed corpse feeding: stays completely stealthy (no TempEnemy, no Aggressor, no Alarms).
+            {
+                var crimeSystem = new CrimeSystem(relations);
+                var dialogueSystem = new DialogueSystem(popData);
+                var aggroSystem = new AggroSystem(relations, new AggroSettings { ScanEveryTicks = 5, AttackOnSight = true }) { Memory = dialogueSystem.Memory };
+                var combatSystem = new CombatSystem([], new CombatConstants(), new GameConstants(), new BodyOptions(), new AnimationLengths()) { Crimes = crimeSystem, Memory = dialogueSystem.Memory };
+                var retaliationSystem = new RetaliationSystem(combatSystem);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, aggroSystem, combatSystem, retaliationSystem, feedSystem, crimeSystem]);
+                testWorld.World.Player.Faction = playerFaction;
+
+                var playerSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "player-sq", Faction = playerFaction };
+                testWorld.World.Squads.Add(playerSquad);
+                testWorld.World.Player.Squad = playerSquad.Id;
+
+                var feeder = testWorld.SpawnPlayer("South Drone", new Vector3(0f, 0f, 15f), race: SouthernWorkerRace());
+                feeder.Cold.Faction = playerFaction;
+                feeder.Cold.SquadId = playerSquad.Id;
+                playerSquad.Members.Add(feeder.Id);
+                feeder.Cold.Medical!.Hunger = 1.0f;
+
+                var deadGuard = testWorld.SpawnNpc("Dead Swamper", new Vector3(0f, 0f, 17f), isDead: true);
+                deadGuard.Cold.Faction = swampersFaction;
+                deadGuard.Cold.Race = HumanRace();
+                deadGuard.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+                var deadSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "dead-sq", Faction = swampersFaction };
+                testWorld.World.Squads.Add(deadSquad);
+                deadSquad.Members.Add(deadGuard.Id);
+                deadGuard.Cold.SquadId = deadSquad.Id;
+
+                var farGuard = testWorld.SpawnNpc("Far Swamper Guard", new Vector3(5000f, 0f, 5000f));
+                farGuard.Cold.Faction = swampersFaction;
+                farGuard.Cold.Race = HumanRace();
+                var farSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "far-sq", Faction = swampersFaction, Town = 7 };
+                testWorld.World.Squads.Add(farSquad);
+                farSquad.Members.Add(farGuard.Id);
+                farGuard.Cold.SquadId = farSquad.Id;
+
+                testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, deadGuard.Id) { Tick = testWorld.World.Tick });
+                testWorld.RunTicks(30);
+
+                Assert.NotNull(feeder.Cold.Pending);
+                Assert.False(feeder.Cold.Pending!.Witnessed);
+                Assert.Empty(crimeSystem.Alarms);
+                Assert.False(dialogueSystem.Memory.HasShort(testWorld.World, farSquad.Id, feeder.Id, MemoryTag.TempEnemy));
+                Assert.False(dialogueSystem.Memory.HasShort(testWorld.World, deadSquad.Id, feeder.Id, MemoryTag.TempEnemy));
+            }
+
+            // 2. Living Swamper Guard eaten with CombatSystem.ModBlow + Deaths.Report + multi-squad / lower-slot drifter (C-2, M-2):
+            //    - Lower-slot townless drifter witnesses first, yet higher-slot Swamper guard squad STILL flags TempEnemy + Aggressor + TownAlarm.
+            //    - Victim's squad gets TempEnemy & DefeatedBy via CombatSystem.ModBlow.
+            //    - Second Swamper squad arriving later ALSO escalates.
+            //    - Killing bite reports DeathSite.Eaten with Killer == feeder.Id to ICharacterDeathObserver.
+            {
+                var crimeSystem = new CrimeSystem(relations);
+                var dialogueSystem = new DialogueSystem(popData);
+                var aggroSystem = new AggroSystem(relations, new AggroSettings { ScanEveryTicks = 5, AttackOnSight = true }) { Memory = dialogueSystem.Memory };
+                var combatSystem = new CombatSystem([], new CombatConstants(), new GameConstants(), new BodyOptions(), new AnimationLengths()) { Crimes = crimeSystem, Memory = dialogueSystem.Memory };
+                var retaliationSystem = new RetaliationSystem(combatSystem);
+                var deaths = new List<CharacterDeath>();
+                var deathSpy = new SpyDeathObserver(deaths);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, aggroSystem, combatSystem, retaliationSystem, deathSpy, feedSystem, crimeSystem]);
+                testWorld.World.Player.Faction = playerFaction;
+
+                // Spawn townless Drifter in LOWER slot before Swamper guards (C-2 regression).
+                var drifter = testWorld.SpawnNpc("Townless Drifter", new Vector3(4f, 0f, 15f));
+                drifter.Cold.Faction = driftersFaction;
+                drifter.Cold.Race = HumanRace();
+                var drifterSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "drifter-sq", Faction = driftersFaction, Town = -1 };
+                testWorld.World.Squads.Add(drifterSquad);
+                drifterSquad.Members.Add(drifter.Id);
+                drifter.Cold.SquadId = drifterSquad.Id;
+
+                var playerSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "player-sq", Faction = playerFaction };
+                testWorld.World.Squads.Add(playerSquad);
+                testWorld.World.Player.Squad = playerSquad.Id;
+
+                var feeder = testWorld.SpawnPlayer("South Drone", new Vector3(0f, 0f, 15f), race: SouthernWorkerRace());
+                feeder.Cold.Faction = playerFaction;
+                feeder.Cold.SquadId = playerSquad.Id;
+                playerSquad.Members.Add(feeder.Id);
+                feeder.Cold.Medical!.Hunger = 0.2f;
+
+                // Low-HP living unconscious Swamper Guard so feeding kills them within ~30 ticks.
+                var chest = new HealthPart(new BodyPartTemplate { StringId = "chest", Name = "Chest", Vital = true, Type = BodyPartType.Torso }, 100, 100f)
+                {
+                    Flesh = -90f,
+                };
+                var livingVictim = testWorld.SpawnNpc("Swamper Guard 42", new Vector3(0f, 0f, 17f));
+                livingVictim.Cold.Faction = swampersFaction;
+                livingVictim.Cold.Race = HumanRace();
+                livingVictim.Cold.Medical = new MedicalState([chest]);
+                livingVictim.Cold.Medical.KnockOut(120f);
+                var victimSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "victim-sq", Faction = swampersFaction };
+                testWorld.World.Squads.Add(victimSquad);
+                victimSquad.Members.Add(livingVictim.Id);
+                livingVictim.Cold.SquadId = victimSquad.Id;
+
+                var guard1 = testWorld.SpawnNpc("Swamper Guard 43", new Vector3(0f, 0f, 0f));
+                guard1.Cold.Faction = swampersFaction;
+                guard1.Cold.Race = HumanRace();
+                var guardSquad1 = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "guard-sq-1", Faction = swampersFaction, Town = 7 };
+                testWorld.World.Squads.Add(guardSquad1);
+                guardSquad1.Members.Add(guard1.Id);
+                guard1.Cold.SquadId = guardSquad1.Id;
+
+                testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, livingVictim.Id) { Tick = testWorld.World.Tick });
+                testWorld.RunTicks(30);
+
+                // ModBlow ran on living victim: victim squad tagged TempEnemy + DefeatedBy set + DeathSite.Eaten reported.
+                Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, victimSquad.Id, feeder.Id, MemoryTag.TempEnemy));
+                Assert.Equal(feeder.Id, livingVictim.Cold.DefeatedBy);
+                Assert.Contains(deaths, d => d.Victim == livingVictim.Id && d.Killer == feeder.Id && d.Site == DeathSite.Eaten);
+
+                // Higher-slot Swamper guard squad ALSO escalated despite lower-slot townless Drifter witnessing first (C-2, M-2).
+                Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad1.Id, feeder.Id, MemoryTag.TempEnemy));
+                Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad1.Id, feeder.Id, MemoryTag.Aggressor));
+                Assert.Contains(crimeSystem.Alarms, a => a.Town == 7 && a.Faction == swampersFaction);
+                Assert.True(CharacterFacts.RegardsEnemy(testWorld.World, dialogueSystem.Memory, relations, guard1.Slot, guard1.Cold, feeder.Slot, feeder.Cold));
+
+                // Second guard squad walks into view later while feeder is still feeding on a second body -> ALSO escalates (C-2).
+                var secondCorpse = testWorld.SpawnNpc("Swamper Corpse 2", new Vector3(0f, 0f, 18f), isDead: true);
+                secondCorpse.Cold.Faction = swampersFaction;
+                secondCorpse.Cold.Race = HumanRace();
+                secondCorpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+                var guard2 = testWorld.SpawnNpc("Swamper Guard 99", new Vector3(0f, 0f, 5f));
+                guard2.Cold.Faction = swampersFaction;
+                guard2.Cold.Race = HumanRace();
+                var guardSquad2 = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "guard-sq-2", Faction = swampersFaction, Town = 7 };
+                testWorld.World.Squads.Add(guardSquad2);
+                guardSquad2.Members.Add(guard2.Id);
+                guard2.Cold.SquadId = guardSquad2.Id;
+
+                testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, secondCorpse.Id) { Tick = testWorld.World.Tick });
+                testWorld.RunTicks(25);
+                Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad2.Id, feeder.Id, MemoryTag.TempEnemy));
+                Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad2.Id, feeder.Id, MemoryTag.Aggressor));
+            }
+
+            // 3. Pre-existing Kidnapping crime + disguised feeder still escalate (C-3, M-1).
+            {
+                var crimeSystem = new CrimeSystem(relations);
+                var dialogueSystem = new DialogueSystem(popData);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, feedSystem, crimeSystem]);
+                testWorld.World.Player.Faction = playerFaction;
+
+                var playerSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "player-sq", Faction = playerFaction };
+                testWorld.World.Squads.Add(playerSquad);
+                testWorld.World.Player.Squad = playerSquad.Id;
+
+                var feeder = testWorld.SpawnPlayer("Disguised Kidnapper", new Vector3(0f, 0f, 15f), race: SouthernWorkerRace());
+                feeder.Cold.Faction = playerFaction;
+                feeder.Cold.SquadId = playerSquad.Id;
+                playerSquad.Members.Add(feeder.Id);
+                feeder.Cold.Medical!.Hunger = 1.0f;
+                feeder.Cold.DisguiseFaction = swampersFaction;
+                feeder.Cold.DisguiseLevel = 1.0f;
+
+                var corpse = testWorld.SpawnNpc("Kidnapped Swamper", new Vector3(0f, 0f, 17f), isDead: true);
+                corpse.Cold.Faction = swampersFaction;
+                corpse.Cold.Race = HumanRace();
+                corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+                // Pre-existing Kidnapping pending crime (C-3): SetPending(Assault) returns false and keeps Code=Kidnapping.
+                crimeSystem.SetPending(testWorld.World, feeder.Slot, CrimeCode.Kidnapping, swampersFaction, corpse.Id, CrimeSystem.MinTimer, viaWrapper: true);
+
+                var guard = testWorld.SpawnNpc("Swamper Guard", new Vector3(0f, 0f, 0f));
+                guard.Cold.Faction = swampersFaction;
+                guard.Cold.Race = HumanRace();
+                var guardSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "guard-sq", Faction = swampersFaction, Town = 7 };
+                testWorld.World.Squads.Add(guardSquad);
+                guardSquad.Members.Add(guard.Id);
+                guard.Cold.SquadId = guardSquad.Id;
+
+                testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
+                testWorld.RunTicks(25);
+
+                Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad.Id, feeder.Id, MemoryTag.TempEnemy));
+                Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad.Id, feeder.Id, MemoryTag.Aggressor));
+                Assert.NotEmpty(crimeSystem.Alarms);
+            }
+
+            // 4. Police-like booking guard (UC) with AggroSystem + SpyCrimeObserver:
+            //    - Witnessed arrives STRICTLY BEFORE Booked (C-1: zero re-entrancy!),
+            //    - Bounty is booked,
+            //    - Police squad is NOT manually stamped TempEnemy so vanilla arrest/fine dialogue stays intact (H-1).
+            {
+                var crimeSystem = new CrimeSystem(relations);
+                var dialogueSystem = new DialogueSystem(popData);
+                var aggroSystem = new AggroSystem(relations, new AggroSettings { ScanEveryTicks = 15, AttackOnSight = true }) { Memory = dialogueSystem.Memory };
+                var observed = new List<CrimeEvent>();
+                var crimeSpy = new SpyCrimeObserver(observed);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, aggroSystem, feedSystem, crimeSpy, crimeSystem]);
+                testWorld.World.Player.Faction = playerFaction;
+
+                var playerSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "player-sq", Faction = playerFaction };
+                testWorld.World.Squads.Add(playerSquad);
+                testWorld.World.Player.Squad = playerSquad.Id;
+
+                var feeder = testWorld.SpawnPlayer("South Drone", new Vector3(0f, 0f, 15f), race: SouthernWorkerRace());
+                feeder.Cold.Faction = playerFaction;
+                feeder.Cold.SquadId = playerSquad.Id;
+                playerSquad.Members.Add(feeder.Id);
+                feeder.Cold.Medical!.Hunger = 1.0f;
+
+                var ucCorpse = testWorld.SpawnNpc("UC Citizen", new Vector3(0f, 0f, 17f), isDead: true);
+                ucCorpse.Cold.Faction = policeFaction;
+                ucCorpse.Cold.Race = HumanRace();
+                ucCorpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+                var policeGuard = testWorld.SpawnNpc("UC Samurai", new Vector3(0f, 0f, 0f));
+                policeGuard.Cold.Faction = policeFaction;
+                policeGuard.Cold.Race = HumanRace();
+                policeGuard.Cold.NpcClass = FundamentalType.LawEnforcement;
+                var policeSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "uc-police", Faction = policeFaction, Town = 9 };
+                testWorld.World.Squads.Add(policeSquad);
+                policeSquad.Members.Add(policeGuard.Id);
+                policeGuard.Cold.SquadId = policeSquad.Id;
+
+                testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, ucCorpse.Id) { Tick = testWorld.World.Tick });
+                testWorld.RunTicks(30);
+
+                int witnessedIdx = observed.FindIndex(e => e.Kind == CrimeEventKind.Witnessed);
+                int bookedIdx = observed.FindIndex(e => e.Kind == CrimeEventKind.Booked);
+                Assert.True(witnessedIdx >= 0 && bookedIdx > witnessedIdx,
+                    $"CrimeEventKind.Witnessed ({witnessedIdx}) must precede CrimeEventKind.Booked ({bookedIdx}) without re-entrancy.");
+                Assert.True(crimeSystem.IsWantedBy(feeder.Cold, policeFaction));
+                Assert.False(dialogueSystem.Memory.HasShort(testWorld.World, policeSquad.Id, feeder.Id, MemoryTag.TempEnemy),
+                    "Booking police squad must not be stamped TempEnemy so vanilla arrest/fine flows stay intact.");
+            }
+
+            // 5. No cross-map telepathic flagging (H-2), allied bystander respected (H-2), and hostile war enemy skipped (M-5).
+            {
+                var crimeSystem = new CrimeSystem(relations);
+                var dialogueSystem = new DialogueSystem(popData);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, feedSystem, crimeSystem]);
+                testWorld.World.Player.Faction = playerFaction;
+
+                var playerSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "player-sq", Faction = playerFaction };
+                testWorld.World.Squads.Add(playerSquad);
+                testWorld.World.Player.Squad = playerSquad.Id;
+
+                var feeder = testWorld.SpawnPlayer("South Drone", new Vector3(0f, 0f, 15f), race: SouthernWorkerRace());
+                feeder.Cold.Faction = playerFaction;
+                feeder.Cold.SquadId = playerSquad.Id;
+                playerSquad.Members.Add(feeder.Id);
+                feeder.Cold.Medical!.Hunger = 1.0f;
+
+                var distantVictimSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "distant-swamper", Faction = swampersFaction };
+                testWorld.World.Squads.Add(distantVictimSquad);
+                var corpse = testWorld.SpawnNpc("Swamper", new Vector3(0f, 0f, 17f), isDead: true);
+                corpse.Cold.Faction = swampersFaction;
+                corpse.Cold.Race = HumanRace();
+                corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+                corpse.Cold.SquadId = distantVictimSquad.Id;
+                distantVictimSquad.Members.Add(corpse.Id);
+
+                var allyWitness = testWorld.SpawnNpc("Allied Tech Hunter", new Vector3(0f, 0f, 5f));
+                allyWitness.Cold.Faction = allyFaction;
+                allyWitness.Cold.Race = HumanRace();
+                var allySquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "ally-sq", Faction = allyFaction };
+                testWorld.World.Squads.Add(allySquad);
+                allySquad.Members.Add(allyWitness.Id);
+                allyWitness.Cold.SquadId = allySquad.Id;
+
+                var neutralDrifter = testWorld.SpawnNpc("Neutral Drifter", new Vector3(0f, 0f, 8f));
+                neutralDrifter.Cold.Faction = driftersFaction;
+                neutralDrifter.Cold.Race = HumanRace();
+                var neutralSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "neutral-sq", Faction = driftersFaction };
+                testWorld.World.Squads.Add(neutralSquad);
+                neutralSquad.Members.Add(neutralDrifter.Id);
+                neutralDrifter.Cold.SquadId = neutralSquad.Id;
+
+                testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
+                testWorld.RunTicks(25);
+
+                // Neutral bystander does NOT telepathically flag distant Swamper squad (H-2), and allied Tech Hunter spares ally (H-2).
+                Assert.False(dialogueSystem.Memory.HasShort(testWorld.World, distantVictimSquad.Id, feeder.Id, MemoryTag.TempEnemy));
+                Assert.False(dialogueSystem.Memory.HasShort(testWorld.World, allySquad.Id, feeder.Id, MemoryTag.TempEnemy));
+
+                // Eating a hostile war enemy (-100) sets no crime and triggers no neutral bystander aggro (M-5).
+                var feeder2 = testWorld.SpawnPlayer("South Drone 2", new Vector3(500f, 0f, 15f), race: SouthernWorkerRace());
+                feeder2.Cold.Faction = playerFaction;
+                feeder2.Cold.SquadId = playerSquad.Id;
+                playerSquad.Members.Add(feeder2.Id);
+                feeder2.Cold.Medical!.Hunger = 1.0f;
+
+                var enemyCorpse = testWorld.SpawnNpc("HN Paladin", new Vector3(500f, 0f, 17f), isDead: true);
+                enemyCorpse.Cold.Faction = warEnemyFaction;
+                enemyCorpse.Cold.Race = HumanRace();
+                enemyCorpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+                var bystander = testWorld.SpawnNpc("Bystander Drifter", new Vector3(500f, 0f, 5f));
+                bystander.Cold.Faction = driftersFaction;
+                bystander.Cold.Race = HumanRace();
+                var bystanderSquad = new Squad { Id = testWorld.World.Squads.NextId(), TemplateId = "bystander-sq", Faction = driftersFaction };
+                testWorld.World.Squads.Add(bystanderSquad);
+                bystanderSquad.Members.Add(bystander.Id);
+                bystander.Cold.SquadId = bystanderSquad.Id;
+
+                testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder2.Id, enemyCorpse.Id) { Tick = testWorld.World.Tick });
+                testWorld.RunTicks(25);
+
+                Assert.Null(feeder2.Cold.Pending);
+                Assert.False(dialogueSystem.Memory.HasShort(testWorld.World, bystanderSquad.Id, feeder2.Id, MemoryTag.TempEnemy));
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch (IOException) { }
+        }
+    }
+
     [Fact]
     public void FeedSystemSaveReadRejectsCorruptNegativeCountsSafely()
     {
@@ -839,7 +1345,7 @@ public sealed class FogmenFeedingTests
         Assert.NotNull(speedProp);
         var attr = (Meitou.Modding.SettingAttribute?)Attribute.GetCustomAttribute(speedProp, typeof(Meitou.Modding.SettingAttribute));
         Assert.NotNull(attr);
-        Assert.Equal("Feeding", attr.SubGroup);
+        Assert.Equal("Predatory Feeding", attr.SubGroup);
         Assert.Equal(0.05, attr.Min);
         Assert.Equal(3.0, attr.Max);
         Assert.Equal(0.05, attr.Step);

@@ -100,14 +100,15 @@ public sealed class PlayableHiversLocalizationTests
         "Exiled Troupe",
         "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded).",
         "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands.",
+        "Fog Prince",
+        "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands.",
         "Hive Buildings",
-        "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne.",
+        "Organic hive dwellings and fittings: commune hut and queen throne.",
     ];
 
     static readonly HashSet<(string LangPrefix, string MsgId)> s_allowedCognates =
     [
         ("fr", "Races"),
-        ("fr", "Dialogue"),
         ("fr", "Prince"),
         ("it", "Drone"),
     ];

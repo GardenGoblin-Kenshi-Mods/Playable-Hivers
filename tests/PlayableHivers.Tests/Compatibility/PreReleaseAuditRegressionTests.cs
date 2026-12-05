@@ -325,7 +325,7 @@ public sealed class PreReleaseAuditRegressionTests
         var southQueenOn = dbOn.Find(HiverRaceRegistry.SouthernQueenId)!;
         Assert.Equal("data/character/meshes/qr_south_queen.mesh", southQueenOn.GetPath("male mesh"));
         Assert.Contains(southQueenOn.GetReferences("heads male"), r => r.TargetStringId == "91001-qr.mod");
-        Assert.Contains(southQueenOn.GetReferences("heads female"), r => r.TargetStringId == "91002-base.mod");
+        Assert.Contains(southQueenOn.GetReferences("heads female"), r => r.TargetStringId == "57337-Newwworld.mod");
 
         // Case 2: UseAlternateQueenMeshes = false -> keeps vanilla mesh, does not borrow QR mesh/head.
         var dbOff = harness.Load(

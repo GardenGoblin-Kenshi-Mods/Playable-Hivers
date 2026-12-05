@@ -43,7 +43,7 @@ When **On**:
 When **On** (default):
 
 - Unprovoked NPCs of a Hive lineage spare player-faction Hivers of the **exact same Hive** — they will not attack, target, kidnap, or eat your matching Hivers, and the hover cursor/outline will not flag unprovoked wild same-Hive NPCs as hostile.
-- **Right-click talking to wild same-Hive NPCs:** Recognized unprovoked same-Hive NPCs can be talked to directly (useful for [Same-Hive Recruitment](./recruitment.md)).
+- **Right-click talking & hostile-faction same-Hive trade/services:** Recognized unprovoked same-Hive NPCs can be talked to directly (useful for [Same-Hive Recruitment](./recruitment.md)), and recognized same-Hive player Hivers can trade and access ally-gated merchant/surgeon dialogues on hostile-faction same-Hive NPCs (such as UWE's `Fog Bone Merchant`, `Fog Shaman`, and Southern Hive armor shopkeepers) without needing a `+50` faction alliance or triggering hostile trader attack redirects.
 - **Provocation:** Attacking or provoking a recognized same-Hive squad marks you as a temporary enemy (`TempEnemy`) and they will fight back normally.
 - **Mixed squads stay realistic:** Faction relations are not modified, so non-matching squadmates — including Humans, Shek, Skeletons, or Hivers from a *different* Hive — remain normal faction targets for wild patrols.
 

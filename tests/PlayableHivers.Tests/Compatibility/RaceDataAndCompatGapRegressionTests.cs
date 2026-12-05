@@ -25,6 +25,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// recovery, Queen speed floor), plus zero-coverage external Hives (Hive Life, Veil, Eastern, Visceral+Ashen,
 /// Dark Queen's Puppy) and external-Hive runtime gameplay.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class RaceDataAndCompatGapRegressionTests
 {
     [Fact]

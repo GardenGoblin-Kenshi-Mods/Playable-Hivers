@@ -233,6 +233,7 @@ public sealed class HivesExpandedCompatTests
             ("Hiver_Expansion.mod", CompatTestHarness.BuildHivesExpandedMod()),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
         CompatTestHarness.RunDataPhase(db);
+        HiveLineageRegistry.BindRuntime(HiveLineageRegistry.ForDatabase(db));
 
         var settings = new HiveSettings { DeadhiveAcidImmunity = false };
         var bridge = new SettingsBridge(settings);

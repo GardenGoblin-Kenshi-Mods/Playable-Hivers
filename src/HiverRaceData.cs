@@ -22,9 +22,6 @@ static class HiverRaceData
 {
     const string BaseHiveWorker = "18960-gamedata.base";
     const string BaseQueenSource = "57335-Newwworld.mod";
-    const string RawMeat = "42243-rebirth.mod";
-    const string FoulRawMeat = "50567-rebirth.mod";
-    const int AcidWeatherAffecting = (int)WeatherAffecting.Acid;
 
     static readonly (string RaceId, string Name)[] QueenSpecs =
     [
@@ -147,89 +144,6 @@ static class HiverRaceData
             if (field.Value > 0)
                 CompatRaceMechanics.AppendWeatherImmunity(session, raceId, (WeatherAffecting)field.Value);
         }
-    }
-
-    internal static void ApplyHiverTraits(FcsRecord record, GameRecord hiver, bool allowRawMeatDiet = true)
-    {
-        foreach (var field in hiver.Ints
-                     .Where(f => f.Key.StartsWith("weather immunity", StringComparison.Ordinal))
-                     .OrderBy(f => f.Key, StringComparer.Ordinal))
-        {
-            EnsureWeatherImmunity(record, field.Value);
-        }
-
-        ApplyRawMeatDiet(record, allowRawMeatDiet);
-    }
-
-    internal static void ApplyRawMeatDiet(FcsRecord record, bool allowRawMeatDiet)
-    {
-        if (allowRawMeatDiet)
-        {
-            EnsureSpecialFood(record, FoulRawMeat);
-            EnsureSpecialFood(record, RawMeat);
-        }
-        else
-        {
-            RemoveSpecialFood(record, FoulRawMeat);
-            RemoveSpecialFood(record, RawMeat);
-        }
-    }
-
-    /// <summary>
-    /// Ensures <c>weather immunity = 2</c> (<see cref="Meitou.Data.World.WeatherAffecting.Acid"/>) is present
-    /// on <paramref name="record"/> without overwriting existing non-acid immunities (such as DustStorm/Burning/Gas).
-    /// </summary>
-    internal static void EnsureAcidWeatherImmunity(FcsRecord record) =>
-        EnsureWeatherImmunity(record, AcidWeatherAffecting);
-
-    /// <summary>
-    /// Appends <paramref name="weatherValue"/> at the first free contiguous <c>weather immunityN</c> index
-    /// (replacing an unused <c>0</c> slot if present) so Meitou's contiguous index reader observes all immunities.
-    /// </summary>
-    internal static void EnsureWeatherImmunity(FcsRecord record, int weatherValue)
-    {
-        if (weatherValue <= 0)
-            return;
-
-        int firstZeroIndex = -1;
-        int nextIndex = 0;
-        for (; ; nextIndex++)
-        {
-            string key = FormattableString.Invariant($"weather immunity{nextIndex}");
-            if (!record.Ints.TryGetValue(key, out int existing))
-                break;
-
-            if (existing == weatherValue)
-                return;
-
-            if (existing == 0 && firstZeroIndex < 0)
-                firstZeroIndex = nextIndex;
-        }
-
-        int targetIndex = firstZeroIndex >= 0 ? firstZeroIndex : nextIndex;
-        record.Ints[FormattableString.Invariant($"weather immunity{targetIndex}")] = weatherValue;
-    }
-
-    internal static void RemoveSpecialFood(FcsRecord record, string item)
-    {
-        if (!record.References.TryGetValue("special food", out var food))
-            return;
-
-        food.RemoveAll(reference => string.Equals(reference.TargetStringId, item, StringComparison.Ordinal));
-    }
-
-    internal static void EnsureSpecialFood(FcsRecord record, string item)
-    {
-        if (!record.References.TryGetValue("special food", out var food))
-        {
-            food = [];
-            record.References["special food"] = food;
-        }
-
-        if (food.Any(reference => string.Equals(reference.TargetStringId, item, StringComparison.Ordinal)))
-            return;
-
-        food.Add(new(item, 0, 0, 0));
     }
 
     /// <summary>

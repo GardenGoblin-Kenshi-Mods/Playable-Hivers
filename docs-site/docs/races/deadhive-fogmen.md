@@ -9,9 +9,9 @@ The **Deadhive** (`Deadhive` race group) makes Kenshi's Fogmen playable as a ful
 
 | Caste | Role & Baseline Notes |
 | --- | --- |
-| **Deadhive Worker** | Fragile, expendable Fogman worker unlocked directly from vanilla Deadhive Worker (`42027-gamedata.base`) with Hiver raw-food diet, non-Queen Hiver shirt support, and acid immunity. |
-| **Deadhive Soldier** | Fog Heavy equivalent unlocked directly from vanilla Deadhive Soldier (`42031-gamedata.base`) with standardized `no hats = true` (or `Hiver Shell`-only when loaded). |
-| **Deadhive Prince** | Fog Prince equivalent unlocked directly from vanilla Deadhive Prince (`18915-gamedata.base`); qualifies as a default Deadhive recruiter when [Same-Hive Recruitment](../mechanics/recruitment.md) is enabled. |
+| **Deadhive Worker** | Fragile, expendable Fogman worker unlocked directly from vanilla Deadhive Worker (`42027-rebirth.mod`) with Hiver raw-food diet, non-Queen Hiver shirt support, and acid immunity. |
+| **Deadhive Soldier** | Fog Heavy equivalent unlocked directly from vanilla Deadhive Soldier (`42031-rebirth.mod`) with standardized `no hats = true` (or `Hiver Shell`-only when loaded). |
+| **Deadhive Prince** | Fog Prince equivalent unlocked directly from vanilla Deadhive Prince (`18915-small_changes_otto.mod`); qualifies as a default Deadhive recruiter when [Same-Hive Recruitment](../mechanics/recruitment.md) is enabled. |
 | **[Deadhive Queen](./queens.md)** | Complete explicit playable organic Deadhive Queen (`41-PlayableHivers.mod`; `is robot = false`, `hunger rate = 3.0`, speed skill `60–90`) able to rapidly replenish the swarm at half the default hunger cost of Western/Southern Queens. Uses Western Queen visuals by default unless an optional visual mod is installed (see [Compatibility](../compatibility/equipment-visuals/queen-retexture.md)). |
 
 ## Lore-accurate Deadhive defaults

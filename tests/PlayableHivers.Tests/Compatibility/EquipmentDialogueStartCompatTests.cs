@@ -16,44 +16,69 @@ public sealed class EquipmentDialogueStartCompatTests
     public void VanillaHiveShirtsBecomeWearableBySouthernHiversWhileHumanShirtsAndSoldierHelmetsStayExcluded()
     {
         using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+
+        // Add Western-only shirt/human-shirt/helmet fixtures so propagation onto Southern, Deadhive, and Queens
+        // genuinely exercises EquipmentCompat + ReconcileHiverHeadAndShirtRules (not pre-seeded fixture refs).
+        const string westernOnlyHiveShirtId = "93001-gamedata.base";
+        var westernOnlyShirt = new FcsRecord { StringId = westernOnlyHiveShirtId, RecordType = FcsRecordType.Armour, Name = "Western Only Hive Vest" };
+        westernOnlyShirt.Ints["slot"] = 8;
+        westernOnlyShirt.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+        ];
+        vanilla.Records.Add(westernOnlyShirt);
+
+        const string westernOnlyHumanShirtId = "93002-gamedata.base";
+        var westernOnlyHumanShirt = new FcsRecord { StringId = westernOnlyHumanShirtId, RecordType = FcsRecordType.Armour, Name = "Western Excluded Tunic" };
+        westernOnlyHumanShirt.Ints["slot"] = 8;
+        westernOnlyHumanShirt.References["races exclude"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0),
+        ];
+        vanilla.Records.Add(westernOnlyHumanShirt);
+
+        const string westernOnlyHelmetId = "93003-gamedata.base";
+        var westernOnlyHelmet = new FcsRecord { StringId = westernOnlyHelmetId, RecordType = FcsRecordType.Armour, Name = "Western Soldier Excluded Hood" };
+        westernOnlyHelmet.Ints["slot"] = 3;
+        westernOnlyHelmet.References["races exclude"] = [new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0)];
+        vanilla.Records.Add(westernOnlyHelmet);
+
         var db = harness.Load(
-            ("vanilla.mod", CompatTestHarness.BuildVanillaBase()),
+            ("gamedata.base", vanilla),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
 
         var run = CompatTestHarness.RunDataPhase(db);
         Assert.Empty(run.Errors);
 
-        // Vanilla Hive shirts (races whitelist) must allow PH Southern Hivers (34–36) and Deadhive (38–40),
-        // while NOT allowing Queens (33/37/41) whose source 57335 is not whitelisted.
-        foreach (string shirtId in new[]
-        {
-            CompatTestHarness.HiveShirt1Id,
-            CompatTestHarness.HiveShirt2Id,
-            CompatTestHarness.HiveShirt3Id,
-            CompatTestHarness.HiveShirt4Id,
-        })
-        {
-            var shirt = db.Find(shirtId)!;
-            Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernWorkerId)!));
-            Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernSoldierId)!));
-            Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernPrinceId)!));
-            Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.DeadhiveWorkerId)!));
-            Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.DeadhiveSoldierId)!));
-            Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.DeadhivePrinceId)!));
-            Assert.False(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.WesternQueenId)!));
-            Assert.False(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernQueenId)!));
-            Assert.False(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.DeadhiveQueenId)!));
-        }
+        // Western-only Hive shirt propagates to Southern & Deadhive non-Queens, while keeping Queens excluded.
+        var shirt = db.Find(westernOnlyHiveShirtId)!;
+        Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernWorkerId)!));
+        Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernSoldierId)!));
+        Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernPrinceId)!));
+        Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.DeadhiveWorkerId)!));
+        Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.DeadhiveSoldierId)!));
+        Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.DeadhivePrinceId)!));
+        Assert.False(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.WesternQueenId)!));
+        Assert.False(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernQueenId)!));
+        Assert.False(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.DeadhiveQueenId)!));
 
-        // Human shirt (races exclude) must exclude all PH Southern, Deadhive, and Queen races.
-        var humanShirt = db.Find(CompatTestHarness.HumanShirtId)!;
+        // Western-only Human shirt propagates exclusion onto Southern, Deadhive, and explicit Queens.
+        var humanShirt = db.Find(westernOnlyHumanShirtId)!;
         Assert.True(RaceLimiter.Allows(humanShirt, db.Find(CompatTestHarness.VanillaGreenlanderId)!));
         Assert.False(RaceLimiter.Allows(humanShirt, db.Find(HiverRaceRegistry.WesternQueenId)!));
+        Assert.False(RaceLimiter.Allows(humanShirt, db.Find(HiverRaceRegistry.SouthernQueenId)!));
+        Assert.False(RaceLimiter.Allows(humanShirt, db.Find(HiverRaceRegistry.DeadhiveQueenId)!));
         Assert.False(RaceLimiter.Allows(humanShirt, db.Find(HiverRaceRegistry.SouthernWorkerId)!));
         Assert.False(RaceLimiter.Allows(humanShirt, db.Find(HiverRaceRegistry.DeadhiveWorkerId)!));
 
-        // Human helmet (races exclude Soldiers) excludes PH Southern/Deadhive Soldiers but allows Workers/Princes.
-        var humanHelmet = db.Find(CompatTestHarness.HumanHelmetId)!;
+        // Western-only Soldier helmet propagates exclusion onto Southern & Deadhive Soldiers while allowing Workers/Princes.
+        var humanHelmet = db.Find(westernOnlyHelmetId)!;
         Assert.False(RaceLimiter.Allows(humanHelmet, db.Find(HiverRaceRegistry.SouthernSoldierId)!));
         Assert.False(RaceLimiter.Allows(humanHelmet, db.Find(HiverRaceRegistry.DeadhiveSoldierId)!));
         Assert.True(RaceLimiter.Allows(humanHelmet, db.Find(HiverRaceRegistry.SouthernWorkerId)!));
@@ -61,40 +86,32 @@ public sealed class EquipmentDialogueStartCompatTests
     }
 
     [Fact]
-    public void DialogueCompatPropagatesDeadhivePredicatesWithoutPollutingWesternShopkeeperRejection()
+    public void DialogueCompatPropagatesQueenPredicatesWithoutPollutingWesternShopkeeperRejection()
     {
         using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        const string queenDialogueLineId = "93010-Dialogue.mod";
+        var queenLine = new FcsRecord { StringId = queenDialogueLineId, RecordType = FcsRecordType.DialogueLine, Name = "Queen recognition" };
+        queenLine.References["target race"] = [new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0)];
+        vanilla.Records.Add(queenLine);
+
         var db = harness.Load(
-            ("vanilla.mod", CompatTestHarness.BuildVanillaBase()),
+            ("gamedata.base", vanilla),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
 
         var run = CompatTestHarness.RunDataPhase(db);
         Assert.Empty(run.Errors);
 
-        // 42020 (target race: Deadhive NPCs) gains PH Deadhive equivalents.
-        var line1Targets = db.Find(CompatTestHarness.DeadhiveLine1Id)!
+        // Vanilla Hive Queen predicate (57335) propagates to all three explicit Queens (33, 37, 41).
+        var queenTargets = db.Find(queenDialogueLineId)!
             .GetReferences("target race")
             .Select(r => r.TargetStringId)
             .ToHashSet(StringComparer.Ordinal);
-        Assert.Contains(HiverRaceRegistry.DeadhiveWorkerId, line1Targets);
-        Assert.Contains(HiverRaceRegistry.DeadhiveSoldierId, line1Targets);
-        Assert.Contains(HiverRaceRegistry.DeadhivePrinceId, line1Targets);
+        Assert.Contains(HiverRaceRegistry.WesternQueenId, queenTargets);
+        Assert.Contains(HiverRaceRegistry.SouthernQueenId, queenTargets);
+        Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, queenTargets);
 
-        // 47089 (my subrace: Deadhive Prince NPC) gains PH Deadhive Prince.
-        var line2Subraces = db.Find(CompatTestHarness.DeadhiveLine2Id)!
-            .GetReferences("my subrace")
-            .Select(r => r.TargetStringId)
-            .ToHashSet(StringComparer.Ordinal);
-        Assert.Contains(HiverRaceRegistry.DeadhivePrinceId, line2Subraces);
-
-        // 47084 (my race: Deadhive Worker NPC) gains PH Deadhive Worker.
-        var line3Races = db.Find(CompatTestHarness.DeadhiveLine3Id)!
-            .GetReferences("my race")
-            .Select(r => r.TargetStringId)
-            .ToHashSet(StringComparer.Ordinal);
-        Assert.Contains(HiverRaceRegistry.DeadhiveWorkerId, line3Races);
-
-        // Western shopkeeper rejection line (43329) lists only Western Hivers -> MUST NOT gain Southern or Deadhive!
+        // Western shopkeeper rejection line (43366) lists only Western Hivers -> MUST NOT gain Southern, Deadhive, or Queens!
         var shopTargets = db.Find(CompatTestHarness.WesternShopRejectLineId)!
             .GetReferences("target race")
             .Select(r => r.TargetStringId)
@@ -105,7 +122,7 @@ public sealed class EquipmentDialogueStartCompatTests
     }
 
     [Fact]
-    public void StartCompatExtendsThirdPartyScenarioForceRaceAndWorldReadyNormalizesNewGameStarters()
+    public void StartCompatExtendsThirdPartyScenarioForceRaceAndWorldReadyNormalizesCompetedQueenStarter()
     {
         using var harness = new CompatTestHarness();
         var thirdParty = new FcsFile { Author = "3P", Description = "Third-party Hiver start mod", NextId = 9010 };
@@ -113,17 +130,16 @@ public sealed class EquipmentDialogueStartCompatTests
         {
             StringId = CompatTestHarness.ThirdPartyStartId,
             RecordType = FcsRecordType.NewGameStartoff,
-            Name = "Southern Hive Drifter",
+            Name = "Queen Drifter",
         };
         start.References["force race"] =
         [
-            new FcsReference(HiverRaceRegistry.VanillaSouthernWorkerId, 0, 0, 0),
             new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0),
         ];
         thirdParty.Records.Add(start);
 
         var db = harness.Load(
-            ("vanilla.mod", CompatTestHarness.BuildVanillaBase()),
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
             ("thirdparty.mod", thirdParty),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
 
@@ -134,23 +150,22 @@ public sealed class EquipmentDialogueStartCompatTests
             .GetReferences("force race")
             .Select(r => r.TargetStringId)
             .ToHashSet(StringComparer.Ordinal);
-        Assert.Contains(HiverRaceRegistry.SouthernWorkerId, forceRaces);
         Assert.Contains(HiverRaceRegistry.WesternQueenId, forceRaces);
         Assert.Contains(HiverRaceRegistry.SouthernQueenId, forceRaces);
         Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, forceRaces);
 
-        // Pre-creation WorldStart.NewGame normalizes any starter spawned with a competing NPC race ID.
+        // Pre-creation WorldStart.NewGame converts any starter spawned on vanilla robotic Hive Queen (57335) -> 33.
         var popData = PopulationData.Create(db, []);
         var normalizer = new HiverCompatNormalizationSystem(popData, _ => { });
         using var testWorld = new MeitouTestWorld(modSystems: [normalizer]);
 
         var starter = testWorld.SpawnPlayer(
-            "Third-party Starter",
+            "Third-party Queen Starter",
             Vector3.Zero,
-            race: new RaceData { StringId = HiverRaceRegistry.VanillaSouthernWorkerId, Name = "Hive Worker Drone South" });
+            race: new RaceData { StringId = HiverRaceRegistry.VanillaHiveQueenId, Name = "Hive Queen", IsRobot = true });
 
         normalizer.Ready(testWorld.World, fromSave: false);
-        Assert.Equal(HiverRaceRegistry.SouthernWorkerId, starter.Cold.Race?.StringId);
+        Assert.Equal(HiverRaceRegistry.WesternQueenId, starter.Cold.Race?.StringId);
     }
 
     [Fact]

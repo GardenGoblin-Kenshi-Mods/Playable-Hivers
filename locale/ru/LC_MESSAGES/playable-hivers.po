@@ -19,8 +19,8 @@ msgstr "Старты"
 msgid "Enable custom Hive starts"
 msgstr "Включить особые старты Улья"
 
-msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
-msgstr "Если Вкл (по умолчанию), особые старты Playable Hivers (Изгнанная Королева, Изгнанная труппа и Королева Мёртвого Улья) отображаются в Новой игре. Если Выкл, они скрываются, а базовый старт Изгнанник Улья остаётся доступным. Применяется сразу."
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Если Вкл (по умолчанию), особые старты Playable Hivers (Изгнанная Королева, Изгнанная труппа, Королева Мёртвого Улья и Туманный Принц) отображаются в Новой игре. Если Выкл, они скрываются, а базовый старт Изгнанник Улья остаётся доступным. Применяется сразу."
 
 msgid "Starter Hive Buildings research"
 msgstr "Стартовое исследование «Постройки Улья»"
@@ -318,8 +318,8 @@ msgstr "Ролевая игра"
 msgid "Hive Buildings"
 msgstr "Постройки Улья"
 
-msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
-msgstr "Органические постройки и убранство Улья: общая хижина, хижина королевы, двери и трон."
+msgid "Organic hive dwellings and fittings: commune hut and queen throne."
+msgstr "Органические постройки и убранство Улья: общая хижина и трон королевы."
 
 # Per-Hive settings, external compatibility & runtime notices
 
@@ -449,8 +449,6 @@ msgstr "Сколько секунд новорождённые этого Уль
 msgid "Southern Hive"
 msgstr "Южный Улей"
 
-msgid "Starter Hive Technology research"
-msgstr "Стартовое исследование «Технологии Улья»"
 
 msgid "Swampland Hive"
 msgstr "Болотный Улей"
@@ -503,8 +501,6 @@ msgstr "При включении (по умолчанию) играбельны
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "При включении (по умолчанию) играбельные Королевы всех включённых Ульев доступны в создании персонажа, а старты Королев (Изгнанная Королева, Королева Мёртвого Улья) отображаются. При выключении скрываются без влияния на сохранения. Применяется сразу."
 
-msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
-msgstr "При включении старты Улья также автоматически открывают исследования Hive Technology и Campfire Cooking из HiveBuildings.mod при начале новой игры. Выключено по умолчанию для естественного развития. Требуется HiveBuildings.mod; применяется к новым играм."
 
 msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
 msgstr "При включении НИП-Ульи (Мёртвый Улей, Южный Улей, Западный Улей и загруженные внешние фракции Ульев) не атакуют, не похищают и не поедают ульевцев игрока своего Улья без провокации, не меняя отношения фракций и не щадя прочих бойцов отряда. По умолчанию вкл. Применяется сразу."
@@ -566,14 +562,14 @@ msgstr "Совместимость — Universal Wasteland Expansion"
 msgid "Propagate Pearl traits to Queen & Praetorian"
 msgstr "Переносить черты Жемчужного Улья на Королеву и преторианца"
 
-msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
-msgstr "При включении (по умолчанию) переносит фирменный иммунитет Жемчужного Улья к пыльным бурям, быстрое исцеление (4.0) и слабое кровотечение (0.15) на клонов Королевы и преторианца Жемчужного Улья. После изменения требуется перезапуск игры."
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
+msgstr "При включении (по умолчанию) переносит фирменный иммунитет Жемчужного Улья к пыльным бурям, быстрое исцеление (4.0) и слабое кровотечение (0.15) на расы Королевы и преторианца Жемчужного Улья. После изменения требуется перезапуск игры."
 
 msgid "Propagate Primordial swim speed to Praetorian"
 msgstr "Переносить скорость плавания Первородных на преторианца"
 
-msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
-msgstr "При включении (по умолчанию) переносит фирменную амфибийную 3,0× скорость плавания Первородного Улья на клон преторианца Первородного Улья. После изменения требуется перезапуск игры."
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
+msgstr "При включении (по умолчанию) переносит фирменную амфибийную 3,0× скорость плавания Первородного Улья на расу преторианца Первородного Улья. После изменения требуется перезапуск игры."
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Использовать характеристики и черты Queen Retexture"
@@ -649,3 +645,30 @@ msgstr "Необязательная межмодовая унификация (
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "Королева не может рожать, пока находится без сознания."
+
+msgid "Predatory Feeding"
+msgstr "Хищное поедание"
+
+msgid "Compatibility — Hive Buildings"
+msgstr "Совместимость — Hive Buildings"
+
+msgid "Compatibility — Hoser's Hive Buildings"
+msgstr "Совместимость — Hoser's Hive Buildings"
+
+msgid "Include Hive Buildings mod in Hive Buildings tech"
+msgstr "Включить мод Hive Buildings в технологию Постройки Улья"
+
+msgid "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing."
+msgstr "Если Вкл (по умолчанию), добавляет жилища, мебель и готовку на костре из HiveBuildings.mod в исследование Постройки Улья от Playable Hivers, чтобы старты Улья начинали с ними и чертёж Постройки Улья открывал их. Если Выкл, оставляет их в собственном дереве исследований HiveBuildings.mod. После изменения требуется перезапуск игры."
+
+msgid "Include Hoser's Hive Buildings in Hive Buildings tech"
+msgstr "Включить Hoser's Hive Buildings в технологию Постройки Улья"
+
+msgid "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing."
+msgstr "Если Вкл (по умолчанию), добавляет хижины, башни, стены и ворота Улья из Hoser_Hive_Buildings.mod в исследование Постройки Улья от Playable Hivers, чтобы старты Улья начинали с ними и чертёж Постройки Улья открывал их. Если Выкл, оставляет их на базовых уровнях исследований построек и стен. После изменения требуется перезапуск игры."
+
+msgid "Fog Prince"
+msgstr "Туманный Принц"
+
+msgid "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands."
+msgstr "Принц Мёртвого Улья и три Рабочих Мёртвого Улья начинают в Островах Тумана."

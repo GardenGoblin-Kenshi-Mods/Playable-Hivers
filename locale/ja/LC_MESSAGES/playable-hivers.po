@@ -19,8 +19,8 @@ msgstr "スタート"
 msgid "Enable custom Hive starts"
 msgstr "カスタム・ハイブスタートを有効化"
 
-msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
-msgstr "オン（既定）の場合、Playable Hivers のカスタムスタート（追放されたクイーン、追放された一団、デッドハイブ・クイーン）がニューゲームに表示されます。オフの場合、バニラの「ハイブの追放者」は残しつつカスタムスタートを非表示にします。即時反映。"
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "オン（既定）の場合、Playable Hivers のカスタムスタート（追放されたクイーン、追放された一団、デッドハイブ・クイーン、フォグプリンス）がニューゲームに表示されます。オフの場合、バニラの「ハイブの追放者」は残しつつカスタムスタートを非表示にします。即時反映。"
 
 msgid "Starter Hive Buildings research"
 msgstr "初期「ハイブ建築」研究"
@@ -318,8 +318,8 @@ msgstr "ロールプレイング"
 msgid "Hive Buildings"
 msgstr "ハイブ建築"
 
-msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
-msgstr "有機的なハイブの住居と設備：共同小屋、クイーンの小屋、扉、玉座。"
+msgid "Organic hive dwellings and fittings: commune hut and queen throne."
+msgstr "有機的なハイブの住居と設備：共同小屋とクイーンの玉座。"
 
 # Per-Hive settings, external compatibility & runtime notices
 
@@ -449,8 +449,6 @@ msgstr "このハイブの新生児が出産後に気絶状態となる秒数（
 msgid "Southern Hive"
 msgstr "南ハイブ"
 
-msgid "Starter Hive Technology research"
-msgstr "初期「ハイブ技術」研究"
 
 msgid "Swampland Hive"
 msgstr "スワンプランド・ハイブ"
@@ -503,8 +501,6 @@ msgstr "オン（既定）のとき、このハイブのプレイ可能ハイブ
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "オン（既定）のとき、有効化された全ハイブのプレイアブル・クイーンがキャラ作成で選択でき、クイーン開始（追放されたクイーン、デッドハイブ・クイーン）が表示されます。オフにすると既存セーブに影響せず非表示になります。即時反映されます。"
 
-msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
-msgstr "オンのとき、新規ゲームのハイブ系スタートで HiveBuildings.mod の Hive Technology と Campfire Cooking 研究も自動解放します。自然な進行のため既定はオフ。HiveBuildings.mod が必要で、新規ゲームに即時反映されます。"
 
 msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
 msgstr "オンのとき、NPCハイブ勢力（デッドハイブ、南ハイブ、西ハイブ、導入済み外部ハイブ）は挑発されない限り同種プレイヤーハイブを攻撃・拉致・捕食しません（友好度は変更せず他種族の仲間も対象外）。既定オン。プレイ中に即時反映されます。"
@@ -566,14 +562,14 @@ msgstr "互換性 — Universal Wasteland Expansion"
 msgid "Propagate Pearl traits to Queen & Praetorian"
 msgstr "パールハイブ特性を女王・プラエトリアンへ継承"
 
-msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
-msgstr "オン（既定）時、パールハイブ特有の砂嵐耐性・高速回復（4.0）・低出血率（0.15）をコンパニオンのパールハイブ女王とプラエトリアンのクローンにも継承します。変更後は再起動が必要です。"
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
+msgstr "オン（既定）時、パールハイブ特有の砂嵐耐性・高速回復（4.0）・低出血率（0.15）をコンパニオンのパールハイブ女王とプラエトリアンの種族にも継承します。変更後は再起動が必要です。"
 
 msgid "Propagate Primordial swim speed to Praetorian"
 msgstr "原初ハイブの遊泳速度をプラエトリアンへ継承"
 
-msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
-msgstr "オン（既定）時、ラディアント原初ハイブ特有の両生類的な3.0倍の遊泳速度をコンパニオンの原初ハイブ・プラエトリアンのクローンにも継承します。変更後は再起動が必要です。"
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
+msgstr "オン（既定）時、ラディアント原初ハイブ特有の両生類的な3.0倍の遊泳速度をコンパニオンの原初ハイブ・プラエトリアンの種族にも継承します。変更後は再起動が必要です。"
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Queen Retextureのステータス・特性を使用"
@@ -649,3 +645,30 @@ msgstr "任意のMOD間調和オプション（既定オフ）：オン時、有
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "気絶中のクイーンは出産できません。"
+
+msgid "Predatory Feeding"
+msgstr "捕食"
+
+msgid "Compatibility — Hive Buildings"
+msgstr "互換性 — Hive Buildings"
+
+msgid "Compatibility — Hoser's Hive Buildings"
+msgstr "互換性 — Hoser's Hive Buildings"
+
+msgid "Include Hive Buildings mod in Hive Buildings tech"
+msgstr "Hive Buildings MOD を「ハイブ建築」研究に統合"
+
+msgid "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing."
+msgstr "オン（既定）の場合、HiveBuildings.mod のハイブ住居・家具・焚き火調理を Playable Hivers の「ハイブ建築」研究に統合し、ハイブ系スタートで最初から解放されるとともに「ハイブ建築」設計図でも解放されるようにします。オフの場合は HiveBuildings.mod 独自の研究ツリーに残します。変更後はゲームの再起動が必要です。"
+
+msgid "Include Hoser's Hive Buildings in Hive Buildings tech"
+msgstr "Hoser's Hive Buildings を「ハイブ建築」研究に統合"
+
+msgid "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing."
+msgstr "オン（既定）の場合、Hoser_Hive_Buildings.mod のハイブ小屋・塔・防壁・門を Playable Hivers の「ハイブ建築」研究に統合し、ハイブ系スタートで最初から解放されるとともに「ハイブ建築」設計図でも解放されるようにします。オフの場合はバニラの建築・防壁研究ティアに残します。変更後はゲームの再起動が必要です。"
+
+msgid "Fog Prince"
+msgstr "フォグプリンス"
+
+msgid "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands."
+msgstr "デッドハイブ・プリンス1体とデッドハイブ・ワーカー3体でフォグアイランドから開始します。"

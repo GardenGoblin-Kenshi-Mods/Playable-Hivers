@@ -148,6 +148,7 @@ static class DialogueCompat
         {
             PlayableRacesUnlocked.DeadhiveGroupId,
             UnlockedSubraces.DeadhiveGroupId,
+            QueenRetexture.DeadhiveGroupId,
             HiveLineageRegistry.UhmDeadhiveGroupId,
             HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId,
         };

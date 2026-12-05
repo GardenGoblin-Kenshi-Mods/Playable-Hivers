@@ -24,12 +24,14 @@ static class HiveCreationAndStartsRuntime
     public const string ExiledQueenStartId = "15-PlayableHivers.mod";
     public const string ExiledTroupeStartId = "49-PlayableHivers.mod";
     public const string DeadhiveQueenStartId = "67-PlayableHivers.mod";
+    public const string FogPrinceStartId = "81-PlayableHivers.mod";
 
     static readonly HashSet<string> s_customStartIds = new(StringComparer.Ordinal)
     {
         ExiledQueenStartId,
         ExiledTroupeStartId,
         DeadhiveQueenStartId,
+        FogPrinceStartId,
     };
 
     static readonly HashSet<string> s_queenStartIds = new(StringComparer.Ordinal)
@@ -123,8 +125,50 @@ static class HiveCreationAndStartsRuntime
                 filtered.Add(new EditorRaceGroup(group.Group, races));
         }
 
-        return filtered;
+        // Deduplicate built-in Hive races against any unregistered third-party RaceGroup:
+        // Meitou's CharacterEditorPanel resolves the active group by first-match on draft.Race.StringId,
+        // so any non-canonical group sharing a built-in Hiver race ID (e.g. Deadhive Worker/Soldier/Prince)
+        // would shadow canonical 44-PlayableHivers.mod and make Deadhive Queen / Praetorian unreachable.
+        var canonicalOwnedRaces = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var group in filtered)
+        {
+            if (!IsCanonicalBuiltInHiveGroup(group.Group.StringId))
+                continue;
+
+            foreach (var race in group.Races)
+                canonicalOwnedRaces.Add(race.StringId);
+        }
+
+        if (canonicalOwnedRaces.Count == 0)
+            return filtered;
+
+        var deduplicated = new List<EditorRaceGroup>(filtered.Count);
+        foreach (var group in filtered)
+        {
+            if (IsCanonicalBuiltInHiveGroup(group.Group.StringId))
+            {
+                deduplicated.Add(group);
+                continue;
+            }
+
+            var remaining = new List<GameRecord>(group.Races.Count);
+            foreach (var race in group.Races)
+            {
+                if (!canonicalOwnedRaces.Contains(race.StringId))
+                    remaining.Add(race);
+            }
+
+            if (remaining.Count > 0)
+                deduplicated.Add(new EditorRaceGroup(group.Group, remaining));
+        }
+
+        return deduplicated;
     }
+
+    static bool IsCanonicalBuiltInHiveGroup(string groupId) =>
+        string.Equals(groupId, HiveLineageRegistry.WesternHiveGroupId, StringComparison.Ordinal)
+        || string.Equals(groupId, HiveLineageRegistry.SouthernHiveGroupId, StringComparison.Ordinal)
+        || string.Equals(groupId, HiveLineageRegistry.DeadhiveGroupId, StringComparison.Ordinal);
 }
 
 /// <summary>
@@ -233,10 +277,10 @@ static class FrontendScreensRefreshStartsPatch
 }
 
 /// <summary>
-/// Manages starter Hive research live on New Game (<see cref="HiveSettings.StarterHiveBuildingsResearch"/>
-/// and optional <c>HiveBuildings.mod</c> <see cref="HiveSettings.StarterHiveTechnologyResearch"/>) across
-/// built-in and registered external Hive starts without mutating empty <c>research</c> lists in FCS
-/// (preserving <c>_Default Start</c>).
+/// Manages starter Hive research live on New Game (<see cref="HiveSettings.StarterHiveBuildingsResearch"/>)
+/// across built-in and registered external Hive starts without mutating empty <c>research</c> lists in FCS
+/// (preserving <c>_Default Start</c>). Enabled Hive building mod compatibility options merge their buildings
+/// directly into <see cref="HiveBlueprintIds.ResearchId"/> during <c>EditLateData</c>.
 /// </summary>
 [HarmonyPatch]
 static class StarterHiveResearchPatch
@@ -257,7 +301,6 @@ static class StarterHiveResearchPatch
 
         var lineages = HiveLineageRegistry.ForDatabase(db);
         bool isHiveStart = lineages.IsHiveStart(start.Id) || HiveLineageRegistry.Active.IsHiveStart(start.Id);
-        bool isAllHiversTestStart = string.Equals(start.Id, AllHiversTestStart.StartId, StringComparison.Ordinal);
 
         if (!bridge.LiveStarterHiveBuildingsResearch())
         {
@@ -266,18 +309,6 @@ static class StarterHiveResearchPatch
         else if (isHiveStart)
         {
             TryAddResearch(db, __result, HiveBlueprintIds.ResearchId);
-
-            if (isAllHiversTestStart && BuildingModsCompat.IsHoserHiveBuildingsPresent(db))
-                AddModBuildingResearch(db, __result, BuildingModsCompat.HoserHiveBuildingsModFile);
-        }
-
-        if (isHiveStart && bridge.LiveStarterHiveTechnologyResearch())
-        {
-            TryAddResearch(db, __result, BuildingModsCompat.HiveTechnologyResearchId);
-            TryAddResearch(db, __result, BuildingModsCompat.CampfireCookingResearchId);
-
-            if (isAllHiversTestStart && BuildingModsCompat.IsHiveBuildingsPresent(db))
-                AddModBuildingResearch(db, __result, BuildingModsCompat.HiveBuildingsModFile);
         }
     }
 
@@ -287,36 +318,6 @@ static class StarterHiveResearchPatch
             && !result.Contains(researchId, StringComparer.Ordinal))
         {
             result.Add(researchId);
-        }
-    }
-
-    static void AddModBuildingResearch(GameDatabase db, List<string> result, string modFileName)
-    {
-        var modBuildings = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var building in db.OfType(FcsRecordType.Building))
-        {
-            if (string.Equals(building.DefinedBy, modFileName, StringComparison.OrdinalIgnoreCase))
-                modBuildings.Add(building.StringId);
-        }
-
-        var matchingResearch = new List<string>();
-        foreach (var research in db.OfType(FcsRecordType.Research))
-        {
-            bool isDefinedByMod = string.Equals(research.DefinedBy, modFileName, StringComparison.OrdinalIgnoreCase);
-            bool unlocksModBuilding = !isDefinedByMod
-                && modBuildings.Count > 0
-                && research.GetReferences("enable buildings")
-                    .Any(reference => modBuildings.Contains(reference.TargetStringId));
-
-            if (isDefinedByMod || unlocksModBuilding)
-                matchingResearch.Add(research.StringId);
-        }
-
-        matchingResearch.Sort(StringComparer.Ordinal);
-        foreach (string researchId in matchingResearch)
-        {
-            if (!result.Contains(researchId, StringComparer.Ordinal))
-                result.Add(researchId);
         }
     }
 }

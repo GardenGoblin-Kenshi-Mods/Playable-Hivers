@@ -1,3 +1,5 @@
+using Meitou.Data;
+using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
@@ -13,6 +15,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// Radiant Primordial Western shopkeeper DC 400000 gating, rogue Dark Hive faction exclusions,
 /// and NPC Queen campaign invariance.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class CompanionAndOverhaulUpliftTests
 {
     const string HiverExoskeletonId = "1532525-Hiver Shell Experiment.mod";
@@ -322,7 +325,338 @@ public sealed class CompanionAndOverhaulUpliftTests
             new FcsReference(HiverRaceRegistry.QueenRetextureDeadhiveQueenId, 0, 0, 0),
         ];
         mod.Records.Add(queenieLine);
+
+        // Mirror real QueenRetexture.mod (1737749536): edits vanilla Southern Hive group and creates
+        // its own competing "Dead Hive" RaceGroup (1535103-QueenRetexture.mod).
+        southQ.Bools["playable"] = true;
+        southQ.Filenames["editor limits"] = @".\data\editor\editor_data_stick_queen.xml";
+        deadQ.Bools["playable"] = true;
+        deadQ.Filenames["editor limits"] = @".\data\editor\editor_data_stick_queen.xml";
+
+        var southGroupEdit = new FcsRecord
+        {
+            StringId = CompatTestHarness.SouthernHiveGroupId,
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Southern Hive",
+            Flags = 1,
+        };
+        southGroupEdit.References["races"] = [new FcsReference(HiverRaceRegistry.QueenRetextureSouthernQueenId, 0, 0, 0)];
+        mod.Records.Add(southGroupEdit);
+
+        var deadHiveGroup = new FcsRecord
+        {
+            StringId = "1535103-QueenRetexture.mod",
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Dead Hive",
+        };
+        deadHiveGroup.References["races"] =
+        [
+            new FcsReference(HiverRaceRegistry.QueenRetextureDeadhiveQueenId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+        ];
+        mod.Records.Add(deadHiveGroup);
         return mod;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void QueenRetextureDuplicateDeadHiveGroupIsSuppressedAndAllThreeQueensAreStandardizedInCreation(
+        bool queenRetextureBeforePlayableHivers)
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = CompatTestHarness.BuildPlayableHiversStub();
+        var qr = BuildQueenRetextureMod();
+
+        var db = queenRetextureBeforePlayableHivers
+            ? harness.Load(("gamedata.base", vanilla), ("QueenRetexture.mod", qr), ("PlayableHivers.mod", ph))
+            : harness.Load(("gamedata.base", vanilla), ("PlayableHivers.mod", ph), ("QueenRetexture.mod", qr));
+
+        CompatTestHarness.RunDataPhase(db);
+        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(new HiveSettings()));
+
+        var rawGroups = PlayableRaces.Of(db);
+        var filteredOn = HiveCreationAndStartsRuntime.FilterCreationGroups(db, rawGroups, bridge: null);
+
+        // QueenRetexture's competing Dead Hive RaceGroup must never appear alongside canonical 44-PlayableHivers.mod.
+        Assert.DoesNotContain(filteredOn, g => g.Group.StringId == "1535103-QueenRetexture.mod");
+
+        var western = Assert.Single(filteredOn, g => g.Group.StringId == CompatTestHarness.WesternHiveGroupId);
+        var southern = Assert.Single(filteredOn, g => g.Group.StringId == CompatTestHarness.SouthernHiveGroupId);
+        var deadhive = Assert.Single(filteredOn, g => g.Group.StringId == CompatTestHarness.DeadhiveGroupId);
+
+        Assert.Contains(western.Races, r => r.StringId == HiverRaceRegistry.WesternQueenId);
+        Assert.Contains(southern.Races, r => r.StringId == HiverRaceRegistry.SouthernQueenId);
+        Assert.Contains(deadhive.Races, r => r.StringId == HiverRaceRegistry.DeadhiveQueenId);
+
+        // Competing Queens are suppressed across all three lineages.
+        var allVisibleRaceIds = filteredOn.SelectMany(g => g.Races).Select(r => r.StringId).ToList();
+        Assert.DoesNotContain(HiverRaceRegistry.VanillaHiveQueenId, allVisibleRaceIds);
+        Assert.DoesNotContain(HiverRaceRegistry.QueenRetextureSouthernQueenId, allVisibleRaceIds);
+        Assert.DoesNotContain(HiverRaceRegistry.QueenRetextureDeadhiveQueenId, allVisibleRaceIds);
+
+        // No race ID may appear in more than one creation group (otherwise CharacterEditorPanel.IndexOf traps stepping).
+        Assert.Equal(allVisibleRaceIds.Count, allVisibleRaceIds.Distinct(StringComparer.Ordinal).Count());
+
+        var reachable = SimulateEditorReachableRaceIds(filteredOn);
+        Assert.Contains(HiverRaceRegistry.WesternQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.SouthernQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, reachable);
+
+        // PlayableQueens = false hides all three Queens identically.
+        var bridgeOff = new SettingsBridge(new HiveSettings { PlayableQueens = false });
+        var filteredOff = HiveCreationAndStartsRuntime.FilterCreationGroups(db, rawGroups, bridgeOff);
+        var offRaceIds = filteredOff.SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain(HiverRaceRegistry.WesternQueenId, offRaceIds);
+        Assert.DoesNotContain(HiverRaceRegistry.SouthernQueenId, offRaceIds);
+        Assert.DoesNotContain(HiverRaceRegistry.DeadhiveQueenId, offRaceIds);
+        Assert.Contains(HiverRaceRegistry.DeadhiveWorkerId, offRaceIds);
+
+        // Dialogue parity: 1535103-QueenRetexture.mod receives Deadhive Queen (41) for DC_IS_SAME_RACE_AS_ME.
+        var qrDeadGroup = db.Find("1535103-QueenRetexture.mod")!;
+        Assert.Contains(qrDeadGroup.GetReferences("races"), r => r.TargetStringId == HiverRaceRegistry.DeadhiveQueenId);
+    }
+
+    [Fact]
+    public void UnregisteredCompetingDeadhiveRaceGroupCannotShadowCanonicalDeadhiveQueenInCreation()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = CompatTestHarness.BuildPlayableHiversStub();
+
+        var thirdParty = new FcsFile { Author = "ThirdParty", Description = "Unregistered Fogmen Unlock", NextId = 9100 };
+        var pureDuplicateGroup = new FcsRecord
+        {
+            StringId = "9001-UnknownFogmenUnlock.mod",
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Fogmen",
+        };
+        pureDuplicateGroup.References["races"] =
+        [
+            new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+        ];
+        thirdParty.Records.Add(pureDuplicateGroup);
+
+        var customNonHiver = new FcsRecord
+        {
+            StringId = "9003-UnknownFogmenUnlock.mod",
+            RecordType = FcsRecordType.Race,
+            Name = "Custom Mutant",
+        };
+        customNonHiver.Bools["playable"] = true;
+        customNonHiver.Filenames["editor limits"] = @".\data\editor\editor_data_human.xml";
+        thirdParty.Records.Add(customNonHiver);
+
+        var mixedGroup = new FcsRecord
+        {
+            StringId = "9002-UnknownFogmenUnlock.mod",
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Mixed Mutants",
+        };
+        mixedGroup.References["races"] =
+        [
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+            new FcsReference("9003-UnknownFogmenUnlock.mod", 0, 0, 0),
+        ];
+        thirdParty.Records.Add(mixedGroup);
+
+        // Load third-party mod BEFORE PlayableHivers so its groups appear first in raw data order.
+        var db = harness.Load(
+            ("gamedata.base", vanilla),
+            ("UnknownFogmenUnlock.mod", thirdParty),
+            ("PlayableHivers.mod", ph));
+        CompatTestHarness.RunDataPhase(db);
+        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(new HiveSettings()));
+
+        var filtered = HiveCreationAndStartsRuntime.FilterCreationGroups(db, PlayableRaces.Of(db), bridge: null);
+
+        Assert.DoesNotContain(filtered, g => g.Group.StringId == "9001-UnknownFogmenUnlock.mod");
+        var mixed = Assert.Single(filtered, g => g.Group.StringId == "9002-UnknownFogmenUnlock.mod");
+        Assert.Equal(["9003-UnknownFogmenUnlock.mod"], mixed.Races.Select(r => r.StringId).ToArray());
+
+        var deadhive = Assert.Single(filtered, g => g.Group.StringId == CompatTestHarness.DeadhiveGroupId);
+        Assert.Contains(deadhive.Races, r => r.StringId == HiverRaceRegistry.DeadhiveQueenId);
+
+        var reachable = SimulateEditorReachableRaceIds(filtered);
+        Assert.Contains(HiverRaceRegistry.WesternQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.SouthernQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, reachable);
+        Assert.Contains("9003-UnknownFogmenUnlock.mod", reachable);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RealWorkshopLoadOrderExposesAllThreeQueensEquallyInWanderingTraderCreation(
+        bool queenRetextureBeforePlayableHivers)
+    {
+        string? kenshiPath = Environment.GetEnvironmentVariable("KENSHI_PATH");
+        if (string.IsNullOrWhiteSpace(kenshiPath) || !Directory.Exists(kenshiPath))
+            return;
+
+        string? workshopRoot = LocateSteamWorkshopRoot(kenshiPath);
+        if (workshopRoot is null)
+            return;
+
+        string acpPath = Path.Combine(workshopRoot, "3066628535", "Animation - Collection Pack.mod");
+        string qrPath = Path.Combine(workshopRoot, "1737749536", "QueenRetexture.mod");
+        string hpPath = Path.Combine(workshopRoot, "1820566492", "Hive Prosthetics.mod");
+        string juryPath = Path.Combine(workshopRoot, "3544471746", "Juryrigged - All Races Playable.mod");
+        string basePath = Path.Combine(kenshiPath, "data", "gamedata.base");
+        string newworldPath = Path.Combine(kenshiPath, "data", "Newwworld.mod");
+        string dialoguePath = Path.Combine(kenshiPath, "data", "Dialogue.mod");
+        string rebirthPath = Path.Combine(kenshiPath, "data", "rebirth.mod");
+
+        if (!File.Exists(basePath)
+            || !File.Exists(newworldPath)
+            || !File.Exists(dialoguePath)
+            || !File.Exists(rebirthPath)
+            || !File.Exists(acpPath)
+            || !File.Exists(qrPath)
+            || !File.Exists(hpPath)
+            || !File.Exists(juryPath))
+        {
+            return;
+        }
+
+        string? phModPath = LocateBuiltPlayableHiversMod();
+        if (phModPath is null)
+            return;
+
+        var loadOrder = new LoadOrder();
+        loadOrder.Entries.Add(new LoadOrderEntry("gamedata.base", basePath));
+        loadOrder.Entries.Add(new LoadOrderEntry("Newwworld.mod", newworldPath));
+        loadOrder.Entries.Add(new LoadOrderEntry("Dialogue.mod", dialoguePath));
+        loadOrder.Entries.Add(new LoadOrderEntry("rebirth.mod", rebirthPath));
+        loadOrder.Entries.Add(new LoadOrderEntry("Animation - Collection Pack.mod", acpPath));
+        if (queenRetextureBeforePlayableHivers)
+        {
+            loadOrder.Entries.Add(new LoadOrderEntry("QueenRetexture.mod", qrPath));
+            loadOrder.Entries.Add(new LoadOrderEntry("Hive Prosthetics.mod", hpPath));
+            loadOrder.Entries.Add(new LoadOrderEntry(Path.GetFileName(phModPath), phModPath));
+        }
+        else
+        {
+            loadOrder.Entries.Add(new LoadOrderEntry("Hive Prosthetics.mod", hpPath));
+            loadOrder.Entries.Add(new LoadOrderEntry(Path.GetFileName(phModPath), phModPath));
+            loadOrder.Entries.Add(new LoadOrderEntry("QueenRetexture.mod", qrPath));
+        }
+
+        loadOrder.Entries.Add(new LoadOrderEntry("Juryrigged - All Races Playable.mod", juryPath));
+
+        var db = GameDatabase.Load(loadOrder);
+        CompatTestHarness.RunDataPhase(db);
+        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(new HiveSettings()));
+
+        // Verify The Wandering Trader (1994-gamedata.base) has standardized Queen availability across all 3 Hives.
+        var wanderingTrader = db.Find("1994-gamedata.base");
+        Assert.NotNull(wanderingTrader);
+        var forceRace = wanderingTrader.GetReferences("force race").Select(r => r.TargetStringId).ToArray();
+        var rawGroups = PlayableRaces.Of(db, forceRace);
+        var filtered = HiveCreationAndStartsRuntime.FilterCreationGroups(db, rawGroups, bridge: null);
+
+        Assert.DoesNotContain(filtered, g => g.Group.StringId == "1535103-QueenRetexture.mod");
+
+        var western = Assert.Single(filtered, g => g.Group.StringId == CompatTestHarness.WesternHiveGroupId);
+        var southern = Assert.Single(filtered, g => g.Group.StringId == CompatTestHarness.SouthernHiveGroupId);
+        var deadhive = Assert.Single(filtered, g => g.Group.StringId == CompatTestHarness.DeadhiveGroupId);
+
+        Assert.Contains(western.Races, r => r.StringId == HiverRaceRegistry.WesternQueenId);
+        Assert.Contains(southern.Races, r => r.StringId == HiverRaceRegistry.SouthernQueenId);
+        Assert.Contains(deadhive.Races, r => r.StringId == HiverRaceRegistry.DeadhiveQueenId);
+
+        var allRaceIds = filtered.SelectMany(g => g.Races).Select(r => r.StringId).ToList();
+        Assert.Equal(allRaceIds.Count, allRaceIds.Distinct(StringComparer.Ordinal).Count());
+
+        var reachable = SimulateEditorReachableRaceIds(filtered);
+        Assert.Contains(HiverRaceRegistry.WesternQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.SouthernQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, reachable);
+    }
+
+    /// <summary>
+    /// Simulates Meitou's <c>CharacterEditorPanel</c> RaceRight + SubRaceRight navigation using its exact
+    /// first-match <c>IndexOf(groups, currentRace)</c> lookup, returning every race ID a player can reach.
+    /// </summary>
+    static HashSet<string> SimulateEditorReachableRaceIds(IReadOnlyList<EditorRaceGroup> groups)
+    {
+        var reachable = new HashSet<string>(StringComparer.Ordinal);
+        if (groups.Count == 0)
+            return reachable;
+
+        static int IndexOf(IReadOnlyList<EditorRaceGroup> gList, string raceId)
+        {
+            for (int i = 0; i < gList.Count; i++)
+            {
+                if (gList[i].Races.Any(r => string.Equals(r.StringId, raceId, StringComparison.Ordinal)))
+                    return i;
+            }
+
+            return -1;
+        }
+
+        string currentRaceId = groups[0].Races[0].StringId;
+        for (int groupStep = 0; groupStep < groups.Count; groupStep++)
+        {
+            int g = Math.Max(0, IndexOf(groups, currentRaceId));
+            int r = Math.Max(0, groups[g].Races.ToList().FindIndex(x => string.Equals(x.StringId, currentRaceId, StringComparison.Ordinal)));
+
+            // Cycle every subrace within the current resolved group.
+            for (int subStep = 0; subStep < groups[g].Races.Count; subStep++)
+            {
+                reachable.Add(groups[g].Races[r].StringId);
+                r = (r + 1) % groups[g].Races.Count;
+            }
+
+            // Click RaceRightButton from the current resolved group.
+            int nextG = (g + 1) % groups.Count;
+            currentRaceId = groups[nextG].Races[0].StringId;
+        }
+
+        return reachable;
+    }
+
+    static string? LocateSteamWorkshopRoot(string kenshiPath)
+    {
+        string? steamApps = Directory.GetParent(Path.GetFullPath(kenshiPath).TrimEnd(Path.DirectorySeparatorChar))?.Parent?.FullName;
+        if (steamApps is not null)
+        {
+            string candidate = Path.Combine(steamApps, "workshop", "content", "233860");
+            if (Directory.Exists(candidate))
+                return candidate;
+        }
+
+        string homeCandidate = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            ".local", "share", "Steam", "steamapps", "workshop", "content", "233860");
+        return Directory.Exists(homeCandidate) ? homeCandidate : null;
+    }
+
+    static string? LocateBuiltPlayableHiversMod()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "meitou.json")))
+            {
+                string devMod = Path.Combine(dir.FullName, "out", "PlayableHivers-dev", "PlayableHivers-dev.mod");
+                if (File.Exists(devMod))
+                    return devMod;
+
+                string releaseMod = Path.Combine(dir.FullName, "out", "PlayableHivers", "PlayableHivers.mod");
+                if (File.Exists(releaseMod))
+                    return releaseMod;
+            }
+
+            dir = dir.Parent;
+        }
+
+        return null;
     }
 
     static FcsFile BuildJustAHiverModWithShells()

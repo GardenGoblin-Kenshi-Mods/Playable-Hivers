@@ -35,5 +35,6 @@ All Veil Hive visuals, castes, stats, starts, and Praetorian assets belong to th
 
 ## Notes
 
-- `Veil_Hive.mod` does not define a separate wild NPC Hive faction in Playable Hivers' lineage registry, so **Hive Factions → NPC Hives recognize matching player Hivers** applies only to Hives that ship NPC factions.
+- Because `Veil_Hive.mod` does not define a separate wild NPC Hive faction, **Hive Factions → NPC Hives recognize matching player Hivers** falls back to matching NPC Veil Hive race IDs directly so unprovoked Veil Hive NPCs still recognize your Veil Hive characters.
+- **Companion-patch requirement:** `Veil_Hive_Praetorian.mod` requires `Veil_Hive.mod` to be loaded; if loaded alone without base Veil Hive castes, Playable Hivers skips registering it cleanly.
 - **Safe mid-save removal:** See [Save Safety](../save-safety.md).

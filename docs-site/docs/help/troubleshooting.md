@@ -27,6 +27,18 @@ Inspect Meitou's `log.txt` for lines prefixed with `playable-hivers:` or `Playab
 - Predatory feeding starts, stops, and target validations
 - **`INCOMPATIBLE MOD DETECTED`**, legacy save-migration, and save-recovery messages (these are logged **unconditionally**, even without `MEITOU_PLAYABLE_HIVERS_DEBUG=1`).
 
+## Dev console FCS inspector (`ph-fcs`)
+
+You can inspect the merged live Hiver FCS records directly inside Meitou's developer console without leaving the game:
+
+```text
+ph-fcs [list | all | selected | <filter...> | <recordId>] [--diff] [--export [path]]
+```
+
+- `ph-fcs list` — lists active playable Hiver race IDs, names, and source mods.
+- `ph-fcs southern prince --diff` — shows merged attributes for matching races plus a diff against clean vanilla `BaseGameData`.
+- `ph-fcs selected --export` — exports the currently selected character's merged race record to structured JSON (written to `AppContext.BaseDirectory` by default, or to `[path]` when provided).
+
 ## Common issues
 
 ### Mod does not load or fails version check
@@ -46,7 +58,7 @@ If you see **`Load order warning: Animation - Collection Pack.mod is loaded afte
 ### `Give birth` does not appear or fails
 
 - Ensure **Settings → Mods → Playable Hivers → Birth → Allow Queen births** is **On**.
-- Ensure the Queen is **alive**, belongs to the player faction, and is **selected** when you **hold right-click** directly on her.
+- Ensure the Queen is **alive**, **conscious**, belongs to the player faction, and is **selected** when you **hold right-click** directly on her.
 - If the birth modal confirms but posts an error, check that your squad/faction is not at the member limit, the Queen has enough hunger, and her cooldown has expired. Failed births never consume hunger or knock out the Queen.
 
 ### `Feed` does not appear or stops unexpectedly

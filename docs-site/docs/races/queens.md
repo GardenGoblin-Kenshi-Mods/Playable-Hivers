@@ -15,7 +15,7 @@ Standalone Playable Hivers provides only the three native Queens above. Giant **
 
 ## Organic Queen physiology
 
-In vanilla Kenshi, the NPC Western Hive Queen (`57335-Newwworld.mod`) is flagged as a robot (`is robot = true`) with zero hunger drain and very slow movement speed (`20–30`). When Playable Hivers populates the three native playable Queens at startup, it converts them into playable organic characters:
+In vanilla Kenshi, the NPC Western Hive Queen (`57335-Newwworld.mod`) is flagged as a robot (`is robot = true`) with zero hunger drain and very slow movement speed (`20–30`). Playable Hivers ships three complete explicit organic playable Queen records (`33`, `37`, `41-PlayableHivers.mod`) while leaving vanilla's robotic NPC Queen untouched:
 
 | Property | Vanilla NPC Queen | Playable Hivers Native Queen |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Because Queens are organic with a `3.0` hunger rate, they consume food substanti
 
 ## Campaign role
 
-- **Squad reproduction:** Selected living player Queens unlock the hold-right-click **Give birth** action, allowing you to grow your Hive from a single Queen without relying on bar recruits. See [Hive Birth & Reproduction](../mechanics/hive-birth.md).
+- **Squad reproduction:** Selected living, conscious player Queens unlock the hold-right-click **Give birth** action, allowing you to grow your Hive from a single Queen without relying on bar recruits. See [Hive Birth & Reproduction](../mechanics/hive-birth.md).
 - **Same-Hive leadership:** Queens count as leader castes alongside Princes for [Same-Hive Recruitment](../mechanics/recruitment.md) when enabled.
 - **Queen starts:** Two custom starts — [Exiled Queen](../scenarios/exiled-queen-and-troupe.md#exiled-queen) and [Deadhive Queen](../scenarios/deadhive-queen.md) — begin with a Queen leading your squad.
 

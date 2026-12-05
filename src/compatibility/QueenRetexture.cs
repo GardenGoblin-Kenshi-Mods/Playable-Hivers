@@ -6,13 +6,15 @@ namespace PlayableHivers.Compatibility;
 /// <summary>
 /// Optional Southern Hive Queen and Fog Queen (<c>QueenRetexture.mod</c>, Workshop <c>1737749536</c>)
 /// visual borrow: copies body mesh/skin paths and heads onto Playable Hivers' Southern and Deadhive
-/// Queen races. Competing <c>QueenRetexture</c> Queens are suppressed non-destructively in character
+/// Queen races. Competing <c>QueenRetexture</c> Queens and its duplicate <c>Dead Hive</c>
+/// <c>RACE_GROUP</c> (<c>1535103-QueenRetexture.mod</c>) are suppressed non-destructively in character
 /// creation by <see cref="HiverRaceRegistry"/> + <c>PlayableRaces.Of</c> filtering without altering
 /// <c>QueenRetexture.mod</c> records.
 /// </summary>
 static class QueenRetexture
 {
     public const string ModFileName = "QueenRetexture.mod";
+    public const string DeadhiveGroupId = "1535103-QueenRetexture.mod";
     public const string SouthernQueenId = HiverRaceRegistry.QueenRetextureSouthernQueenId;
     public const string DeadhiveQueenId = HiverRaceRegistry.QueenRetextureDeadhiveQueenId;
 

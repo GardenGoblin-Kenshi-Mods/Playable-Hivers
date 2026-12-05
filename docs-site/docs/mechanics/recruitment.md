@@ -27,7 +27,7 @@ Both settings live under **Settings → Mods → Playable Hivers → Hive Factio
 3. Choose the recruitment dialogue reply:
    - **Deadhive:** Mirrors the exact vanilla `/WREE/!` scream rolled by the Fogman NPC as **`<scream> (recruit)`**.
    - **Western Hive, Southern Hive (and enabled external Hives):** Shows **`Join the Hive (recruit)`**.
-4. Accepting transfers the NPC directly into your squad, converts them cleanly onto the matching Playable Hivers race for that Hive (preserving all stats, health, fitted prosthetics, and equipment), clears stale hostile sense tags, and opens the **Character Editor** so you can rename or customize your new recruit.
+4. Accepting transfers the NPC directly into your squad, normalizes any competing race alias onto the Hive's canonical race when needed (preserving all stats, health, fitted prosthetics, and equipment), clears stale hostile sense tags, and opens the **Character Editor** so you can rename or customize your new recruit.
 
 ## Protected NPCs (safety guards)
 

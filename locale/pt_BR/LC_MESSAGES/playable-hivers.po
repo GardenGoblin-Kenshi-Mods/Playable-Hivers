@@ -19,8 +19,8 @@ msgstr "Inícios"
 msgid "Enable custom Hive starts"
 msgstr "Ativar inícios personalizados da Colmeia"
 
-msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
-msgstr "Quando ativado (padrão), os inícios personalizados do Playable Hivers (Rainha Exilada, Trupe Exilada e Rainha da Colmeia Morta) aparecem em Novo Jogo. Quando desativado, ficam ocultos enquanto o início original O Exilado da Colmeia permanece disponível. Aplica-se ao vivo."
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Quando ativado (padrão), os inícios personalizados do Playable Hivers (Rainha Exilada, Trupe Exilada, Rainha da Colmeia Morta e Príncipe da Névoa) aparecem em Novo Jogo. Quando desativado, ficam ocultos enquanto o início original O Exilado da Colmeia permanece disponível. Aplica-se ao vivo."
 
 msgid "Starter Hive Buildings research"
 msgstr "Pesquisa inicial Construções da Colmeia"
@@ -318,8 +318,8 @@ msgstr "Jogo de RPG"
 msgid "Hive Buildings"
 msgstr "Construções da Colmeia"
 
-msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
-msgstr "Habitações e estruturas orgânicas da colmeia: cabana comunal, cabana da rainha, portas e trono."
+msgid "Organic hive dwellings and fittings: commune hut and queen throne."
+msgstr "Habitações e estruturas orgânicas da colmeia: cabana comunal e trono da rainha."
 
 # Per-Hive settings, external compatibility & runtime notices
 
@@ -449,8 +449,6 @@ msgstr "Segundos em que os recém-nascidos desta Colmeia permanecem inconsciente
 msgid "Southern Hive"
 msgstr "Colmeia do Sul"
 
-msgid "Starter Hive Technology research"
-msgstr "Pesquisa inicial Tecnologia da Colmeia"
 
 msgid "Swampland Hive"
 msgstr "Colmeia do Pântano"
@@ -503,8 +501,6 @@ msgstr "Quando ligado (padrão), Colmeeiros jogáveis desta Colmeia podem comer 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Quando ligado (padrão), Rainhas jogáveis de todas as Colmeias ativadas podem ser escolhidas na criação de personagem e os inícios de Rainha (Rainha Exilada, Rainha da Colmeia Morta) são exibidos. Quando desligado, ficam ocultos sem afetar Rainhas ou partos em jogos salvos. Aplica-se imediatamente."
 
-msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
-msgstr "Quando ligado, inícios de Colmeia também desbloqueiam automaticamente as pesquisas Hive Technology e Campfire Cooking do HiveBuildings.mod em um Novo Jogo. Desligado por padrão para progressão natural. Requer HiveBuildings.mod; aplica-se a novos jogos."
 
 msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
 msgstr "Quando ligado, Colmeias NPC (Colmeia Morta, Colmeia do Sul, Colmeia do Oeste e facções externas carregadas) não atacam, sequestram nem devoram Colmeeiros do jogador da mesma Colmeia sem provocação, sem alterar relações de facção nem poupar outros membros do esquadrão. Ligado por padrão. Aplica-se imediatamente."
@@ -566,14 +562,14 @@ msgstr "Compatibilidade — Universal Wasteland Expansion"
 msgid "Propagate Pearl traits to Queen & Praetorian"
 msgstr "Propagar traços Pérola para Rainha e Pretoriano"
 
-msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
-msgstr "Quando ligado (padrão), propaga a imunidade a tempestades de poeira, cura rápida (4,0) e baixo sangramento (0,15) da Colmeia Pérola aos clones Rainha e Pretoriano Pérola. Requer reiniciar o jogo."
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
+msgstr "Quando ligado (padrão), propaga a imunidade a tempestades de poeira, cura rápida (4,0) e baixo sangramento (0,15) da Colmeia Pérola às raças Rainha e Pretoriano Pérola. Requer reiniciar o jogo."
 
 msgid "Propagate Primordial swim speed to Praetorian"
 msgstr "Propagar velocidade de nado Primordial ao Pretoriano"
 
-msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
-msgstr "Quando ligado (padrão), propaga a velocidade de nado anfíbia de 3,0× da Colmeia Primordial Radiante ao clone Pretoriano Primordial. Requer reiniciar o jogo."
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
+msgstr "Quando ligado (padrão), propaga a velocidade de nado anfíbia de 3,0× da Colmeia Primordial Radiante à raça Pretoriano Primordial. Requer reiniciar o jogo."
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Usar atributos e traços de Queen Retexture"
@@ -649,3 +645,30 @@ msgstr "Harmonização opcional entre mods (desligada por padrão): quando ligad
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "A Rainha não pode dar à luz enquanto estiver inconsciente."
+
+msgid "Predatory Feeding"
+msgstr "Alimentação predatória"
+
+msgid "Compatibility — Hive Buildings"
+msgstr "Compatibilidade — Hive Buildings"
+
+msgid "Compatibility — Hoser's Hive Buildings"
+msgstr "Compatibilidade — Hoser's Hive Buildings"
+
+msgid "Include Hive Buildings mod in Hive Buildings tech"
+msgstr "Incluir mod Hive Buildings na tecnologia Construções da Colmeia"
+
+msgid "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing."
+msgstr "Quando ativado (padrão), adiciona as moradias, móveis e cozinha de fogueira do HiveBuildings.mod à pesquisa Construções da Colmeia do Playable Hivers para que os inícios de Colmeia comecem com eles desbloqueados e o projeto Construções da Colmeia os conceda. Quando desativado, mantém na árvore de pesquisa própria do HiveBuildings.mod. Requer reiniciar o jogo após alterar."
+
+msgid "Include Hoser's Hive Buildings in Hive Buildings tech"
+msgstr "Incluir Hoser's Hive Buildings na tecnologia Construções da Colmeia"
+
+msgid "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing."
+msgstr "Quando ativado (padrão), adiciona as cabanas, torres, muralhas e portões da Colmeia do Hoser_Hive_Buildings.mod à pesquisa Construções da Colmeia do Playable Hivers para que os inícios de Colmeia comecem com eles desbloqueados e o projeto Construções da Colmeia os conceda. Quando desativado, mantém nos níveis de pesquisa padrão de construções e muralhas. Requer reiniciar o jogo após alterar."
+
+msgid "Fog Prince"
+msgstr "Príncipe da Névoa"
+
+msgid "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands."
+msgstr "Um Príncipe da Colmeia Morta e três Operários da Colmeia Morta começando nas Ilhas da Névoa."

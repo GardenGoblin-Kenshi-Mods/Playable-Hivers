@@ -20,6 +20,7 @@ All 57 Hiver armors, `Hiver Shell`, `Hiver Exoskeleton`, and slot unlock designs
 - **57 race-restricted Hiver armors:** Playable Hivers propagates all 57 race-restricted Hiver armor items across every built-in and loaded external playable Hive automatically via `EquipmentCompat`, with zero manual patch needed.
 - **`Hiver Shell` helmet compatibility on all playable Hivers:** Whenever **any** loaded mod provides `Hiver Shell` (`1532526-Hiver Shell Experiment.mod` — whether from `Just a Hiver Mod.mod`, `Ultimate Hive Mod.mod`, or standalone `Hiver Shell Experiment.mod`), Playable Hivers automatically unlocks `no hats = false` on all Soldiers and Praetorians, extends `Hiver Shell` to **all** active playable Hivers (Workers, Soldiers, Princes, Praetorians, and Queens), and keeps normal head-slot (`slot = 3`) helmets strictly excluded from Soldiers and Praetorians.
 - **Non-Queen Hiver shirts & `Hiver Exoskeleton`:** All active playable **non-Queen** Hivers automatically have `no shirts = false` and can wear Hiver-whitelisted shirts (including `Hiver Exoskeleton` `1532525` and `Hives Expanded` shirts) while remaining excluded from vanilla Human shirts.
+- **Explicit Queen shirt-slot mirroring:** When `Just a Hiver Mod.mod` (or any upstream mod) sets `no shirts = false` on vanilla `Hive Queen` (`57335-Newwworld.mod`), Playable Hivers mirrors that unlock automatically onto its three explicit playable Queens (`33`, `37`, `41`).
 
 ### Configurable integration controls (**Restart** required)
 

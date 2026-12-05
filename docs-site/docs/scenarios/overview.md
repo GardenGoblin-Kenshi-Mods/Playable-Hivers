@@ -3,7 +3,7 @@ title: Scenario Overview
 description: Supported New Game starts shipped by Playable Hivers versus recommended roleplaying campaign setups.
 ---
 
-Playable Hivers ships **three custom New Game starts**, extends vanilla **The Hive Exile**, and includes an optional testing start. This section distinguishes **real starts shipped by the mod** from **roleplaying campaign setups** you can configure using existing starts and settings.
+Playable Hivers ships **four custom New Game starts**, extends vanilla **The Hive Exile**, and includes an optional testing start. This section distinguishes **real starts shipped by the mod** from **roleplaying campaign setups** you can configure using existing starts and settings.
 
 ## Real starts shipped by Playable Hivers
 
@@ -12,15 +12,16 @@ Playable Hivers ships **three custom New Game starts**, extends vanilla **The Hi
 | **[Exiled Queen](./exiled-queen-and-troupe.md#exiled-queen)** | Custom start | 1 Hive Queen + 1 Worker Drone | The Hub | `0` | All 12 adult native Hiver forms | Default Start, Small House, Hive Buildings* |
 | **[Exiled Troupe](./exiled-queen-and-troupe.md#exiled-troupe)** | Custom start | 1 Worker Drone + 1 Soldier Drone + 1 Prince | The Hub | `0` | All 12 adult native Hiver forms | Default Start, Small House, Hive Buildings* |
 | **[Deadhive Queen](./deadhive-queen.md)** | Custom start | 1 Deadhive Queen (stats ~`14`) + 1 Deadhive Soldier (stats ~`33`) + 3 Deadhive Workers (base stats) | Fog Islands `(-71560, -40153)` | `0` | All 4 native Deadhive forms | Default Start, Small House, Hive Buildings* |
+| **[Fog Prince](./deadhive-queen.md#fog-prince)** | Custom start | 1 Deadhive Prince + 3 Deadhive Workers | Fog Islands `(-71560, -40153)` | `0` | All 4 native Deadhive forms | Default Start, Small House, Hive Buildings* |
 | **The Hive Exile** | Extended vanilla start | 1 solo Hiver (vanilla) | Vanilla Hive Exile start | Vanilla | All 12 adult native Hiver forms | Default Start, Small House, Hive Buildings* |
-| **All Hivers (Test)** | Optional test start *(Off by default)* | 1 character of every loaded Playable Hivers race/subrace (1 squad per Hive) | The Hub | `0` | All loaded Playable Hivers races | Default Start, Small House, Hive Buildings* |
+| **All Hivers (Test)** | Optional test start *(Off by default)* | 1 character of every loaded Playable Hivers race/subrace (1 squad per Hive) | The Hub | `10,000` | All loaded Playable Hivers races | Default Start, Small House, Hive Buildings* |
 
 *\***Hive Buildings** starter research is controlled by **Starts → Starter Hive Buildings research** (default **On**, live on New Game; see [Starts Settings](../settings/reference.md#starts)).*
 
 ### Visibility controls
 
-- **Starts → Enable custom Hive starts** (default **On**, live): Hides **Exiled Queen**, **Exiled Troupe**, and **Deadhive Queen** while preserving vanilla **The Hive Exile**.
-- **Races → Playable Queens** (default **On**, live): When Off, hides **Exiled Queen** and **Deadhive Queen** and removes Queens from character creation.
+- **Starts → Enable custom Hive starts** (default **On**, live): Hides **Exiled Queen**, **Exiled Troupe**, **Deadhive Queen**, and **Fog Prince** while preserving vanilla **The Hive Exile**.
+- **Races → Playable Queens** (default **On**, live): When Off, hides **Exiled Queen** and **Deadhive Queen** (while keeping **Exiled Troupe**, **Fog Prince**, and **The Hive Exile**) and removes Queens from character creation.
 - **Starts → All-Hivers test start** (default **Off**, live): Shows the **All Hivers (Test)** start for inspecting loaded races or testing mod combinations.
 
 ## Roleplaying setups (not separate native starts)

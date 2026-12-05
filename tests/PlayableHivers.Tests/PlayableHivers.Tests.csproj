@@ -18,6 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../tools/PlayableHiversModBuilder.cs" Link="Packaging/PlayableHiversModBuilder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/PlayableHivers.csproj" />
     <ProjectReference Include="$(MeitouClientRoot)/src/Meitou.Game/Meitou.Game.csproj" />
   </ItemGroup>

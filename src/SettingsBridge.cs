@@ -48,10 +48,6 @@ public sealed class SettingsBridge(HiveSettings settings)
     /// <summary>Returns whether Hive starts unlock Hive Buildings research automatically at New Game.</summary>
     public bool LiveStarterHiveBuildingsResearch() => settings.StarterHiveBuildingsResearch;
 
-    /// <summary>Returns whether Hive starts unlock <c>HiveBuildings.mod</c>'s Hive Technology &amp; Campfire Cooking research.</summary>
-    public bool LiveStarterHiveTechnologyResearch() =>
-        settings.HiveBuildingsAvailable && settings.StarterHiveTechnologyResearch;
-
     /// <summary>Returns whether the <c>All Hivers (Test)</c> sanity-check start is shown in New Game.</summary>
     public bool LiveEnableAllHiversTestStart() => settings.EnableAllHiversTestStart;
 

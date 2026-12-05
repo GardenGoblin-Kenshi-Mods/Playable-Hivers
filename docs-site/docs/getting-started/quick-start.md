@@ -7,14 +7,15 @@ Once [installed and enabled](./installation.md), you can start a Playable Hivers
 
 ## 1. Choose a Hive start
 
-From **New Game**, Playable Hivers offers three custom starts plus an expanded version of vanilla **The Hive Exile**:
+From **New Game**, Playable Hivers offers four custom starts plus an expanded version of vanilla **The Hive Exile**:
 
 - **[Exiled Queen](../scenarios/exiled-queen-and-troupe.md#exiled-queen):** Start at The Hub with an organic Hive Queen and one attendant Worker Drone (`0` Cats). You can pick any adult Western, Southern, or Deadhive form in character creation.
 - **[Exiled Troupe](../scenarios/exiled-queen-and-troupe.md#exiled-troupe):** Start at The Hub with a Worker Drone, Soldier Drone, and Prince (`0` Cats).
 - **[Deadhive Queen](../scenarios/deadhive-queen.md):** Start deep in the Fog Islands with a Deadhive Queen, a veteran Deadhive Soldier, and three Deadhive Workers (`0` Cats) — ready for immediate survival, predation, and expansion.
+- **[Fog Prince](../scenarios/deadhive-queen.md#fog-prince):** Start deep in the Fog Islands as a Deadhive Prince leading three Deadhive Workers (`0` Cats) — a lean non-Queen Fogman pack.
 - **The Hive Exile (expanded vanilla start):** Vanilla solo exile start updated so you can choose any native Western, Southern, or Deadhive caste (including Queens).
 
-All four starts unlock **Small House** (Storm House) and, by default, **Hive Buildings** research so you can construct organic Hive huts and doors once you settle.
+All five starts unlock **Small House** (Storm House) and, by default, **Hive Buildings** research so you can construct organic Hive commune huts and queen thrones once you settle.
 
 ## 2. Give birth with a Queen
 

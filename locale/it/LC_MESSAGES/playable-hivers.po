@@ -19,8 +19,8 @@ msgstr "Inizi"
 msgid "Enable custom Hive starts"
 msgstr "Attiva inizi personalizzati dell'Alveare"
 
-msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
-msgstr "Se attivo (predefinito), gli inizi personalizzati di Playable Hivers (Regina esiliata, Compagnia esiliata e Regina dell'Alveare Morto) appaiono in Nuova partita. Se disattivo, vengono nascosti mentre l'inizio base L'esiliato dell'Alveare resta disponibile. Si applica subito."
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Se attivo (predefinito), gli inizi personalizzati di Playable Hivers (Regina esiliata, Compagnia esiliata, Regina dell'Alveare Morto e Principe della Nebbia) appaiono in Nuova partita. Se disattivo, vengono nascosti mentre l'inizio base L'esiliato dell'Alveare resta disponibile. Si applica subito."
 
 msgid "Starter Hive Buildings research"
 msgstr "Ricerca iniziale Edifici dell'Alveare"
@@ -318,8 +318,8 @@ msgstr "Gioco di ruolo"
 msgid "Hive Buildings"
 msgstr "Edifici dell'Alveare"
 
-msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
-msgstr "Abitazioni e arredi organici dell'alveare: capanna comune, capanna della regina, porte e trono."
+msgid "Organic hive dwellings and fittings: commune hut and queen throne."
+msgstr "Abitazioni e arredi organici dell'alveare: capanna comune e trono della regina."
 
 # Per-Hive settings, external compatibility & runtime notices
 
@@ -449,8 +449,6 @@ msgstr "Secondi in cui i neonati di questo Alveare restano incoscienti dopo il p
 msgid "Southern Hive"
 msgstr "Alveare Meridionale"
 
-msgid "Starter Hive Technology research"
-msgstr "Ricerca iniziale Tecnologia dell'Alveare"
 
 msgid "Swampland Hive"
 msgstr "Alveare delle Paludi"
@@ -503,8 +501,6 @@ msgstr "Quando attiva (predefinito), gli Alveariani giocabili di questo Alveare 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Se attivo (predefinito), le Regine giocabili di tutti gli Alveari abilitati sono selezionabili nella creazione del personaggio e compaiono gli inizi Regina (Regina Esiliata, Regina dell'Alveare Morto). Se disattivato, vengono nascoste senza influenzare Regine o parti nei salvataggi. Si applica subito."
 
-msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
-msgstr "Se attivo, gli inizi dell'Alveare sbloccano automaticamente anche le ricerche Hive Technology e Campfire Cooking di HiveBuildings.mod all'inizio di una nuova partita. Disattivato di default per una progressione naturale. Richiede HiveBuildings.mod; si applica alle nuove partite."
 
 msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
 msgstr "Se attivo, gli Alveari PNG (Alveare Morto, Alveare Meridionale, Alveare Occidentale e fazioni esterne caricate) non attaccano, rapiscono o divorano gli Alveari giocatore della stessa specie se non provocati, senza alterare le relazioni di fazione né risparmiare altri compagni di squadra. Attivo di default. Si applica subito."
@@ -566,14 +562,14 @@ msgstr "Compatibilità — Universal Wasteland Expansion"
 msgid "Propagate Pearl traits to Queen & Praetorian"
 msgstr "Propaga tratti Perla a Regina e Pretoriano"
 
-msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
-msgstr "Quando attivo (predefinito), propaga l'immunità alle tempeste di polvere, la guarigione rapida (4.0) e il basso sanguinamento (0.15) dell'Alveare Perla ai cloni Regina e Pretoriano Perla. Richiede il riavvio del gioco."
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
+msgstr "Quando attivo (predefinito), propaga l'immunità alle tempeste di polvere, la guarigione rapida (4.0) e il basso sanguinamento (0.15) dell'Alveare Perla alle razze Regina e Pretoriano Perla. Richiede il riavvio del gioco."
 
 msgid "Propagate Primordial swim speed to Praetorian"
 msgstr "Propaga velocità di nuoto Primordiale al Pretoriano"
 
-msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
-msgstr "Quando attivo (predefinito), propaga la velocità di nuoto anfibia 3,0× dell'Alveare Primordiale Radioso al clone Pretoriano Primordiale. Richiede il riavvio del gioco."
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
+msgstr "Quando attivo (predefinito), propaga la velocità di nuoto anfibia 3,0× dell'Alveare Primordiale Radioso alla razza Pretoriano Primordiale. Richiede il riavvio del gioco."
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Usa statistiche e tratti di Queen Retexture"
@@ -649,3 +645,30 @@ msgstr "Armonizzazione opzionale tra mod (disattivata di default): quando attiva
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "La Regina non può partorire mentre è priva di sensi."
+
+msgid "Predatory Feeding"
+msgstr "Nutrimento predatorio"
+
+msgid "Compatibility — Hive Buildings"
+msgstr "Compatibilità — Hive Buildings"
+
+msgid "Compatibility — Hoser's Hive Buildings"
+msgstr "Compatibilità — Hoser's Hive Buildings"
+
+msgid "Include Hive Buildings mod in Hive Buildings tech"
+msgstr "Includi il mod Hive Buildings nella ricerca Edifici dell'Alveare"
+
+msgid "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing."
+msgstr "Se attivo (predefinito), aggiunge le abitazioni, i mobili e la cucina da campo di HiveBuildings.mod alla ricerca Edifici dell'Alveare di Playable Hivers così gli inizi dell'Alveare partono con essi sbloccati e il progetto Edifici dell'Alveare li concede. Se disattivo, li lascia nell'albero di ricerca proprio di HiveBuildings.mod. Richiede il riavvio del gioco dopo la modifica."
+
+msgid "Include Hoser's Hive Buildings in Hive Buildings tech"
+msgstr "Includi Hoser's Hive Buildings nella ricerca Edifici dell'Alveare"
+
+msgid "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing."
+msgstr "Se attivo (predefinito), aggiunge le capanne, torri, mura e porte dell'Alveare di Hoser_Hive_Buildings.mod alla ricerca Edifici dell'Alveare di Playable Hivers così gli inizi dell'Alveare partono con essi sbloccati e il progetto Edifici dell'Alveare li concede. Se disattivo, li lascia nei livelli di ricerca base di edifici e mura. Richiede il riavvio del gioco dopo la modifica."
+
+msgid "Fog Prince"
+msgstr "Principe della Nebbia"
+
+msgid "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands."
+msgstr "Un Principe dell'Alveare Morto e tre Operai dell'Alveare Morto con partenza nelle Isole della Nebbia."

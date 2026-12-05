@@ -42,7 +42,7 @@ internal sealed class CompatTestHarness : IDisposable
     public const string DeadhiveLine1Id = "42020-rebirth.mod";
     public const string DeadhiveLine2Id = "47089-rebirth.mod";
     public const string DeadhiveLine3Id = "47084-rebirth.mod";
-    public const string WesternShopRejectLineId = "43329-rebirth.mod";
+    public const string WesternShopRejectLineId = "43366-rebirth.mod";
 
     public const string HiveExileStartId = "1533657-rebirth.mod";
     public const string ThirdPartyStartId = "9001-thirdparty.mod";
@@ -232,10 +232,11 @@ internal sealed class CompatTestHarness : IDisposable
         ];
         mod.Records.Add(southernGroup);
 
-        // Vanilla equipment: Hive shirts (whitelist) + Human shirt/helmet (exclude)
+        // Vanilla equipment: Hive shirts (slot 8 whitelist) + Human shirt/helmet (slot 8 / slot 3 exclude)
         foreach (string shirtId in new[] { HiveShirt1Id, HiveShirt2Id, HiveShirt3Id, HiveShirt4Id })
         {
             var shirt = new FcsRecord { StringId = shirtId, RecordType = FcsRecordType.Armour, Name = "Hive Shirt" };
+            shirt.Ints["slot"] = 8;
             shirt.References["races"] =
             [
                 new FcsReference(VanillaHiveWorkerId, 0, 0, 0),
@@ -252,6 +253,7 @@ internal sealed class CompatTestHarness : IDisposable
         }
 
         var humanShirt = new FcsRecord { StringId = HumanShirtId, RecordType = FcsRecordType.Armour, Name = "Human Shirt" };
+        humanShirt.Ints["slot"] = 8;
         humanShirt.References["races exclude"] =
         [
             new FcsReference(VanillaHiveWorkerId, 0, 0, 0),
@@ -268,6 +270,7 @@ internal sealed class CompatTestHarness : IDisposable
         mod.Records.Add(humanShirt);
 
         var humanHelmet = new FcsRecord { StringId = HumanHelmetId, RecordType = FcsRecordType.Armour, Name = "Armoured Hood" };
+        humanHelmet.Ints["slot"] = 3;
         humanHelmet.References["races exclude"] =
         [
             new FcsReference(VanillaHiveSoldierId, 0, 0, 0),
@@ -321,21 +324,40 @@ internal sealed class CompatTestHarness : IDisposable
     {
         var mod = new FcsFile { Author = "Garden Goblin", Description = "Synthetic PH direct-base mod", NextId = 80 };
 
-        mod.Records.Add(MakeRace(HiverRaceRegistry.WesternQueenId, "Hive Queen", playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.SouthernQueenId, "Southern Hive Queen", playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.DeadhiveQueenId, "Deadhive Queen", playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false));
-
-        foreach (string vanillaId in new[]
+        // Explicit Queens mirror production PlayableHivers.mod (complete with heads, blood, no shirts, and
+        // combat anatomy so HiverRaceData exercises its real production non-backfill path by default).
+        foreach (var (queenId, queenName) in new[]
         {
-            HiverRaceRegistry.VanillaSouthernWorkerId,
-            HiverRaceRegistry.VanillaSouthernSoldierId,
-            HiverRaceRegistry.VanillaSouthernPrinceId,
-            HiverRaceRegistry.VanillaDeadhiveWorkerId,
-            HiverRaceRegistry.VanillaDeadhiveSoldierId,
-            HiverRaceRegistry.VanillaDeadhivePrinceId,
+            (HiverRaceRegistry.WesternQueenId, "Hive Queen"),
+            (HiverRaceRegistry.SouthernQueenId, "Southern Hive Queen"),
+            (HiverRaceRegistry.DeadhiveQueenId, "Deadhive Queen"),
         })
         {
-            var unlock = new FcsRecord { StringId = vanillaId, RecordType = FcsRecordType.Race, Name = vanillaId, Flags = 1 };
+            var queen = MakeRace(queenId, queenName, playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false);
+            queen.Bools["no shirts"] = true;
+            queen.Floats["min blood"] = 50f;
+            queen.Floats["max blood"] = 50f;
+            queen.References["heads male"] = [new FcsReference("57337-Newwworld.mod", 0, 0, 0)];
+            queen.References["heads female"] = [new FcsReference("57337-Newwworld.mod", 0, 0, 0)];
+            queen.References["combat anatomy"] =
+            [
+                new FcsReference("32-gamedata.quack", 200, 100, 0),
+                new FcsReference("101-gamedata.quack", 200, 100, 0),
+            ];
+            mod.Records.Add(queen);
+        }
+
+        foreach (var (vanillaId, vanillaName) in new[]
+        {
+            (HiverRaceRegistry.VanillaSouthernWorkerId, "Hive Worker Drone South"),
+            (HiverRaceRegistry.VanillaSouthernSoldierId, "Hive Soldier Drone South"),
+            (HiverRaceRegistry.VanillaSouthernPrinceId, "Hive Prince South"),
+            (HiverRaceRegistry.VanillaDeadhiveWorkerId, "Hive Worker Drone"),
+            (HiverRaceRegistry.VanillaDeadhiveSoldierId, "Hive Soldier Drone"),
+            (HiverRaceRegistry.VanillaDeadhivePrinceId, "Hive Prince"),
+        })
+        {
+            var unlock = new FcsRecord { StringId = vanillaId, RecordType = FcsRecordType.Race, Name = vanillaName, Flags = 1 };
             unlock.Bools["playable"] = true;
             mod.Records.Add(unlock);
         }
@@ -378,6 +400,16 @@ internal sealed class CompatTestHarness : IDisposable
             new FcsReference(HiverRaceRegistry.DeadhiveQueenId, 0, 0, 0),
         ];
         mod.Records.Add(deadhiveStart);
+
+        var fogPrinceStart = new FcsRecord { StringId = "81-PlayableHivers.mod", RecordType = FcsRecordType.NewGameStartoff, Name = "Fog Prince" };
+        fogPrinceStart.References["force race"] =
+        [
+            new FcsReference(HiverRaceRegistry.DeadhiveWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.DeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.DeadhivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.DeadhiveQueenId, 0, 0, 0),
+        ];
+        mod.Records.Add(fogPrinceStart);
 
         return mod;
     }

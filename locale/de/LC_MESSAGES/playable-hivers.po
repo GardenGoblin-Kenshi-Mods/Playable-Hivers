@@ -19,8 +19,8 @@ msgstr "Spielstarts"
 msgid "Enable custom Hive starts"
 msgstr "Eigene Schwarm-Spielstarts aktivieren"
 
-msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
-msgstr "Wenn Ein (Standard), erscheinen die eigenen Spielstarts von Playable Hivers (Verbannte Königin, Verbannte Truppe und Königin des Toten Schwarms) unter Neues Spiel. Wenn Aus, werden diese ausgeblendet, während der Vanilla-Start Der Schwarm-Verbannte verfügbar bleibt. Wirkt sofort."
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Wenn Ein (Standard), erscheinen die eigenen Spielstarts von Playable Hivers (Verbannte Königin, Verbannte Truppe, Königin des Toten Schwarms und Nebelprinz) unter Neues Spiel. Wenn Aus, werden diese ausgeblendet, während der Vanilla-Start Der Schwarm-Verbannte verfügbar bleibt. Wirkt sofort."
 
 msgid "Starter Hive Buildings research"
 msgstr "Startforschung Schwarmgebäude"
@@ -318,8 +318,8 @@ msgstr "Rollenspiel"
 msgid "Hive Buildings"
 msgstr "Schwarmgebäude"
 
-msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
-msgstr "Organische Schwarmbehausungen und Einrichtungen: Gemeinschaftshütte, Königinnenhütte, Türen und Thron."
+msgid "Organic hive dwellings and fittings: commune hut and queen throne."
+msgstr "Organische Schwarmbehausungen und Einrichtungen: Gemeinschaftshütte und Königinnenthron."
 
 # Per-Hive settings, external compatibility & runtime notices
 
@@ -449,8 +449,6 @@ msgstr "Sekunden, die Neugeborene dieses Schwarms nach der Geburt bewusstlos ble
 msgid "Southern Hive"
 msgstr "Südschwarm"
 
-msgid "Starter Hive Technology research"
-msgstr "Startforschung Schwarmtechnologie"
 
 msgid "Swampland Hive"
 msgstr "Sumpfland-Schwarm"
@@ -503,8 +501,6 @@ msgstr "Wenn Ein (Standard), können spielbare Schwarmwesen dieses Schwarms rohe
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Wenn Ein (Standard), sind spielbare Königinnen aller aktivierten Schwärme in der Charaktererstellung wählbar und Königinnen-Starts (Verbannte Königin, Königin des Toten Schwarms) werden angezeigt. Wenn Aus, werden sie ausgeblendet, ohne bestehende Königinnen oder Geburtsaktionen in laufenden Spielständen zu beeinflussen. Wirkt sofort."
 
-msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
-msgstr "Wenn Ein, schalten Schwarm-Starts bei einem neuen Spiel automatisch die Forschungen „Hive Technology“ und „Campfire Cooking“ aus HiveBuildings.mod frei. Standardmäßig Aus für natürlichen Forschungsfortschritt. Erfordert HiveBuildings.mod in der Ladereihenfolge; wirkt sofort für neue Spiele."
 
 msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
 msgstr "Wenn Ein, greifen NSC-Schwärme (Toter Schwarm, Südschwarm, Westschwarm und geladene externe Schwarmfraktionen) passende Spieler-Schwarmwesen ohne Provokation nicht an, entführen oder fressen sie nicht, ohne das Fraktionsverhältnis zu ändern oder andere Truppmitglieder zu verschonen. Standardmäßig Ein. Wirkt sofort im laufenden Spiel."
@@ -566,14 +562,14 @@ msgstr "Kompatibilität — Universal Wasteland Expansion"
 msgid "Propagate Pearl traits to Queen & Praetorian"
 msgstr "Perlen-Merkmale auf Königin & Prätorianer übertragen"
 
-msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
-msgstr "Wenn Ein (Standard), werden die typische Staubsturm-Immunität, schnelle Heilung (4,0) und geringe Blutungsrate (0,15) des Perlen-Schwarms auf die Begleit-Klone Perlen-Schwarmkönigin und Perlen-Schwarm-Prätorianer übertragen. Erfordert nach Änderung einen Neustart."
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), werden die typische Staubsturm-Immunität, schnelle Heilung (4,0) und geringe Blutungsrate (0,15) des Perlen-Schwarms auf die Begleit-Rassen Perlen-Schwarmkönigin und Perlen-Schwarm-Prätorianer übertragen. Erfordert nach Änderung einen Neustart."
 
 msgid "Propagate Primordial swim speed to Praetorian"
 msgstr "Urzeit-Schwimmtempo auf Prätorianer übertragen"
 
-msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
-msgstr "Wenn Ein (Standard), wird das amphibische 3,0×-Schwimmtempo des Strahlenden Urzeit-Schwarms auf den Begleit-Klon Urzeit-Schwarm-Prätorianer übertragen. Erfordert nach Änderung einen Neustart."
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), wird das amphibische 3,0×-Schwimmtempo des Strahlenden Urzeit-Schwarms auf die Begleit-Rasse Urzeit-Schwarm-Prätorianer übertragen. Erfordert nach Änderung einen Neustart."
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Werte & Merkmale aus Queen Retexture verwenden"
@@ -649,3 +645,30 @@ msgstr "Optionale Mod-übergreifende Angleichung (standardmäßig Aus): Wenn Ein
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "Die Königin kann nicht gebären, solange sie bewusstlos ist."
+
+msgid "Predatory Feeding"
+msgstr "Raubtierhaftes Fressen"
+
+msgid "Compatibility — Hive Buildings"
+msgstr "Kompatibilität — Hive Buildings"
+
+msgid "Compatibility — Hoser's Hive Buildings"
+msgstr "Kompatibilität — Hoser's Hive Buildings"
+
+msgid "Include Hive Buildings mod in Hive Buildings tech"
+msgstr "Hive-Buildings-Mod in Schwarmgebäude-Forschung aufnehmen"
+
+msgid "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), werden die Schwarmbehausungen, Möbel und Lagerfeuer-Küche aus HiveBuildings.mod in die Forschung Schwarmgebäude von Playable Hivers aufgenommen, sodass Schwarm-Starts sie freigeschaltet beginnen und der Bauplan Schwarmgebäude sie gewährt. Wenn Aus, bleiben sie im eigenen Forschungsbaum von HiveBuildings.mod. Erfordert nach Änderung einen Neustart des Spiels."
+
+msgid "Include Hoser's Hive Buildings in Hive Buildings tech"
+msgstr "Hoser's Hive Buildings in Schwarmgebäude-Forschung aufnehmen"
+
+msgid "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), werden die Schwarmhütten, Türme, Mauern und Tore aus Hoser_Hive_Buildings.mod in die Forschung Schwarmgebäude von Playable Hivers aufgenommen, sodass Schwarm-Starts sie freigeschaltet beginnen und der Bauplan Schwarmgebäude sie gewährt. Wenn Aus, bleiben sie auf den regulären Gebäude- und Mauer-Forschungsstufen. Erfordert nach Änderung einen Neustart des Spiels."
+
+msgid "Fog Prince"
+msgstr "Nebelprinz"
+
+msgid "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands."
+msgstr "Ein Prinz des Toten Schwarms und drei Arbeiter des Toten Schwarms mit Start in den Nebelinseln."

@@ -7,7 +7,7 @@ description: Canonical directory of all 26 supported Steam Workshop mods and com
 
 Playable Hivers includes built-in, **load-order-independent** two-pass compatibility (`EditData` + `EditLateData`) for **26 Hiver Steam Workshop mods and companion patches** — spanning external Hive lineages, major overhauls, equipment/visual/caste/animation packs, Hive building mods, and race unlockers.
 
-- Want to understand how runtime cloning, duplicate suppression, and per-Hive header switches work? Read [How Compatibility Works](./how-compatibility-works.md).
+- Want to understand how direct in-place integration, duplicate suppression, and per-Hive header switches work? Read [How Compatibility Works](./how-compatibility-works.md).
 - Removing or toggling off a mod mid-campaign? Read [Save Safety & Mid-Campaign Mod Removal](./save-safety.md).
 - Looking for exact setting defaults and visibility rules? See [Settings Reference — Compatibility Settings](../settings/reference.md#compatibility-settings).
 

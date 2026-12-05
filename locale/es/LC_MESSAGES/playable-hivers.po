@@ -19,8 +19,8 @@ msgstr "Inicios"
 msgid "Enable custom Hive starts"
 msgstr "Activar inicios personalizados de Colmena"
 
-msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
-msgstr "Si está activado (predeterminado), los inicios personalizados de Playable Hivers (Reina exiliada, Compañía exiliada y Reina de la Colmena Muerta) aparecen en Nueva partida. Si está desactivado, se ocultan mientras el inicio base El exiliado de la Colmena sigue disponible. Se aplica en vivo."
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Si está activado (predeterminado), los inicios personalizados de Playable Hivers (Reina exiliada, Compañía exiliada, Reina de la Colmena Muerta y Príncipe de la Niebla) aparecen en Nueva partida. Si está desactivado, se ocultan mientras el inicio base El exiliado de la Colmena sigue disponible. Se aplica en vivo."
 
 msgid "Starter Hive Buildings research"
 msgstr "Investigación inicial de Edificios de la Colmena"
@@ -318,8 +318,8 @@ msgstr "Rol"
 msgid "Hive Buildings"
 msgstr "Edificios de la Colmena"
 
-msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
-msgstr "Viviendas y accesorios orgánicos de colmena: choza comunal, choza de la reina, puertas y trono."
+msgid "Organic hive dwellings and fittings: commune hut and queen throne."
+msgstr "Viviendas y accesorios orgánicos de colmena: choza comunal y trono de la reina."
 
 # Per-Hive settings, external compatibility & runtime notices
 
@@ -449,8 +449,6 @@ msgstr "Segundos que los recién nacidos de esta Colmena permanecen inconsciente
 msgid "Southern Hive"
 msgstr "Colmena del Sur"
 
-msgid "Starter Hive Technology research"
-msgstr "Investigación inicial de Tecnología de la Colmena"
 
 msgid "Swampland Hive"
 msgstr "Colmena del Pantano"
@@ -503,8 +501,6 @@ msgstr "Al activarse (por defecto), los Colmeneros jugables de esta Colmena pued
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Al activarse (por defecto), las Reinas jugables de todas las Colmenas activadas pueden elegirse en la creación de personajes y aparecen los inicios de Reina (Reina Exiliada, Reina de Colmena Muerta). Al desactivarse, se ocultan sin afectar a Reinas o partos en partidas guardadas. Se aplica al instante."
 
-msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
-msgstr "Al activarse, los inicios de Colmena también desbloquean automáticamente las investigaciones Hive Technology y Campfire Cooking de HiveBuildings.mod al iniciar partida nueva. Desactivado por defecto para una progresión natural. Requiere HiveBuildings.mod; se aplica a partidas nuevas."
 
 msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
 msgstr "Al activarse, las Colmenas PNJ (Colmena Muerta, Colmena del Sur, Colmena del Oeste y facciones externas cargadas) no atacan, secuestran ni devoran a los Colmeneros del jugador de su misma Colmena sin provocación, sin alterar las relaciones de facción ni perdonar a otros compañeros. Activado por defecto. Se aplica al instante."
@@ -566,14 +562,14 @@ msgstr "Compatibilidad — Universal Wasteland Expansion"
 msgid "Propagate Pearl traits to Queen & Praetorian"
 msgstr "Propagar rasgos Perla a Reina y Pretoriano"
 
-msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
-msgstr "Al activarse (por defecto), propaga la inmunidad a tormentas de polvo, la curación rápida (4.0) y la baja tasa de sangrado (0.15) de la Colmena Perla a los clones de Reina y Pretoriano Perla. Requiere reiniciar el juego."
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
+msgstr "Al activarse (por defecto), propaga la inmunidad a tormentas de polvo, la curación rápida (4.0) y la baja tasa de sangrado (0.15) de la Colmena Perla a las razas de Reina y Pretoriano Perla. Requiere reiniciar el juego."
 
 msgid "Propagate Primordial swim speed to Praetorian"
 msgstr "Propagar velocidad de nado Primordial al Pretoriano"
 
-msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
-msgstr "Al activarse (por defecto), propaga la velocidad de nado anfibia 3.0× de la Colmena Primordial Radiante al clon de Pretoriano Primordial. Requiere reiniciar el juego."
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
+msgstr "Al activarse (por defecto), propaga la velocidad de nado anfibia 3.0× de la Colmena Primordial Radiante a la raza de Pretoriano Primordial. Requiere reiniciar el juego."
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Usar estadísticas y rasgos de Queen Retexture"
@@ -649,3 +645,30 @@ msgstr "Armonización opcional entre mods (desactivada por defecto): al activars
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "La Reina no puede dar a luz mientras está inconsciente."
+
+msgid "Predatory Feeding"
+msgstr "Alimentación depredadora"
+
+msgid "Compatibility — Hive Buildings"
+msgstr "Compatibilidad — Hive Buildings"
+
+msgid "Compatibility — Hoser's Hive Buildings"
+msgstr "Compatibilidad — Hoser's Hive Buildings"
+
+msgid "Include Hive Buildings mod in Hive Buildings tech"
+msgstr "Incluir Hive Buildings en la tecnología Edificios de la Colmena"
+
+msgid "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing."
+msgstr "Si está activado (predeterminado), añade las viviendas, muebles y cocina de fogata de HiveBuildings.mod a la investigación Edificios de la Colmena de Playable Hivers para que los inicios de la Colmena comiencen con ellos desbloqueados y el plano Edificios de la Colmena los otorgue. Si está desactivado, los deja en el árbol de investigación propio de HiveBuildings.mod. Requiere reiniciar el juego tras cambiarlo."
+
+msgid "Include Hoser's Hive Buildings in Hive Buildings tech"
+msgstr "Incluir Hoser's Hive Buildings en la tecnología Edificios de la Colmena"
+
+msgid "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing."
+msgstr "Si está activado (predeterminado), añade las chozas, torres, muros y puertas de la Colmena de Hoser_Hive_Buildings.mod a la investigación Edificios de la Colmena de Playable Hivers para que los inicios de la Colmena comiencen con ellos desbloqueados y el plano Edificios de la Colmena los otorgue. Si está desactivado, los deja en los niveles base de investigación de edificios y muros. Requiere reiniciar el juego tras cambiarlo."
+
+msgid "Fog Prince"
+msgstr "Príncipe de la Niebla"
+
+msgid "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands."
+msgstr "Un Príncipe de la Colmena Muerta y tres Obreros de la Colmena Muerta empezando en las Islas de la Niebla."

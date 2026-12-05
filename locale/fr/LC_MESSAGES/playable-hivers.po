@@ -19,8 +19,8 @@ msgstr "Départs"
 msgid "Enable custom Hive starts"
 msgstr "Activer les départs personnalisés de la Ruche"
 
-msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
-msgstr "Activé (par défaut) : les départs personnalisés de Playable Hivers (Reine exilée, Troupe exilée et Reine de la Ruche morte) apparaissent dans Nouvelle partie. Désactivé : ils sont masqués tandis que le départ d'origine L'Exilé de la Ruche reste disponible. S'applique en direct."
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Activé (par défaut) : les départs personnalisés de Playable Hivers (Reine exilée, Troupe exilée, Reine de la Ruche morte et Prince de Brume) apparaissent dans Nouvelle partie. Désactivé : ils sont masqués tandis que le départ d'origine L'Exilé de la Ruche reste disponible. S'applique en direct."
 
 msgid "Starter Hive Buildings research"
 msgstr "Recherche initiale Bâtiments de la Ruche"
@@ -318,8 +318,8 @@ msgstr "Jeu de rôle"
 msgid "Hive Buildings"
 msgstr "Bâtiments de la Ruche"
 
-msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
-msgstr "Habitations et aménagements organiques de la Ruche : hutte commune, hutte de la reine, portes et trône."
+msgid "Organic hive dwellings and fittings: commune hut and queen throne."
+msgstr "Habitations et aménagements organiques de la Ruche : hutte commune et trône de la reine."
 
 # Per-Hive settings, external compatibility & runtime notices
 
@@ -449,8 +449,6 @@ msgstr "Secondes pendant lesquelles les nouveau-nés de cette Ruche restent inco
 msgid "Southern Hive"
 msgstr "Ruche du Sud"
 
-msgid "Starter Hive Technology research"
-msgstr "Recherche initiale Technologie de la Ruche"
 
 msgid "Swampland Hive"
 msgstr "Ruche des Marais"
@@ -503,8 +501,6 @@ msgstr "Lorsqu'activée (par défaut), les Rucheux jouables de cette Ruche peuve
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Lorsqu'actif (par défaut), les Reines jouables de toutes les Ruches activées sont sélectionnables dans la création de personnage et les départs de Reine (Reine exilée, Reine de la Ruche morte) sont affichés. Lorsqu'inactif, elles sont masquées sans affecter les Reines ou naissances dans les sauvegardes. S'applique immédiatement."
 
-msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
-msgstr "Lorsqu'actif, les départs de la Ruche débloquent aussi automatiquement les recherches Hive Technology et Campfire Cooking de HiveBuildings.mod en nouvelle partie. Désactivé par défaut pour une progression naturelle. Nécessite HiveBuildings.mod ; s'applique aux nouvelles parties."
 
 msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
 msgstr "Lorsqu'actif, les Ruches PNJ (Ruche morte, Ruche du Sud, Ruche de l'Ouest et factions externes chargées) n'attaquent, n'enlèvent ni ne dévorent les Rucheux joueurs de leur propre Ruche sans provocation, sans modifier les relations de faction ni épargner les autres membres d'escouade. Activé par défaut. S'applique immédiatement."
@@ -566,14 +562,14 @@ msgstr "Compatibilité — Universal Wasteland Expansion"
 msgid "Propagate Pearl traits to Queen & Praetorian"
 msgstr "Propager les traits Perle à la Reine et au Prétorien"
 
-msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
-msgstr "Lorsqu'activé (par défaut), propage l'immunité aux tempêtes de poussière, la guérison rapide (4,0) et le faible saignement (0,15) de la Ruche Perle aux clones Reine et Prétorien Perle. Nécessite un redémarrage."
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
+msgstr "Lorsqu'activé (par défaut), propage l'immunité aux tempêtes de poussière, la guérison rapide (4,0) et le faible saignement (0,15) de la Ruche Perle aux races Reine et Prétorien Perle. Nécessite un redémarrage."
 
 msgid "Propagate Primordial swim speed to Praetorian"
 msgstr "Propager la vitesse de nage Primordiale au Prétorien"
 
-msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
-msgstr "Lorsqu'activé (par défaut), propage la vitesse de nage amphibie 3,0× de la Ruche Primordiale Radieuse au clone Prétorien Primordial. Nécessite un redémarrage."
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
+msgstr "Lorsqu'activé (par défaut), propage la vitesse de nage amphibie 3,0× de la Ruche Primordiale Radieuse à la race Prétorien Primordial. Nécessite un redémarrage."
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Utiliser les stats et traits de Queen Retexture"
@@ -649,3 +645,30 @@ msgstr "Harmonisation inter-mods optionnelle (désactivée par défaut) : lorsqu
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "La Reine ne peut pas donner naissance tant qu'elle est inconsciente."
+
+msgid "Predatory Feeding"
+msgstr "Dévoration prédatrice"
+
+msgid "Compatibility — Hive Buildings"
+msgstr "Compatibilité — Hive Buildings"
+
+msgid "Compatibility — Hoser's Hive Buildings"
+msgstr "Compatibilité — Hoser's Hive Buildings"
+
+msgid "Include Hive Buildings mod in Hive Buildings tech"
+msgstr "Inclure le mod Hive Buildings dans la recherche Bâtiments de la Ruche"
+
+msgid "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing."
+msgstr "Activé (par défaut) : ajoute les habitations, le mobilier et la cuisine au feu de camp de HiveBuildings.mod à la recherche Bâtiments de la Ruche de Playable Hivers afin que les départs de la Ruche les débloquent d'entrée et que le plan Bâtiments de la Ruche les octroie. Désactivé : les laisse dans l'arbre de recherche propre à HiveBuildings.mod. Nécessite un redémarrage du jeu après modification."
+
+msgid "Include Hoser's Hive Buildings in Hive Buildings tech"
+msgstr "Inclure Hoser's Hive Buildings dans la recherche Bâtiments de la Ruche"
+
+msgid "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing."
+msgstr "Activé (par défaut) : ajoute les huttes, tours, murs et portes de Ruche de Hoser_Hive_Buildings.mod à la recherche Bâtiments de la Ruche de Playable Hivers afin que les départs de la Ruche les débloquent d'entrée et que le plan Bâtiments de la Ruche les octroie. Désactivé : les laisse sur les paliers de recherche de bâtiments et murs d'origine. Nécessite un redémarrage du jeu après modification."
+
+msgid "Fog Prince"
+msgstr "Prince de Brume"
+
+msgid "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands."
+msgstr "Un Prince de la Ruche morte et trois Ouvriers de la Ruche morte débutant dans les Îles de Brume."

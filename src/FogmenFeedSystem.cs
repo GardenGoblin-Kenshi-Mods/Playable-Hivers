@@ -13,8 +13,10 @@ using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Carriers;
+using Meitou.Simulation.Combat;
 using Meitou.Simulation.Crime;
 using Meitou.Simulation.Dialogue;
+using Meitou.Simulation.Factions;
 using Meitou.Simulation.Kidnap;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Movement;
@@ -35,7 +37,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 {
     const uint SaveMagic = 0x50484631; // "PHF1"
     const int SaveFormatVersion = 3;
-    const int MaxSavedAssignments = 512;
+    internal const int MaxSavedAssignments = 512;
     const long RecentExposureWindowTicks = 30;
 
     delegate float SightRaySeesDelegate(World world, int looker, int target, Vector3 eye, Vector3 at, float outdoor, float stealth);
@@ -440,10 +442,10 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
         FaceTarget(characters, feederSlot, targetSlot);
 
-        // Feeding on any non-criminal / non-bandit body (corpse or living victim) keeps a pending Assault
-        // active while feeding so any witness with line of sight catches the Fogman red-handed.
-        if (ReportFeedingCrimeIfLawfulTarget(world, feederSlot, targetId, targetCold))
-            assignment.HasReportedCrime = true;
+        // Feeding on any lawful non-criminal, non-bandit, non-hostile target maintains a pending Assault crime
+        // (viaWrapper: true closes disguised-uniform bypasses) and runs a serial witness-escalation sweep for
+        // non-booking factions (Swampers, Tech Hunters, Nomads) without violating ICrimeObserver contracts.
+        ReportAndEscalateLawfulFeeding(world, feederSlot, feederId, feederCold, targetId, targetCold);
 
         float dt = world.TickSeconds;
         assignment.ElapsedSeconds += dt;
@@ -507,6 +509,19 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             }
         }
 
+        bool justDied = !wasDead && targetMedical.Dead;
+        if (!wasDead && fleshRemoved > 0f)
+        {
+            if (justDied)
+                Deaths.Report(world, targetId, feederId, DeathSite.Eaten);
+
+            if (!assignment.HasReportedCrime || justDied)
+            {
+                world.SystemOf<CombatSystem>()?.ModBlow(world, feederSlot, targetSlot, death: justDied);
+                assignment.HasReportedCrime = true;
+            }
+        }
+
         float progress = ComputeProgress(assignment, feederMedical, afterHp);
         var taskBar = new TaskBar(_translator.Tr(FogmenFeedTypes.TaskBarCaption), progress);
         feederCold.ModTaskBar = taskBar;
@@ -519,7 +534,6 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             return;
         }
 
-        bool justDied = !wasDead && targetMedical.Dead;
         if (justDied && !_settings.LiveConsumeCorpses(feederHive))
         {
             StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "target died and corpse consumption is Off");
@@ -546,7 +560,10 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (feederCold.Medical is not { Dead: false, Incapacitated: false } foundMedical)
             return false;
 
-        if (!feederCold.IsPlayer || !HiveLineageRegistry.TryGetPlayableHive(feederCold.Race?.StringId, out feederHive))
+        if (!feederCold.IsPlayer || feederCold.Race is not { IsRobot: false } feederRace)
+            return false;
+
+        if (!HiveLineageRegistry.TryGetPlayableHive(feederRace.StringId, out feederHive))
             return false;
 
         bool isFreeToAct = !feederCold.InCombat
@@ -701,20 +718,163 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         }
     }
 
-    static bool ReportFeedingCrimeIfLawfulTarget(
+    void ReportAndEscalateLawfulFeeding(
         World world,
         int feederSlot,
+        CharacterId feederId,
+        CharacterCold feederCold,
         CharacterId targetId,
         CharacterCold targetCold)
     {
         var crimeSystem = world.SystemOf<CrimeSystem>();
         if (crimeSystem is null)
+            return;
+
+        if (!IsLawfulFeedingTarget(crimeSystem, feederCold, targetCold))
+            return;
+
+        // Pass viaWrapper: true so working disguises cannot eat a faction's people in plain sight crime-free.
+        crimeSystem.SetPending(world, feederSlot, CrimeCode.Assault, targetCold.Faction, targetId, CrimeSystem.MinTimer, viaWrapper: true);
+
+        int sweepEvery = Math.Max(1, world.Every(crimeSystem.Settings.SweepEveryTicks));
+        if (world.Tick % sweepEvery != 0)
+            return;
+
+        EscalateLawfulFeedingToNonBookingWitnesses(world, crimeSystem, feederSlot, feederId, feederCold, targetCold);
+    }
+
+    static bool IsLawfulFeedingTarget(CrimeSystem crimeSystem, CharacterCold feederCold, CharacterCold targetCold)
+    {
+        if (targetCold.Faction == feederCold.Faction)
             return false;
 
         if (IsCriminalOrBanditTarget(crimeSystem, targetCold))
             return false;
 
-        return crimeSystem.SetPending(world, feederSlot, CrimeCode.Assault, targetCold.Faction, targetId, CrimeSystem.MinTimer);
+        // Mirror CrimeSystem.Assault: eating a faction already hostile to the feeder does not flag a crime.
+        bool isWarEnemy = AggroSystem.IsEnemy(crimeSystem.Relations, targetCold.Faction, feederCold.Faction);
+        return !isWarEnemy;
+    }
+
+    void EscalateLawfulFeedingToNonBookingWitnesses(
+        World world,
+        CrimeSystem crimeSystem,
+        int feederSlot,
+        CharacterId feederId,
+        CharacterCold feederCold,
+        CharacterCold targetCold)
+    {
+        var dialogueSystem = world.SystemOf<DialogueSystem>();
+        if (dialogueSystem is null)
+            return;
+
+        var characters = world.Characters;
+        var next = characters.Next;
+        var feederPosition = next[feederSlot].Position;
+        var relations = _data?.Relations ?? crimeSystem.Relations;
+        float baseSight = world.SystemOf<AggroSystem>()?.Settings.SightRange ?? AggroSystem.OutdoorSight;
+
+        int highWater = Math.Min(characters.HighWater, next.Length);
+        for (int witnessSlot = 0; witnessSlot < highWater; witnessSlot++)
+        {
+            if (witnessSlot == feederSlot || !next[witnessSlot].Alive)
+                continue;
+
+            var witnessCold = characters.Cold(witnessSlot);
+            if (!IsEligibleNonBookingWitness(world, crimeSystem, relations, witnessCold, feederCold, targetCold))
+                continue;
+
+            bool isAlreadyFlagged = dialogueSystem.Memory.HasShort(world, witnessCold!.SquadId, feederId, MemoryTag.TempEnemy)
+                && dialogueSystem.Memory.HasShort(world, witnessCold.SquadId, feederId, MemoryTag.Aggressor);
+            if (isAlreadyFlagged)
+                continue;
+
+            bool isFriendlyToFeeder = IsWitnessFriendlyToFeeder(world, relations, dialogueSystem.Memory, witnessCold, feederId, feederCold);
+            if (isFriendlyToFeeder && witnessCold.Faction != targetCold.Faction)
+                continue;
+
+            float range = MathF.Max(0f, AggroSystem.RangeOf(witnessCold, baseSight));
+            bool canSeeFeeder = range > 0f
+                && CanObserverSee(world, witnessSlot, feederSlot, next[witnessSlot].Position, feederPosition, range) > 0f;
+            if (!canSeeFeeder)
+                continue;
+
+            if (isFriendlyToFeeder)
+                dialogueSystem.Memory.ClearTempAlly(world, witnessCold.SquadId, feederId);
+
+            dialogueSystem.Memory.Flag(world, witnessCold.SquadId, feederId, MemoryTag.TempEnemy);
+            dialogueSystem.Memory.Flag(world, witnessCold.SquadId, feederId, MemoryTag.Aggressor);
+            crimeSystem.Alarm(world, witnessSlot, feederSlot);
+            RequestSquadReplan(world, witnessCold);
+        }
+    }
+
+    static bool IsEligibleNonBookingWitness(
+        World world,
+        CrimeSystem crimeSystem,
+        FactionRelations relations,
+        [NotNullWhen(true)] CharacterCold? witnessCold,
+        CharacterCold feederCold,
+        CharacterCold targetCold)
+    {
+        if (witnessCold is not { IsPlayer: false, IsImprisoned: false, Medical.Incapacitated: false })
+            return false;
+
+        bool isCarriedOrAnimal = !witnessCold.CarriedBy.IsNone || SquadRegistry.IsAnimal(witnessCold);
+        if (isCarriedOrAnimal)
+            return false;
+
+        bool isSameSideOrSquadless = witnessCold.SquadId < 0 || witnessCold.Faction == feederCold.Faction;
+        if (isSameSideOrSquadless)
+            return false;
+
+        // Preserve vanilla arrest / fine / bounty flows for police-like witnesses of booking factions.
+        bool isBookingPolice = crimeSystem.IsPoliceLike(world, witnessCold)
+            && crimeSystem.Factions.Books(witnessCold.Faction);
+        if (isBookingPolice)
+            return false;
+
+        bool caresAboutVictim = relations.Contains(targetCold.Faction)
+            && !relations.IsHostile(witnessCold.Faction, targetCold.Faction);
+        return caresAboutVictim;
+    }
+
+    static bool IsWitnessFriendlyToFeeder(
+        World world,
+        FactionRelations relations,
+        SquadMemory memory,
+        CharacterCold witnessCold,
+        CharacterId feederId,
+        CharacterCold feederCold)
+    {
+        bool isAlliedFaction = relations.Contains(witnessCold.Faction)
+            && relations.Contains(feederCold.Faction)
+            && relations.IsAlly(witnessCold.Faction, feederCold.Faction);
+        bool isTempAlly = memory.HasShort(world, witnessCold.SquadId, feederId, MemoryTag.TempAlly);
+        return isAlliedFaction || isTempAlly;
+    }
+
+    static void RequestSquadReplan(World world, CharacterCold witnessCold)
+    {
+        DecisionSystem.Request(witnessCold);
+        if (witnessCold.Ai is { } witnessMind)
+            witnessMind.Replan = true;
+
+        if (world.Squads.Find(witnessCold.SquadId) is not { } squad)
+            return;
+
+        var characters = world.Characters;
+        foreach (var memberId in squad.Members)
+        {
+            bool hasMemberSlot = characters.TryResolveNext(memberId, out int memberSlot);
+            CharacterCold? memberCold = hasMemberSlot ? characters.Cold(memberSlot) : null;
+            if (!hasMemberSlot || memberCold is not { Medical.Incapacitated: false })
+                continue;
+
+            DecisionSystem.Request(memberCold);
+            if (memberCold.Ai is { } memberMind)
+                memberMind.Replan = true;
+        }
     }
 
     static bool IsCriminalOrBanditTarget(CrimeSystem crimeSystem, CharacterCold targetCold)

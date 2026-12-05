@@ -47,7 +47,7 @@ public sealed class HiveSettingsAndCreationTests
         var group = (Meitou.Modding.ModSettingsGroup)ctor.Invoke(["playable-hivers", "Playable Hivers", settings]);
         var feedingSpeed = Assert.Single(group.Settings, s => s.Key == nameof(HiveSettings.DeadhiveFeedingSpeed));
         Assert.Equal("Feeding speed", feedingSpeed.Label);
-        Assert.Equal("Feeding", feedingSpeed.SubGroup);
+        Assert.Equal("Predatory Feeding", feedingSpeed.SubGroup);
         Assert.Equal(Meitou.Modding.ModSettingKind.Slider, feedingSpeed.Kind);
         Assert.Equal(0.05, feedingSpeed.Min);
         Assert.Equal(3.0, feedingSpeed.Max);
@@ -113,6 +113,7 @@ public sealed class HiveSettingsAndCreationTests
             Assert.Contains(HiveCreationAndStartsRuntime.ExiledQueenStartId, startsAllOn);
             Assert.Contains(HiveCreationAndStartsRuntime.ExiledTroupeStartId, startsAllOn);
             Assert.Contains(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, startsAllOn);
+            Assert.Contains(HiveCreationAndStartsRuntime.FogPrinceStartId, startsAllOn);
             Assert.Contains(HiveExileStartId, startsAllOn);
 
             // Playable Queens Off (live): all 3 Queens removed from PlayableRaces.Of and Of(db, forceRace),
@@ -134,6 +135,7 @@ public sealed class HiveSettingsAndCreationTests
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.ExiledQueenStartId, startsNoQueens);
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, startsNoQueens);
             Assert.Contains(HiveCreationAndStartsRuntime.ExiledTroupeStartId, startsNoQueens);
+            Assert.Contains(HiveCreationAndStartsRuntime.FogPrinceStartId, startsNoQueens);
             Assert.Contains(HiveExileStartId, startsNoQueens);
 
             // Toggle Playable Queens back On -> original cached races & Queen starts return immediately.
@@ -141,12 +143,13 @@ public sealed class HiveSettingsAndCreationTests
             Assert.Contains(WesternQueenId, PlayableRaces.Of(db).SelectMany(g => g.Races).Select(r => r.StringId));
             Assert.Contains(HiveCreationAndStartsRuntime.ExiledQueenStartId, NewGameStart.LoadAll(db).Select(s => s.Id));
 
-            // Enable custom Hive starts Off -> hides all 3 PH custom starts while preserving vanilla The Hive Exile.
+            // Enable custom Hive starts Off -> hides all 4 PH custom starts while preserving vanilla The Hive Exile.
             settings.EnableCustomStarts = false;
             var startsNoCustom = NewGameStart.LoadAll(db).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.ExiledQueenStartId, startsNoCustom);
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.ExiledTroupeStartId, startsNoCustom);
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, startsNoCustom);
+            Assert.DoesNotContain(HiveCreationAndStartsRuntime.FogPrinceStartId, startsNoCustom);
             Assert.Contains(HiveExileStartId, startsNoCustom);
 
             // Starter Hive Buildings research toggle -> removes 47-PlayableHivers.mod while keeping _Default Start.
@@ -208,30 +211,29 @@ public sealed class HiveSettingsAndCreationTests
     }
 
     [Fact]
-    public void RawMeatDietToggleAppliesAcrossAllNineHiverRaces()
+    public void HiverRaceDataThrowsWhenRequiredBaseRaceIsMissing()
     {
-        var db = new GameDatabase();
-        var baseHiver = new FcsRecord { RecordType = FcsRecordType.Race, StringId = BaseHiveWorkerId, Name = "Hive Worker Drone" };
-        baseHiver.Ints["weather immunity0"] = 2;
-        db.Change(baseHiver, "gamedata.base");
-        var hiverRecord = db.Find(BaseHiveWorkerId)!;
+        var emptyDb = new GameDatabase();
+        var edits = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        var added = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        var session = new PlayableHivers.Compatibility.CompatEditSession(
+            "playable-hivers",
+            emptyDb,
+            id => edits.TryGetValue(id, out var e) ? e : edits[id] = new FcsRecord { StringId = id, RecordType = FcsRecordType.Race, Flags = 1 },
+            (id, type, name) => added[id] = new FcsRecord { StringId = id, RecordType = type, Name = name },
+            _ => { },
+            _ => { });
 
-        // With raw meat diet On (default): ensures both Raw Meat & Foul Raw Meat are present.
-        var raceOn = new FcsRecord { RecordType = FcsRecordType.Race, StringId = FogQueenId, Name = "Fog Queen" };
-        HiverRaceData.ApplyHiverTraits(raceOn, hiverRecord, allowRawMeatDiet: true);
-        Assert.Contains(raceOn.References["special food"], r => r.TargetStringId == RawMeatId);
-        Assert.Contains(raceOn.References["special food"], r => r.TargetStringId == FoulRawMeatId);
+        // Missing BaseHiveWorker (18960-gamedata.base)
+        Assert.Throws<InvalidOperationException>(() => HiverRaceData.PopulateFromSource(emptyDb, session));
 
-        // With raw meat diet Off: removes both Raw Meat & Foul Raw Meat even when copied from vanilla source.
-        var raceOff = new FcsRecord { RecordType = FcsRecordType.Race, StringId = FogWorkerId, Name = "Fog Worker Drone" };
-        raceOff.References["special food"] =
-        [
-            new FcsReference(RawMeatId, 0, 0, 0),
-            new FcsReference(FoulRawMeatId, 0, 0, 0),
-        ];
-        HiverRaceData.ApplyHiverTraits(raceOff, hiverRecord, allowRawMeatDiet: false);
-        Assert.Empty(raceOff.References["special food"]);
-        Assert.Equal(2, raceOff.Ints["weather immunity0"]);
+        // Present BaseHiveWorker, missing BaseQueenSource (57335-Newwworld.mod)
+        emptyDb.Change(new FcsRecord { StringId = BaseHiveWorkerId, RecordType = FcsRecordType.Race, Name = "Hive Worker Drone" }, "gamedata.base");
+        Assert.Throws<InvalidOperationException>(() => HiverRaceData.PopulateFromSource(emptyDb, session));
+
+        // Present BaseHiveWorker + BaseQueenSource, missing direct Southern/Deadhive vanilla race
+        emptyDb.Change(new FcsRecord { StringId = "57335-Newwworld.mod", RecordType = FcsRecordType.Race, Name = "Hive Queen" }, "Newwworld.mod");
+        Assert.Throws<InvalidOperationException>(() => HiverRaceData.PopulateFromSource(emptyDb, session));
     }
 
     [Fact]
@@ -373,7 +375,7 @@ public sealed class HiveSettingsAndCreationTests
         southernGroup.References["races"] = [new FcsReference(SouthernWorkerId, 0, 0, 0), new FcsReference(SouthernQueenId, 0, 0, 0)];
         db.Change(southernGroup, "PlayableHivers.mod");
 
-        var fogGroup = new FcsRecord { RecordType = FcsRecordType.RaceGroup, StringId = "44-PlayableHivers.mod", Name = "Fogmen" };
+        var fogGroup = new FcsRecord { RecordType = FcsRecordType.RaceGroup, StringId = "44-PlayableHivers.mod", Name = "Deadhive" };
         fogGroup.References["races"] = [new FcsReference(FogWorkerId, 0, 0, 0), new FcsReference(FogQueenId, 0, 0, 0)];
         db.Change(fogGroup, "PlayableHivers.mod");
 
@@ -393,7 +395,8 @@ public sealed class HiveSettingsAndCreationTests
 
         db.Change(Start(HiveCreationAndStartsRuntime.ExiledQueenStartId, "Exiled Queen"), "PlayableHivers.mod");
         db.Change(Start(HiveCreationAndStartsRuntime.ExiledTroupeStartId, "Exiled Troupe"), "PlayableHivers.mod");
-        db.Change(Start(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, "Fogmen Queen"), "PlayableHivers.mod");
+        db.Change(Start(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, "Deadhive Queen"), "PlayableHivers.mod");
+        db.Change(Start(HiveCreationAndStartsRuntime.FogPrinceStartId, "Fog Prince"), "PlayableHivers.mod");
         db.Change(Start(HiveExileStartId, "The Hive Exile"), "rebirth.mod");
         return db;
     }

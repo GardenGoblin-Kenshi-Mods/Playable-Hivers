@@ -7,16 +7,12 @@ Playable Hivers lets player-run Hives build vanilla Kenshi's organic Hive villag
 
 ## Included Hive structures
 
-The **Hive Buildings** research (`level 1`, `Core` category, `6` research time, cost `2` Books, blueprint value `1200` Cats) unlocks **six** vanilla Hive buildings and fittings:
+The **Hive Buildings** research (`level 1`, `Core` category, `6` research time, cost `2` Books, blueprint value `1200` Cats) unlocks **two** vanilla Hive structures:
 
-1. **Hive Commune Hut**
-2. **Hive Queen Hut**
-3. **HIVE Door A**
-4. **HIVE Door B**
-5. **HIVE Door C**
-6. **Hive Queen Throne**
+1. **Hive Commune Hut** (`16` Building Materials)
+2. **Hive Queen Throne** (`16` Building Materials)
 
-All six structures are standardized to **`16` Building Materials** (matching vanilla Storm House build costs) so an exiled Hive can construct its first village early in a campaign.
+Both structures are standardized to **`16` Building Materials** (matching vanilla Storm House build costs) so an exiled Hive can construct its first village early in a campaign.
 
 ## How to unlock Hive Buildings
 
@@ -25,7 +21,7 @@ You have two ways to obtain **Hive Buildings** depending on your settings:
 ### 1. Unlocked at start (default for Hive starts)
 
 - **Setting:** **Starts → Starter Hive Buildings research** (default **On**, applies live on New Game — see [Starts Settings](../settings/reference.md#starts)).
-- When **On**, Playable Hivers' starts (**Exiled Queen**, **Exiled Troupe**, **Deadhive Queen**, **The Hive Exile**, and **All Hivers (Test)**) begin with **Default Start**, **Small House** (Storm House), and **Hive Buildings** unlocked immediately.
+- When **On**, Playable Hivers' starts (**Exiled Queen**, **Exiled Troupe**, **Deadhive Queen**, **Fog Prince**, **The Hive Exile**, and **All Hivers (Test)**) begin with **Default Start**, **Small House** (Storm House), and **Hive Buildings** unlocked immediately (including any enabled Hive building mod integrations).
 - Turn **Starter Hive Buildings research** **Off** before starting a New Game if you want to earn Hive structures through blueprint progression instead.
 
 ### 2. Purchasing the blueprint from vendors (optional)

@@ -131,6 +131,7 @@ public static class PlayableHiversLocalisation
         "15-PlayableHivers.mod",
         "49-PlayableHivers.mod",
         "67-PlayableHivers.mod",
+        "81-PlayableHivers.mod",
         // Research / blueprint
         HiveBuildingsResearchId,
     };
@@ -141,6 +142,7 @@ public static class PlayableHiversLocalisation
         "15-PlayableHivers.mod",
         "49-PlayableHivers.mod",
         "67-PlayableHivers.mod",
+        "81-PlayableHivers.mod",
     };
 
     /// <summary>Maps each explicit Playable Hivers Queen race ID to its vanilla base source race ID for core-translated description passthrough.</summary>

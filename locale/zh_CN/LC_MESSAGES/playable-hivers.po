@@ -19,8 +19,8 @@ msgstr "开局"
 msgid "Enable custom Hive starts"
 msgstr "启用自定义蜂巢开局"
 
-msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
-msgstr "开启（默认）时，Playable Hivers 的自定义开局（流亡蜂后、流亡小队、死蜂巢蜂后）会出现在新游戏列表中。关闭时，隐藏自定义开局并保留原版“蜂巢流放者”。即时生效。"
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "开启（默认）时，Playable Hivers 的自定义开局（流亡蜂后、流亡小队、死蜂巢蜂后和迷雾王子）会出现在新游戏列表中。关闭时，隐藏自定义开局并保留原版“蜂巢流放者”。即时生效。"
 
 msgid "Starter Hive Buildings research"
 msgstr "初始解锁“蜂巢建筑”研究"
@@ -318,8 +318,8 @@ msgstr "角色扮演"
 msgid "Hive Buildings"
 msgstr "蜂巢建筑"
 
-msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
-msgstr "有机蜂巢住所与设施：公共小屋、蜂后小屋、门与王座。"
+msgid "Organic hive dwellings and fittings: commune hut and queen throne."
+msgstr "有机蜂巢住所与设施：公共小屋与蜂后王座。"
 
 # Per-Hive settings, external compatibility & runtime notices
 
@@ -449,8 +449,6 @@ msgstr "该蜂巢新生儿出生后保持昏迷的秒数（0–1800 秒）。即
 msgid "Southern Hive"
 msgstr "南蜂巢"
 
-msgid "Starter Hive Technology research"
-msgstr "初始解锁“蜂巢科技”研究"
 
 msgid "Swampland Hive"
 msgstr "沼泽蜂巢"
@@ -503,8 +501,6 @@ msgstr "开启（默认）时，该蜂巢的可玩蜂人可食用生食（生肉
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "开启（默认）时，所有已启用蜂巢的可玩蜂后均可在角色创建中选择，并显示蜂后开局（流放蜂后、死蜂巢蜂后）。关闭后仅隐藏新建选项，不影响已有存档。即时生效。"
 
-msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
-msgstr "开启时，蜂巢开局会在新游戏中自动解锁 HiveBuildings.mod 的 Hive Technology 与 Campfire Cooking 研究。默认关闭以保持自然科技进度。需加载 HiveBuildings.mod；即时生效于新游戏。"
 
 msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
 msgstr "开启时，NPC 蜂巢（死蜂巢、南蜂巢、西蜂巢及已加载的外部蜂巢阵营）除非受到挑衅，否则不会攻击、绑架或吞食同类玩家蜂巢，且不改变阵营好感也不豁免非同类队友。默认开启。局内即时生效。"
@@ -566,14 +562,14 @@ msgstr "兼容性 — Universal Wasteland Expansion"
 msgid "Propagate Pearl traits to Queen & Praetorian"
 msgstr "将珍珠蜂巢特性同步至女王与禁卫"
 
-msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
-msgstr "开启（默认）时，将珍珠蜂巢标志性的沙尘暴免疫、高速自愈（4.0）与低流血率（0.15）同步至扩展模组的珍珠蜂巢女王与禁卫克隆体。更改后需重启游戏。"
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
+msgstr "开启（默认）时，将珍珠蜂巢标志性的沙尘暴免疫、高速自愈（4.0）与低流血率（0.15）同步至扩展模组的珍珠蜂巢女王与禁卫种族。更改后需重启游戏。"
 
 msgid "Propagate Primordial swim speed to Praetorian"
 msgstr "将原初蜂巢游泳速度同步至禁卫"
 
-msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
-msgstr "开启（默认）时，将原初蜂巢标志性的 3.0 倍两栖游泳速度同步至扩展模组的原初蜂巢禁卫克隆体。更改后需重启游戏。"
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
+msgstr "开启（默认）时，将原初蜂巢标志性的 3.0 倍两栖游泳速度同步至扩展模组的原初蜂巢禁卫种族。更改后需重启游戏。"
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "使用 Queen Retexture 的女王属性与特性"
@@ -649,3 +645,30 @@ msgstr "可选跨模组统一（默认关闭）：开启时，将已启用的 UW
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "蜂后在昏迷状态下无法繁殖。"
+
+msgid "Predatory Feeding"
+msgstr "捕食进食"
+
+msgid "Compatibility — Hive Buildings"
+msgstr "兼容性 — Hive Buildings"
+
+msgid "Compatibility — Hoser's Hive Buildings"
+msgstr "兼容性 — Hoser's Hive Buildings"
+
+msgid "Include Hive Buildings mod in Hive Buildings tech"
+msgstr "将 Hive Buildings 模组并入“蜂巢建筑”科技"
+
+msgid "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing."
+msgstr "开启（默认）时，将 HiveBuildings.mod 的蜂巢住宅、家具与篝火烹饪并入 Playable Hivers 的“蜂巢建筑”研究，使蜂巢开局直接解锁并可通过“蜂巢建筑”蓝图获得。关闭时，保留在 HiveBuildings.mod 原本的研究树中。更改后需要重启游戏。"
+
+msgid "Include Hoser's Hive Buildings in Hive Buildings tech"
+msgstr "将 Hoser's Hive Buildings 并入“蜂巢建筑”科技"
+
+msgid "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing."
+msgstr "开启（默认）时，将 Hoser_Hive_Buildings.mod 的蜂巢小屋、瞭望塔、城墙与城门并入 Playable Hivers 的“蜂巢建筑”研究，使蜂巢开局直接解锁并可通过“蜂巢建筑”蓝图获得。关闭时，保留在原版建筑与城墙研究层级中。更改后需要重启游戏。"
+
+msgid "Fog Prince"
+msgstr "迷雾王子"
+
+msgid "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands."
+msgstr "以一名死蜂巢王子和三名死蜂巢工蜂在迷雾群岛开局。"

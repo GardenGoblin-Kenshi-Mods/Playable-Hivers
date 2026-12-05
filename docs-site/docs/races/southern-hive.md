@@ -9,9 +9,9 @@ The **Southern Hive** (`Southern Hive` race group) unlocks all four Southern Hiv
 
 | Caste | Role & Baseline Notes |
 | --- | --- |
-| **Southern Hive Worker Drone** | Vanilla Southern Worker unlocked directly in-place (`57770-rebirth.mod`) with full Hiver weather/acid immunity and raw foods diet. |
-| **Southern Hive Soldier Drone** | Vanilla Southern Soldier unlocked directly in-place (`57771-rebirth.mod`) with standardized `no hats = true` head-slot rule (or `Hiver Shell`-only when loaded) and full Hiver baseline traits. |
-| **Southern Hive Prince** | Vanilla Southern Prince unlocked directly in-place (`57772-rebirth.mod`); qualifies as a default same-Hive recruiter when recruitment is enabled. |
+| **Southern Hive Worker Drone** | Vanilla Southern Worker unlocked directly in-place (`57772-Newwworld.mod`) with full Hiver weather/acid immunity and raw foods diet. |
+| **Southern Hive Soldier Drone** | Vanilla Southern Soldier unlocked directly in-place (`57771-Newwworld.mod`) with standardized `no hats = true` head-slot rule (or `Hiver Shell`-only when loaded) and full Hiver baseline traits. |
+| **Southern Hive Prince** | Vanilla Southern Prince unlocked directly in-place (`57770-Newwworld.mod`); qualifies as a default same-Hive recruiter when recruitment is enabled. |
 | **[Southern Hive Queen](./queens.md)** | Complete explicit playable organic Queen (`37-PlayableHivers.mod`; `is robot = false`, `hunger rate = 3.0`, speed skill `60–90`) capable of birthing Southern Hive Workers, Soldier Drones, Princes, and Queens without altering vanilla's robotic NPC Queen. Uses Western Queen visuals by default unless an optional visual mod is installed (see [Compatibility](../compatibility/equipment-visuals/queen-retexture.md)). |
 
 Because vanilla Southern Hive Workers, Soldiers, and Princes are unlocked directly in-place (with only the organic Queen separated from vanilla's robotic NPC Queen), NPC Southern Hive squads, faction checks, and third-party patches match natively with zero duplicate race clutter.

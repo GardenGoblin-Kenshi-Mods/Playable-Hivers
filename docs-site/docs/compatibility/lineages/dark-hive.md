@@ -41,7 +41,7 @@ All Dark Hive races, visuals, stats, limbs, factions, and lore belong to the ori
 ## Important cross-mod notes
 
 :::warning Disable `DarkHiveBirthing.mod`
-Do **not** enable `DarkHiveBirthing.mod` (`3786129514`) on Meitou Client. It uses an unsupported RE_Kenshi DLL and renames the Dark Queen to `"Dark Hive DQuen"`. Playable Hivers logs an error + startup warning if it is active (and repairs the rename on `Dark Hive Queen` `5010537-Dark Hive.mod`), so disable `DarkHiveBirthing.mod` and keep only `Dark Hive.mod`.
+Do **not** enable `DarkHiveBirthing.mod` (`3786129514`) on Meitou Client. It uses an unsupported RE_Kenshi DLL and renames the Dark Queen to `"Dark Hive DQuen"`. Playable Hivers logs an error + startup warning if it is active (and repairs the rename on `Dark Hive Queen` `5007287-Dark Hive.mod`), so disable `DarkHiveBirthing.mod` and keep only `Dark Hive.mod`.
 :::
 
-- **With Ultimate Hive Mod:** UHM's stat rebalance modifies Dark Praetorian's `self healing` and HP scale. To preserve standalone Dark Praetorian `self healing = true`, toggle **Compatibility — Ultimate Hive Mod → Apply UHM Hive & Queen stat rebalance** Off (and optionally toggle **Normalize Praetorian HP** Off for full HP) — see [Ultimate Hive Mod](../overhauls/ultimate-hive-mod.md).
+- **With Ultimate Hive Mod:** UHM's stat rebalance modifies Dark Praetorian's `self healing` and HP scale. To preserve standalone Dark Praetorian `self healing = true`, toggle **Compatibility — Ultimate Hive Mod → Apply UHM Hive & Queen stat rebalance** Off (and optionally toggle **Normalize Praetorian HP (UHM half-HP balance)** Off for full HP) — see [Ultimate Hive Mod](../overhauls/ultimate-hive-mod.md).

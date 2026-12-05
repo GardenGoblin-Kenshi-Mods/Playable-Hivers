@@ -728,23 +728,55 @@ public sealed class AnimationCollectionPackAndJuryriggedCompatTests
     static FcsFile BuildRealQueenRetextureMod()
     {
         var mod = new FcsFile { Author = "QR", Description = "Synthetic QueenRetexture.mod", NextId = 1 };
-        foreach (var (id, name, groupId) in new[]
+        var southQ = new FcsRecord
         {
-            (HiverRaceRegistry.QueenRetextureSouthernQueenId, "South Hive Queen", CompatTestHarness.SouthernHiveGroupId),
-            (HiverRaceRegistry.QueenRetextureDeadhiveQueenId, "Dead Hive Queen", CompatTestHarness.DeadhiveGroupId),
-        })
-        {
-            var q = new FcsRecord { StringId = id, RecordType = FcsRecordType.Race, Name = name };
-            q.Bools["playable"] = false;
-            q.Floats["hunger rate"] = 1.5f;
-            q.Filenames["male mesh"] = "data/character/meshes/queen_retexture.mesh";
-            q.Filenames["editor limits"] = "data/character/queen.limits";
-            mod.Records.Add(q);
+            StringId = HiverRaceRegistry.QueenRetextureSouthernQueenId,
+            RecordType = FcsRecordType.Race,
+            Name = "South Hive Queen",
+        };
+        southQ.Bools["playable"] = false;
+        southQ.Floats["hunger rate"] = 1.5f;
+        southQ.Filenames["male mesh"] = "data/character/meshes/queen_retexture.mesh";
+        southQ.Filenames["editor limits"] = "data/character/queen.limits";
+        mod.Records.Add(southQ);
 
-            var g = new FcsRecord { StringId = groupId, RecordType = FcsRecordType.RaceGroup, Name = groupId, Flags = 1 };
-            g.References["races"] = [new FcsReference(id, 0, 0, 0)];
-            mod.Records.Add(g);
-        }
+        var southGroup = new FcsRecord
+        {
+            StringId = CompatTestHarness.SouthernHiveGroupId,
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Southern Hive",
+            Flags = 1,
+        };
+        southGroup.References["races"] = [new FcsReference(HiverRaceRegistry.QueenRetextureSouthernQueenId, 0, 0, 0)];
+        mod.Records.Add(southGroup);
+
+        var deadQ = new FcsRecord
+        {
+            StringId = HiverRaceRegistry.QueenRetextureDeadhiveQueenId,
+            RecordType = FcsRecordType.Race,
+            Name = "Dead Hive Queen",
+        };
+        deadQ.Bools["playable"] = false;
+        deadQ.Floats["hunger rate"] = 1.5f;
+        deadQ.Filenames["male mesh"] = "data/character/meshes/queen_retexture.mesh";
+        deadQ.Filenames["editor limits"] = "data/character/queen.limits";
+        mod.Records.Add(deadQ);
+
+        // Real QueenRetexture.mod creates its own Dead Hive RaceGroup (1535103-QueenRetexture.mod).
+        var deadGroup = new FcsRecord
+        {
+            StringId = "1535103-QueenRetexture.mod",
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Dead Hive",
+        };
+        deadGroup.References["races"] =
+        [
+            new FcsReference(HiverRaceRegistry.QueenRetextureDeadhiveQueenId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+        ];
+        mod.Records.Add(deadGroup);
 
         return mod;
     }

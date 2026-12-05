@@ -36,6 +36,7 @@ static class HivesExpanded
     const string ExiledQueenStartId = "15-PlayableHivers.mod";
     const string ExiledTroupeStartId = "49-PlayableHivers.mod";
     const string DeadhiveQueenStartId = "67-PlayableHivers.mod";
+    const string FogPrinceStartId = "81-PlayableHivers.mod";
     const string TheHiveExileStartId = "1533657-rebirth.mod";
 
     const string HiverDialoguePackageId = "18104-Dialogue.mod";
@@ -155,7 +156,10 @@ static class HivesExpanded
                 session.TryAppendReference(startId, "force race", spec.SourceRaceId);
 
             if (spec.IncludeInDeadhiveStart)
+            {
                 session.TryAppendReference(DeadhiveQueenStartId, "force race", spec.SourceRaceId);
+                session.TryAppendReference(FogPrinceStartId, "force race", spec.SourceRaceId);
+            }
 
             session.Lineages.RegisterBuiltInPraetorian(spec.Hive, spec.SourceRaceId, spec.SourceRaceId);
             updated++;

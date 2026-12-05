@@ -132,6 +132,7 @@ public sealed class HiveLineageData
 
         _suppressedRaceGroupIds.Add(PlayableRacesUnlocked.DeadhiveGroupId);
         _suppressedRaceGroupIds.Add(UnlockedSubraces.DeadhiveGroupId);
+        _suppressedRaceGroupIds.Add(QueenRetexture.DeadhiveGroupId);
         _suppressedRaceGroupIds.Add(HiveLineageRegistry.UhmDeadhiveGroupId);
         _suppressedRaceGroupIds.Add(HiveLineageRegistry.UweDeadhiveGroupId);
         _suppressedRaceGroupIds.Add(HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId);
@@ -139,6 +140,7 @@ public sealed class HiveLineageData
         _hiveStartIds.Add(HiveCreationAndStartsRuntime.ExiledQueenStartId);
         _hiveStartIds.Add(HiveCreationAndStartsRuntime.ExiledTroupeStartId);
         _hiveStartIds.Add(HiveCreationAndStartsRuntime.DeadhiveQueenStartId);
+        _hiveStartIds.Add(HiveCreationAndStartsRuntime.FogPrinceStartId);
         _hiveStartIds.Add(HiveLineageRegistry.VanillaHiveExileStartId);
         _hiveStartIds.Add(AllHiversTestStart.StartId);
 
@@ -666,6 +668,10 @@ public static class HiveLineageRegistry
     public const string VanillaHiveSoldierId = "18961-gamedata.base";
     public const string VanillaHivePrinceId = "5346-stick_people.mod";
     public const string VanillaHiveExileStartId = "1533657-rebirth.mod";
+
+    public const string WesternHiveGroupId = "42901-rebirth.mod";
+    public const string SouthernHiveGroupId = "1533856-rebirth.mod";
+    public const string DeadhiveGroupId = "44-PlayableHivers.mod";
 
     public const string WesternHiveFactionId = "18000-gamedata.base";
     public const string SouthernHiveFactionId = "56777-Dialogue.mod";

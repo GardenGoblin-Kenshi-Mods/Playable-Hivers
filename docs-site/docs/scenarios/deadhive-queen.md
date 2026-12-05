@@ -33,11 +33,28 @@ All tweaks below apply **live midgame** via [Settings Reference](../settings/ref
 
 - **Hardcore Outcast:** Turn **Hive Factions → NPC Hives recognize matching player Hivers** **Off** (and optionally **Allow NPC Hive recruitment = Off**) so even wild Fogmen treat your rival Queen as an enemy — your veteran Soldier (`~33` stats) is your lifeline while you ambush isolated patrols to feed your Queen.
 - **Any-caste recruiting:** Turn **Hive Factions → Any Hive caste can recruit** **On** so even Deadhive Workers and Soldiers can rally roaming Fogmen.
-- **Slower, riskier scavenging:** Lower **Feeding → Feeding speed** toward `0.15×`–`0.50×` to mirror vanilla Fogman pole speed and add tension while eating near roaming squads.
+- **Slower, riskier scavenging:** Lower **Predatory Feeding → Feeding speed** toward `0.15×`–`0.50×` to mirror vanilla Fogman pole speed and add tension while eating near roaming squads.
 
 ## Early-game tips & campaign goals
 
 1. **Protect your Queen and veteran Soldier:** Your Queen has a `3.0` hunger rate and modest starting stats (`~14`). Use your `~33`-stat Soldier to anchor early skirmishes while Workers kite or flank.
 2. **Convert victories directly into manpower:** After downing or killing bandits or rival Fogmen, feed your Queen immediately to top off her hunger bar, then birth additional Workers or Soldiers right in the field (remember newborns start unconscious for `300 s` by default, so pick a safe hollow or hilltop first!).
-3. **Establish a Fog Islands stronghold:** With **Hive Buildings** unlocked at start (and all 6 Hive structures costing `16` Building Materials), you can build an organic Hive settlement in the Fog Islands valleys once you scavenge or produce building materials.
+3. **Establish a Fog Islands stronghold:** With **Hive Buildings** unlocked at start (`Hive Commune Hut` and `Hive Queen Throne`, `16` Building Materials each), you can build an organic Hive settlement in the Fog Islands valleys once you scavenge or produce building materials.
 4. **Build a captive larder:** Prisoner poles or cages inside your outpost give your Queen a reliable emergency food reserve for rapid troop production.
+
+---
+
+## Fog Prince {#fog-prince}
+
+**Fog Prince** is a second **real Fog Islands custom start** shipped by Playable Hivers for players who want a lean, non-Queen Deadhive hunting pack from day one.
+
+| Attribute | Value |
+| --- | --- |
+| **Start type** | Real custom start (`Fog Prince`) |
+| **Location** | Fog Islands — fixed spawn coordinates `(-71560, -40153)` |
+| **Starting Cats** | `0` |
+| **Starting squad (4 characters)** | 1 **Deadhive Prince** (leader) + 3 **Deadhive Workers** |
+| **Selectable races** | All 4 native Deadhive castes (`Deadhive Worker`, `Deadhive Soldier`, `Deadhive Prince`, `Deadhive Queen`) |
+| **Starter research** | Default Start, Small House (Storm House), and **Hive Buildings** (when **Starter Hive Buildings research** is On) |
+
+Because **Fog Prince** is not a Queen start, it remains available even when **Races → Playable Queens** is **Off**, while your Prince can still recruit roaming wild Fogmen directly via `/WREE/! (recruit)` whenever **Hive Factions → Allow NPC Hive recruitment** is **On**.

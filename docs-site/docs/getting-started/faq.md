@@ -30,7 +30,7 @@ In vanilla Kenshi, the unplayable NPC Hive Queen record has `is robot = true` an
 Check all five requirements:
 1. **Allow Queen births** is **On** under **Settings → Mods → Playable Hivers → Birth**.
 2. You have the Queen **selected** before holding right-click on her.
-3. The Queen is **alive** and belongs to the player faction.
+3. The Queen is **alive**, **conscious**, and belongs to the player faction.
 4. You are **holding right-click** (opening the context verb menu), not tapping right-click.
 5. The character is a registered Playable Hivers Queen.
 
@@ -63,7 +63,7 @@ See [Predatory Feeding — Troubleshooting and limitations](../mechanics/predato
 
 ### Can I disable feeding bloodspatter, or make it fade faster?
 
-Yes. Under **Settings → Mods → Playable Hivers → Feeding**, you can toggle **Feeding bloodspatter** Off live (immediately restoring native blood colour) or adjust **Feeding bloodspatter buildup** and **Feeding bloodspatter decay**. Walking into water washes bloodspatter clean in about 12 game seconds at default decay.
+Yes. Under **Settings → Mods → Playable Hivers → Predatory Feeding**, you can toggle **Feeding bloodspatter** Off live (immediately restoring native blood colour) or adjust **Feeding bloodspatter buildup** and **Feeding bloodspatter decay**. Walking into water washes bloodspatter clean in about 12 game seconds at default decay.
 
 ## Saves & troubleshooting
 

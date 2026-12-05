@@ -42,6 +42,10 @@ All settings below are **Restart**-scoped ([Settings Reference](../../settings/r
 - **Praetorian ~half-HP balance** (**Compatibility — Ultimate Hive Mod → Normalize Praetorian HP (UHM half-HP balance)**, default **On** when any Praetorian is loaded): Normalizes all registered playable Praetorians to UHM's ~half-HP scale (`300` Head / `250` Body standard, `250/200` Deadhive, `350/300` Dark Hive) regardless of load order. Turning Off restores full Hives Expanded Praetorian HP (`600/400/350` standard, `400/300/250` Deadhive, `500/400/350` Dark Hive).
 - **Automatic `Hiver Shell` helmets & shared Queen natural armour:** `Hiver Shell` (`1532526`) compatibility across all playable Hivers (including Soldiers & Praetorians, while keeping other helmets excluded) and non-Queen Hiver shirt rules apply automatically whenever `Hiver Shell` is loaded; **Apply Hive Queen natural armour** (default **On**) lives under **Compatibility — Just a Hiver Mod** — see [Just a Hiver Mod](../equipment-visuals/just-a-hiver-mod.md).
 
+### Running UHM + Universal Wasteland Expansion (UWE) together
+
+Both mega-overhauls can run side-by-side in any load order: Playable Hivers correlates Northern Hive (`Northern Hive Race.mod` > UWE > UHM) automatically and isolates sibling rebalance toggles so disabling **Apply UHM Hive & Queen stat rebalance** while **Apply UWE Hiver stat & anatomy overhaul** stays On preserves UWE's vanilla and Praetorian stats cleanly.
+
 ### Redundant UHM overlaps handled automatically
 
 - Duplicate `Dead Hive` group (`333-Ultimate Hive Mod.mod`) and competing race unlocks are auto-suppressed from character creation.

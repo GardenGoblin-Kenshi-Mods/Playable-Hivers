@@ -14,7 +14,7 @@ Saves created on older versions of Playable Hivers that stored retired clone rac
 
 ## Removing or disabling an optional compatible Hive mod mid-campaign
 
-If you remove an external Hive mod (or companion Queen/Praetorian patch) from `mods.cfg`, **or** turn off **`Enable <Hive> compatibility`** in Settings and restart, Playable Hivers intercepts any missing race IDs (including external races, `Pearl Hive Executor` `5007342-Pearl Hive.mod`, broken meshless embedded stubs, and retired clone IDs) and missing character templates (`RecordId`s, including external starts and birth templates `71`–`73` / `105`–`229-PlayableHivers.mod`) while loading your save:
+If you remove an external Hive mod (or companion Queen/Praetorian patch, `QueenRetexture.mod`, or `UnlockedSubraces.mod`) from `mods.cfg`, **or** turn off **`Enable <Hive> compatibility`** in Settings and restart, Playable Hivers intercepts any missing race IDs (including external races, `Pearl Hive Executor` `5007342-Pearl Hive.mod`, `QueenRetexture` Queens `1535101`/`1535099`, `UnlockedSubraces` Queen `1535114`, broken meshless embedded stubs, and retired clone IDs) and missing character templates (`RecordId`s, including external starts, `All Hivers (Test)` characters `260`–`414-PlayableHivers.mod`, and birth templates `71`–`73` / `105`–`229-PlayableHivers.mod`) while loading your save:
 
 | Scenario | What Playable Hivers Does | Character State Preserved |
 | --- | --- | --- |

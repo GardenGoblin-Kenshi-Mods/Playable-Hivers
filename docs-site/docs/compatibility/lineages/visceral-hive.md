@@ -23,7 +23,7 @@ Visceral Hive ships all five castes in a single mod:
 
 - **Visceral Worker, Soldier, Prince**
 - **Visceral Queen** (built-in)
-- **Apex Soldier Drone** — giant brute caste mapped cleanly by Playable Hivers as Visceral Hive's playable and birthable **Praetorian-tier** caste (`214-PlayableHivers.mod`).
+- **Apex Soldier Drone** — giant brute caste mapped cleanly by Playable Hivers as Visceral Hive's playable and birthable **Praetorian-tier** caste (`13-Ashen_Hive.mod`, birth template `219-PlayableHivers.mod`).
 
 ## Signature traits & gameplay feel
 
@@ -35,4 +35,4 @@ Visceral Hive ships all five castes in a single mod:
 ### Added & integrated by Playable Hivers
 
 - **Organic Queen birthing (including Apex Soldier Drone):** Visceral Queens can birth Visceral Workers, Soldiers, Princes, Queens, and giant **Apex Soldier Drones** via the Praetorian slot in the **Give birth** modal (controlled live by **Races → Playable Praetorians**, **Birth → Queen Praetorian births**, and **Visceral Hive → Praetorian birth hunger cost**).
-- **Cross-mod gear, dialogue & faction recognition:** Propagates vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE` armor, registers the Visceral NPC faction for optional same-Hive recognition/recruitment, and exposes the collapsible **Visceral Hive** SubGroup (`Enable Visceral Hive compatibility` = `On`, Restart; [Per-Hive Settings](../../settings/reference.md#per-hive-settings)).
+- **Cross-mod gear, dialogue & faction recognition:** Propagates vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE` armor, registers the Visceral NPC faction for same-Hive recognition/recruitment (both **On** by default), and exposes the collapsible **Visceral Hive** SubGroup (`Enable Visceral Hive compatibility` = `On`, Restart; [Per-Hive Settings](../../settings/reference.md#per-hive-settings)).

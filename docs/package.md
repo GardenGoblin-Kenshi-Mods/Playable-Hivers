@@ -14,6 +14,7 @@ Authoritative player-visible behaviors, edge cases, and the verification matrix 
 - **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: requires `gameVersion` `>=0.25.0`.
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Fog Queen visuals (load-order-independent with `PlayableHivers.mod`; falls back to Western Queen visuals if absent).
 ### Optional Compatibility Layers
+- Built-in, load-order-independent compatibility for **26 Hiver Workshop mods & companion patches** — see [`docs/wiki/mod-compatibility.md`](wiki/mod-compatibility.md).
 - **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides Southern/Fog/Queen child counterparts and child births when Kenshi Kids is also installed.
 
 Staging load order (`tools/stage.sh` writes `out/staging/mods.cfg` and symlinks only `PlayableHivers`, never `QueenRetexture`):
@@ -83,6 +84,7 @@ gh workflow run publish-steam.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
   -f release_tag=v0.1.0 -f dry_run=false
 ```
 
-## Debug trace
+## Debug trace & dev console inspector
 
-Set `MEITOU_PLAYABLE_HIVERS_DEBUG=1` before launching Meitou to log initialization (`language=<code >; translationsLoaded=<bool>`), birth requests, spawn IDs, editor queue/open/close, and post-editor KO commands as `mod       playable-hivers:` lines in Meitou's `log.txt`. Never posts player-facing diagnostic messages.
+- Set `MEITOU_PLAYABLE_HIVERS_DEBUG=1` before launching Meitou to log initialization (`language=<code>; translationsLoaded=<bool>`), birth requests, spawn IDs, editor queue/open/close, and post-editor KO commands as `mod       playable-hivers:` lines in Meitou's `log.txt`. Never posts player-facing diagnostic messages.
+- In Meitou's dev console, run `ph-fcs [list | all | selected | <filter...> | <recordId>] [--diff] [--export [path]]` to inspect merged Hiver FCS race records live, diff against `BaseGameData`, or export structured JSON (defaults to `AppContext.BaseDirectory`).

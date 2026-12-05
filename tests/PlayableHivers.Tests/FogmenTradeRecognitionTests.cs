@@ -27,7 +27,7 @@ public sealed class FogmenTradeRecognitionTests
     const string PlayerFactionId = "204-gamedata.base";
     const string GreenlanderRaceId = "17-gamedata.quack";
     const string SouthernQueenPlayableId = "37-PlayableHivers.mod";
-    const string SouthernNpcWorkerRaceId = "1533859-rebirth.mod";
+    const string SouthernNpcWorkerRaceId = "57772-Newwworld.mod";
     const string FogBoneMerchantCharId = "fog-bone-merchant-test";
     const string FogTalkMerchantCharId = "fog-talk-merchant-test";
     const string UweFogBoneMerchantCharId = "5033845-Universal Wasteland Expansion.mod";

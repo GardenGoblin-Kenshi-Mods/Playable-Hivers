@@ -48,6 +48,7 @@ public sealed class HiveSettings
     public bool UltimateHiveModAvailable { get; set; }
     public bool UniversalWastelandExpansionAvailable { get; set; }
     public bool HiveBuildingsAvailable { get; set; }
+    public bool HoserHiveBuildingsAvailable { get; set; }
 
     public bool AnyPraetorianAvailable { get; set; }
     public bool AnyQueenWithPraetorianAvailable { get; set; }
@@ -196,6 +197,7 @@ public sealed class HiveSettings
         UltimateHiveModAvailable = lineages.HasUltimateHiveMod;
         UniversalWastelandExpansionAvailable = lineages.HasUniversalWastelandExpansion;
         HiveBuildingsAvailable = lineages.HasHiveBuildingsMod;
+        HoserHiveBuildingsAvailable = lineages.HasHoserHiveBuildingsMod;
 
         AnyPraetorianAvailable = lineages.HasAnyPraetorian();
         AnyQueenWithPraetorianAvailable = lineages.HasAnyQueenWithPraetorian();
@@ -271,7 +273,7 @@ public sealed class HiveSettings
     // ==================== Global: Starts ====================
 
     [Setting("Enable custom Hive starts",
-        Hint = "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live.",
+        Hint = "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live.",
         SubGroup = "Starts")]
     public bool EnableCustomStarts { get; set; } = true;
 
@@ -279,12 +281,6 @@ public sealed class HiveSettings
         Hint = "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games.",
         SubGroup = "Starts")]
     public bool StarterHiveBuildingsResearch { get; set; } = true;
-
-    [Setting("Starter Hive Technology research",
-        Hint = "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games.",
-        SubGroup = "Starts",
-        VisibleWhen = nameof(HiveBuildingsAvailable))]
-    public bool StarterHiveTechnologyResearch { get; set; }
 
     [Setting("All-Hivers test start",
         Hint = "When On (or when MEITOU_PLAYABLE_HIVERS_DEBUG=1 is set), adds the All Hivers (Test) start to New Game, spawning one character of every loaded Playable Hivers race and sub-race (grouped one squad per Hive) at The Hub. Off by default. Applies live.",
@@ -365,14 +361,14 @@ public sealed class HiveSettings
         VisibleWhen = nameof(AllowQueenBirths))]
     public int BirthCooldownHours { get; set; }
 
-    // ==================== Global: Feeding ====================
+    // ==================== Global: Predatory Feeding ====================
 
     [Setting("Feeding efficiency",
         Hint = "Multiplier for hunger restored per unit of consumed flesh (0.25–3.0×, default 1.0×). Independent of feeding speed. Applies live midgame.",
         Min = 0.25,
         Max = 3.0,
         Step = 0.25,
-        SubGroup = "Feeding")]
+        SubGroup = "Predatory Feeding")]
     public float DeadhiveFeedingEfficiency { get; set; } = 1.0f;
 
     [Setting("Feeding speed",
@@ -380,12 +376,12 @@ public sealed class HiveSettings
         Min = 0.05,
         Max = 3.0,
         Step = 0.05,
-        SubGroup = "Feeding")]
+        SubGroup = "Predatory Feeding")]
     public float DeadhiveFeedingSpeed { get; set; } = 1.0f;
 
     [Setting("Feeding bloodspatter",
         Hint = "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame.",
-        SubGroup = "Feeding")]
+        SubGroup = "Predatory Feeding")]
     public bool DeadhiveFeedingBloodspatter { get; set; } = true;
 
     [Setting("Feeding bloodspatter buildup",
@@ -393,7 +389,7 @@ public sealed class HiveSettings
         Min = 0.25,
         Max = 5.0,
         Step = 0.25,
-        SubGroup = "Feeding",
+        SubGroup = "Predatory Feeding",
         VisibleWhen = nameof(DeadhiveFeedingBloodspatter))]
     public float DeadhiveFeedingBloodspatterBuildupRate { get; set; } = 1.0f;
 
@@ -402,7 +398,7 @@ public sealed class HiveSettings
         Min = 0.25,
         Max = 5.0,
         Step = 0.25,
-        SubGroup = "Feeding",
+        SubGroup = "Predatory Feeding",
         VisibleWhen = nameof(DeadhiveFeedingBloodspatter))]
     public float DeadhiveFeedingBloodspatterDecayRate { get; set; } = 1.0f;
 
@@ -580,7 +576,7 @@ public sealed class HiveSettings
     public bool PearlConsumeRawFoods { get; set; } = true;
 
     [Setting("Propagate Pearl traits to Queen & Praetorian",
-        Hint = "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing.",
+        Hint = "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing.",
         SubGroup = "Pearl Hive",
         VisibleWhen = nameof(ShowPearlCompanionTraits))]
     public bool PropagatePearlTraitsToCompanions { get; set; } = true;
@@ -627,7 +623,7 @@ public sealed class HiveSettings
     public bool PrimordialConsumeRawFoods { get; set; } = true;
 
     [Setting("Propagate Primordial swim speed to Praetorian",
-        Hint = "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing.",
+        Hint = "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing.",
         SubGroup = "Primordial Hive",
         VisibleWhen = nameof(ShowPrimordialPraetorianTraits))]
     public bool PropagatePrimordialSwimToPraetorian { get; set; } = true;
@@ -1141,4 +1137,16 @@ public sealed class HiveSettings
         SubGroup = "Compatibility — Universal Wasteland Expansion",
         VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
     public bool ExtendUweMechanicsToExternalHives { get; set; }
+
+    [Setting("Include Hive Buildings mod in Hive Buildings tech",
+        Hint = "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Hive Buildings",
+        VisibleWhen = nameof(HiveBuildingsAvailable))]
+    public bool IncludeHiveBuildingsModInHiveTech { get; set; } = true;
+
+    [Setting("Include Hoser's Hive Buildings in Hive Buildings tech",
+        Hint = "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Hoser's Hive Buildings",
+        VisibleWhen = nameof(HoserHiveBuildingsAvailable))]
+    public bool IncludeHoserHiveBuildingsInHiveTech { get; set; } = true;
 }

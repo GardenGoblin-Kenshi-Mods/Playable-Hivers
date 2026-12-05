@@ -39,4 +39,5 @@ All Radiant Primordial Hive races, textures, amphibious traits, starts, and comp
 ## Cross-mod notes
 
 - **With Ultimate Hive Mod:** UHM adds `Gas + Burning` immunities and stat rebalances to Primordial Hive (and keeps UHM's `Primordial Crusade` campaign intact); toggle UHM's stat rebalance Off in [Ultimate Hive Mod](../overhauls/ultimate-hive-mod.md) if you prefer standalone Radiant Primordial Hive baselines.
+- **Companion-patch requirement:** `Radiant Primordial Hive - Praetorian Patch.mod` requires `Radiant Ancient Hive.mod` to be loaded; if loaded alone without base Primordial castes, Playable Hivers skips registering it cleanly.
 - **Safe mid-save removal:** See [Save Safety](../save-safety.md).

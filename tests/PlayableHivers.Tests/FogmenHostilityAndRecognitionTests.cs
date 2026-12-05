@@ -517,7 +517,6 @@ public sealed class FogmenHostilityAndRecognitionTests
 
             mod.Records.Add(new FcsRecord { StringId = GreenlanderRaceId, RecordType = FcsRecordType.Race, Name = "Greenlander" });
             mod.Records.Add(new FcsRecord { StringId = FogmenRaces.PlayableWorkerId, RecordType = FcsRecordType.Race, Name = "Deadhive Worker" });
-            mod.Records.Add(new FcsRecord { StringId = FogmenRaces.NpcWorkerId, RecordType = FcsRecordType.Race, Name = "Hive Worker Drone Dead" });
 
             return mod;
         }

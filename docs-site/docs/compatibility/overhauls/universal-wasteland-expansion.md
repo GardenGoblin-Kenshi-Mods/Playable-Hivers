@@ -39,16 +39,23 @@ Rather than duplicating lineage details here, see the dedicated guides for each 
 
 Every propagated mechanic below is gated under **Settings → Mods → Playable Hivers → Compatibility — Universal Wasteland Expansion** ([Settings Reference](../../settings/reference.md#compatibility-settings), **Restart** required):
 
-- **Unarmed weapon (`FISTS- hiver`):** Propagates UWE's custom Hiver unarmed weapon onto UWE-touched playable Hivers (**Apply UWE Hiver unarmed weapon**, default **On**).
+- **Unarmed weapon (`FISTS- hiver`):** Propagates UWE's custom Hiver unarmed weapon onto UWE-touched playable Hivers (**Apply UWE Hiver unarmed weapon (FISTS- hiver)**, default **On**).
 - **Gas weather immunity:** Propagates UWE's `Gas` immunity onto Southern Soldier and Deadhive (**Apply UWE Soldier & Deadhive gas immunity**, default **On**).
 - **Stat & anatomy overhaul:** Propagates UWE's blood range (`35 / 65–90`), vision, anatomy HP/hit-chance, and Deadhive hunger/skills across Western, Southern, and Deadhive (**Apply UWE Hiver stat & anatomy overhaul**, default **On**; Off restores vanilla `BaseGameData` stats while respecting enabled UHM overrides).
 - **Praetorian extra attack slots:** Preserves UWE's `extra attack slots = 2` on UWE-supported playable Praetorians (**Apply UWE Praetorian extra attack slots**, default **On**).
 - **Cosmetics & AI:** Propagates UWE's expanded Hiver head variants (`+26` Southern, `+8` Deadhive), body mask, `Leisure Objects` animations, and `get out of bed` AI goal (**Apply UWE Hiver heads, Leisure anims & bed AI**, default **On**).
 - **Hive traders, `The Southern Hive Exile`, & `Wrath of the Fog` hooks** (**Apply UWE Hive trader & Wrath of the Fog hooks**, default **On**):
   - Gates UWE's expanded Hive traders, barmen, animal bosses, and bribe traders with each Hive's live **Western Hivers trade with this Hive** toggle.
-  - Registers UWE's **`The Southern Hive Exile`** start (`5037173`) for **Starts → Starter Hive Buildings research**.
+  - Registers UWE's **`The Southern Hive Exile`** (`5037173`) and **`Wrath of the Fog`** (`5030384`) starts for **Starts → Starter Hive Buildings research**.
   - Aligns Deadhive race-group parity for UWE's **`Wrath of the Fog`** start and recruitment (`DC 65 == 1`) regardless of load order.
 - **Optional extension to non-UWE external Hive mods:** **Extend UWE universal mechanics to external Hive mods** (default **Off**) optionally extends enabled universal UWE combat/animation/AI mechanics (`FISTS- hiver`, `Leisure Objects`, `get out of bed`, Praetorian `extra attack slots = 2`) to other loaded external Hive mods without altering their unique lineage stats.
+
+### Running UWE + Ultimate Hive Mod (UHM) together
+
+Both mega-overhauls can run side-by-side in any load order:
+
+- **Northern Hive correlation:** Playable Hivers deduplicates Northern Hive in strict priority order (`Northern Hive Race.mod` > UWE > UHM) so only one clean Northern Hive group appears.
+- **Isolated opt-out reversal:** Turning **Apply UWE Hiver stat & anatomy overhaul** Off while **Apply UHM Hive & Queen stat rebalance** stays On preserves UHM's active overhaul (and vice versa) instead of clobbering the enabled sibling overhaul with vanilla `BaseGameData`. Turning both Off restores clean vanilla base-game stats.
 
 ### Redundant UWE overlaps handled automatically
 

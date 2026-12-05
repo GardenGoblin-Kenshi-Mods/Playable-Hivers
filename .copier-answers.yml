@@ -37,7 +37,7 @@ readme_extra_docs: '- **[Playable Hivers Wiki (GitHub Pages)](https://gardengobl
 readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playable in separate
     race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races
     → Playable Queens**, **Playable Praetorians**, and creation-screen-only **Standardize
-    Hiver race names** toggles).
+    Hiver race names in character creation** toggles).
 
     - Converts playable Queens to organic (`is robot = false`, hunger bar, `60–90`
     speed range) so they match other Hivers and have a proper hunger mechanic to fuel
@@ -49,9 +49,10 @@ readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playab
     to 50% costs and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger
     (`50`–`300`), recruit editor handoff, and recovery KO timers.
 
-    - Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts
-    alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` starter
-    research, 16-material hive structures, and an optional vendor blueprint roll).
+    - Adds `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen` (Fog Islands), and `Fog
+    Prince` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles,
+    `Hive Buildings` starter research with `Hive Commune Hut` & `Hive Queen Throne`
+    plus default-On Hive building mod integration, and an optional vendor blueprint roll).
 
     - Built-in, load-order-independent compatibility for **26 Hiver Workshop mods
     & companion patches** (external Hive lineages, `Hives Expanded`, `UWE`, `Ultimate
@@ -97,7 +98,7 @@ readme_requirements: '- Recommended: **[Southern Hive Queen and Fog Queen](https
     - Built-in, load-order-independent compatibility for **26 Hiver Workshop mods
     & companion patches** (external Hiver races, Praetorian/Queen patches, UWE, equipment,
     animation/compatibility packs, race unlockers, and Hive building mods) — see the
-    full [Mod Compatibility Guide](docs/wiki/mod-compatibility.md).
+    full [Mod Compatibility Guide](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/blob/main/docs/wiki/mod-compatibility.md).
 
     '
 readme_screenshots: ''
