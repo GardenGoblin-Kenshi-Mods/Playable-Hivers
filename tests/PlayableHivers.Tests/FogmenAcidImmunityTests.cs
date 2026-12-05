@@ -65,7 +65,7 @@ public sealed class FogmenAcidImmunityTests
     [Theory]
     [InlineData("18960-gamedata.base")]
     [InlineData("33-PlayableHivers.mod")]
-    [InlineData("34-PlayableHivers.mod")]
+    [InlineData("57772-Newwworld.mod")]
     [InlineData("37-PlayableHivers.mod")]
     public void WesternAndSouthernHiversRemainAcidImmuneWhenFogmenAcidImmunityIsOff(string nonFogRaceId)
     {

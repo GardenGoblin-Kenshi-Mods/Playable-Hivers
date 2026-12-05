@@ -7,9 +7,9 @@ using Xunit;
 namespace PlayableHivers.Tests.Compatibility;
 
 /// <summary>
-/// Verifies standardized <c>no hats = true</c> across all playable Hive Soldiers and Praetorians as base
-/// Playable Hivers behavior, and <c>Just a Hiver Mod</c> / <c>Ultimate Hive Mod</c> <c>Hiver Shell</c>
-/// helmet extension gated by <see cref="HiveSettings.ApplyHiverShellHelmets"/>.
+/// Verifies standardized <c>no hats = true</c> enforced wholesale post-FCS-merge across all playable Hive
+/// Soldiers and Praetorians (including when <c>Just a Hiver Mod</c> or <c>Ultimate Hive Mod</c> attempts
+/// to unlock headgear slots).
 /// </summary>
 public sealed class HiverShellHelmetCompatTests
 {
@@ -41,7 +41,7 @@ public sealed class HiverShellHelmetCompatTests
         Assert.Empty(result.Errors);
 
         // Every built-in and external playable Soldier & Praetorian is standardized to no hats = true
-        // (including Primordial Praetorian 114 whose patch shipped with no hats = false).
+        // (including Primordial Praetorian whose patch shipped with no hats = false).
         foreach (string raceId in new[]
         {
             CompatTestHarness.VanillaHiveSoldierId,
@@ -50,15 +50,15 @@ public sealed class HiverShellHelmetCompatTests
             HiverRaceRegistry.WesternPraetorianId,
             HiverRaceRegistry.SouthernPraetorianId,
             HiverRaceRegistry.DeadhivePraetorianId,
-            "111-PlayableHivers.mod", // Primordial Soldier
-            "114-PlayableHivers.mod", // Primordial Praetorian (normalized from source no hats = false!)
-            "141-PlayableHivers.mod", // Veil Soldier
-            "144-PlayableHivers.mod", // Veil Praetorian
+            "5007301-Radiant Ancient Hive.mod", // Primordial Soldier
+            "10-Radiant Primordial Hive - Praetorian Patch.mod", // Primordial Praetorian (normalized from no hats = false)
+            "13-Veil_Hive.mod", // Veil Soldier
+            "10-Veil_Hive_Praetorian.mod", // Veil Praetorian
         })
         {
             var race = db.Find(raceId);
             Assert.NotNull(race);
-            Assert.True(race.GetBool("no hats", false), $"Expected {raceId} to have no hats = true in base PH");
+            Assert.True(race.GetBool("no hats", false), $"Expected {raceId} to have no hats = true");
         }
 
         // Workers, Princes, and Queens keep normal helmet slots (no hats = false).
@@ -68,116 +68,43 @@ public sealed class HiverShellHelmetCompatTests
             HiverRaceRegistry.SouthernWorkerId,
             HiverRaceRegistry.SouthernPrinceId,
             HiverRaceRegistry.WesternQueenId,
-            "110-PlayableHivers.mod",
-            "112-PlayableHivers.mod",
-            "113-PlayableHivers.mod",
-            "140-PlayableHivers.mod",
+            "5007304-Radiant Ancient Hive.mod",
+            "5007305-Radiant Ancient Hive.mod",
+            "5011714-Radiant Ancient Hive.mod",
+            "14-Veil_Hive.mod",
         })
         {
             Assert.False(db.Find(raceId)!.GetBool("no hats", false), $"Expected non-soldier {raceId} to keep no hats = false");
         }
-
-        var settings = new HiveSettings();
-        settings.ApplyAvailability(HiveLineageRegistry.ForDatabase(db), false, false, HivesExpanded.IsPresent(db));
-        Assert.False(settings.ShowHiverShellCompat);
     }
 
     [Theory]
-    [InlineData("JhmOnly", true, false)]
-    [InlineData("UhmOnly", false, true)]
-    [InlineData("BothJhmAndUhm", true, true)]
-    public void HiverShellEnabledExtendsSlotAndHiverShellToAllSoldiersAndPraetoriansWhileExcludingNormalHelmets(
+    [InlineData("JhmOnly", true, false, false)]
+    [InlineData("UhmOnly", false, true, false)]
+    [InlineData("BothJhmAndUhm", true, true, false)]
+    [InlineData("StandaloneHiverShellOnly", false, false, true)]
+    public void WhenHiverShellIsPresentAllHiversAndSoldiersCanWearItWhileNormalHelmetsStayExcludedFromSoldiers(
         string scenario,
         bool includeJhm,
-        bool includeUhm)
+        bool includeUhm,
+        bool includeStandaloneShell)
     {
         _ = scenario;
         using var harness = new CompatTestHarness();
-        var mods = BuildFullHelmetScenarioMods(includeJhm, includeUhm);
+        var mods = BuildFullHelmetScenarioMods(includeJhm, includeUhm, includeStandaloneShell);
         var db = harness.Load([.. mods]);
 
         var result = CompatTestHarness.RunDataPhase(db);
         Assert.Empty(result.Errors);
 
-        string[] allSoldiersAndPraetorians =
-        [
-            CompatTestHarness.VanillaHiveSoldierId,
-            HiverRaceRegistry.SouthernSoldierId,
-            HiverRaceRegistry.DeadhiveSoldierId,
-            HiverRaceRegistry.WesternPraetorianId,
-            HiverRaceRegistry.SouthernPraetorianId,
-            HiverRaceRegistry.DeadhivePraetorianId,
-            "131-PlayableHivers.mod", // Dark Soldier
-            "134-PlayableHivers.mod", // Dark Praetorian
-            "141-PlayableHivers.mod", // Veil Soldier
-            "144-PlayableHivers.mod", // Veil Praetorian
-        ];
-
         var hiverShell = db.Find(CompatRaceMechanics.HiverShellId)!;
         var samuraiHelmet = db.Find(SamuraiHelmetId)!;
         var heHiveHelmet = db.Find(HeHiveHelmetId)!;
-        var darkSamuraiHelmet = db.Find(DarkSamuraiHelmetId)!;
         var uweColoredHelmet = db.Find(UweColoredHiveHelmetId)!;
 
-        foreach (string raceId in allSoldiersAndPraetorians)
-        {
-            var race = db.Find(raceId)!;
-            Assert.False(race.GetBool("no hats", true), $"Expected {raceId} to have no hats = false when Hiver Shell compat is On");
-            Assert.True(RaceLimiter.Allows(hiverShell, race), $"Expected Hiver Shell to allow {raceId}");
-            Assert.Equal(1, hiverShell.GetReferences("races").Count(r => r.TargetStringId == raceId));
-
-            // Normal / modded helmets (both exclude-based and UWE allowlist-based) must reject Soldiers & Praetorians.
-            Assert.False(RaceLimiter.Allows(samuraiHelmet, race), $"Expected vanilla Samurai Helmet to reject {raceId}");
-            Assert.False(RaceLimiter.Allows(heHiveHelmet, race), $"Expected Hives Expanded Hive Helmet to reject {raceId}");
-            Assert.False(RaceLimiter.Allows(darkSamuraiHelmet, race), $"Expected Dark Samurai Helmet to reject {raceId}");
-            Assert.False(RaceLimiter.Allows(uweColoredHelmet, race), $"Expected UWE colored Hive Helmet to reject {raceId}");
-        }
-
-        // Workers & Princes keep wearing normal / Hive helmets cleanly.
-        foreach (string workerOrPrinceId in new[]
-        {
-            CompatTestHarness.VanillaHiveWorkerId,
-            HiverRaceRegistry.SouthernWorkerId,
-            HiverRaceRegistry.SouthernPrinceId,
-            "130-PlayableHivers.mod",
-            "140-PlayableHivers.mod",
-        })
-        {
-            var race = db.Find(workerOrPrinceId)!;
-            Assert.True(RaceLimiter.Allows(samuraiHelmet, race), $"Expected Samurai Helmet to allow {workerOrPrinceId}");
-            Assert.True(RaceLimiter.Allows(heHiveHelmet, race), $"Expected HE Hive Helmet to allow {workerOrPrinceId}");
-            Assert.True(RaceLimiter.Allows(uweColoredHelmet, race), $"Expected UWE colored Hive Helmet to allow {workerOrPrinceId}");
-        }
-
-        var settings = new HiveSettings();
-        settings.ApplyAvailability(HiveLineageRegistry.ForDatabase(db), false, false, HivesExpanded.IsPresent(db));
-        Assert.True(settings.ShowHiverShellCompat);
-    }
-
-    [Theory]
-    [InlineData("JhmOnly", true, false)]
-    [InlineData("UhmOnly", false, true)]
-    [InlineData("BothJhmAndUhm", true, true)]
-    public void HiverShellDisabledNormalizesAllSoldiersAndPraetoriansToNoHatsWhilePreservingShirtUnlocks(
-        string scenario,
-        bool includeJhm,
-        bool includeUhm)
-    {
-        _ = scenario;
-        using var harness = new CompatTestHarness();
-        var mods = BuildFullHelmetScenarioMods(includeJhm, includeUhm);
-        var db = harness.Load([.. mods]);
-
-        var userSettings = new Dictionary<string, bool>
-        {
-            [nameof(HiveSettings.ApplyHiverShellHelmets)] = false,
-        };
-
-        var result = CompatTestHarness.RunDataPhase(db, userSettings: userSettings);
-        Assert.Empty(result.Errors);
-
-        // ALL Soldiers & Praetorians (including vanilla Western Soldier 18961!) are normalized back to no hats = true.
-        foreach (string raceId in new[]
+        // 1. ALL Soldiers & Praetorians unlock no hats = false so they can wear Hiver Shell,
+        //    are allowed on Hiver Shell, and are excluded from normal/colored helmets.
+        foreach (string soldierOrPraeId in new[]
         {
             CompatTestHarness.VanillaHiveSoldierId,
             HiverRaceRegistry.SouthernSoldierId,
@@ -185,28 +112,173 @@ public sealed class HiverShellHelmetCompatTests
             HiverRaceRegistry.WesternPraetorianId,
             HiverRaceRegistry.SouthernPraetorianId,
             HiverRaceRegistry.DeadhivePraetorianId,
-            "131-PlayableHivers.mod",
-            "134-PlayableHivers.mod",
-            "141-PlayableHivers.mod",
-            "144-PlayableHivers.mod",
+            "5007284-Dark Hive.mod",
+            "5007285-Dark Hive.mod",
+            "13-Veil_Hive.mod",
+            "10-Veil_Hive_Praetorian.mod",
         })
         {
-            Assert.True(db.Find(raceId)!.GetBool("no hats", false), $"Expected {raceId} to revert to no hats = true when ApplyHiverShellHelmets = false");
+            var race = db.Find(soldierOrPraeId)!;
+            Assert.False(race.GetBool("no hats", true), $"Expected {soldierOrPraeId} to have no hats = false when Hiver Shell is loaded");
+            Assert.True(RaceLimiter.Allows(hiverShell, race), $"Expected Hiver Shell to allow {soldierOrPraeId}");
+            Assert.False(RaceLimiter.Allows(samuraiHelmet, race), $"Expected Samurai Helmet to exclude {soldierOrPraeId}");
+            Assert.False(RaceLimiter.Allows(heHiveHelmet, race), $"Expected HE Hive Helmet to exclude {soldierOrPraeId}");
+            Assert.False(RaceLimiter.Allows(uweColoredHelmet, race), $"Expected UWE colored Hive Helmet to exclude {soldierOrPraeId}");
         }
 
-        // Deadhive & Queen shirt unlocks stay enabled independently of Hiver Shell helmets.
-        Assert.False(db.Find(HiverRaceRegistry.DeadhiveWorkerId)!.GetBool("no shirts", true));
-        Assert.False(db.Find(HiverRaceRegistry.DeadhiveSoldierId)!.GetBool("no shirts", true));
-        Assert.False(db.Find(HiverRaceRegistry.WesternQueenId)!.GetBool("no shirts", true));
+        // 2. ALL non-Soldier Hivers (Workers, Princes, Queens) can ALSO wear Hiver Shell AND normal/Hive helmets!
+        foreach (string hiverId in new[]
+        {
+            CompatTestHarness.VanillaHiveWorkerId,
+            CompatTestHarness.VanillaHivePrinceId,
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernWorkerId,
+            HiverRaceRegistry.SouthernPrinceId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveWorkerId,
+            HiverRaceRegistry.DeadhivePrinceId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            "5007275-Dark Hive.mod",
+            "14-Veil_Hive.mod",
+        })
+        {
+            var race = db.Find(hiverId)!;
+            Assert.True(RaceLimiter.Allows(hiverShell, race), $"Expected Hiver Shell to allow {hiverId}");
+            Assert.True(RaceLimiter.Allows(samuraiHelmet, race), $"Expected Samurai Helmet to allow {hiverId}");
+        }
+    }
 
-        // External non-UHM Veil Soldier/Praetorian are not added to Hiver Shell when disabled.
-        var hiverShell = db.Find(CompatRaceMechanics.HiverShellId)!;
-        Assert.DoesNotContain(hiverShell.GetReferences("races"), r => r.TargetStringId == "144-PlayableHivers.mod");
+    [Fact]
+    public void AllNonQueenHiversCanWearHiverShirtsAndExoskeletonWhileKeepingHumanAndModAuthorExclusions()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = BuildBaseWithHelmets();
+
+        // Vanilla Hiver Chain Shirt (slot=8, whitelists vanilla non-Queen Hivers only — NOT Queens, NOT Praetorians, NOT external)
+        const string hiverChainShirtId = "1534053-Newwworld Plus.mod";
+        var hiverChainShirt = new FcsRecord { StringId = hiverChainShirtId, RecordType = FcsRecordType.Armour, Name = "Hiver Chain Shirt" };
+        hiverChainShirt.Ints["slot"] = 8;
+        hiverChainShirt.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernPrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+        ];
+        baseMod.Records.Add(hiverChainShirt);
+
+        // Vanilla Human Dark Leather Shirt (slot=8, excludes vanilla Hivers — does NOT list HE Praetorians or external Hives!)
+        const string darkLeatherShirtId = "2214-gamedata.base";
+        var darkLeatherShirt = new FcsRecord { StringId = darkLeatherShirtId, RecordType = FcsRecordType.Armour, Name = "Dark Leather Shirt" };
+        darkLeatherShirt.Ints["slot"] = 8;
+        darkLeatherShirt.References["races exclude"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernPrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0),
+        ];
+        baseMod.Records.Add(darkLeatherShirt);
+
+        // Mod-author Skeleton-only shirt (slot=8, whitelists Skeleton only — must NEVER allow Hivers!)
+        const string skeletonShirtId = "90099-custom.mod";
+        var skeletonShirt = new FcsRecord { StringId = skeletonShirtId, RecordType = FcsRecordType.Armour, Name = "Skeleton Frame Liner" };
+        skeletonShirt.Ints["slot"] = 8;
+        skeletonShirt.References["races"] = [new FcsReference("30-gamedata.base", 0, 0, 0)];
+        baseMod.Records.Add(skeletonShirt);
+
+        // Vanilla Deadhive & Queen start with no shirts = true
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhiveWorkerId).Bools["no shirts"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhiveSoldierId).Bools["no shirts"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhivePrinceId).Bools["no shirts"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaHiveQueenId).Bools["no shirts"] = true;
+
+        var heMod = BuildHivesExpandedWithHelmet();
+        // HE Hiver undershirt (slot=8, whitelists vanilla Western Hivers)
+        const string heShirtId = "1535999-Hiver_Expansion.mod";
+        var heShirt = new FcsRecord { StringId = heShirtId, RecordType = FcsRecordType.Armour, Name = "Hive Carapace Undershirt" };
+        heShirt.Ints["slot"] = 8;
+        heShirt.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+        ];
+        heMod.Records.Add(heShirt);
+
+        // Standalone Hiver Exoskeleton (slot=8)
+        var shellMod = new FcsFile { Author = "Shell", Description = "Hiver Shell Experiment", NextId = 1532600 };
+        var exo = new FcsRecord { StringId = CompatRaceMechanics.HiverExoskeletonId, RecordType = FcsRecordType.Armour, Name = "Hiver Exoskeleton" };
+        exo.Ints["slot"] = 8;
+        exo.References["races"] = [new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0)];
+        shellMod.Records.Add(exo);
+
+        var db = harness.Load(
+            ("gamedata.base", baseMod),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            (HivesExpanded.ModFileName, heMod),
+            ("Hiver Shell Experiment.mod", shellMod),
+            ("Veil_Hive.mod", BuildVeilHiveMod()),
+            ("Veil_Hive_Praetorian.mod", BuildVeilPraetorianPatchMod()));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        var chainShirtRec = db.Find(hiverChainShirtId)!;
+        var heShirtRec = db.Find(heShirtId)!;
+        var exoRec = db.Find(CompatRaceMechanics.HiverExoskeletonId)!;
+        var humanShirtRec = db.Find(darkLeatherShirtId)!;
+        var skelShirtRec = db.Find(skeletonShirtId)!;
+
+        // 1. All non-Queen Hivers (Western, Southern, Deadhive, Praetorians, Veil) have no shirts = false,
+        //    CAN wear Hiver shirts / HE shirts / Hiver Exoskeleton, and CANNOT wear Human shirts or Skeleton-only shirts!
+        foreach (string nonQueenId in new[]
+        {
+            CompatTestHarness.VanillaHiveWorkerId,
+            CompatTestHarness.VanillaHiveSoldierId,
+            HiverRaceRegistry.SouthernWorkerId,
+            HiverRaceRegistry.DeadhiveWorkerId,
+            HiverRaceRegistry.DeadhiveSoldierId,
+            HiverRaceRegistry.DeadhivePrinceId,
+            HiverRaceRegistry.WesternPraetorianId,
+            HiverRaceRegistry.SouthernPraetorianId,
+            HiverRaceRegistry.DeadhivePraetorianId,
+            "14-Veil_Hive.mod",
+            "13-Veil_Hive.mod",
+            "10-Veil_Hive_Praetorian.mod",
+        })
+        {
+            var race = db.Find(nonQueenId)!;
+            Assert.False(race.GetBool("no shirts", false), $"Expected non-Queen {nonQueenId} to have no shirts = false");
+            Assert.True(RaceLimiter.Allows(chainShirtRec, race), $"Expected Hiver Chain Shirt to allow {nonQueenId}");
+            Assert.True(RaceLimiter.Allows(heShirtRec, race), $"Expected HE Hive Shirt to allow {nonQueenId}");
+            Assert.True(RaceLimiter.Allows(exoRec, race), $"Expected Hiver Exoskeleton to allow {nonQueenId}");
+            Assert.False(RaceLimiter.Allows(humanShirtRec, race), $"Expected Dark Leather Shirt to keep excluding {nonQueenId}");
+            Assert.False(RaceLimiter.Allows(skelShirtRec, race), $"Expected Skeleton-only shirt to keep excluding {nonQueenId}");
+        }
+
+        // 2. Queens keep vanilla no shirts = true (no upstream Queen shirt unlock) and stay excluded from non-Queen Hiver shirts.
+        var westQueen = db.Find(HiverRaceRegistry.WesternQueenId)!;
+        Assert.True(westQueen.GetBool("no shirts", false));
+        Assert.False(RaceLimiter.Allows(chainShirtRec, westQueen));
+        Assert.False(RaceLimiter.Allows(heShirtRec, westQueen));
+        Assert.False(RaceLimiter.Allows(humanShirtRec, westQueen));
     }
 
     // ==================== Synthetic Fixtures ====================
 
-    static List<(string, FcsFile)> BuildFullHelmetScenarioMods(bool includeJhm, bool includeUhm)
+    static List<(string, FcsFile)> BuildFullHelmetScenarioMods(bool includeJhm, bool includeUhm, bool includeStandaloneShell = false)
     {
         var mods = new List<(string, FcsFile)>
         {
@@ -223,6 +295,8 @@ public sealed class HiverShellHelmetCompatTests
             mods.Add((JustAHiverModCompat.ModFileName, BuildJhmWithHiverShell()));
         if (includeUhm)
             mods.Add((UltimateHiveModCompat.ModFileName, BuildUhmWithHiverShell()));
+        if (includeStandaloneShell)
+            mods.Add(("Hiver Shell Experiment.mod", BuildStandaloneHiverShellMod()));
 
         return mods;
     }
@@ -475,6 +549,19 @@ public sealed class HiverShellHelmetCompatTests
         ];
         mod.Records.Add(queen);
 
+        return mod;
+    }
+
+    static FcsFile BuildStandaloneHiverShellMod()
+    {
+        var mod = new FcsFile { Author = "ShellAuthor", Description = "Standalone Hiver Shell Experiment", NextId = 1532600 };
+        var shell = new FcsRecord { StringId = CompatRaceMechanics.HiverShellId, RecordType = FcsRecordType.Armour, Name = "Hiver Shell" };
+        shell.Ints["slot"] = 3;
+        shell.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+        ];
+        mod.Records.Add(shell);
         return mod;
     }
 

@@ -21,8 +21,8 @@ All original mod work belongs to its respective Steam Workshop creators — see 
 ## Playable Races Unlocked (`pru.mod`) {#playable-races-unlocked}
 
 - **What is preserved:** All non-Hiver race unlocks from `pru.mod` (such as Cannibals, Fishmen, Skeleton variants, and Skeleton MkII) remain 100% untouched.
-- **What Playable Hivers deduplicates:** Automatically hides `pru.mod`'s duplicate `Deadhive` group (`11-pru.mod`) and competing vanilla Southern Hive, Deadhive, and Hive Queen character-creation entries — with zero extra settings clutter and in any load order.
-- **Existing saves:** Any player-faction character saved on a `pru.mod` Hiver race ID is converted safely onto its matching Playable Hivers race on load without losing stats, injuries, prosthetics, or gear. Non-player NPCs are untouched.
+- **What Playable Hivers deduplicates:** Automatically hides `pru.mod`'s duplicate `Deadhive` group (`11-pru.mod`) and competing vanilla Hive Queen (`57335`) character-creation entry while mirroring Playable Hivers' Deadhive Queen/Praetorian into `11-pru.mod` for dialogue parity — with zero extra settings clutter and in any load order.
+- **Existing saves:** Any player-faction character saved on vanilla robotic `Hive Queen` (`57335`) or retired Playable Hivers clone IDs is converted safely onto its matching Playable Hivers race on load without losing stats, injuries, prosthetics, or gear. Non-player NPCs are untouched.
 
 ---
 
@@ -46,4 +46,4 @@ See [Settings Reference — Compatibility Settings](../../settings/reference.md#
 Meitou Client intentionally does **not** load Windows native RE_Kenshi `.dll` plugins. Playable Hivers is a clean-room Meitou-native replacement for both of the following mods and detects them explicitly at startup (`IncompatibleModDetector`):
 
 - **`QueenBirth.mod` (`3777203526`, `Queen Start with Birthing`):** Logs an actionable error (`INCOMPATIBLE MOD DETECTED`) and shows a one-time startup warning telling you to disable `QueenBirth.mod` in `mods.cfg`.
-- **`DarkHiveBirthing.mod` (`3786129514`, `Dark Hive Queen Birthing`):** Logs an actionable error, shows a one-time startup warning, and repairs its conflicting `"Dark Hive DQuen"` race rename on Playable Hivers' Dark Hive Queen clone. **Disable `DarkHiveBirthing.mod`** and keep **`Dark Hive.mod`** enabled — Playable Hivers provides native Dark Hive Queen birthing out of the box (see [Dark Hive](../lineages/dark-hive.md)).
+- **`DarkHiveBirthing.mod` (`3786129514`, `Dark Hive Queen Birthing`):** Logs an actionable error, shows a one-time startup warning, and repairs its conflicting `"Dark Hive DQuen"` race rename on `Dark Hive Queen` (`5010537-Dark Hive.mod`). **Disable `DarkHiveBirthing.mod`** and keep **`Dark Hive.mod`** enabled — Playable Hivers provides native Dark Hive Queen birthing out of the box (see [Dark Hive](../lineages/dark-hive.md)).

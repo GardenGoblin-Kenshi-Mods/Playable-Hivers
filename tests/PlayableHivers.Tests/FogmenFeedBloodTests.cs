@@ -30,7 +30,7 @@ public sealed class FogmenFeedBloodTests
 
     static RaceData SouthernHiverRace() => new()
     {
-        StringId = "34-PlayableHivers.mod",
+        StringId = "57772-Newwworld.mod",
         Name = "Southern Hive Worker Drone",
         BloodColour = 0xA5A32Eu,
         BleedRate = 1f,

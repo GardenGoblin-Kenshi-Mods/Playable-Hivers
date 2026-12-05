@@ -32,8 +32,8 @@ All Hive Life lineages, visuals, factions, and starts belong to the original Hiv
 
 ### Added & repaired by Playable Hivers
 
-- **Organic Queen birthing:** Ashland Hive Queen gains full hold-right-click **Give birth** support for Ashland Workers, Soldiers, Princes, and Queens (`160`–`163-PlayableHivers.mod`).
-- **Automatic Western Praetorian head repair:** `hivelife.mod` overwrites vanilla Western Soldier head `18920-small_changes_otto.mod` (`albinoheavyfixed.dds`). When `Hives Expanded` or `UWE` is also loaded, Playable Hivers automatically repairs that head reference on Playable Hivers' cloned Western Praetorian (`68`) **without affecting Ashland Soldiers**.
+- **Organic Queen birthing:** Ashland Hive Queen gains full hold-right-click **Give birth** support for Ashland Workers, Soldiers, Princes, and Queens (synthesizing newborn birth templates `165`–`168-PlayableHivers.mod`).
+- **Automatic Western Praetorian head repair:** `hivelife.mod` overwrites vanilla Western Soldier head `18920-small_changes_otto.mod` (`albinoheavyfixed.dds`). When `Hives Expanded` or `UWE` is also loaded, Playable Hivers automatically repairs that head reference on Western Praetorian (`1535109-Hiver_Expansion.mod`) **without affecting Ashland Soldiers**.
 - **Cross-mod gear, dialogue & faction recognition:** Automatic armor propagation, `/RACENAME/` recognition, Exile start selection, optional same-Hive NPC recognition/recruitment, and standardized **Ashland Hive** settings (`Enable Ashland Hive compatibility` = `On`, Restart; [Per-Hive Settings](../../settings/reference.md#per-hive-settings)).
 
 ## Other Hive Life lineages

@@ -48,10 +48,10 @@ public sealed class DuplicateAndIncompatibleModTests
         var lineages = HiveLineageRegistry.ForDatabase(db);
         Assert.Equal(2, lineages.GetIncompatibleWarnings().Count);
 
-        // Source Dark Hive Queen rename "Dark Hive DQuen" is restored cleanly while PH owns cloned 133-PlayableHivers.mod.
-        Assert.Equal("Dark Hive Queen", db.Find("5007287-Dark Hive.mod")!.Name);
-        var phDarkQueen = db.Find("133-PlayableHivers.mod");
+        // Source Dark Hive Queen rename "Dark Hive DQuen" is restored cleanly and configured directly in-place.
+        var phDarkQueen = db.Find("5007287-Dark Hive.mod");
         Assert.NotNull(phDarkQueen);
+        Assert.Equal("Dark Hive Queen", phDarkQueen.Name);
         Assert.Equal(3.0f, phDarkQueen.GetFloat("hunger rate"), precision: 2);
         Assert.Equal(80, phDarkQueen.GetInt("speed min skill"));
         Assert.Equal(135, phDarkQueen.GetInt("speed max skill"));
@@ -114,10 +114,13 @@ public sealed class DuplicateAndIncompatibleModTests
 
         CompatTestHarness.RunDataPhase(db);
 
-        // Northern Hive Titan (22) cloned into 124 as fallback Praetorian; UHM Northern group (23) & UHM Dead Hive group (333) suppressed!
-        Assert.NotNull(db.Find("124-PlayableHivers.mod"));
-        Assert.Null(db.Find("153-PlayableHivers.mod")); // Eastern has no Queen!
-        Assert.Null(db.Find("154-PlayableHivers.mod")); // Eastern has no Praetorian!
+        // Northern Hive Titan (22) configured directly in-place as fallback Praetorian; UHM Northern group (23) & UHM Dead Hive group (333) suppressed!
+        Assert.NotNull(db.Find("22-Ultimate Hive Mod.mod"));
+        Assert.True(db.Find("22-Ultimate Hive Mod.mod")!.GetBool("playable"));
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        Assert.False(lineages.HasQueen(HiveId.Eastern));
+        Assert.False(lineages.HasPraetorian(HiveId.Eastern));
+        Assert.True(lineages.HasPraetorian(HiveId.Northern));
 
         var creationGroups = HiveCreationAndStartsRuntime.FilterCreationGroups(db, PlayableRaces.Of(db), bridge: null);
         Assert.DoesNotContain(creationGroups, g => g.Group.StringId == "23-Ultimate Hive Mod.mod");
@@ -125,11 +128,10 @@ public sealed class DuplicateAndIncompatibleModTests
 
         var northGroup = Assert.Single(creationGroups, g => g.Group.StringId == "10-Northern Hive Race.mod");
         var northIds = northGroup.Races.Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
-        Assert.Contains("120-PlayableHivers.mod", northIds);
-        Assert.Contains("123-PlayableHivers.mod", northIds);
-        Assert.Contains("124-PlayableHivers.mod", northIds);
+        Assert.Contains("11-Northern Hive Race.mod", northIds);
+        Assert.Contains("13-Northern Hive Race.mod", northIds);
+        Assert.Contains("22-Ultimate Hive Mod.mod", northIds);
         Assert.DoesNotContain("13-Ultimate Hive Mod.mod", northIds);
-        Assert.DoesNotContain("22-Ultimate Hive Mod.mod", northIds);
     }
 
     static FcsRecord MakeRace(string id, string name, bool playable, bool isRobot, float hungerRate, int speedMin, int speedMax)

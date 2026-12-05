@@ -18,12 +18,6 @@ public sealed class ExternalHivesCompatTests
     const string PearlQueenPatchSourceId = "10-Pearl queen patch.mod";
     const string PearlPraetorianPatchSourceId = "10-Pearl Hive Praetorian.mod";
 
-    const string PearlWorkerCloneId = "100-PlayableHivers.mod";
-    const string PearlSoldierCloneId = "101-PlayableHivers.mod";
-    const string PearlPrinceCloneId = "102-PlayableHivers.mod";
-    const string PearlQueenCloneId = "103-PlayableHivers.mod";
-    const string PearlPraetorianCloneId = "104-PlayableHivers.mod";
-
     [Fact]
     public void PearlHiveEmbeddedHivesExpandedRecordsDoNotTriggerFalsePositiveHivesExpandedDetection()
     {
@@ -35,16 +29,19 @@ public sealed class ExternalHivesCompatTests
             ("Pearl Hive.mod", pearl));
 
         // Hiver_Expansion.mod is NOT in db.Headers; embedded 1535109/1535116/1535117 records inside Pearl Hive.mod
-        // must NOT trigger HivesExpanded detection or clone 68-70.
+        // must NOT trigger HivesExpanded detection or activate Praetorians/birth spawn chars.
         Assert.False(HivesExpanded.IsPresent(db));
         CompatTestHarness.RunDataPhase(db);
-        Assert.Null(db.Find(HiverRaceRegistry.WesternPraetorianId));
-        Assert.Null(db.Find(HiverRaceRegistry.SouthernPraetorianId));
-        Assert.Null(db.Find(HiverRaceRegistry.DeadhivePraetorianId));
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        Assert.False(lineages.HasPraetorian(HiveId.Western));
+        Assert.False(lineages.HasPraetorian(HiveId.Southern));
+        Assert.False(lineages.HasPraetorian(HiveId.Deadhive));
+        Assert.Null(db.Find(HivesExpanded.WesternPraetorianSpawnCharId));
+        Assert.False(db.Find(HiverRaceRegistry.WesternPraetorianId)!.GetBool("playable"));
     }
 
     [Fact]
-    public void PearlHiveClonesOnlyLoadedCastesAndPreservesNonAcidWeatherImmunities()
+    public void PearlHiveActivatesLoadedCastesDirectlyAndPreservesNonAcidWeatherImmunities()
     {
         using var harness = new CompatTestHarness();
         var pearl = BuildPearlHiveMod(includeEmbeddedHeRecords: false);
@@ -55,21 +52,23 @@ public sealed class ExternalHivesCompatTests
 
         CompatTestHarness.RunDataPhase(db);
 
-        // Worker/Soldier/Prince cloned onto 100-102; Queen (103) and Praetorian (104) NOT created without companion patches.
-        var clonedWorker = db.Find(PearlWorkerCloneId);
-        Assert.NotNull(clonedWorker);
-        Assert.True(clonedWorker.GetBool("playable"));
-        Assert.Equal(2, clonedWorker.GetInt("weather immunity0"));
-        Assert.Equal(1, clonedWorker.GetInt("weather immunity1")); // DustStorm preserved!
+        // Worker/Soldier/Prince modified directly in place; Queen and Praetorian absent without companion patches.
+        var worker = db.Find(PearlWorkerSourceId);
+        Assert.NotNull(worker);
+        Assert.True(worker.GetBool("playable"));
+        Assert.Equal(2, worker.GetInt("weather immunity0"));
+        Assert.Equal(1, worker.GetInt("weather immunity1")); // DustStorm preserved!
 
-        Assert.NotNull(db.Find(PearlSoldierCloneId));
-        Assert.NotNull(db.Find(PearlPrinceCloneId));
-        Assert.Null(db.Find(PearlQueenCloneId));
-        Assert.Null(db.Find(PearlPraetorianCloneId));
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        Assert.True(lineages.IsHiveLoaded(HiveId.Pearl));
+        Assert.False(lineages.HasQueen(HiveId.Pearl));
+        Assert.False(lineages.HasPraetorian(HiveId.Pearl));
+        Assert.Null(db.Find(PearlQueenPatchSourceId));
+        Assert.Null(db.Find(PearlPraetorianPatchSourceId));
     }
 
     [Fact]
-    public void PearlHiveWithQueenAndPraetorianPatchesClonesAllFiveCastesAndDeduplicatesCreation()
+    public void PearlHiveWithQueenAndPraetorianPatchesActivatesAllFiveCastesDirectlyWithoutDuplicates()
     {
         using var harness = new CompatTestHarness();
         var db = harness.Load(
@@ -81,33 +80,31 @@ public sealed class ExternalHivesCompatTests
 
         CompatTestHarness.RunDataPhase(db);
 
-        var clonedQueen = db.Find(PearlQueenCloneId);
-        Assert.NotNull(clonedQueen);
-        Assert.False(clonedQueen.GetBool("is robot"));
-        Assert.Equal(60, clonedQueen.GetInt("speed min skill"));
-        Assert.Equal(90, clonedQueen.GetInt("speed max skill"));
-        Assert.Equal(3.0f, clonedQueen.GetFloat("hunger rate"), precision: 2);
+        var queen = db.Find(PearlQueenPatchSourceId);
+        Assert.NotNull(queen);
+        Assert.False(queen.GetBool("is robot"));
+        Assert.Equal(60, queen.GetInt("speed min skill"));
+        Assert.Equal(90, queen.GetInt("speed max skill"));
+        Assert.Equal(3.0f, queen.GetFloat("hunger rate"), precision: 2);
 
-        var clonedPraetorian = db.Find(PearlPraetorianCloneId);
-        Assert.NotNull(clonedPraetorian);
-        Assert.True(clonedPraetorian.GetBool("playable"));
+        var praetorian = db.Find(PearlPraetorianPatchSourceId);
+        Assert.NotNull(praetorian);
+        Assert.True(praetorian.GetBool("playable"));
 
-        // Character creation filtering hides source Pearl races and exposes only PH clones (no duplicates).
+        // Character creation exposes the 5 direct Pearl records cleanly with zero duplicates.
         var creationGroups = HiveCreationAndStartsRuntime.FilterCreationGroups(db, PlayableRaces.Of(db), bridge: null);
         var pearlGroup = Assert.Single(creationGroups, g => g.Group.StringId == PearlGroupId);
-        var raceIds = pearlGroup.Races.Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
-        Assert.Contains(PearlWorkerCloneId, raceIds);
-        Assert.Contains(PearlSoldierCloneId, raceIds);
-        Assert.Contains(PearlPrinceCloneId, raceIds);
-        Assert.Contains(PearlQueenCloneId, raceIds);
-        Assert.Contains(PearlPraetorianCloneId, raceIds);
-        Assert.DoesNotContain(PearlWorkerSourceId, raceIds);
-        Assert.DoesNotContain(PearlQueenPatchSourceId, raceIds);
-        Assert.DoesNotContain(PearlPraetorianPatchSourceId, raceIds);
+        var raceIds = pearlGroup.Races.Select(r => r.StringId).ToList();
+        Assert.Equal(5, raceIds.Count);
+        Assert.Contains(PearlWorkerSourceId, raceIds);
+        Assert.Contains(PearlSoldierSourceId, raceIds);
+        Assert.Contains(PearlPrinceSourceId, raceIds);
+        Assert.Contains(PearlQueenPatchSourceId, raceIds);
+        Assert.Contains(PearlPraetorianPatchSourceId, raceIds);
     }
 
     [Fact]
-    public void HiveLifeClonesFourHivesAndFixesSabdstormQueenTypoAndTrailingWhitespace()
+    public void HiveLifeActivatesDirectlyAndFixesSabdstormQueenTypoAndTrailingWhitespace()
     {
         using var harness = new CompatTestHarness();
         var hiveLife = new FcsFile { Author = "HiveLife", Description = "hivelife.mod", NextId = 5007400 };
@@ -132,37 +129,44 @@ public sealed class ExternalHivesCompatTests
 
         CompatTestHarness.RunDataPhase(db);
 
-        var sandstormQueen = db.Find("183-PlayableHivers.mod");
+        var sandstormQueen = db.Find("5007289-only races.mod");
         Assert.NotNull(sandstormQueen);
         Assert.Equal("Sandstorm Hive Queen", sandstormQueen.Name);
         Assert.False(sandstormQueen.GetBool("is robot"));
-        Assert.Equal("Sandstorm Hive Worker Drone", db.Find("180-PlayableHivers.mod")!.Name);
+        Assert.Equal("Sandstorm Hive Worker Drone", db.Find("5007284-only races.mod")!.Name);
     }
 
     [Fact]
-    public void JustAHiverModSlotUnlocksPropagateToPhVanillaDerivedRacesWhenEnabled()
+    public void JustAHiverModPreservesShirtUnlocksMirrorsQueenShirtsAndEnforcesSoldierNoHats()
     {
         using var harness = new CompatTestHarness();
         var baseMod = CompatTestHarness.BuildVanillaBase();
         var justHiver = new FcsFile { Author = "JustHiver", Description = "Just a Hiver Mod", NextId = 300 };
         var hiverShell = new FcsRecord { StringId = CompatRaceMechanics.HiverShellId, RecordType = FcsRecordType.Armour, Name = "Hiver Shell" };
-        hiverShell.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
+        hiverShell.Ints["slot"] = 3;
         var southSoldier = new FcsRecord { StringId = HiverRaceRegistry.VanillaSouthernSoldierId, RecordType = FcsRecordType.Race, Name = "South Soldier", Flags = 1 };
         southSoldier.Bools["no hats"] = false;
         var deadWorker = new FcsRecord { StringId = HiverRaceRegistry.VanillaDeadhiveWorkerId, RecordType = FcsRecordType.Race, Name = "Dead Worker", Flags = 1 };
         deadWorker.Bools["no shirts"] = false;
-        justHiver.Records.AddRange([hiverShell, southSoldier, deadWorker]);
+        var vanillaQueen = new FcsRecord { StringId = HiverRaceRegistry.VanillaHiveQueenId, RecordType = FcsRecordType.Race, Name = "Hive Queen", Flags = 1 };
+        vanillaQueen.Bools["no shirts"] = false;
+        justHiver.Records.AddRange([hiverShell, southSoldier, deadWorker, vanillaQueen]);
 
         var db = harness.Load(
             ("gamedata.base", baseMod),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
             ("Just a Hiver Mod.mod", justHiver));
 
-        CompatTestHarness.RunDataPhase(db, applyJustAHiverModUnlocks: true);
+        CompatTestHarness.RunDataPhase(db);
 
         Assert.True(HiveLineageRegistry.ForDatabase(db).HasJustAHiverMod);
+        // JHM provides Hiver Shell -> Soldiers unlock no hats = false so they can wear Hiver Shell.
         Assert.False(db.Find(HiverRaceRegistry.SouthernSoldierId)!.GetBool("no hats", true));
+        // Deadhive keeps no shirts = false; explicit Queens mirror 57335's no shirts = false.
         Assert.False(db.Find(HiverRaceRegistry.DeadhiveWorkerId)!.GetBool("no shirts", true));
+        Assert.False(db.Find(HiverRaceRegistry.WesternQueenId)!.GetBool("no shirts", true));
+        Assert.False(db.Find(HiverRaceRegistry.SouthernQueenId)!.GetBool("no shirts", true));
+        Assert.False(db.Find(HiverRaceRegistry.DeadhiveQueenId)!.GetBool("no shirts", true));
     }
 
     static FcsFile BuildPearlHiveMod(bool includeEmbeddedHeRecords)

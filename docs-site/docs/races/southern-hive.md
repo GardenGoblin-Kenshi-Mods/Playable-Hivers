@@ -3,18 +3,18 @@ title: Southern Hive
 description: Playable Southern Hive castes, dialogue and equipment parity, and default settings in Playable Hivers.
 ---
 
-The **Southern Hive** (`Southern Hive` race group) unlocks all four Southern Hive castes — **Southern Hive Worker Drone**, **Southern Hive Soldier Drone**, **Southern Hive Prince**, and an organic **Southern Hive Queen** — in their own dedicated race group, cloned cleanly from vanilla Kenshi's Southern Hive race definitions at runtime.
+The **Southern Hive** (`Southern Hive` race group) unlocks all four Southern Hive castes — **Southern Hive Worker Drone**, **Southern Hive Soldier Drone**, **Southern Hive Prince**, and an explicit organic **Southern Hive Queen** — in their own dedicated race group by unlocking vanilla Kenshi's Southern Hive race definitions directly in-place.
 
 ## Castes
 
 | Caste | Role & Baseline Notes |
 | --- | --- |
-| **Southern Hive Worker Drone** | Cloned from vanilla Southern Worker with full Hiver weather/acid immunity and raw foods diet. |
-| **Southern Hive Soldier Drone** | Cloned from vanilla Southern Soldier with standardized `no hats = true` head-slot rule and full Hiver baseline traits. |
-| **Southern Hive Prince** | Cloned from vanilla Southern Prince; qualifies as a default same-Hive recruiter when recruitment is enabled. |
-| **[Southern Hive Queen](./queens.md)** | Playable organic Queen (`is robot = false`, `hunger rate = 3.0`, speed skill `60–90`) capable of birthing Southern Hive Workers, Soldier Drones, Princes, and Queens. Uses Western Queen visuals by default unless an optional visual mod is installed (see [Compatibility](../compatibility/equipment-visuals/queen-retexture.md)). |
+| **Southern Hive Worker Drone** | Vanilla Southern Worker unlocked directly in-place (`57770-rebirth.mod`) with full Hiver weather/acid immunity and raw foods diet. |
+| **Southern Hive Soldier Drone** | Vanilla Southern Soldier unlocked directly in-place (`57771-rebirth.mod`) with standardized `no hats = true` head-slot rule (or `Hiver Shell`-only when loaded) and full Hiver baseline traits. |
+| **Southern Hive Prince** | Vanilla Southern Prince unlocked directly in-place (`57772-rebirth.mod`); qualifies as a default same-Hive recruiter when recruitment is enabled. |
+| **[Southern Hive Queen](./queens.md)** | Complete explicit playable organic Queen (`37-PlayableHivers.mod`; `is robot = false`, `hunger rate = 3.0`, speed skill `60–90`) capable of birthing Southern Hive Workers, Soldier Drones, Princes, and Queens without altering vanilla's robotic NPC Queen. Uses Western Queen visuals by default unless an optional visual mod is installed (see [Compatibility](../compatibility/equipment-visuals/queen-retexture.md)). |
 
-Vanilla NPC Southern Hive races remain untouched inside the `Southern Hive` group so NPC Southern Hive squads and dialogue checks work normally, while Playable Hivers hides those unplayable NPC duplicates from character creation.
+Because vanilla Southern Hive Workers, Soldiers, and Princes are unlocked directly in-place (with only the organic Queen separated from vanilla's robotic NPC Queen), NPC Southern Hive squads, faction checks, and third-party patches match natively with zero duplicate race clutter.
 
 ## Gameplay behavior & defaults
 

@@ -28,8 +28,8 @@ public sealed class HiveSettingsAndCreationTests
     const string SouthernQueenId = "37-PlayableHivers.mod";
     const string FogQueenId = "41-PlayableHivers.mod";
     const string BaseHiveWorkerId = "18960-gamedata.base";
-    const string SouthernWorkerId = "34-PlayableHivers.mod";
-    const string FogWorkerId = "38-PlayableHivers.mod";
+    const string SouthernWorkerId = "57772-Newwworld.mod";
+    const string FogWorkerId = "42027-rebirth.mod";
     const string HiveExileStartId = "1533657-rebirth.mod";
     const string RawMeatId = "42243-rebirth.mod";
     const string FoulRawMeatId = "50567-rebirth.mod";
@@ -79,6 +79,10 @@ public sealed class HiveSettingsAndCreationTests
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.AllowDeadhiveRecruitment) && s.SubGroup == "Hive Factions" && s.Visible);
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.AnyDeadhiveCanRecruit) && s.SubGroup == "Hive Factions" && s.Visible);
         Assert.False(settings.UseUnlockedSubracesRoboticQueen);
+        Assert.False(settings.QueenUnconsciousAfterBirth);
+        Assert.False(settings.ShowQueenRecoveryDuration);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.QueenUnconsciousAfterBirth) && s.SubGroup == "Birth" && s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.QueenKnockOutSeconds) && s.SubGroup == "Birth" && !s.Visible);
         Assert.True(settings.PlayableHivesExpandedPraetorians);
         Assert.True(settings.AllowHivesExpandedPraetorianBirths);
         Assert.Equal(230, settings.HivesExpandedPraetorianBirthHungerCost);

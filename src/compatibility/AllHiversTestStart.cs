@@ -79,6 +79,11 @@ static class AllHiversTestStart
         var usedCharIds = new HashSet<string>(StringComparer.Ordinal);
         int totalMembers = 0;
 
+        string? fixedPraetorianBodyPath = PraetorianFixCompat.IsPresent(session.Data)
+            && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.ApplyPraetorianFixBodyMorph), defaultValue: true)
+            ? PraetorianFixCompat.ResolveFixedBodyPath(session.Data)
+            : null;
+
         foreach (var (hiveKey, members) in activeByHive)
         {
             var hive = (HiveId)hiveKey;
@@ -108,11 +113,35 @@ static class AllHiversTestStart
                 ch.Bools["shaved"] = false;
                 ch.Bools["unique"] = false;
                 ch.Bools["wears uniform"] = false;
-                ch.Floats["faction importance"] = 0.05f;
-                ch.Floats["money item prob"] = 0f;
-                ch.Ints["NPC class"] = 4;
-                ch.References["dialogue package"] = [new FcsReference(HiverDialoguePackageId, 0, 0, 0)];
-                ch.References["personality"] = [new FcsReference(HiverPersonalityId, 0, 0, 0)];
+                if (caste == HiveCaste.Queen)
+                {
+                    ch.Floats["faction importance"] = 1f;
+                    ch.Ints["armour grade"] = 1;
+                    ch.Ints["combat stats"] = 1;
+                    ch.Ints["female chance"] = 100;
+                    ch.Ints["NPC class"] = 9;
+                    ch.Ints["wages"] = 2500;
+                    ch.References["dialogue package"] = [new FcsReference("96109-Dialogue.mod", 0, 0, 0)];
+                    ch.References["dialogue package player"] = [new FcsReference("96109-Dialogue.mod", 0, 0, 0)];
+                    ch.References["personality"] = [new FcsReference("17196-Dialogue.mod", 0, 0, 0)];
+                }
+                else
+                {
+                    ch.Floats["faction importance"] = 0.05f;
+                    ch.Floats["money item prob"] = 0f;
+                    ch.Ints["NPC class"] = 4;
+                    ch.References["dialogue package"] = [new FcsReference(HiverDialoguePackageId, 0, 0, 0)];
+                    ch.References["personality"] = [new FcsReference(HiverPersonalityId, 0, 0, 0)];
+                }
+
+                if (fixedPraetorianBodyPath is not null
+                    && raceId is HiverRaceRegistry.WesternPraetorianId
+                        or HiverRaceRegistry.SouthernPraetorianId
+                        or HiverRaceRegistry.DeadhivePraetorianId)
+                {
+                    ch.Filenames["body"] = fixedPraetorianBodyPath;
+                }
+
                 ch.References["race"] = [new FcsReference(raceId, 100, 0, 0)];
                 memberCharIds.Add(charId);
                 totalMembers++;

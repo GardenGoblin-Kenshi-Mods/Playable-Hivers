@@ -15,6 +15,31 @@ internal static class CompatRaceMechanics
     public const string HiverExoskeletonId = "1532525-Hiver Shell Experiment.mod";
     public const string HiverShellId = "1532526-Hiver Shell Experiment.mod";
     public const int HeadArmourSlot = 3;
+    public const int ShirtArmourSlot = 8;
+
+    static readonly HashSet<string> VanillaNonQueenHiverIds = new(StringComparer.Ordinal)
+    {
+        HiveLineageRegistry.VanillaHiveWorkerId,
+        HiveLineageRegistry.VanillaHiveSoldierId,
+        HiveLineageRegistry.VanillaHivePrinceId,
+        HiverRaceRegistry.VanillaSouthernWorkerId,
+        HiverRaceRegistry.VanillaSouthernSoldierId,
+        HiverRaceRegistry.VanillaSouthernPrinceId,
+        HiverRaceRegistry.VanillaDeadhiveWorkerId,
+        HiverRaceRegistry.VanillaDeadhiveSoldierId,
+        HiverRaceRegistry.VanillaDeadhivePrinceId,
+    };
+
+    static readonly string[] VanillaWesternHiverIds =
+    [
+        HiveLineageRegistry.VanillaHiveWorkerId,
+        HiveLineageRegistry.VanillaHiveSoldierId,
+        HiveLineageRegistry.VanillaHivePrinceId,
+    ];
+
+    /// <summary>Returns whether <c>Hiver Shell</c> (<c>1532526-Hiver Shell Experiment.mod</c>) is loaded in <paramref name="data"/>.</summary>
+    public static bool HasHiverShellItem(GameDatabase data) =>
+        data.Find(HiverShellId) is { Type: FcsRecordType.Armour };
 
     public const int SpecialFoodItemFunction = 15;
     public const string RawMeatId = "42243-rebirth.mod";
@@ -117,65 +142,110 @@ internal static class CompatRaceMechanics
 
     static readonly string[] HeadCategories = ["heads male", "heads female"];
 
-    /// <summary>Returns whether <c>Hiver Shell</c> (<c>1532526-Hiver Shell Experiment.mod</c>) is present as an armour record.</summary>
-    public static bool HasHiverShellItem(GameDatabase data) =>
-        data.Find(HiverShellId) is { Type: FcsRecordType.Armour };
-
     /// <summary>
-    /// Data-phase (<c>EditData</c>): applies or reverts standardized <c>Hiver Shell</c> helmet-slot unlocks across
-    /// every active playable Hive Soldier and Praetorian (<c>18961</c>, <c>35</c>, <c>39</c>, <c>68</c>–<c>70</c>,
-    /// and all external Hive Soldiers/Praetorians). When <see cref="HiveSettings.ApplyHiverShellHelmets"/> is On
-    /// (default) and <c>Hiver Shell</c> is present, sets <c>no hats = false</c>; otherwise normalizes every Soldier
-    /// and Praetorian back to vanilla <c>no hats = true</c>. Idempotent across JHM &amp; UHM.
+    /// Post-FCS-merge data-phase pass reconciling equipment slots across all active playable Hivers:
+    /// <list type="bullet">
+    ///   <item><b>Soldier &amp; Praetorian headgear (<c>no hats</c>):</b> when any loaded mod provides
+    ///   <c>Hiver Shell</c> (<c>1532526-Hiver Shell Experiment.mod</c>), sets <c>no hats = false</c> on all
+    ///   active playable Soldiers and Praetorians so they can equip <c>Hiver Shell</c> (normal helmets are
+    ///   excluded in <see cref="ReconcileHiverHeadAndShirtRules"/>). When <c>Hiver Shell</c> is absent,
+    ///   enforces vanilla <c>no hats = true</c> wholesale across all Soldiers and Praetorians.</item>
+    ///   <item><b>Non-Queen shirts (<c>no shirts</c>):</b> sets <c>no shirts = false</c> on all active
+    ///   playable non-Queen Hivers (Workers, Soldiers, Princes, Praetorians) so they can wear Hiver shirts,
+    ///   Hives Expanded shirts, and <c>Hiver Exoskeleton</c> while <see cref="ReconcileHiverHeadAndShirtRules"/>
+    ///   preserves vanilla/mod-author exclusions on non-Hiver shirts. Queens keep vanilla/mod-authored flags.</item>
+    /// </list>
     /// </summary>
-    public static int ApplyHiverShellHelmetCompatibility(CompatEditSession session, bool? applyOverride = null)
+    public static int ReconcileHiverEquipmentSlots(CompatEditSession session)
     {
-        bool applySetting = applyOverride ?? session.UserSettings.ReadBoolOrDefault(
-            nameof(HiveSettings.ApplyHiverShellHelmets),
-            defaultValue: true);
-        bool enableHiverShell = applySetting && HasHiverShellItem(session.Data);
+        bool hasHiverShell = HasHiverShellItem(session.Data);
+        bool soldierNoHats = !hasHiverShell;
+        int hatUpdated = 0;
+        int shirtUpdated = 0;
 
-        int updated = 0;
         foreach (string raceId in session.Lineages.GetAllPlayableSoldierAndPraetorianIds())
         {
             if (!session.HasRace(raceId))
                 continue;
 
-            session.GetOrEdit(raceId).Bools["no hats"] = !enableHiverShell;
-            updated++;
+            bool current = ReadEffectiveBool(session, raceId, "no hats", false);
+            if (current != soldierNoHats)
+            {
+                session.GetOrEdit(raceId).Bools["no hats"] = soldierNoHats;
+                hatUpdated++;
+            }
         }
 
-        return updated;
+        foreach (string raceId in session.Lineages.GetAllPlayableNonQueenIds())
+        {
+            if (!session.HasRace(raceId))
+                continue;
+
+            bool current = ReadEffectiveBool(session, raceId, "no shirts", false);
+            if (current)
+            {
+                session.GetOrEdit(raceId).Bools["no shirts"] = false;
+                shirtUpdated++;
+            }
+        }
+
+        if (hatUpdated > 0 || shirtUpdated > 0)
+        {
+            session.Log(FormattableString.Invariant(
+                $"compat HiverEquipmentSlots: hasHiverShell={hasHiverShell}, updated {hatUpdated} Soldier/Praetorian no hats={soldierNoHats} and {shirtUpdated} non-Queen no shirts=false"));
+        }
+
+        return hatUpdated + shirtUpdated;
     }
 
     /// <summary>
-    /// Late data-phase (<c>EditLateData</c>, runs after <see cref="EquipmentCompat.EditLateData"/>):
-    /// when <c>Just a Hiver Mod</c> or <c>Ultimate Hive Mod</c> is loaded with <c>Hiver Shell</c> present and
-    /// <see cref="HiveSettings.ApplyHiverShellHelmets"/> is On (default), extends <c>Hiver Shell</c>'s <c>races</c>
-    /// allowlist to every active playable Hive Soldier and Praetorian and excludes them from all other head-slot
-    /// (<c>slot = 3</c>) headgear so normal/modded helmets never clip through Soldier/Praetorian heads.
+    /// Late data-phase pass (runs after <see cref="EquipmentCompat.EditLateData"/>):
+    /// <list type="number">
+    ///   <item><b>Hiver Shell head rules (<c>slot == 3</c>):</b> whenever any loaded mod provides <c>Hiver Shell</c>
+    ///   (<c>1532526-Hiver Shell Experiment.mod</c>), allows all active playable Hivers (Workers, Soldiers, Princes,
+    ///   Praetorians, Queens) to wear <c>Hiver Shell</c> while excluding Soldiers and Praetorians from all other
+    ///   non-Soldier-only helmets.</item>
+    ///   <item><b>Non-Queen Hiver shirt rules (<c>slot == 8</c>):</b> extends Hiver-whitelisted shirts
+    ///   (vanilla Hiver shirts, Hives Expanded shirts, <c>Hiver Exoskeleton</c>, etc.) to all active playable
+    ///   non-Queen Hivers while propagating vanilla Hiver <c>races exclude</c> blacklists (e.g. Human shirts) onto
+    ///   Praetorians, Deadhive, and external Hives so vanilla and mod-author exclusions remain intact.</item>
+    /// </list>
     /// </summary>
-    public static int ApplyHiverShellEquipmentRules(CompatEditSession session)
+    public static int ReconcileHiverHeadAndShirtRules(CompatEditSession session)
     {
-        if (!(session.Lineages.HasJustAHiverMod || session.Lineages.HasUltimateHiveMod))
-            return 0;
-
-        if (!HasHiverShellItem(session.Data))
-            return 0;
-
-        if (!session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.ApplyHiverShellHelmets), defaultValue: true))
-            return 0;
-
+        bool hasHiverShell = HasHiverShellItem(session.Data);
+        var allPlayableIds = session.Lineages.GetAllActivePlayableRaceIds()
+            .Where(session.HasRace)
+            .ToList();
+        var nonQueenIds = session.Lineages.GetAllPlayableNonQueenIds()
+            .Where(session.HasRace)
+            .ToList();
         var soldierIds = session.Lineages.GetAllPlayableSoldierAndPraetorianIds()
             .Where(session.HasRace)
             .ToList();
-        if (soldierIds.Count == 0)
-            return 0;
 
-        var soldierSet = new HashSet<string>(soldierIds, StringComparer.Ordinal);
-        // Include mapped NPC source Soldier/Praetorian IDs so custom Soldier-only or Praetorian-only helmets
-        // (which reference an NPC Soldier/Praetorian alongside PH's playable clones) are preserved rather than stripped.
-        var allSoldierAndPraetorianSet = new HashSet<string>(soldierSet, StringComparer.Ordinal);
+        var allSoldierAndPraetorianSet = new HashSet<string>(soldierIds, StringComparer.Ordinal)
+        {
+            HiveLineageRegistry.VanillaHiveSoldierId,
+            HiverRaceRegistry.VanillaSouthernSoldierId,
+            HiverRaceRegistry.VanillaDeadhiveSoldierId,
+            HiverRaceRegistry.HivesExpandedWesternPraetorianId,
+            HiverRaceRegistry.HivesExpandedSouthernPraetorianId,
+            HiverRaceRegistry.HivesExpandedDeadhivePraetorianId,
+            HiveLineageRegistry.PearlExecutorRaceId,
+        };
+        foreach (var spec in HiveLineageRegistry.ExternalSpecs)
+        {
+            if (!string.IsNullOrEmpty(spec.SourceSoldierId))
+                allSoldierAndPraetorianSet.Add(spec.SourceSoldierId);
+            if (!string.IsNullOrEmpty(spec.SourcePraetorianId))
+                allSoldierAndPraetorianSet.Add(spec.SourcePraetorianId);
+            foreach (string id in spec.AlternateSoldierIds)
+                allSoldierAndPraetorianSet.Add(id);
+            foreach (string id in spec.AlternatePraetorianIds)
+                allSoldierAndPraetorianSet.Add(id);
+        }
+
         foreach (var mapping in HiverRaceRegistry.All)
         {
             if (mapping.Caste is HiveCaste.Soldier or HiveCaste.Praetorian)
@@ -196,76 +266,155 @@ internal static class CompatRaceMechanics
             }
         }
 
-        int updated = 0;
+        int headEdits = 0;
+        int shirtEdits = 0;
 
-        // 1. Allow every active playable Soldier & Praetorian to equip Hiver Shell (1532526).
-        foreach (string raceId in soldierIds)
+        // 1. When Hiver Shell (1532526) is loaded, allow ALL active playable Hivers to wear it.
+        if (hasHiverShell)
         {
-            if (session.TryAppendReference(HiverShellId, "races", raceId))
-                updated++;
+            foreach (string raceId in allPlayableIds)
+            {
+                if (session.TryAppendReference(HiverShellId, "races", raceId))
+                    headEdits++;
+            }
         }
 
-        // 2. Exclude playable Soldiers & Praetorians from every other head-slot (slot == 3) armour.
         foreach (var armour in session.Data
                      .OfType(FcsRecordType.Armour)
                      .OrderBy(static r => r.StringId, StringComparer.Ordinal))
         {
-            if (string.Equals(armour.StringId, HiverShellId, StringComparison.Ordinal))
-                continue;
+            int slot = armour.GetInt("slot", -1);
 
-            if (armour.GetInt("slot", -1) != HeadArmourSlot)
-                continue;
-
-            var effectiveAllow = BuildEffectiveReferenceSet(session, armour, "races");
-            if (effectiveAllow.Count > 0)
+            // 2. Head slot (slot == 3) when Hiver Shell is loaded: exclude Soldiers & Praetorians from normal helmets.
+            if (hasHiverShell && slot == HeadArmourSlot
+                && !string.Equals(armour.StringId, HiverShellId, StringComparison.Ordinal))
             {
-                bool hasNonSoldierAllowed = effectiveAllow.Any(id => !allSoldierAndPraetorianSet.Contains(id));
-                if (!hasNonSoldierAllowed)
-                    continue;
-
-                foreach (string raceId in soldierIds)
+                var effectiveAllow = BuildEffectiveReferenceSet(session, armour, "races");
+                if (effectiveAllow.Count > 0)
                 {
-                    if (effectiveAllow.Contains(raceId)
-                        && session.TryRemoveReference(armour.StringId, "races", raceId))
+                    bool hasNonSoldierAllowed = effectiveAllow.Any(id => !allSoldierAndPraetorianSet.Contains(id));
+                    if (hasNonSoldierAllowed)
                     {
-                        updated++;
+                        foreach (string soldierId in soldierIds)
+                        {
+                            if (effectiveAllow.Contains(soldierId)
+                                && session.TryRemoveReference(armour.StringId, "races", soldierId))
+                            {
+                                headEdits++;
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    foreach (string soldierId in soldierIds)
+                    {
+                        if (session.TryAppendReference(armour.StringId, "races exclude", soldierId))
+                            headEdits++;
+                    }
+                }
+
+                continue;
+            }
+
+            // 3. Shirt slot (slot == 8): allow all non-Queen Hivers on Hiver shirts & Hiver Exoskeleton,
+            //    while keeping vanilla/mod-author exclusions intact on Human & non-Hiver shirts.
+            if (slot == ShirtArmourSlot)
+            {
+                bool isExoskeleton = string.Equals(armour.StringId, HiverExoskeletonId, StringComparison.Ordinal);
+                var effectiveAllow = BuildEffectiveReferenceSet(session, armour, "races");
+                if (effectiveAllow.Count > 0)
+                {
+                    bool isHiverShirt = isExoskeleton
+                        || VanillaWesternHiverIds.All(effectiveAllow.Contains);
+                    if (isHiverShirt)
+                    {
+                        foreach (string nonQueenId in nonQueenIds)
+                        {
+                            if (!effectiveAllow.Contains(nonQueenId)
+                                && session.TryAppendReference(armour.StringId, "races", nonQueenId))
+                            {
+                                shirtEdits++;
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    var effectiveExclude = BuildEffectiveReferenceSet(session, armour, "races exclude");
+                    var authoredExclude = new HashSet<string>(
+                        armour.GetReferences("races exclude").Select(static r => r.TargetStringId),
+                        StringComparer.Ordinal);
+                    if (isExoskeleton)
+                    {
+                        // If a mod authored Hiver Exoskeleton with races exclude instead of races whitelist,
+                        // unblock all active playable non-Queen Hivers.
+                        foreach (string nonQueenId in nonQueenIds)
+                        {
+                            if (effectiveExclude.Contains(nonQueenId)
+                                && session.TryRemoveReference(armour.StringId, "races exclude", nonQueenId))
+                            {
+                                shirtEdits++;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        // Only treat as a non-Hiver/Human shirt when ALL three vanilla Western Hiver castes are excluded
+                        // (so Soldier-only excluded shirts stay allowed for Workers & Princes).
+                        bool excludesAllVanillaHivers = effectiveExclude.Count > 0
+                            && VanillaWesternHiverIds.All(effectiveExclude.Contains);
+                        if (excludesAllVanillaHivers)
+                        {
+                            foreach (string nonQueenId in nonQueenIds)
+                            {
+                                if (effectiveExclude.Contains(nonQueenId))
+                                    continue;
+
+                                // Compare against pre-EditLateData authored exclusions so EquipmentCompat's
+                                // runtime-queued Worker/Soldier/Prince exclusions never mask same-mod Praetorians.
+                                if (ShouldSkipExternalModExclusion(session, authoredExclude, nonQueenId))
+                                    continue;
+
+                                if (session.TryAppendReference(armour.StringId, "races exclude", nonQueenId))
+                                    shirtEdits++;
+                            }
+                        }
                     }
                 }
             }
-            else
-            {
-                foreach (string raceId in soldierIds)
-                {
-                    if (session.TryAppendReference(armour.StringId, "races exclude", raceId))
-                        updated++;
-                }
-            }
         }
 
-        session.Log(FormattableString.Invariant(
-            $"compat HiverShell: extended Hiver Shell & excluded normal helmets across {soldierIds.Count} Soldier/Praetorian race(s) ({updated} ref edit(s))"));
-        return updated;
+        if (headEdits > 0 || shirtEdits > 0)
+        {
+            session.Log(FormattableString.Invariant(
+                $"compat HiverEquipmentRules: headEdits={headEdits} (hasHiverShell={hasHiverShell}), shirtEdits={shirtEdits}"));
+        }
+
+        return headEdits + shirtEdits;
     }
 
-    static HashSet<string> BuildEffectiveReferenceSet(CompatEditSession session, GameRecord record, string category)
+    static bool ShouldSkipExternalModExclusion(
+        CompatEditSession session,
+        HashSet<string> effectiveExclude,
+        string candidateRaceId)
     {
-        var set = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var existing in record.GetReferences(category))
-            set.Add(existing.TargetStringId);
+        if (!session.Lineages.TryGetSourceModForClone(candidateRaceId, out string? sourceMod))
+            return false;
 
-        if (session.PendingEdits.TryGetValue(record.StringId, out var pending)
-            && pending.References.TryGetValue(category, out var queued))
+        var sourceRacesFromMod = session.Lineages.GetSourceRacesForMod(sourceMod);
+        if (sourceRacesFromMod.Count == 0)
+            return false;
+
+        // If the item already explicitly references another race from the same external mod in races exclude,
+        // respect that mod author's selective exclusion rather than overriding it.
+        foreach (string existingId in effectiveExclude)
         {
-            foreach (var entry in queued)
-            {
-                if (entry.IsRemoved)
-                    set.Remove(entry.TargetStringId);
-                else
-                    set.Add(entry.TargetStringId);
-            }
+            if (sourceRacesFromMod.Contains(existingId))
+                return true;
         }
 
-        return set;
+        return false;
     }
 
     /// <summary>
@@ -353,14 +502,14 @@ internal static class CompatRaceMechanics
         int targetSlot = slotCount;
         for (int i = 0; i < slotCount; i++)
         {
-            if (ReadEffectiveInt(session, raceId, $"weather immunity{i}", 0) == 0)
+            if (ReadEffectiveInt(session, raceId, FormattableString.Invariant($"weather immunity{i}"), 0) == 0)
             {
                 targetSlot = i;
                 break;
             }
         }
 
-        edit.Ints[$"weather immunity{targetSlot}"] = (int)kind;
+        edit.Ints[FormattableString.Invariant($"weather immunity{targetSlot}")] = (int)kind;
         return true;
     }
 
@@ -380,9 +529,20 @@ internal static class CompatRaceMechanics
 
         var edit = session.GetOrEdit(raceId);
         for (int i = 0; i < slotCount; i++)
-            edit.Ints[$"weather immunity{i}"] = i < existing.Count ? (int)existing[i] : 0;
+            edit.Ints[FormattableString.Invariant($"weather immunity{i}")] = i < existing.Count ? (int)existing[i] : 0;
 
         return true;
+    }
+
+    static bool ReadEffectiveBool(CompatEditSession session, string raceId, string key, bool fallback)
+    {
+        if (session.PendingEdits.TryGetValue(raceId, out var pending)
+            && pending.Bools.TryGetValue(key, out bool pendingValue))
+        {
+            return pendingValue;
+        }
+
+        return session.Data.Find(raceId)?.GetBool(key, fallback) ?? fallback;
     }
 
     /// <summary>Attaches <paramref name="weaponId"/> to both <c>fists lv1</c> and <c>fists lv100</c> on <paramref name="raceId"/>.</summary>
@@ -583,5 +743,258 @@ internal static class CompatRaceMechanics
 
         anatomy = [];
         return false;
+    }
+
+    /// <summary>
+    /// Restores a float attribute on <paramref name="raceId"/> back to its clean <see cref="CompatEditSession.BaseGameData"/>
+    /// value when the merged record diverges from base game. Returns <c>true</c> if changed.
+    /// </summary>
+    public static bool RestoreFloatFromBase(CompatEditSession session, string raceId, string field)
+    {
+        if (session.BaseGameData?.Find(raceId) is not { Type: FcsRecordType.Race } baseRecord
+            || !baseRecord.Floats.TryGetValue(field, out float baseValue)
+            || !session.HasRace(raceId))
+        {
+            return false;
+        }
+
+        float currentValue = ReadEffectiveFloat(session, raceId, field, baseValue);
+        if (MathF.Abs(currentValue - baseValue) <= 0.0001f)
+            return false;
+
+        session.GetOrEdit(raceId).Floats[field] = baseValue;
+        return true;
+    }
+
+    /// <summary>
+    /// Restores an integer attribute on <paramref name="raceId"/> back to its clean <see cref="CompatEditSession.BaseGameData"/>
+    /// value when the merged record diverges from base game. Returns <c>true</c> if changed.
+    /// </summary>
+    public static bool RestoreIntFromBase(CompatEditSession session, string raceId, string field)
+    {
+        if (session.BaseGameData?.Find(raceId) is not { Type: FcsRecordType.Race } baseRecord
+            || !baseRecord.Ints.TryGetValue(field, out int baseValue)
+            || !session.HasRace(raceId))
+        {
+            return false;
+        }
+
+        int currentValue = ReadEffectiveInt(session, raceId, field, baseValue);
+        if (currentValue == baseValue)
+            return false;
+
+        session.GetOrEdit(raceId).Ints[field] = baseValue;
+        return true;
+    }
+
+    /// <summary>
+    /// Restores <c>stats good0..9</c> and <c>stats bad0..9</c> on <paramref name="raceId"/> back to clean
+    /// <see cref="CompatEditSession.BaseGameData"/> values.
+    /// </summary>
+    public static bool RestoreStatBonusListsFromBase(CompatEditSession session, string raceId)
+    {
+        if (session.BaseGameData?.Find(raceId) is not { Type: FcsRecordType.Race } baseRecord
+            || !session.HasRace(raceId))
+        {
+            return false;
+        }
+
+        bool isChanged = false;
+        foreach (string prefix in new[] { "stats good", "stats bad" })
+        {
+            for (int index = 0; index < 10; index++)
+            {
+                string key = FormattableString.Invariant($"{prefix}{index}");
+                bool hasBase = baseRecord.Ints.TryGetValue(key, out int baseValue);
+                int targetValue = hasBase ? baseValue : 0;
+                if (!TryReadEffectiveInt(session, raceId, key, out int currentValue))
+                {
+                    if (!hasBase)
+                        continue;
+                    currentValue = int.MinValue;
+                }
+
+                if (currentValue != targetValue)
+                {
+                    session.GetOrEdit(raceId).Ints[key] = targetValue;
+                    isChanged = true;
+                }
+            }
+        }
+
+        return isChanged;
+    }
+
+    /// <summary>
+    /// Restores <c>combat anatomy</c> hitpoint/weight values on <paramref name="raceId"/> back to clean
+    /// <see cref="CompatEditSession.BaseGameData"/> entries when any body part diverges.
+    /// </summary>
+    public static bool RestoreAnatomyFromBase(CompatEditSession session, string raceId)
+    {
+        if (session.BaseGameData?.Find(raceId) is not { Type: FcsRecordType.Race } baseRecord
+            || !session.HasRace(raceId))
+        {
+            return false;
+        }
+
+        var baseParts = baseRecord.GetReferences("combat anatomy");
+        if (baseParts.Count == 0)
+            return false;
+
+        var edit = session.GetOrEdit(raceId);
+        if (!TryGetMutableAnatomy(session, raceId, edit, out var anatomy) || anatomy.Count == 0)
+            return false;
+
+        var baseByPart = baseParts.ToDictionary(static reference => reference.TargetStringId, StringComparer.Ordinal);
+        bool isChanged = false;
+        for (int index = 0; index < anatomy.Count; index++)
+        {
+            var entry = anatomy[index];
+            if (!baseByPart.TryGetValue(entry.TargetStringId, out var baseEntry))
+                continue;
+
+            if (entry.Value0 == baseEntry.Values.Value0
+                && entry.Value1 == baseEntry.Values.Value1
+                && entry.Value2 == baseEntry.Values.Value2)
+            {
+                continue;
+            }
+
+            anatomy[index] = new FcsReference(
+                entry.TargetStringId,
+                baseEntry.Values.Value0,
+                baseEntry.Values.Value1,
+                baseEntry.Values.Value2);
+            isChanged = true;
+        }
+
+        return isChanged;
+    }
+
+    /// <summary>
+    /// Restores <c>body mask male</c> and <c>body mask female</c> on <paramref name="raceId"/> back to clean
+    /// <see cref="CompatEditSession.BaseGameData"/> paths when they diverge.
+    /// </summary>
+    public static bool RestoreBodyMasksFromBase(CompatEditSession session, string raceId)
+    {
+        if (session.BaseGameData?.Find(raceId) is not { Type: FcsRecordType.Race } baseRecord
+            || !session.HasRace(raceId))
+        {
+            return false;
+        }
+
+        bool isChanged = false;
+        foreach (string field in new[] { "body mask male", "body mask female" })
+        {
+            string basePath = baseRecord.GetPath(field);
+            string currentPath = ReadEffectiveFilename(session, raceId, field);
+            if (!string.Equals(currentPath, basePath, StringComparison.Ordinal))
+            {
+                session.GetOrEdit(raceId).Filenames[field] = basePath;
+                isChanged = true;
+            }
+        }
+
+        return isChanged;
+    }
+
+    static HashSet<string> BuildEffectiveReferenceSet(CompatEditSession session, GameRecord record, string category)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var existing in record.GetReferences(category))
+            set.Add(existing.TargetStringId);
+
+        if (session.PendingEdits.TryGetValue(record.StringId, out var pending)
+            && pending.References.TryGetValue(category, out var queued))
+        {
+            foreach (var entry in queued)
+            {
+                if (entry.IsRemoved)
+                    set.Remove(entry.TargetStringId);
+                else
+                    set.Add(entry.TargetStringId);
+            }
+        }
+
+        return set;
+    }
+
+    /// <summary>
+    /// Surgically removes heads from <c>heads male</c> and <c>heads female</c> on <paramref name="raceId"/> whose
+    /// <c>HEAD</c> record is defined by <paramref name="modFileName"/> and absent from <see cref="CompatEditSession.BaseGameData"/>,
+    /// leaving vanilla heads and unrelated third-party cosmetic mods' heads intact.
+    /// </summary>
+    public static bool RemoveHeadsDefinedByMod(CompatEditSession session, string raceId, string modFileName)
+    {
+        if (!session.HasRace(raceId) || session.Data.Find(raceId) is not { Type: FcsRecordType.Race } merged)
+            return false;
+
+        var baseRecord = session.BaseGameData?.Find(raceId);
+        bool isChanged = false;
+        foreach (string category in HeadCategories)
+        {
+            var baseHeadIds = baseRecord is null
+                ? new HashSet<string>(StringComparer.Ordinal)
+                : baseRecord.GetReferences(category).Select(static r => r.TargetStringId).ToHashSet(StringComparer.Ordinal);
+
+            var effectiveHeads = BuildEffectiveReferenceSet(session, merged, category);
+            foreach (string headId in effectiveHeads.OrderBy(static id => id, StringComparer.Ordinal))
+            {
+                if (baseHeadIds.Contains(headId))
+                    continue;
+
+                if (session.Data.Find(headId) is { } headRecord
+                    && string.Equals(headRecord.DefinedBy, modFileName, StringComparison.OrdinalIgnoreCase)
+                    && session.TryRemoveReference(raceId, category, headId))
+                {
+                    isChanged = true;
+                }
+            }
+        }
+
+        return isChanged;
+    }
+
+    /// <summary>
+    /// Removes <paramref name="kind"/> from <paramref name="raceId"/>'s weather immunities only when clean
+    /// <see cref="CompatEditSession.BaseGameData"/> did not already grant <paramref name="kind"/>.
+    /// </summary>
+    public static bool RestoreWeatherImmunityFromBase(CompatEditSession session, string raceId, WeatherAffecting kind)
+    {
+        if (session.BaseGameData?.Find(raceId) is { Type: FcsRecordType.Race } baseRecord)
+        {
+            for (int index = 0; baseRecord.Ints.TryGetValue(FormattableString.Invariant($"weather immunity{index}"), out int value); index++)
+            {
+                if ((WeatherAffecting)value == kind)
+                    return false;
+            }
+        }
+
+        return RemoveWeatherImmunity(session, raceId, kind);
+    }
+
+    static float ReadEffectiveFloat(CompatEditSession session, string raceId, string key, float fallback)
+    {
+        if (session.AddedRecords.TryGetValue(raceId, out var added) && added.Floats.TryGetValue(key, out float addedValue))
+            return addedValue;
+
+        if (session.PendingEdits.TryGetValue(raceId, out var pending) && pending.Floats.TryGetValue(key, out float pendingValue))
+            return pendingValue;
+
+        if (session.Data.Find(raceId) is { } merged && merged.Floats.TryGetValue(key, out float mergedValue))
+            return mergedValue;
+
+        return fallback;
+    }
+
+    static string ReadEffectiveFilename(CompatEditSession session, string raceId, string key)
+    {
+        if (session.AddedRecords.TryGetValue(raceId, out var added) && added.Filenames.TryGetValue(key, out string? addedValue))
+            return addedValue ?? "";
+
+        if (session.PendingEdits.TryGetValue(raceId, out var pending) && pending.Filenames.TryGetValue(key, out string? pendingValue))
+            return pendingValue ?? "";
+
+        return session.Data.Find(raceId)?.GetPath(key) ?? "";
     }
 }

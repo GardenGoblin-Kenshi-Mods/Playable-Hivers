@@ -58,8 +58,8 @@ msgstr "开启（默认）时，蜂后除工蜂、兵蜂和王子外还可繁殖
 msgid "Queen unconscious after birth"
 msgstr "繁殖后蜂后昏迷"
 
-msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
-msgstr "开启（默认）时，成功繁殖会使蜂后昏迷一段设定的恢复时间。关闭时，蜂后保持清醒。局内可切换，自下次繁殖起生效。"
+msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth."
+msgstr "关闭（默认）时，蜂后在繁殖后保持清醒。开启时，成功繁殖会使蜂后昏迷一段设定的恢复时间。局内可切换，自下次繁殖起生效。"
 
 msgid "Queen recovery duration (s)"
 msgstr "蜂后恢复时间（秒）"
@@ -326,23 +326,11 @@ msgstr "有机蜂巢住所与设施：公共小屋、蜂后小屋、门与王座
 msgid "Acid immunity"
 msgstr "酸液免疫"
 
-msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
-msgstr "Just a Hiver Mod 附加功能：开启（默认）时，将 Just a Hiver Mod 的衬衣槽位解锁（死蜂巢与蜂后可穿衬衣）同步应用到 Playable Hivers 的原版衍生蜂巢种族。兵蜂与禁卫的 Hiver Shell 头盔槽位由下方单独控制。更改后需重启游戏。"
-
-msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
-msgstr "允许兵蜂与禁卫装备 Hiver Shell 头盔"
-
-msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing."
-msgstr "Just a Hiver Mod / Ultimate Hive Mod 附加功能：开启（默认）时，解锁所有可玩蜂巢兵蜂与禁卫的头盔槽位（no hats = false）并扩展 Hiver Shell 兼容性，同时保持普通头盔被排除。关闭时，将所有兵蜂与禁卫统一恢复为原版 no hats = true。更改后需重启游戏。"
-
 msgid "Allow NPC Hive recruitment"
 msgstr "允许招募 NPC 蜂巢"
 
 msgid "Any Hive caste can recruit"
 msgstr "任意蜂巢阶级均可招募"
-
-msgid "Apply Just a Hiver Mod equipment slot unlocks"
-msgstr "应用 Just a Hiver Mod 装备槽位解锁"
 
 msgid "Ashland Hive"
 msgstr "灰烬之地蜂巢"
@@ -476,14 +464,20 @@ msgstr "关闭（默认）时，西蜂巢杂货与义肢商人会将该蜂巢视
 msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
 msgstr "开启（默认）时，蜂巢开局将默认解锁“蜂巢建筑”研究。关闭后需按原版蓝图流程逐步解锁。立即生效于新游戏。"
 
-msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
-msgstr "开启（默认）时，Playable Hivers 会克隆并整合该外部蜂巢模组，完整支持蜂后繁殖、对话、装备及分蜂巢行为设置。关闭后不克隆原种族（存档中角色会安全恢复至原种族）。更改后需重启游戏。"
+msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
+msgstr "开启（默认）时，Playable Hivers 会直接整合该外部蜂巢模组，完整支持蜂后繁殖、对话、装备及分蜂巢行为设置。关闭后不改动该模组的种族（存档中角色会安全恢复）。更改后需重启游戏。"
 
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
 msgstr "开启（默认）时，所在蜂巢已加载巨型禁卫阶级的蜂后将在繁殖界面获得禁卫选项。局内即时生效。"
 
-msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
-msgstr "开启（默认）时，来自 Hives Expanded 或外部禁卫补丁的克隆巨型禁卫会出现在角色创建与蜂巢开局中。关闭后仅在创建界面隐藏，不影响已有存档中的禁卫。即时生效。"
+msgid "When On (default), giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
+msgstr "开启（默认）时，来自 Hives Expanded 或外部禁卫补丁的巨型禁卫会出现在角色创建与蜂巢开局中。关闭后仅在创建界面隐藏，不影响已有存档中的禁卫。即时生效。"
+
+msgid "Standardize Hiver race names in character creation"
+msgstr "在角色创建界面统一蜂巢种族名称"
+
+msgid "When On (default), displays consistent Hiver race and race-group names on the New Game character creation screen (keeping Western Hive as 'Hive' and standardizing Southern, Deadhive, Praetorian, and external Hive labels). Does not alter in-game HUD names, plastic surgeon screens, dialogue, FCS records, or saves. Applies live."
+msgstr "开启（默认）时，在新游戏角色创建界面统一显示蜂巢种族与种族分组名称（西方蜂巢保留“Hive”，统一南方、死蜂巢、禁卫及外部蜂巢命名）。不影响游戏内界面名称、整容医生界面、对话、FCS 记录或存档。即时生效。"
 
 msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
 msgstr "开启（默认）时，进食中的蜂巢角色会通过血迹着色器在头部、胸部和手臂累积受害者血迹，并随时间干涸淡化或在雨水中更快冲刷干净。局内即时生效。"
@@ -545,12 +539,6 @@ msgstr "启用中土蜂巢兼容"
 msgid "Compatibility — Praetorian Fix"
 msgstr "兼容性 — Praetorian Fix"
 
-msgid "Apply Praetorian fix shirt unlocks"
-msgstr "应用 Praetorian fix 衬衣槽位解锁"
-
-msgid "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing."
-msgstr "Praetorian fix 附加功能：开启（默认）时，将 Praetorian fix.mod 的衬衣槽位解锁（允许穿戴衬衣）同步应用到 Playable Hivers 的死蜂巢与 Hives Expanded 禁卫。更改后需重启游戏。"
-
 msgid "All-Hivers test start"
 msgstr "全蜂巢测试开局"
 
@@ -602,38 +590,32 @@ msgstr "Praetorian fix 扩展功能：开启（默认）时，将 Praetorian fix
 msgid "Apply UHM per-Hive weather immunities"
 msgstr "应用 UHM 各蜂巢天气免疫"
 
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing."
-msgstr "Ultimate Hive Mod 功能：开启（默认）时，将 UHM 各蜂巢天气免疫（西方毒气、南方灼烧、女王毒气/灼烧/沙尘暴、暗影沙尘暴、原初毒气/灼烧）同步至 Playable Hivers 克隆体。关闭时仅移除 UHM 添加的非酸免疫并保留源模组自带免疫。更改后需重启游戏。"
+msgid "Ultimate Hive Mod feature: when On (default), applies UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) across all matching Hiver races. When Off, restores clean base-game and source-mod weather immunities. Requires a game restart after changing."
+msgstr "Ultimate Hive Mod 功能：开启（默认）时，将 UHM 各蜂巢天气免疫（西方毒气、南方灼烧、女王毒气/灼烧/沙尘暴、暗影沙尘暴、原初毒气/灼烧）应用至所有对应蜂巢种族。关闭时恢复原版基础游戏与源模组的天气免疫。更改后需重启游戏。"
 
 msgid "Apply UHM Hive & Queen stat rebalance"
 msgstr "应用 UHM 蜂巢与女王属性平衡"
 
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
-msgstr "Ultimate Hive Mod 功能：开启（默认）时，将 UHM 的女王自愈/生理属性以及南方/死蜂巢/禁卫/外部蜂巢属性重平衡同步至 Playable Hivers 克隆体。关闭时恢复原版与外部蜂巢源模组基础属性（含暗影禁卫自愈与珍珠自愈速率）。更改后需重启游戏。"
-
-msgid "Apply UHM equipment slot unlocks"
-msgstr "应用 UHM 装备槽位解锁"
-
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing."
-msgstr "Ultimate Hive Mod 功能：开启（默认）时，将 UHM 的内衬槽位解锁（no shirts = false）同步至 Playable Hivers 的死蜂巢、女王与禁卫。兵蜂与禁卫的 Hiver Shell 头盔槽位在“兼容性 — Just a Hiver Mod”中控制。更改后需重启游戏。"
+msgid "Ultimate Hive Mod feature: when On (default), applies UHM's Hive Queen self-healing/physiology and Western/Southern/Deadhive/Praetorian/external stat rebalance across all matching Hiver races. When Off, restores vanilla base-game and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
+msgstr "Ultimate Hive Mod 功能：开启（默认）时，将 UHM 的女王自愈/生理属性以及西方/南方/死蜂巢/禁卫/外部蜂巢属性重平衡应用至所有对应蜂巢种族。关闭时恢复原版基础游戏与外部蜂巢源模组基础属性（含暗影禁卫自愈与珍珠自愈速率）。更改后需重启游戏。"
 
 msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
 msgstr "应用 UWE 蜂巢徒手武器（FISTS- hiver）"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion 功能：开启（默认）时，将 UWE 专属的 FISTS- hiver 徒手武器同步至 Playable Hivers 中受 UWE 影响的蜂巢血脉。关闭时恢复为原版徒手。更改后需重启游戏。"
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's custom FISTS- hiver unarmed weapon across all UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
+msgstr "Universal Wasteland Expansion 功能：开启（默认）时，将 UWE 专属的 FISTS- hiver 徒手武器应用至所有受 UWE 影响的蜂巢血脉。关闭时恢复为原版徒手。更改后需重启游戏。"
 
 msgid "Apply UWE Soldier & Deadhive gas immunity"
 msgstr "应用 UWE 兵蜂与死蜂巢毒气免疫"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion 功能：开启（默认）时，将 UWE 的毒气天气免疫同步至 Playable Hivers 的南方兵蜂与死蜂巢血脉。更改后需重启游戏。"
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's Gas weather immunity across Southern Soldier and Deadhive lineages. When Off, restores clean base-game weather immunities. Requires a game restart after changing."
+msgstr "Universal Wasteland Expansion 功能：开启（默认）时，将 UWE 的毒气天气免疫应用至南方兵蜂与死蜂巢血脉。关闭时恢复原版基础游戏的天气免疫。更改后需重启游戏。"
 
 msgid "Apply UWE Hiver stat & anatomy overhaul"
 msgstr "应用 UWE 蜂巢属性与部位耐久重制"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion 功能：开启（默认）时，将 UWE 的血量区间、视野、部位耐久与命中权重、死蜂巢饥饿/技能修正以及死蜂巢/女王内衬解锁同步至 Playable Hivers 的原版衍生蜂巢。更改后需重启游戏。"
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's blood range, vision, anatomy HP/hit-chance, and Deadhive hunger/skills across all vanilla Hiver lineages. When Off, restores vanilla base-game attributes. Requires a game restart after changing."
+msgstr "Universal Wasteland Expansion 功能：开启（默认）时，将 UWE 的血量区间、视野、部位耐久与命中权重以及死蜂巢饥饿/技能修正应用至所有原版蜂巢血脉。关闭时恢复原版基础游戏属性。更改后需重启游戏。"
 
 msgid "Apply UWE Praetorian extra attack slots"
 msgstr "应用 UWE 禁卫额外攻击位"

@@ -124,12 +124,6 @@ public sealed class DuplicateAndFallbackProviderTests
         AssertSingleCreationRace(groups, CompatTestHarness.SouthernHiveGroupId, HiverRaceRegistry.SouthernPraetorianId);
         AssertSingleCreationRace(groups, CompatTestHarness.DeadhiveGroupId, HiverRaceRegistry.DeadhivePraetorianId);
 
-        // Source NPC Praetorian records are never exposed alongside cloned 68-70 in creation.
-        var allCreationIds = groups.SelectMany(g => g.Races).Select(r => r.StringId).ToList();
-        Assert.DoesNotContain(HiverRaceRegistry.HivesExpandedWesternPraetorianId, allCreationIds);
-        Assert.DoesNotContain(HiverRaceRegistry.HivesExpandedSouthernPraetorianId, allCreationIds);
-        Assert.DoesNotContain(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId, allCreationIds);
-
         // Zero duplicate force-race entries on Hive Exile starts.
         var exileStart = db.Find(CompatTestHarness.HiveExileStartId)!;
         Assert.Equal(1, CountReferences(exileStart, "force race", HiverRaceRegistry.WesternPraetorianId));
@@ -196,7 +190,7 @@ public sealed class DuplicateAndFallbackProviderTests
         AssertSingleCreationRace(groups, CompatTestHarness.SouthernHiveGroupId, HiverRaceRegistry.SouthernPraetorianId);
         AssertSingleCreationRace(groups, CompatTestHarness.DeadhiveGroupId, HiverRaceRegistry.DeadhivePraetorianId);
 
-        // Negative guard: Pearl Hive.mod alone carrying an embedded 1535109 record without HE/UWE header must NOT trigger 68-70.
+        // Negative guard: Pearl Hive.mod alone carrying an embedded 1535109 record without HE/UWE header must NOT activate Praetorians.
         using var pearlHarness = new CompatTestHarness();
         var pearl = BuildPearlHiveMod();
         var stalePrae = MakeRace(HiverRaceRegistry.HivesExpandedWesternPraetorianId, "Stale Embedded Praetorian", playable: false, hungerRate: 3f, speedMin: 60, speedMax: 100);
@@ -209,9 +203,12 @@ public sealed class DuplicateAndFallbackProviderTests
         CompatTestHarness.RunDataPhase(pearlDb);
 
         Assert.False(HivesExpanded.IsPresent(pearlDb));
-        Assert.Null(pearlDb.Find(HiverRaceRegistry.WesternPraetorianId));
-        Assert.Null(pearlDb.Find(HiverRaceRegistry.SouthernPraetorianId));
-        Assert.Null(pearlDb.Find(HiverRaceRegistry.DeadhivePraetorianId));
+        var pearlLineages = HiveLineageRegistry.ForDatabase(pearlDb);
+        Assert.False(pearlLineages.HasPraetorian(HiveId.Western));
+        Assert.False(pearlLineages.HasPraetorian(HiveId.Southern));
+        Assert.False(pearlLineages.HasPraetorian(HiveId.Deadhive));
+        Assert.Null(pearlDb.Find(HivesExpanded.WesternPraetorianSpawnCharId));
+        Assert.False(pearlDb.Find(HiverRaceRegistry.WesternPraetorianId)!.GetBool("playable"));
     }
 
     // ==================== 2. Northern Hive 3-Way Provider & Praetorian Patch Fallback ====================
@@ -267,24 +264,58 @@ public sealed class DuplicateAndFallbackProviderTests
         Assert.Empty(result.Errors);
         Assert.DoesNotContain(result.Logs, l => l.Contains("duplicate creation race name", StringComparison.Ordinal));
 
-        // Verify exact source provider that populated Worker (120) and Praetorian (124) via distinct marker mesh paths.
-        var worker = db.Find("120-PlayableHivers.mod");
+        string expectedWorkerId = expectedWorkerOrigin switch
+        {
+            "Standalone" => NorthernStandaloneWorkerId,
+            "UWE" => NorthernUweWorkerId,
+            "UHM" => NorthernUhmWorkerId,
+            _ => throw new InvalidOperationException(expectedWorkerOrigin),
+        };
+        string expectedSoldierId = expectedWorkerOrigin switch
+        {
+            "Standalone" => NorthernStandaloneSoldierId,
+            "UWE" => NorthernUweSoldierId,
+            "UHM" => NorthernUhmSoldierId,
+            _ => throw new InvalidOperationException(expectedWorkerOrigin),
+        };
+        string expectedPrinceId = expectedWorkerOrigin switch
+        {
+            "Standalone" => NorthernStandalonePrinceId,
+            "UWE" => NorthernUwePrinceId,
+            "UHM" => NorthernUhmPrinceId,
+            _ => throw new InvalidOperationException(expectedWorkerOrigin),
+        };
+        string? expectedQueenId = expectQueen
+            ? (expectedWorkerOrigin == "Standalone" ? NorthernStandaloneQueenId : NorthernUweQueenId)
+            : null;
+        string expectedPraetorianId = expectedPraetorianOrigin switch
+        {
+            "StandalonePatch" => NorthernPraetorianPatchRaceId,
+            "UWE" => NorthernUwePraetorianId,
+            "UHM" => NorthernUhmTitanId,
+            _ => throw new InvalidOperationException(expectedPraetorianOrigin),
+        };
+
+        // Verify exact winning provider records directly via lineage snapshot & distinct marker mesh paths.
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        Assert.True(lineages.IsHiveLoaded(HiveId.Northern));
+        Assert.True(lineages.HasPraetorian(HiveId.Northern));
+        Assert.Equal(expectQueen, lineages.HasQueen(HiveId.Northern));
+        Assert.True(lineages.TryGetPlayableCaste(expectedWorkerId, out var workerCaste) && workerCaste == HiveCaste.Worker);
+        Assert.True(lineages.TryGetPlayableCaste(expectedSoldierId, out var soldierCaste) && soldierCaste == HiveCaste.Soldier);
+        Assert.True(lineages.TryGetPlayableCaste(expectedPrinceId, out var princeCaste) && princeCaste == HiveCaste.Prince);
+        if (expectedQueenId is not null)
+            Assert.True(lineages.TryGetPlayableCaste(expectedQueenId, out var queenCaste) && queenCaste == HiveCaste.Queen);
+        Assert.True(lineages.TryGetPlayableCaste(expectedPraetorianId, out var praeCaste) && praeCaste == HiveCaste.Praetorian);
+
+        var worker = db.Find(expectedWorkerId);
         Assert.NotNull(worker);
         Assert.Contains(expectedWorkerOrigin, worker.GetPath("male mesh"), StringComparison.Ordinal);
 
-        Assert.NotNull(db.Find("121-PlayableHivers.mod"));
-        Assert.NotNull(db.Find("122-PlayableHivers.mod"));
-
-        var queen = db.Find("123-PlayableHivers.mod");
-        if (expectQueen)
-            Assert.NotNull(queen);
-        else
-            Assert.Null(queen);
-
-        var praetorian = db.Find("124-PlayableHivers.mod");
+        var praetorian = db.Find(expectedPraetorianId);
         Assert.NotNull(praetorian);
         Assert.Contains(expectedPraetorianOrigin, praetorian.GetPath("male mesh"), StringComparison.Ordinal);
-        Assert.NotNull(db.Find("129-PlayableHivers.mod")); // Birth spawn char for 124
+        Assert.NotNull(db.Find("129-PlayableHivers.mod")); // Birth spawn char for Northern Praetorian
 
         // Exactly ONE Northern Hive creation group exists with zero duplicate Northern castes!
         var creationGroups = HiveCreationAndStartsRuntime.FilterCreationGroups(db, PlayableRaces.Of(db), bridge: null);
@@ -297,29 +328,28 @@ public sealed class DuplicateAndFallbackProviderTests
 
         var raceIds = activeGroup.Races.Select(r => r.StringId).ToList();
         Assert.Equal(raceIds.Count, raceIds.Distinct(StringComparer.Ordinal).Count());
-        Assert.Contains("120-PlayableHivers.mod", raceIds);
-        Assert.Contains("121-PlayableHivers.mod", raceIds);
-        Assert.Contains("122-PlayableHivers.mod", raceIds);
-        Assert.Contains("124-PlayableHivers.mod", raceIds);
-        if (expectQueen)
-            Assert.Contains("123-PlayableHivers.mod", raceIds);
+        Assert.Contains(expectedWorkerId, raceIds);
+        Assert.Contains(expectedSoldierId, raceIds);
+        Assert.Contains(expectedPrinceId, raceIds);
+        Assert.Contains(expectedPraetorianId, raceIds);
+        if (expectedQueenId is not null)
+            Assert.Contains(expectedQueenId, raceIds);
 
-        // No raw source/alternate Northern race leaks into character creation.
-        foreach (string rawId in new[]
+        // No losing alternate Northern provider race leaks into character creation.
+        var expectedSet = new HashSet<string>(StringComparer.Ordinal) { expectedWorkerId, expectedSoldierId, expectedPrinceId, expectedPraetorianId };
+        if (expectedQueenId is not null)
+            expectedSet.Add(expectedQueenId);
+
+        foreach (string candidateId in new[]
         {
             NorthernStandaloneWorkerId, NorthernStandaloneSoldierId, NorthernStandalonePrinceId, NorthernStandaloneQueenId, NorthernPraetorianPatchRaceId,
             NorthernUweWorkerId, NorthernUweSoldierId, NorthernUwePrinceId, NorthernUweQueenId, NorthernUwePraetorianId,
             NorthernUhmWorkerId, NorthernUhmSoldierId, NorthernUhmPrinceId, NorthernUhmTitanId,
         })
         {
-            Assert.DoesNotContain(rawId, raceIds);
+            if (!expectedSet.Contains(candidateId))
+                Assert.DoesNotContain(candidateId, raceIds);
         }
-
-        // Verify lineage snapshot reports Northern Praetorian available in every single combination.
-        var lineages = HiveLineageRegistry.ForDatabase(db);
-        Assert.True(lineages.IsHiveLoaded(HiveId.Northern));
-        Assert.True(lineages.HasPraetorian(HiveId.Northern));
-        Assert.Equal(expectQueen, lineages.HasQueen(HiveId.Northern));
     }
 
     // ==================== 3. Pearl Hive Praetorian <-> UHM Pearl Hive Executor Fallback ====================
@@ -366,20 +396,20 @@ public sealed class DuplicateAndFallbackProviderTests
 
         if (includePearlPraetorianPatch)
         {
-            // Companion Praetorian patch wins -> 104 cloned, UHM's Pearl Hive Executor (5007342) suppressed!
-            var clonePrae = db.Find("104-PlayableHivers.mod");
-            Assert.NotNull(clonePrae);
-            Assert.Contains("104-PlayableHivers.mod", pearlRaceIds);
+            // Companion Praetorian patch wins directly; UHM's Pearl Hive Executor (5007342) suppressed!
+            var prae = db.Find(PearlPraetorianSourceId);
+            Assert.NotNull(prae);
+            Assert.Contains(PearlPraetorianSourceId, pearlRaceIds);
             Assert.DoesNotContain(HiveLineageRegistry.PearlExecutorRaceId, pearlRaceIds);
             Assert.True(lineages.HasPraetorian(HiveId.Pearl));
             Assert.True(lineages.IsSuppressedRace(HiveLineageRegistry.PearlExecutorRaceId));
-            Assert.Equal(4.0f, clonePrae.GetFloat("heal rate"), precision: 2);
-            Assert.Equal(0.15f, clonePrae.GetFloat("bleed rate"), precision: 2);
+            Assert.Equal(4.0f, prae.GetFloat("heal rate"), precision: 2);
+            Assert.Equal(0.15f, prae.GetFloat("bleed rate"), precision: 2);
         }
         else
         {
             // Without Pearl Hive Praetorian.mod -> UHM's Pearl Hive Executor (5007342) serves as fallback heavy caste!
-            Assert.Null(db.Find("104-PlayableHivers.mod"));
+            Assert.Null(db.Find(PearlPraetorianSourceId));
             Assert.Contains(HiveLineageRegistry.PearlExecutorRaceId, pearlRaceIds);
             Assert.False(lineages.IsSuppressedRace(HiveLineageRegistry.PearlExecutorRaceId));
             Assert.True(lineages.TryGetPlayableHive(HiveLineageRegistry.PearlExecutorRaceId, out var hive));
@@ -439,120 +469,7 @@ public sealed class DuplicateAndFallbackProviderTests
         Assert.True(settings.ShowQueenNaturalArmour);
     }
 
-    // ==================== 5. Praetorian & Deadhive Shirt Unlocks: Bidirectional Fallback ====================
-
-    [Theory]
-    [InlineData("PraetorianFixOnly", true, false, true, true, false)]
-    [InlineData("UhmOnly", false, true, true, true, false)]
-    [InlineData("BothOn", true, true, true, true, false)]
-    [InlineData("BothLoaded_PraetorianFixOff_UhmServesAsFallback", true, true, false, true, false)]
-    [InlineData("BothLoaded_UhmOff_PraetorianFixServesAsFallback", true, true, true, false, false)]
-    [InlineData("BothLoaded_BothOff_RevertsToNoShirts", true, true, false, false, true)]
-    public void PraetorianShirtUnlocksFallbackBidirectionallyBetweenPraetorianFixAndUhm(
-        string scenario,
-        bool includePraetorianFix,
-        bool includeUhm,
-        bool praetorianFixSetting,
-        bool uhmSlotSetting,
-        bool expectedNoShirts)
-    {
-        _ = scenario;
-        using var harness = new CompatTestHarness();
-        var mods = new List<(string, FcsFile)>
-        {
-            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
-            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
-            (HivesExpanded.ModFileName, CompatTestHarness.BuildHivesExpandedMod()),
-        };
-        if (includePraetorianFix)
-            mods.Add((PraetorianFixCompat.ModFileName, BuildPraetorianFixMod()));
-        if (includeUhm)
-            mods.Add((UltimateHiveModCompat.ModFileName, BuildUhmWithQueenNaturalArmourAndSlots()));
-
-        var db = harness.Load([.. mods]);
-        var settings = new Dictionary<string, bool>
-        {
-            [nameof(HiveSettings.ApplyPraetorianFixShirtUnlocks)] = praetorianFixSetting,
-            [nameof(HiveSettings.UseUhmSlotUnlocks)] = uhmSlotSetting,
-        };
-
-        var result = CompatTestHarness.RunDataPhase(db, userSettings: settings);
-        Assert.Empty(result.Errors);
-
-        foreach (string praeId in new[]
-        {
-            HiverRaceRegistry.WesternPraetorianId,
-            HiverRaceRegistry.SouthernPraetorianId,
-            HiverRaceRegistry.DeadhivePraetorianId,
-        })
-        {
-            Assert.Equal(expectedNoShirts, db.Find(praeId)!.GetBool("no shirts", true));
-        }
-    }
-
-    [Theory]
-    [InlineData("PraetorianFixOnly", true, false, false, false, true, true, true, true, false)]
-    [InlineData("JhmOnly", false, true, false, false, true, true, true, true, false)]
-    [InlineData("UweOnly", false, false, true, false, true, true, true, true, false)]
-    [InlineData("UhmOnly", false, false, false, true, true, true, true, true, false)]
-    [InlineData("PraetorianFixAndJhm_PfixOff_JhmFallsBack", true, true, false, false, false, true, true, true, false)]
-    [InlineData("PraetorianFixAndJhm_JhmOff_PfixFallsBack", true, true, false, false, true, false, true, true, false)]
-    [InlineData("PraetorianFixAndJhm_BothOff_Reverts", true, true, false, false, false, false, true, true, true)]
-    public void DeadhiveShirtUnlocksFallbackAcrossPraetorianFixJhmUweAndUhm(
-        string scenario,
-        bool includePfix,
-        bool includeJhm,
-        bool includeUwe,
-        bool includeUhm,
-        bool pfixSetting,
-        bool jhmSetting,
-        bool uweSetting,
-        bool uhmSetting,
-        bool expectedNoShirts)
-    {
-        _ = scenario;
-        using var harness = new CompatTestHarness();
-        var mods = new List<(string, FcsFile)>
-        {
-            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
-            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
-        };
-        if (includePfix)
-            mods.Add((PraetorianFixCompat.ModFileName, BuildPraetorianFixMod()));
-        if (includeJhm)
-            mods.Add((JustAHiverModCompat.ModFileName, BuildJustAHiverMod()));
-        if (includeUwe)
-            mods.Add((UniversalWastelandExpansionCompat.ModFileName, BuildUweWithBundledPraetorians()));
-        if (includeUhm)
-            mods.Add((UltimateHiveModCompat.ModFileName, BuildUhmWithQueenNaturalArmourAndSlots()));
-
-        var db = harness.Load([.. mods]);
-        using var cleanHarness = new CompatTestHarness();
-        var cleanBase = cleanHarness.Load(("gamedata.base", CompatTestHarness.BuildVanillaBase()));
-
-        var settings = new Dictionary<string, bool>
-        {
-            [nameof(HiveSettings.ApplyPraetorianFixShirtUnlocks)] = pfixSetting,
-            [nameof(HiveSettings.ApplyJustAHiverModSlotUnlocks)] = jhmSetting,
-            [nameof(HiveSettings.UseUweHiveRebalance)] = uweSetting,
-            [nameof(HiveSettings.UseUhmSlotUnlocks)] = uhmSetting,
-        };
-
-        var result = CompatTestHarness.RunDataPhase(db, userSettings: settings, cleanBase: cleanBase);
-        Assert.Empty(result.Errors);
-
-        foreach (string deadId in new[]
-        {
-            HiverRaceRegistry.DeadhiveWorkerId,
-            HiverRaceRegistry.DeadhiveSoldierId,
-            HiverRaceRegistry.DeadhivePrinceId,
-        })
-        {
-            Assert.Equal(expectedNoShirts, db.Find(deadId)!.GetBool("no shirts", true));
-        }
-    }
-
-    // ==================== 6. Raw Foods (Human Teeth + Fish): Unlocked Subraces <-> UWE <-> Base PH Deduplication ====================
+    // ==================== 5. Raw Foods (Human Teeth + Fish): Unlocked Subraces <-> UWE <-> Base PH Deduplication ====================
 
     [Theory]
     [InlineData("BasePhOnly_DefaultOn", false, false, false, true, true)]
@@ -723,21 +640,21 @@ public sealed class DuplicateAndFallbackProviderTests
         if (includeRedundantPatch)
             Assert.Contains(result.Logs, l => l.Contains("1910886039", StringComparison.Ordinal));
 
-        // Hive Plate Chest excludes Queens (Dark Queen 133 excluded once; Dark Worker/Soldier/Prince/Praetorian allowed).
+        // Hive Plate Chest excludes Queens (Dark Queen excluded once; Dark Worker/Soldier/Prince/Praetorian allowed).
         var hivePlate = db.Find(CompatTestHarness.HivePlateChestId)!;
-        Assert.Equal(1, CountReferences(hivePlate, "races exclude", "133-PlayableHivers.mod"));
-        Assert.Equal(0, CountReferences(hivePlate, "races exclude", "130-PlayableHivers.mod"));
-        Assert.Equal(0, CountReferences(hivePlate, "races exclude", "131-PlayableHivers.mod"));
-        Assert.Equal(0, CountReferences(hivePlate, "races exclude", "132-PlayableHivers.mod"));
-        Assert.Equal(0, CountReferences(hivePlate, "races exclude", "134-PlayableHivers.mod"));
+        Assert.Equal(1, CountReferences(hivePlate, "races exclude", DarkQueenId));
+        Assert.Equal(0, CountReferences(hivePlate, "races exclude", DarkWorkerId));
+        Assert.Equal(0, CountReferences(hivePlate, "races exclude", DarkSoldierId));
+        Assert.Equal(0, CountReferences(hivePlate, "races exclude", DarkPrinceId));
+        Assert.Equal(0, CountReferences(hivePlate, "races exclude", DarkPraetorianId));
 
-        // Soldier Plate excludes Worker/Prince/Queen (each once), allowing Dark Soldier (131) & Dark Praetorian (134).
+        // Soldier Plate excludes Worker/Prince/Queen (each once), allowing Dark Soldier & Dark Praetorian.
         var soldierPlate = db.Find(CompatTestHarness.SoldierPlateArmorId)!;
-        Assert.Equal(1, CountReferences(soldierPlate, "races exclude", "130-PlayableHivers.mod"));
-        Assert.Equal(0, CountReferences(soldierPlate, "races exclude", "131-PlayableHivers.mod"));
-        Assert.Equal(1, CountReferences(soldierPlate, "races exclude", "132-PlayableHivers.mod"));
-        Assert.Equal(1, CountReferences(soldierPlate, "races exclude", "133-PlayableHivers.mod"));
-        Assert.Equal(0, CountReferences(soldierPlate, "races exclude", "134-PlayableHivers.mod"));
+        Assert.Equal(1, CountReferences(soldierPlate, "races exclude", DarkWorkerId));
+        Assert.Equal(0, CountReferences(soldierPlate, "races exclude", DarkSoldierId));
+        Assert.Equal(1, CountReferences(soldierPlate, "races exclude", DarkPrinceId));
+        Assert.Equal(1, CountReferences(soldierPlate, "races exclude", DarkQueenId));
+        Assert.Equal(0, CountReferences(soldierPlate, "races exclude", DarkPraetorianId));
     }
 
     // ==================== Synthetic Mod Builders ====================

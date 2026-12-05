@@ -28,9 +28,9 @@ public sealed class HiveDialogueRecognitionTests
     const string GreenlanderRaceId = "17-gamedata.quack";
     const string HivePrinceRaceId = "5346-stick_people.mod";
     const string WesternQueenRaceId = "33-PlayableHivers.mod";
-    const string SouthernWorkerRaceId = "34-PlayableHivers.mod";
+    const string SouthernWorkerRaceId = "57772-Newwworld.mod";
     const string SouthernQueenRaceId = "37-PlayableHivers.mod";
-    const string FogWorkerRaceId = "38-PlayableHivers.mod";
+    const string FogWorkerRaceId = "42027-rebirth.mod";
     const string FogQueenRaceId = "41-PlayableHivers.mod";
 
     [Fact]

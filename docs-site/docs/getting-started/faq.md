@@ -73,7 +73,7 @@ Most settings apply **live** mid-campaign without restarting. Settings marked **
 
 ### What happens if I remove a compatible Hive race mod mid-campaign?
 
-Playable Hivers automatically detects missing cloned race IDs during save load and recovers affected characters onto either their original source race (if you merely toggled compatibility Off) or a matching surviving built-in Hiver caste (if you removed the mod), preserving 100% of stats, medical injuries, fitted prosthetics, and inventory. See [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md).
+Playable Hivers automatically detects missing race IDs (including retired clone IDs from older Playable Hivers versions, external races, `Pearl Hive Executor`, and broken embedded stubs) and missing character templates during save load. Legacy clone saves migrate seamlessly onto direct base/external race IDs without warnings; removed or disabled mods recover affected characters onto their original source race or a matching surviving built-in Hiver caste while preserving 100% of stats, medical injuries, fitted prosthetics, and inventory. See [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md).
 
 ### Can I remove Playable Hivers itself from an existing save?
 

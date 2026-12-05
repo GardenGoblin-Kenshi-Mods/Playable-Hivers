@@ -21,7 +21,8 @@ internal sealed class CompatEditSession
     public CompatEditSession(
         ModDataContext context,
         IDictionary<string, FcsRecord>? initialEdits = null,
-        UserSettingsSnapshot? userSettings = null)
+        UserSettingsSnapshot? userSettings = null,
+        GameDatabase? baseGameData = null)
         : this(
             context.Id,
             context.Data,
@@ -30,7 +31,8 @@ internal sealed class CompatEditSession
             context.Log,
             context.LogError,
             initialEdits,
-            userSettings)
+            userSettings,
+            baseGameData)
     {
     }
 
@@ -43,10 +45,12 @@ internal sealed class CompatEditSession
         Action<string> log,
         Action<string> logError,
         IDictionary<string, FcsRecord>? initialEdits = null,
-        UserSettingsSnapshot? userSettings = null)
+        UserSettingsSnapshot? userSettings = null,
+        GameDatabase? baseGameData = null)
     {
         ModId = modId;
         Data = data;
+        BaseGameData = baseGameData;
         Lineages = HiveLineageRegistry.ForDatabase(data);
         UserSettings = userSettings ?? UserSettingsSnapshot.Load(modId, logError: logError);
         _edit = edit;
@@ -63,6 +67,9 @@ internal sealed class CompatEditSession
 
     /// <summary>Merged game database prior to this pass's commit.</summary>
     public GameDatabase Data { get; }
+
+    /// <summary>Clean unmodded base-game database (<see cref="Meitou.Data.LoadOrder.BaseGame"/>) for diffing and reversing overhaul attribute changes when available.</summary>
+    public GameDatabase? BaseGameData { get; }
 
     /// <summary>Per-database Hive lineage &amp; compatibility state shared between <c>EditData</c> and <c>EditLateData</c>.</summary>
     public HiveLineageData Lineages { get; }

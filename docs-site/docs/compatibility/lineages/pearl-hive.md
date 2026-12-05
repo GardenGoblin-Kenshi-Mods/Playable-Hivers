@@ -17,13 +17,13 @@ All Pearl Hive visuals, meshes, factions, lore, and companion castes belong to t
 
 ## Castes & companion unlocks
 
-Playable Hivers clones only the castes actually provided by your installed mods (in any load order):
+Playable Hivers activates only the castes actually provided by your installed mods directly in-place (in any load order):
 
 | Caste | Source Mod | Notes |
 | --- | --- | --- |
-| **Pearl Worker, Soldier, Prince** | `Pearl Hive.mod` | Cloned automatically whenever `Pearl Hive.mod` is loaded. |
-| **Pearl Hive Queen** | `Pearl queen patch.mod` | Cloned as an organic birthing Queen only when the companion Queen patch is loaded. |
-| **Pearl Hive Praetorian** | `Pearl Hive Praetorian.mod` | Cloned as a playable & birthable giant Praetorian only when the companion Praetorian patch is loaded. |
+| **Pearl Worker, Soldier, Prince** | `Pearl Hive.mod` | Activated directly in-place whenever `Pearl Hive.mod` is loaded. |
+| **Pearl Hive Queen** | `Pearl queen patch.mod` | Activated directly as an organic birthing Queen only when the companion Queen patch is loaded. |
+| **Pearl Hive Praetorian** | `Pearl Hive Praetorian.mod` | Activated directly as a playable & birthable giant Praetorian only when the companion Praetorian patch is loaded. |
 
 *(If you also run [Ultimate Hive Mod](../overhauls/ultimate-hive-mod.md): loading `Pearl Hive Praetorian.mod` automatically suppresses UHM's duplicate `Pearl Hive Executor` (`5007342`). Without `Pearl Hive Praetorian.mod`, `Pearl Hive Executor` stays registered under Pearl Hive so per-Hive settings still apply.)*
 
@@ -36,7 +36,7 @@ Playable Hivers clones only the castes actually provided by your installed mods 
 
 ### Added & uplifted by Playable Hivers
 
-- **Companion trait parity (`Pearl Hive → Propagate Pearl traits to Queen & Praetorian`, default `On`, Restart):** Propagates Pearl Hive's signature `DustStorm` immunity, rapid healing (`4.0`), and low bleed (`0.15`) onto the companion Pearl Hive Queen and Pearl Hive Praetorian clones so your entire lineage feels consistent.
+- **Companion trait parity (`Pearl Hive → Propagate Pearl traits to Queen & Praetorian`, default `On`, Restart):** Propagates Pearl Hive's signature `DustStorm` immunity, rapid healing (`4.0`), and low bleed (`0.15`) onto the companion Pearl Hive Queen and Pearl Hive Praetorian races so your entire lineage feels consistent.
 - **Organic Queen birthing:** When `Pearl queen patch.mod` is loaded, Pearl Queens gain full hold-right-click **Give birth** support (including birthing Pearl Praetorians when `Pearl Hive Praetorian.mod` is also loaded).
 - **Cross-mod gear, dialogue & Hiver baseline:** Automatic compatibility with vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE` armor, `/RACENAME/` recognition, Exile start selection, per-Hive Acid immunity, and raw foods diet.
 - **Standardized Pearl Hive settings:** Collapsible **Pearl Hive** SubGroup with **`Enable Pearl Hive compatibility`** (`On`, Restart) and standard external Hive defaults (`100 / 180 / 230 / 230 / 230` birth costs, `600 s` newborn KO, **Attacked on sight = Off**, **Feeding = Off**, **Acid immunity = On**, **Consume raw foods = On**). See [Per-Hive Settings](../../settings/reference.md#per-hive-settings).

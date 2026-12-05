@@ -11,14 +11,14 @@ namespace PlayableHivers;
 /// </summary>
 public static class FogmenRaces
 {
-    /// <summary>Playable Deadhive Worker race record ID.</summary>
-    public const string PlayableWorkerId = "38-PlayableHivers.mod";
+    /// <summary>Playable Deadhive Worker race record ID (vanilla Deadhive Worker modified directly).</summary>
+    public const string PlayableWorkerId = NpcWorkerId;
 
-    /// <summary>Playable Deadhive Soldier race record ID.</summary>
-    public const string PlayableSoldierId = "39-PlayableHivers.mod";
+    /// <summary>Playable Deadhive Soldier race record ID (vanilla Deadhive Soldier modified directly).</summary>
+    public const string PlayableSoldierId = NpcSoldierId;
 
-    /// <summary>Playable Deadhive Prince race record ID.</summary>
-    public const string PlayablePrinceId = "40-PlayableHivers.mod";
+    /// <summary>Playable Deadhive Prince race record ID (vanilla Deadhive Prince modified directly).</summary>
+    public const string PlayablePrinceId = NpcPrinceId;
 
     /// <summary>Playable Deadhive Queen race record ID.</summary>
     public const string PlayableQueenId = "41-PlayableHivers.mod";

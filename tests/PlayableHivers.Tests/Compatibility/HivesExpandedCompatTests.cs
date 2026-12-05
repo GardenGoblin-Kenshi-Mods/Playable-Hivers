@@ -45,8 +45,8 @@ public sealed class HivesExpandedCompatTests
         Assert.NotNull(deadhivePrae);
 
         Assert.Equal("Hive Praetorian", westernPrae.Name);
-        Assert.Equal("Southern Hive Praetorian", southernPrae.Name);
-        Assert.Equal("Deadhive Praetorian", deadhivePrae.Name);
+        Assert.Equal("Hive Praetorian South", southernPrae.Name);
+        Assert.Equal("Fog Praetorian", deadhivePrae.Name);
 
         foreach (var prae in new[] { westernPrae, southernPrae, deadhivePrae })
         {
@@ -55,7 +55,7 @@ public sealed class HivesExpandedCompatTests
             Assert.Equal(600, prae.GetInt("blood", 0));
             Assert.Equal(400, prae.GetInt("chest health", 0));
             Assert.True(prae.GetBool("no hats", false));
-            Assert.True(prae.GetBool("no shirts", false));
+            Assert.False(prae.GetBool("no shirts", true));
             Assert.True(prae.GetBool("no shoes", false));
             Assert.Equal("data/character/praetorian.limits", prae.GetPath("editor limits"));
             Assert.Contains(prae.GetReferences("special food"), r => r.TargetStringId == CompatTestHarness.RawMeatId);
@@ -66,8 +66,8 @@ public sealed class HivesExpandedCompatTests
         Assert.NotNull(db.Find(HivesExpanded.SouthernPraetorianSpawnCharId));
         Assert.NotNull(db.Find(HivesExpanded.DeadhivePraetorianSpawnCharId));
 
-        // Original Hives Expanded NPC Praetorian records stay untouched and in their original groups.
-        Assert.False(db.Find(HiverRaceRegistry.HivesExpandedWesternPraetorianId)!.GetBool("playable", false));
+        // Hives Expanded Praetorian records are unlocked directly in-place inside their original groups.
+        Assert.True(db.Find(HiverRaceRegistry.HivesExpandedWesternPraetorianId)!.GetBool("playable", false));
         Assert.Contains(
             db.Find(CompatTestHarness.WesternHiveGroupId)!.GetReferences("races"),
             r => r.TargetStringId == HiverRaceRegistry.HivesExpandedWesternPraetorianId);
@@ -113,7 +113,6 @@ public sealed class HivesExpandedCompatTests
             Assert.Contains(HiverRaceRegistry.WesternPraetorianId, racesOn);
             Assert.Contains(HiverRaceRegistry.SouthernPraetorianId, racesOn);
             Assert.Contains(HiverRaceRegistry.DeadhivePraetorianId, racesOn);
-            Assert.DoesNotContain(HiverRaceRegistry.HivesExpandedWesternPraetorianId, racesOn);
 
             settings.PlayableHivesExpandedPraetorians = false;
             var racesOff = PlayableRaces.Of(db).SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);

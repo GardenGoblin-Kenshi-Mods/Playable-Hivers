@@ -77,11 +77,15 @@ public sealed record QueenProfile(
         if (string.IsNullOrEmpty(raceId))
             return null;
 
-        if (database is not null && HiveLineageRegistry.ForDatabase(database).TryGetQueenProfile(raceId) is { } dbProfile)
-            return dbProfile;
-
-        if (HiveLineageRegistry.Active.TryGetQueenProfile(raceId) is { } activeProfile)
+        if (database is not null)
+        {
+            if (HiveLineageRegistry.ForDatabase(database).TryGetQueenProfile(raceId) is { } dbProfile)
+                return dbProfile;
+        }
+        else if (HiveLineageRegistry.Active.TryGetQueenProfile(raceId) is { } activeProfile)
+        {
             return activeProfile;
+        }
 
         return s_builtInProfiles.FirstOrDefault(profile => string.Equals(profile.RaceId, raceId, StringComparison.Ordinal));
     }

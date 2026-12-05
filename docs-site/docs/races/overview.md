@@ -27,12 +27,13 @@ All three native Hives default to **Acid immunity = On**, **Consume raw foods (m
 
 ## Shared native Hiver traits
 
-Playable Hivers clones Southern Hive, Deadhive, and Queen race data cleanly from vanilla Kenshi's base game at startup and ensures consistent baseline Hiver traits across all playable castes:
+Playable Hivers unlocks vanilla Southern Hive and Deadhive races directly in-place (`playable = true`), ships complete explicit organic Queen records (`Hive Queen`, `Southern Hive Queen`, `Deadhive Queen`) without touching vanilla's robotic NPC Queen, and ensures consistent baseline Hiver traits across all playable castes:
 
 - **Raw foods diet:** Controlled per Hive by **Consume raw foods (meat, teeth, fish)** (default **On**, requires restart). When On, playable Hivers can eat `Raw Meat`, `Foul Raw Meat`, `Human Teeth`, and any loaded raw special food (`item function = 15`). Turning it Off for a Hive removes raw foods from that Hive's playable castes.
 - **Acid immunity:** Controlled live per Hive by **Acid immunity** (default **On**). Protects against acid rain, acid water, and acid ground without affecting non-acid weather immunities.
-- **Soldier helmet rule:** Playable Soldier castes (`Hive Soldier Drone`, `Southern Hive Soldier Drone`, `Deadhive Soldier`) follow vanilla's `no hats = true` head-slot restriction.
-- **Shirt & vanilla Hive gear parity:** Vanilla Hive shirts work on Southern Hivers as well as Western Hivers, and human-restricted shirts/helmets remain properly excluded.
+- **Soldier helmet rule:** Playable Soldier castes (`Hive Soldier Drone`, `Southern Hive Soldier Drone`, `Deadhive Soldier`) follow vanilla's `no hats = true` head-slot restriction (automatically unlocking `Hiver Shell` only when a mod providing `Hiver Shell` is loaded, while keeping all other helmets excluded).
+- **Non-Queen Hiver shirts & vanilla Hive gear parity:** All non-Queen playable Hivers have `no shirts = false` for Hiver-whitelisted shirts (such as `Hive Vest`, `Leather Hive Vest`, `Hive Chain Shirt`, and Hives Expanded shirts), while vanilla human-restricted shirts and helmets remain properly excluded.
+- **Creation-screen standardized names:** By default (**Races → Standardize Hiver race names in character creation = On**, live), New Game character creation displays clean standardized English names (keeping Western Hive as `Hive`) without altering plastic-surgeon screens, in-game HUD, dialogue, FCS records, or saves.
 - **Racial dialogue recognition:** NPC dialogue word swaps recognize Southern Hivers, Deadhive, and Queens as **Hive** (and **Hiveless** / **no-hive** where applicable) instead of falling through to vanilla's **Human** fallback.
 
 ## Per-Hive customization

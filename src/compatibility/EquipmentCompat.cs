@@ -111,7 +111,7 @@ static class EquipmentCompat
 
     static bool ShouldApplyCasteTemplateToClone(
         CompatEditSession session,
-        Meitou.Data.GameRecord item,
+        GameRecord item,
         string category,
         bool isExclude,
         string candidateCloneId)

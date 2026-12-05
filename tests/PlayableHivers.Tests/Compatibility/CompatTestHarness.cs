@@ -73,9 +73,7 @@ internal sealed class CompatTestHarness : IDisposable
         GameDatabase db,
         bool allowRawMeatDiet = true,
         bool? unlockedSubracesRoboticQueen = null,
-        bool? applyJustAHiverModUnlocks = null,
         IReadOnlyDictionary<HiveId, bool>? externalHiveEnables = null,
-        bool? applyPraetorianFixShirtUnlocks = null,
         bool? useUhmPraetorianHealth = null,
         IReadOnlyDictionary<string, bool>? userSettings = null,
         GameDatabase? cleanBase = null)
@@ -92,16 +90,6 @@ internal sealed class CompatTestHarness : IDisposable
         FcsRecord Edit1(string stringId) => QueueEdit(db, edits1, stringId);
         FcsRecord Add1(string stringId, FcsRecordType type, string name) => QueueAdd(added1, stringId, type, name);
 
-        if (db.Find(HiverRaceRegistry.WesternQueenId) is not null && (cleanBase ?? db).Find(VanillaHiveWorkerId) is not null)
-        {
-            HiverRaceData.PopulateFromSource(
-                cleanBase ?? db,
-                Edit1,
-                logs.Add,
-                allowRawMeatDiet,
-                cleanBase is not null ? "vanilla base game" : "merged data");
-        }
-
         var session1 = new CompatEditSession(
             "playable-hivers",
             db,
@@ -110,15 +98,23 @@ internal sealed class CompatTestHarness : IDisposable
             logs.Add,
             errors.Add,
             edits1,
-            snapshot);
+            snapshot,
+            cleanBase);
+
+        if (db.Find(HiverRaceRegistry.WesternQueenId) is not null && (cleanBase ?? db).Find(VanillaHiveWorkerId) is not null)
+        {
+            HiverRaceData.PopulateFromSource(
+                cleanBase ?? db,
+                session1,
+                allowRawMeatDiet,
+                cleanBase is not null ? "vanilla base game" : "merged data");
+        }
 
         PlayableHiversMod.RunEditDataPasses(
             session1,
             allowRawMeatDietOverride: allowRawMeatDiet,
             unlockedSubracesRoboticQueen: unlockedSubracesRoboticQueen,
-            applyJustAHiverModUnlocks: applyJustAHiverModUnlocks,
             externalHiveEnables: externalHiveEnables,
-            applyPraetorianFixShirtUnlocks: applyPraetorianFixShirtUnlocks,
             useUhmPraetorianHealth: useUhmPraetorianHealth);
 
         CommitPass(db, added1, edits1, allAdded, allEdits);
@@ -152,7 +148,7 @@ internal sealed class CompatTestHarness : IDisposable
             return existing;
         var target = db.Find(stringId)
             ?? throw new InvalidOperationException($"Record '{stringId}' not found for edit.");
-        var record = new FcsRecord { StringId = stringId, RecordType = target.Type, Name = target.Name };
+        var record = new FcsRecord { StringId = stringId, RecordType = target.Type, Name = target.Name, Flags = 1 };
         edits[stringId] = record;
         return record;
     }
@@ -323,17 +319,26 @@ internal sealed class CompatTestHarness : IDisposable
 
     public static FcsFile BuildPlayableHiversStub()
     {
-        var mod = new FcsFile { Author = "Garden Goblin", Description = "Synthetic PH stubs", NextId = 74 };
+        var mod = new FcsFile { Author = "Garden Goblin", Description = "Synthetic PH direct-base mod", NextId = 80 };
 
         mod.Records.Add(MakeRace(HiverRaceRegistry.WesternQueenId, "Hive Queen", playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.SouthernWorkerId, "Southern Hive Worker Drone", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.SouthernSoldierId, "Southern Hive Soldier Drone", playable: true, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.SouthernPrinceId, "Southern Hive Prince", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
         mod.Records.Add(MakeRace(HiverRaceRegistry.SouthernQueenId, "Southern Hive Queen", playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.DeadhiveWorkerId, "Deadhive Worker", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.DeadhiveSoldierId, "Deadhive Soldier", playable: true, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.DeadhivePrinceId, "Deadhive Prince", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
         mod.Records.Add(MakeRace(HiverRaceRegistry.DeadhiveQueenId, "Deadhive Queen", playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false));
+
+        foreach (string vanillaId in new[]
+        {
+            HiverRaceRegistry.VanillaSouthernWorkerId,
+            HiverRaceRegistry.VanillaSouthernSoldierId,
+            HiverRaceRegistry.VanillaSouthernPrinceId,
+            HiverRaceRegistry.VanillaDeadhiveWorkerId,
+            HiverRaceRegistry.VanillaDeadhiveSoldierId,
+            HiverRaceRegistry.VanillaDeadhivePrinceId,
+        })
+        {
+            var unlock = new FcsRecord { StringId = vanillaId, RecordType = FcsRecordType.Race, Name = vanillaId, Flags = 1 };
+            unlock.Bools["playable"] = true;
+            mod.Records.Add(unlock);
+        }
 
         var westernMerge = new FcsRecord { StringId = WesternHiveGroupId, RecordType = FcsRecordType.RaceGroup, Name = "Hive", Flags = 1 };
         westernMerge.References["races"] = [new FcsReference(HiverRaceRegistry.WesternQueenId, 0, 0, 0)];
@@ -342,9 +347,6 @@ internal sealed class CompatTestHarness : IDisposable
         var southernMerge = new FcsRecord { StringId = SouthernHiveGroupId, RecordType = FcsRecordType.RaceGroup, Name = "Southern Hive", Flags = 1 };
         southernMerge.References["races"] =
         [
-            new FcsReference(HiverRaceRegistry.SouthernWorkerId, 0, 0, 0),
-            new FcsReference(HiverRaceRegistry.SouthernSoldierId, 0, 0, 0),
-            new FcsReference(HiverRaceRegistry.SouthernPrinceId, 0, 0, 0),
             new FcsReference(HiverRaceRegistry.SouthernQueenId, 0, 0, 0),
         ];
         mod.Records.Add(southernMerge);

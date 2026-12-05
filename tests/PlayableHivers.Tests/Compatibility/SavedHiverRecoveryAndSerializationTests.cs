@@ -33,6 +33,7 @@ public sealed class SavedHiverRecoveryAndSerializationTests
             using var harness = new CompatTestHarness();
             var pearlSource = new FcsFile { Author = "Dudodlak", Description = "Pearl Hive", NextId = 5007400 };
             var pearlWorker = new FcsRecord { StringId = "5007282-Pearl Hive.mod", RecordType = FcsRecordType.Race, Name = "Pearl Hive Worker Drone" };
+            pearlWorker.Filenames["male mesh"] = "data/character/meshes/hiver.mesh";
             pearlSource.Records.Add(pearlWorker);
 
             // Case 1: Compatibility toggled Off (100-PlayableHivers.mod absent, 5007282-Pearl Hive.mod STILL loaded).

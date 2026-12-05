@@ -111,8 +111,8 @@ public sealed class RawFoodsDietTests
             HiverRaceRegistry.SouthernWorkerId,
             HiverRaceRegistry.DeadhiveSoldierId,
             HiverRaceRegistry.WesternPraetorianId,
-            "140-PlayableHivers.mod", // Veil Worker
-            "220-PlayableHivers.mod", // Midland Worker
+            "14-Veil_Hive.mod", // Veil Worker
+            "1533845-Midland Hivers.mod", // Midland Worker
         })
         {
             var race = db.Find(raceId)!;

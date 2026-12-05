@@ -28,8 +28,8 @@ All Hive Life lineages, visuals, factions, and starts belong to the original Hiv
 
 ### Added & cleaned up by Playable Hivers
 
-- **Name cleanup:** Cleans trailing spaces and corrects the source `"Sabdstorm Hive Queen "` typo cleanly to **`Sandstorm Hive Queen`** on Playable Hivers' clone without mutating `hivelife.mod`'s NPC record.
-- **Organic Queen birthing:** Sandstorm Hive Queen gains full hold-right-click **Give birth** support for Sandstorm Workers, Soldiers, Princes, and Queens (`180`–`183-PlayableHivers.mod`).
+- **Name cleanup:** Cleans trailing spaces and corrects the source `"Sabdstorm Hive Queen "` typo cleanly to **`Sandstorm Hive Queen`** directly in-place.
+- **Organic Queen birthing:** Sandstorm Hive Queen gains full hold-right-click **Give birth** support for Sandstorm Workers, Soldiers, Princes, and Queens (synthesizing newborn birth templates `185`–`188-PlayableHivers.mod`).
 - **Cross-mod gear, dialogue & faction recognition:** Automatic armor propagation, `/RACENAME/` dialogue recognition, Exile start selection, optional same-Hive NPC recognition/recruitment, and standardized **Sandstorm Hive** settings (`Enable Sandstorm Hive compatibility` = `On`, Restart; [Per-Hive Settings](../../settings/reference.md#per-hive-settings)).
 
 ## Other Hive Life lineages

@@ -3,13 +3,8 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Construction;
 
 const int WesternQueen = 33;
-const int SouthernWorker = 34;
-const int SouthernSoldier = 35;
-const int SouthernPrince = 36;
+// 34-36 and 38-40 are retired legacy cloned IDs (migrated automatically on save load to vanilla base IDs).
 const int SouthernQueen = 37;
-const int DeadhiveWorker = 38;
-const int DeadhiveSoldier = 39;
-const int DeadhivePrince = 40;
 const int DeadhiveQueen = 41;
 const int HiveBuildings = 47;
 const int ExiledTroupeSquad = 48;
@@ -62,6 +57,14 @@ const string BlueprintItem = "BLUEPRINT_ITEM";
 const string BaseHiveWorker = "18960-gamedata.base";
 const string BaseHiveSoldier = "18961-gamedata.base";
 const string BaseHivePrince = "5346-stick_people.mod";
+const string BaseSouthernWorker = "57772-Newwworld.mod";
+const string BaseSouthernSoldier = "57771-Newwworld.mod";
+const string BaseSouthernPrince = "57770-Newwworld.mod";
+const string BaseDeadhiveWorker = "42027-rebirth.mod";
+const string BaseDeadhiveSoldier = "42031-rebirth.mod";
+const string BaseDeadhivePrince = "18915-small_changes_otto.mod";
+const string RawMeatItem = "42243-rebirth.mod";
+const string FoulRawMeatItem = "50567-rebirth.mod";
 const string HiveCommuneHut = "40599-Newwworld.mod";
 const string HiveQueenHut = "96344-Dialogue.mod";
 const string HiveDoorA = "40615-Newwworld.mod";
@@ -96,26 +99,26 @@ mod.Records.Add(Character(10, "Hive Soldier Drone", BaseHiveSoldier));
 mod.Records.Add(Character(11, "Hive Prince", BaseHivePrince));
 mod.Records.Add(Character(12, "Worker Drone", BaseHiveWorker));
 mod.Records.Add(StartQueen());
-mod.Records.Add(Character(16, "Southern Hive Queen", Id(SouthernQueen)));
-mod.Records.Add(Character(17, "Deadhive Queen", Id(DeadhiveQueen)));
-mod.Records.Add(Character(18, "Southern Hive Worker Drone", Id(SouthernWorker)));
-mod.Records.Add(Character(19, "Southern Hive Soldier Drone", Id(SouthernSoldier)));
-mod.Records.Add(Character(20, "Southern Hive Prince", Id(SouthernPrince)));
-mod.Records.Add(Character(22, "Deadhive Worker", Id(DeadhiveWorker)));
-mod.Records.Add(Character(23, "Deadhive Soldier", Id(DeadhiveSoldier)));
-mod.Records.Add(Character(24, "Deadhive Prince", Id(DeadhivePrince)));
-// Stub RACE records: full vanilla race fields + Hiver traits are populated at data-phase load
-// in HiverRaceData.Populate so packaging works without a Kenshi install (CI-safe).
-mod.Records.Add(RaceStub(WesternQueen, "Hive Queen"));
-mod.Records.Add(RaceStub(SouthernWorker, "Southern Hive Worker Drone"));
-mod.Records.Add(RaceStub(SouthernSoldier, "Southern Hive Soldier Drone"));
-mod.Records.Add(RaceStub(SouthernPrince, "Southern Hive Prince"));
-// Southern/Deadhive Queens start from Western Hive Queen; optional QueenRetexture rebind at data load.
-mod.Records.Add(RaceStub(SouthernQueen, "Southern Hive Queen"));
-mod.Records.Add(RaceStub(DeadhiveWorker, "Deadhive Worker"));
-mod.Records.Add(RaceStub(DeadhiveSoldier, "Deadhive Soldier"));
-mod.Records.Add(RaceStub(DeadhivePrince, "Deadhive Prince"));
-mod.Records.Add(RaceStub(DeadhiveQueen, "Deadhive Queen"));
+mod.Records.Add(QueenCharacter(16, "Southern Hive Queen", Id(SouthernQueen)));
+mod.Records.Add(QueenCharacter(17, "Deadhive Queen", Id(DeadhiveQueen)));
+mod.Records.Add(Character(18, "Southern Hive Worker Drone", BaseSouthernWorker));
+mod.Records.Add(Character(19, "Southern Hive Soldier Drone", BaseSouthernSoldier));
+mod.Records.Add(Character(20, "Southern Hive Prince", BaseSouthernPrince));
+mod.Records.Add(Character(22, "Deadhive Worker", BaseDeadhiveWorker));
+mod.Records.Add(Character(23, "Deadhive Soldier", BaseDeadhiveSoldier));
+mod.Records.Add(Character(24, "Deadhive Prince", BaseDeadhivePrince));
+// Complete explicit Queen RACE records (full vanilla 57335-Newwworld.mod + rebirth.mod data set with
+// Playable Hivers' organic/speed/acid/diet overrides so FCS inspectors see complete, valid definitions).
+mod.Records.Add(CompleteQueenRace(WesternQueen, "Hive Queen"));
+mod.Records.Add(CompleteQueenRace(SouthernQueen, "Southern Hive Queen"));
+mod.Records.Add(CompleteQueenRace(DeadhiveQueen, "Deadhive Queen"));
+// Direct Flags=1 unlocks on the 6 vanilla Southern Hive and Deadhive non-Queen races (zero clones).
+mod.Records.Add(UnlockBaseRace(BaseSouthernWorker, "Hive Worker Drone South Hive"));
+mod.Records.Add(UnlockBaseRace(BaseSouthernSoldier, "Hive Soldier Drone South Hive"));
+mod.Records.Add(UnlockBaseRace(BaseSouthernPrince, "Hive Prince South Hive"));
+mod.Records.Add(UnlockBaseRace(BaseDeadhiveWorker, "Deadhive Worker"));
+mod.Records.Add(UnlockBaseRace(BaseDeadhiveSoldier, "Deadhive Soldier"));
+mod.Records.Add(UnlockBaseRace(BaseDeadhivePrince, "Deadhive Prince"));
 mod.Records.Add(Squad());
 mod.Records.Add(Start());
 mod.Records.Add(TroupeSquad());
@@ -146,7 +149,7 @@ mod.Records.Add(VendorListAddBlueprint(VendorCaravanMats, "caravan mats", Id(Hiv
 // Original NPC race memberships stay intact for DC_IS_SAME_RACE_AS_ME; PlayableRaces.Of hides duplicates.
 mod.Records.Add(HiveRaceGroup());
 mod.Records.Add(SouthernHiveRaceGroup());
-mod.Records.Add(RaceGroup(44, "Deadhive", DeadhiveWorker, DeadhiveSoldier, DeadhivePrince, DeadhiveQueen));
+mod.Records.Add(DeadhiveRaceGroup());
 // Word-swap racial recognition: include Southern Hive and Deadhive in /RACENAME/ ("Hive") and
 // /RACENAMEHIVE/ ("Hiveless" / "no-hive") so NPCs never fall through to the "Human" default.
 mod.Records.Add(WordSwapAddOtherHives(RaceNameHiveLine, "DIALOGUE_LINE"));
@@ -182,10 +185,141 @@ mod.Records.Add(GenericHiveRecruitDialogueRecord());
 FcsWriter.WriteFile(mod, args[0]);
 return 0;
 
-static FcsRecord RaceStub(int id, string name)
+static FcsRecord CompleteQueenRace(int id, string name)
 {
     var record = Record(FcsRecordType.Race, id, name);
-    record.Bools["playable"] = true;
+    record.Bools.Add("barefoot", false);
+    record.Bools.Add("cant enter buildings", false);
+    record.Bools.Add("carriable", true);
+    record.Bools.Add("gigantic", false);
+    record.Bools.Add("is robot", false);
+    record.Bools.Add("no hats", false);
+    record.Bools.Add("no shirts", true);
+    record.Bools.Add("no shoes", true);
+    record.Bools.Add("playable", true);
+    record.Bools.Add("self healing", false);
+    record.Bools.Add("single gender", true);
+    record.Bools.Add("swims", true);
+    record.Bools.Add("vampiric", false);
+
+    record.Floats.Add("bleed rate", 0.2f);
+    record.Floats.Add("blood vertical", 0.15f);
+    record.Floats.Add("combat move speed mult", 1.2f);
+    record.Floats.Add("dexterity", 0.8f);
+    record.Floats.Add("heal rate", 1f);
+    record.Floats.Add("hull size X", 5f);
+    record.Floats.Add("hull size Y", 17f);
+    record.Floats.Add("hull size Z", 5f);
+    record.Floats.Add("hunger rate", 3f);
+    record.Floats.Add("max blood", 50f);
+    record.Floats.Add("min blood", 50f);
+    record.Floats.Add("pathfind acceleration", 20f);
+    record.Floats.Add("pathfind footprint radius", 4f);
+    record.Floats.Add("portrait distance", 10f);
+    record.Floats.Add("portrait offset x", 0f);
+    record.Floats.Add("portrait offset y", 0.5f);
+    record.Floats.Add("portrait offset z", 0f);
+    record.Floats.Add("strength", 0.8f);
+    record.Floats.Add("swim offset", 1f);
+    record.Floats.Add("swim speed mult", 1f);
+    record.Floats.Add("vision range mult", 1f);
+    record.Floats.Add("walk speed", 15f);
+    record.Floats.Add("water avoidance", 8f);
+
+    record.Ints.Add("blood colour", 8388608);
+    record.Ints.Add("blood horizontal", 1);
+    record.Ints.Add("buy value", 100);
+    record.Ints.Add("extra attack slots", 0);
+    record.Ints.Add("heal stat", 14);
+    record.Ints.Add("morph num", 5);
+    record.Ints.Add("sounds", 2);
+    record.Ints.Add("speed max skill", 90);
+    record.Ints.Add("speed min skill", 60);
+    record.Ints.Add("stats bad0", 3);
+    record.Ints.Add("stats good0", 16);
+    record.Ints.Add("stats good1", 4);
+    record.Ints.Add("stats good2", 0);
+    record.Ints.Add("stats good3", 0);
+    record.Ints.Add("stats good4", 0);
+    record.Ints.Add("stats good5", 9);
+    record.Ints.Add("stats good6", 0);
+    record.Ints.Add("swim speed", 10);
+    record.Ints.Add("weather immunity0", 2);
+
+    record.Strings.Add("carry bone", "");
+    record.Strings.Add("description", "");
+    record.Strings.Add("filenames prefix", "stick");
+
+    record.Filenames.Add("attachment points", @".\data\ragdoll\attachments-weapons.phs");
+    record.Filenames.Add("body mask female", "");
+    record.Filenames.Add("body mask male", "");
+    record.Filenames.Add("body texture female", @".\data\character\skins\stick_person\Hive_Queen_body_diffuse.dds");
+    record.Filenames.Add("body texture male", @".\data\character\skins\stick_person\Hive_Queen_body_diffuse.dds");
+    record.Filenames.Add("editor limits", @".\data\editor\editor_data_stick_queen.xml");
+    record.Filenames.Add("female carry ragdoll", @".\data\ragdoll\hu_m_ragdoll_2.phs");
+    record.Filenames.Add("female mesh", @".\data\character\meshes\stick_person\Hive_Queen.mesh");
+    record.Filenames.Add("female ragdoll", @".\data\ragdoll\hu_m_ragdoll_5.phs");
+    record.Filenames.Add("flayed normal female", "");
+    record.Filenames.Add("flayed normal male", "");
+    record.Filenames.Add("flayed texture female", "");
+    record.Filenames.Add("flayed texture male", "");
+    record.Filenames.Add("male carry ragdoll", @".\data\ragdoll\hu_m_ragdoll_2.phs");
+    record.Filenames.Add("male mesh", @".\data\character\meshes\stick_person\Hive_Queen.mesh");
+    record.Filenames.Add("male ragdoll", @".\data\ragdoll\hu_m_ragdoll_5.phs");
+    record.Filenames.Add("nm female", @".\data\character\skins\stick_person\Hive_Queen_body_NML.dds");
+    record.Filenames.Add("nm female skinny", @".\data\character\skins\stick_person\Hive_Queen_body_NML.dds");
+    record.Filenames.Add("nm female strong", @".\data\character\skins\stick_person\Hive_Queen_body_NML.dds");
+    record.Filenames.Add("nm male", @".\data\character\skins\stick_person\Hive_Queen_body_NML.dds");
+    record.Filenames.Add("nm male skinny", @".\data\character\skins\stick_person\Hive_Queen_body_NML.dds");
+    record.Filenames.Add("nm male strong", @".\data\character\skins\stick_person\Hive_Queen_body_NML.dds");
+    record.Filenames.Add("part map female", @".\data\character\skins\masks\FemaleMask_Default.png");
+    record.Filenames.Add("part map male", @".\data\character\skins\masks\MaleMask_Default.png");
+
+    record.References.Add("AI Goals", [new FcsReference("958-gamedata.base", 0, 100, 0)]);
+    record.References.Add("combat anatomy",
+    [
+        new FcsReference("31-gamedata.quack", 80, 75, 0),
+        new FcsReference("28-gamedata.quack", 80, 75, 0),
+        new FcsReference("30-gamedata.quack", 80, 75, 0),
+        new FcsReference("32-gamedata.quack", 80, 75, 0),
+        new FcsReference("100-gamedata.quack", 60, 75, 0),
+        new FcsReference("29-gamedata.quack", 40, 75, 0),
+        new FcsReference("101-gamedata.quack", 140, 75, 0),
+    ]);
+    record.References.Add("heads female", [new FcsReference("57336-Newwworld.mod", 100, 0, 0)]);
+    record.References.Add("heads male", [new FcsReference("57336-Newwworld.mod", 100, 0, 0)]);
+    record.References.Add("limb replacement",
+    [
+        new FcsReference("96796-Newwworld.mod", 0, 0, 0),
+        new FcsReference("96797-Newwworld.mod", 0, 0, 0),
+        new FcsReference("96798-Newwworld.mod", 0, 0, 0),
+        new FcsReference("96799-Newwworld.mod", 0, 0, 0),
+    ]);
+    record.References.Add("severed limbs",
+    [
+        new FcsReference("96901-limbs.mod", 0, 0, 0),
+        new FcsReference("96902-limbs.mod", 2, 0, 0),
+        new FcsReference("96903-limbs.mod", 1, 0, 0),
+        new FcsReference("96904-limbs.mod", 3, 0, 0),
+    ]);
+    record.References.Add("special food",
+    [
+        new FcsReference(FoulRawMeatItem, 0, 0, 0),
+        new FcsReference(RawMeatItem, 0, 0, 0),
+    ]);
+    return record;
+}
+
+static FcsRecord UnlockBaseRace(string stringId, string name)
+{
+    var record = new FcsRecord
+    {
+        RecordType = FcsRecordType.Race,
+        StringId = stringId,
+        Name = name,
+        Flags = 1,
+    };
+    record.Bools.Add("playable", true);
     return record;
 }
 
@@ -208,9 +342,11 @@ static FcsRecord Character(int id, string name, string race)
     return record;
 }
 
-static FcsRecord StartQueen()
+static FcsRecord StartQueen() => QueenCharacter(13, "Hive Queen", Id(WesternQueen));
+
+static FcsRecord QueenCharacter(int id, string name, string race)
 {
-    var record = Record(FcsRecordType.Character, 13, "Hive Queen");
+    var record = Record(FcsRecordType.Character, id, name);
     record.Bools.Add("assigns bounties", false);
     record.Bools.Add("dumb", false);
     record.Bools.Add("is trader", false);
@@ -227,7 +363,7 @@ static FcsRecord StartQueen()
     References(record, "dialogue package", "96109-Dialogue.mod");
     References(record, "dialogue package player", "96109-Dialogue.mod");
     References(record, "personality", "17196-Dialogue.mod");
-    References(record, "race", Id(WesternQueen), 100);
+    References(record, "race", race, 100);
     return record;
 }
 
@@ -339,7 +475,7 @@ static FcsRecord DeadhiveQueenStartCharacter()
 
 static FcsRecord DeadhiveSoldierStartCharacter()
 {
-    var record = Character(DeadhiveStartSoldier, "Deadhive Soldier", Id(DeadhiveSoldier));
+    var record = Character(DeadhiveStartSoldier, "Deadhive Soldier", BaseDeadhiveSoldier);
     record.Ints.Add("stats randomise", 1);
     record.References.Add("stats", [new FcsReference(Id(DeadhiveStartSoldierStats), 0, 100, 0)]);
     return record;
@@ -381,9 +517,9 @@ static FcsRecord DeadhiveQueenStart()
 /// <summary>Playable Deadhive forms offered on the Deadhive Queen start.</summary>
 static List<FcsReference> DeadhiveForceRaces() =>
 [
-    new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
-    new FcsReference(Id(DeadhiveSoldier), 0, 0, 0),
-    new FcsReference(Id(DeadhivePrince), 0, 0, 0),
+    new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
+    new FcsReference(BaseDeadhiveSoldier, 0, 0, 0),
+    new FcsReference(BaseDeadhivePrince, 0, 0, 0),
     new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
 ];
 
@@ -394,13 +530,13 @@ static List<FcsReference> AdultHiveForceRaces() =>
     new FcsReference(BaseHiveSoldier, 0, 0, 0),
     new FcsReference(BaseHivePrince, 0, 0, 0),
     new FcsReference(Id(WesternQueen), 0, 0, 0),
-    new FcsReference(Id(SouthernWorker), 0, 0, 0),
-    new FcsReference(Id(SouthernSoldier), 0, 0, 0),
-    new FcsReference(Id(SouthernPrince), 0, 0, 0),
+    new FcsReference(BaseSouthernWorker, 0, 0, 0),
+    new FcsReference(BaseSouthernSoldier, 0, 0, 0),
+    new FcsReference(BaseSouthernPrince, 0, 0, 0),
     new FcsReference(Id(SouthernQueen), 0, 0, 0),
-    new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
-    new FcsReference(Id(DeadhiveSoldier), 0, 0, 0),
-    new FcsReference(Id(DeadhivePrince), 0, 0, 0),
+    new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
+    new FcsReference(BaseDeadhiveSoldier, 0, 0, 0),
+    new FcsReference(BaseDeadhivePrince, 0, 0, 0),
     new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
 ];
 
@@ -418,13 +554,13 @@ static FcsRecord HiveExileStartUnlock()
     record.References.Add("force race",
     [
         new FcsReference(Id(WesternQueen), 0, 0, 0),
-        new FcsReference(Id(SouthernWorker), 0, 0, 0),
-        new FcsReference(Id(SouthernSoldier), 0, 0, 0),
-        new FcsReference(Id(SouthernPrince), 0, 0, 0),
+        new FcsReference(BaseSouthernWorker, 0, 0, 0),
+        new FcsReference(BaseSouthernSoldier, 0, 0, 0),
+        new FcsReference(BaseSouthernPrince, 0, 0, 0),
         new FcsReference(Id(SouthernQueen), 0, 0, 0),
-        new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
-        new FcsReference(Id(DeadhiveSoldier), 0, 0, 0),
-        new FcsReference(Id(DeadhivePrince), 0, 0, 0),
+        new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
+        new FcsReference(BaseDeadhiveSoldier, 0, 0, 0),
+        new FcsReference(BaseDeadhivePrince, 0, 0, 0),
         new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
     ]);
     record.References.Add("research", HiveStartResearch());
@@ -534,22 +670,24 @@ static FcsRecord SouthernHiveRaceGroup()
         Name = "Southern Hive",
         Flags = 1,
     };
-    // Preserve vanilla NPC Southern Hive races (57770–57772) in Southern Hive for DC_IS_SAME_RACE_AS_ME
-    // dialogue parity; PlayableRaces.Of visibility filtering hides non-PH duplicates in character creation.
+    // Vanilla Southern Hive already contains 57770-57772; append our explicit Southern Hive Queen (37).
     record.References.Add("races",
     [
-        new FcsReference(Id(SouthernWorker), 0, 0, 0),
-        new FcsReference(Id(SouthernSoldier), 0, 0, 0),
-        new FcsReference(Id(SouthernPrince), 0, 0, 0),
         new FcsReference(Id(SouthernQueen), 0, 0, 0),
     ]);
     return record;
 }
 
-static FcsRecord RaceGroup(int id, string name, params int[] races)
+static FcsRecord DeadhiveRaceGroup()
 {
-    var record = Record(FcsRecordType.RaceGroup, id, name);
-    record.References.Add("races", [.. races.Select(race => new FcsReference(Id(race), 0, 0, 0))]);
+    var record = Record(FcsRecordType.RaceGroup, 44, "Deadhive");
+    record.References.Add("races",
+    [
+        new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
+        new FcsReference(BaseDeadhiveSoldier, 0, 0, 0),
+        new FcsReference(BaseDeadhivePrince, 0, 0, 0),
+        new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
+    ]);
     return record;
 }
 
@@ -564,8 +702,8 @@ static FcsRecord WordSwapAddOtherHives(string lineId, string name)
     };
     record.References.Add("target race",
     [
-        new FcsReference(Id(SouthernWorker), 0, 0, 0),
-        new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
+        new FcsReference(BaseSouthernWorker, 0, 0, 0),
+        new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
     ]);
     return record;
 }
@@ -610,8 +748,8 @@ static FcsRecord HiveShopRejectLineBase(int id, string[] texts)
     References(record, "target faction", PlayerFaction);
     record.References.Add("target race",
     [
-        new FcsReference(Id(SouthernWorker), 0, 0, 0),
-        new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
+        new FcsReference(BaseSouthernWorker, 0, 0, 0),
+        new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
     ]);
     return record;
 }

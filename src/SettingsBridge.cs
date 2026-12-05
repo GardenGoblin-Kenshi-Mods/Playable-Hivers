@@ -39,6 +39,9 @@ public sealed class SettingsBridge(HiveSettings settings)
         (settings.AnyPraetorianAvailable || settings.HivesExpandedAvailable)
         && settings.PlayableHivesExpandedPraetorians;
 
+    /// <summary>Returns whether Hiver race and group names are standardized on the New Game character creation screen.</summary>
+    public bool LiveStandardizeHiverRaceNames() => settings.StandardizeHiverRaceNames;
+
     /// <summary>Returns whether Playable Hivers' custom starts are shown in New Game.</summary>
     public bool LiveEnableCustomStarts() => settings.EnableCustomStarts;
 

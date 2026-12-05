@@ -36,7 +36,8 @@ readme_extra_docs: '- **[Playable Hivers Wiki (GitHub Pages)](https://gardengobl
     '
 readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playable in separate
     race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races
-    → Playable Queens** and **Playable Praetorians** toggles).
+    → Playable Queens**, **Playable Praetorians**, and creation-screen-only **Standardize
+    Hiver race names** toggles).
 
     - Converts playable Queens to organic (`is robot = false`, hunger bar, `60–90`
     speed range) so they match other Hivers and have a proper hunger mechanic to fuel
@@ -60,7 +61,8 @@ readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playab
 
     - Grants per-Hive raw foods diets (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`,
     modded fish/raw foods) and live bidirectional acid immunity, with racial dialogue
-    recognition, vanilla Hive shirt wearability, and live per-Hive **Western Hivers
+    recognition, automatic non-Queen Hiver shirt & `Hiver Shell` headgear support
+    (preserving vanilla/mod-author exclusions), and live per-Hive **Western Hivers
     trade with this Hive** toggles (including Western robotics shopkeepers).
 
     - Standardized live per-Hive gameplay toggles (**Deadhive** defaults to **Attacked

@@ -1,5 +1,7 @@
 using System.Reflection;
 using HarmonyLib;
+using Meitou.Content;
+using Meitou.Data;
 using Meitou.Localisation;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -27,8 +29,10 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     public void EditData(ModDataContext context)
     {
         var userSettings = UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
-        var raceEdits = HiverRaceData.Populate(context, userSettings);
-        var session = new CompatEditSession(context, raceEdits, userSettings);
+        var install = GameInstall.Locate();
+        var baseGameData = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
+        var session = new CompatEditSession(context, initialEdits: null, userSettings, baseGameData);
+        HiverRaceData.Populate(session);
         RunEditDataPasses(session);
     }
 
@@ -36,9 +40,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         CompatEditSession session,
         bool? allowRawMeatDietOverride = null,
         bool? unlockedSubracesRoboticQueen = null,
-        bool? applyJustAHiverModUnlocks = null,
         IReadOnlyDictionary<HiveId, bool>? externalHiveEnables = null,
-        bool? applyPraetorianFixShirtUnlocks = null,
         bool? useUhmPraetorianHealth = null)
     {
         session.TryRunPass("IncompatibleModDetector", () => IncompatibleModDetector.EditData(session));
@@ -47,11 +49,12 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         session.TryRunPass("PlayableRacesUnlocked", () => PlayableRacesUnlocked.EditData(session));
         session.TryRunPass("UnlockedSubraces", () => UnlockedSubraces.EditData(session, unlockedSubracesRoboticQueen));
         session.TryRunPass("HivesExpanded", () => HivesExpanded.EditData(session, allowRawMeatDietOverride));
-        session.TryRunPass("PraetorianFixCompat", () => PraetorianFixCompat.EditData(session, applyPraetorianFixShirtUnlocks));
-        session.TryRunPass("JustAHiverModCompat", () => JustAHiverModCompat.EditData(session, applyJustAHiverModUnlocks));
+        session.TryRunPass("PraetorianFixCompat", () => PraetorianFixCompat.EditData(session));
+        session.TryRunPass("JustAHiverModCompat", () => JustAHiverModCompat.EditData(session));
         session.TryRunPass("UniversalWastelandExpansionCompat", () => UniversalWastelandExpansionCompat.EditData(session));
         session.TryRunPass("UltimateHiveModCompat", () => UltimateHiveModCompat.EditData(session));
         session.TryRunPass("UhmPraetorianHealthCompat", () => UhmPraetorianHealthCompat.EditData(session, useUhmPraetorianHealth));
+        session.TryRunPass("HiverEquipmentSlots", () => CompatRaceMechanics.ReconcileHiverEquipmentSlots(session));
         session.TryRunPass("RawFoodsDiet", () => CompatRaceMechanics.ApplyRawFoodsDiet(
             session,
             legacyGlobalOverride: allowRawMeatDietOverride == false ? false : null));
@@ -72,7 +75,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     internal static void RunEditLateDataPasses(CompatEditSession session)
     {
         session.TryRunPass("EquipmentCompat", () => EquipmentCompat.EditLateData(session));
-        session.TryRunPass("HiverShellEquipment", () => CompatRaceMechanics.ApplyHiverShellEquipmentRules(session));
+        session.TryRunPass("HiverHeadAndShirtRules", () => CompatRaceMechanics.ReconcileHiverHeadAndShirtRules(session));
         session.TryRunPass("DialogueCompat", () => DialogueCompat.EditLateData(session));
         session.TryRunPass("StartCompat", () => StartCompat.EditLateData(session));
         session.TryRunPass("BuildingModsCompat", () => BuildingModsCompat.EditLateData(session));
@@ -91,7 +94,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         var lineages = HiveLineageRegistry.ForDatabase(context.Data);
         HiveLineageRegistry.BindRuntime(lineages);
-        SavedHiverRecoveryRuntime.Bind(context.LogError);
+        SavedHiverRecoveryRuntime.Bind(context.LogError, log);
 
         var settings = new HiveSettings();
         settings.ApplyAvailability(
@@ -107,7 +110,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         var bridge = new SettingsBridge(settings);
         VendorBlueprintPatch.Bind(bridge);
-        HiveCreationAndStartsRuntime.Bind(bridge);
+        HiveCreationAndStartsRuntime.Bind(bridge, translator);
         FogmenAcidImmunityPatch.Bind(bridge);
         FogmenAggroRuntime.Bind(bridge);
         FogmenCaptiveSpareRuntime.Bind(bridge);
@@ -205,6 +208,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("PlayableRaces.Of", PlayableQueensRaceFilterPatch.TargetMethod()),
             ("NewGameStart.LoadAll", HiveStartsFilterPatch.TargetMethod()),
             ("FrontendScreens.BindNewGame", FrontendScreensRefreshStartsPatch.TargetMethod()),
+            ("CharacterEditorPanel.BindEditor", CharacterEditorCreationNamePatch.TargetMethod()),
             ("ResearchGate.StartResearch", StarterHiveResearchPatch.TargetMethod()),
             ("RaceData.ImmuneTo", FogmenAcidImmunityPatch.TargetMethod()),
             ("LookCensus.Begin", FogmenCensusBeginPatch.TargetMethod()),
@@ -236,6 +240,9 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         if (!BirthEditorGate.IsEditorAccessorReady)
             context.LogError("Reflection accessor missing: GameHost.Player.CharacterEditor (birth editor ragdoll suppression degraded)");
+
+        if (!CharacterEditorCreationNamePatch.IsTargetReady)
+            context.LogError("Reflection accessor missing: CharacterEditorPanel.BindEditor / EditorSession (creation-screen race name standardization degraded)");
 
         if (!FogmenAggroRuntime.IsEmployerOfResolved)
             context.LogError("Reflection accessor missing: AggroSystem.EmployerOf(World, CharacterCold, out bool, out bool)");

@@ -151,8 +151,8 @@ public sealed class CompanionAndOverhaulUpliftTests
             ("Pearl Hive Praetorian.mod", BuildPearlPraetorianPatch()));
         CompatTestHarness.RunDataPhase(dbOn, cleanBase: cleanBase);
 
-        var pearlQueen = dbOn.Find("103-PlayableHivers.mod")!;
-        var pearlPrae = dbOn.Find("104-PlayableHivers.mod")!;
+        var pearlQueen = dbOn.Find("10-Pearl queen patch.mod")!;
+        var pearlPrae = dbOn.Find("10-Pearl Hive Praetorian.mod")!;
         Assert.True(RaceData.From(pearlQueen, dbOn).ImmuneTo(WeatherAffecting.DustStorm));
         Assert.Equal(4.0f, pearlQueen.GetFloat("heal rate"));
         Assert.Equal(0.15f, pearlQueen.GetFloat("bleed rate"));
@@ -171,8 +171,8 @@ public sealed class CompanionAndOverhaulUpliftTests
             userSettings: new Dictionary<string, bool> { ["PropagatePearlTraitsToCompanions"] = false },
             cleanBase: cleanBase);
 
-        var pearlQueenOff = dbOff.Find("103-PlayableHivers.mod")!;
-        var pearlPraeOff = dbOff.Find("104-PlayableHivers.mod")!;
+        var pearlQueenOff = dbOff.Find("10-Pearl queen patch.mod")!;
+        var pearlPraeOff = dbOff.Find("10-Pearl Hive Praetorian.mod")!;
         Assert.False(RaceData.From(pearlQueenOff, dbOff).ImmuneTo(WeatherAffecting.DustStorm));
         Assert.Equal(1.0f, pearlQueenOff.GetFloat("heal rate"));
         Assert.False(RaceData.From(pearlPraeOff, dbOff).ImmuneTo(WeatherAffecting.DustStorm));
@@ -192,8 +192,8 @@ public sealed class CompanionAndOverhaulUpliftTests
             ("Radiant Primordial Hive - Praetorian Patch.mod", BuildPrimordialPraetorianPatch()));
         CompatTestHarness.RunDataPhase(dbOn, cleanBase: cleanBase);
 
-        // Swim speed 3.0 propagated to Primordial Praetorian (114)
-        Assert.Equal(3.0f, dbOn.Find("114-PlayableHivers.mod")!.GetFloat("swim speed mult"));
+        // Swim speed 3.0 propagated to Primordial Praetorian directly
+        Assert.Equal(3.0f, dbOn.Find("10-Radiant Primordial Hive - Praetorian Patch.mod")!.GetFloat("swim speed mult"));
 
         // Custom Primordial Western shopkeeper rejection lines gated with DC 400000 (50-PlayableHivers.mod)
         foreach (string lineId in new[]
@@ -217,7 +217,7 @@ public sealed class CompanionAndOverhaulUpliftTests
             userSettings: new Dictionary<string, bool> { ["PropagatePrimordialSwimToPraetorian"] = false },
             cleanBase: cleanBase);
 
-        Assert.Equal(1.0f, dbOff.Find("114-PlayableHivers.mod")!.GetFloat("swim speed mult"));
+        Assert.Equal(1.0f, dbOff.Find("10-Radiant Primordial Hive - Praetorian Patch.mod")!.GetFloat("swim speed mult"));
     }
 
     [Fact]
@@ -265,10 +265,8 @@ public sealed class CompanionAndOverhaulUpliftTests
         Assert.True(settings.UseQueenRetextureStatsAndTraits);
         Assert.True(settings.ApplyHiverQueenNaturalArmour);
         Assert.True(settings.ApplyPraetorianFixBodyMorph);
-        Assert.True(settings.ApplyHiverShellHelmets);
         Assert.True(settings.UseUhmWeatherImmunities);
         Assert.True(settings.UseUhmHiveRebalance);
-        Assert.True(settings.UseUhmSlotUnlocks);
         Assert.True(settings.UseUhmPraetorianHealth);
         Assert.True(settings.UseUweHiverFists);
         Assert.True(settings.UseUweGasImmunity);
@@ -379,7 +377,7 @@ public sealed class CompanionAndOverhaulUpliftTests
     static FcsFile BuildPearlBase()
     {
         var mod = new FcsFile { Author = "Pearl", Description = "Pearl Hive", NextId = 5008000 };
-        var group = new FcsRecord { StringId = "5007289-Pearl Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Pearl Hive" };
+        var group = new FcsRecord { StringId = "5007288-Pearl Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Pearl Hive" };
         var w = new FcsRecord { StringId = "5007282-Pearl Hive.mod", RecordType = FcsRecordType.Race, Name = "Pearl Hive Worker Drone" };
         w.Bools["playable"] = true;
         w.Floats["heal rate"] = 4.0f;
@@ -446,7 +444,7 @@ public sealed class CompanionAndOverhaulUpliftTests
     static FcsFile BuildPrimordialWithShopRejects()
     {
         var mod = new FcsFile { Author = "Radiant", Description = "Radiant Ancient Hive", NextId = 5012000 };
-        var group = new FcsRecord { StringId = "5007307-Radiant Ancient Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Primordial Hive" };
+        var group = new FcsRecord { StringId = "5007296-Radiant Ancient Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Primordial Hive" };
         var w = new FcsRecord { StringId = "5007304-Radiant Ancient Hive.mod", RecordType = FcsRecordType.Race, Name = "Primordial Hive Worker Drone" };
         w.Bools["playable"] = true;
         w.Floats["swim speed mult"] = 3.0f;

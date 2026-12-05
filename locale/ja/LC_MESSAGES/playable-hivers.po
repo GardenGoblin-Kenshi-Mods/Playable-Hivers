@@ -58,8 +58,8 @@ msgstr "オン（既定）の場合、クイーンはドローン、兵隊ドロ
 msgid "Queen unconscious after birth"
 msgstr "出産後にクイーンが気絶"
 
-msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
-msgstr "オン（既定）の場合、出産に成功するとクイーンが設定された回復時間だけ気絶します。オフの場合、意識を保ちます。プレイ中に切替可能で次回出産から適用。"
+msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth."
+msgstr "オフ（既定）の場合、出産後もクイーンは意識を保ちます。オンの場合、出産に成功すると設定された回復時間だけ気絶します。プレイ中に切替可能で次回出産から適用。"
 
 msgid "Queen recovery duration (s)"
 msgstr "クイーンの回復時間（秒）"
@@ -326,23 +326,11 @@ msgstr "有機的なハイブの住居と設備：共同小屋、クイーンの
 msgid "Acid immunity"
 msgstr "酸耐性"
 
-msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
-msgstr "Just a Hiver Mod の追加機能：オン（既定）のとき、Just a Hiver Mod のシャツ枠解放（デッドハイブおよびクイーンのシャツ可）を Playable Hivers のバニラ由来ハイブに適用します。兵隊とプラエトリアンの Hiver Shell 頭装備枠は下の設定で個別に制御されます。変更後はゲームの再起動が必要です。"
-
-msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
-msgstr "兵隊とプラエトリアンに Hiver Shell 頭装備を許可"
-
-msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing."
-msgstr "Just a Hiver Mod / Ultimate Hive Mod の追加機能：オン（既定）のとき、すべてのプレイ可能ハイブ兵隊とプラエトリアンの頭装備枠（no hats = false）を解放し、通常のヘルメットを除外したまま Hiver Shell 互換を拡張します。オフのとき、すべての兵隊とプラエトリアンをバニラ同様の no hats = true に統一します。変更後はゲームの再起動が必要です。"
-
 msgid "Allow NPC Hive recruitment"
 msgstr "NPCハイブの勧誘を許可"
 
 msgid "Any Hive caste can recruit"
 msgstr "全ハイブカーストで勧誘可能"
-
-msgid "Apply Just a Hiver Mod equipment slot unlocks"
-msgstr "Just a Hiver Mod の装備枠解放を適用"
 
 msgid "Ashland Hive"
 msgstr "アッシュランド・ハイブ"
@@ -476,14 +464,20 @@ msgstr "オフ（既定）のとき、西ハイブの雑貨・義肢商人はこ
 msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
 msgstr "オン（既定）のとき、ハイブ系スタートは「ハイブ建築」研究を解放済みで開始します。オフにすると未解放で開始し、通常の設計図進行になります。新規ゲームに即時反映されます。"
 
-msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
-msgstr "オン（既定）のとき、Playable Hivers がこの外部ハイブMODを複製統合し、クイーン出産・会話・装備・ハイブ別挙動を完全サポートします。オフにすると元種族を複製しません（セーブ済みキャラは元種族へ安全復元されます）。変更後は再起動が必要です。"
+msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
+msgstr "オン（既定）のとき、Playable Hivers がこの外部ハイブMODを直接統合し、クイーン出産・会話・装備・ハイブ別挙動を完全サポートします。オフにするとこのMODの種族は変更されません（セーブ済みキャラは安全に復元されます）。変更後は再起動が必要です。"
 
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
 msgstr "オン（既定）の場合、巨大プラエトリアン階級が読み込まれているハイブのクイーンは出産モーダルに「プラエトリアン」選択肢が追加されます。プレイ中に即時反映。"
 
-msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
-msgstr "オン（既定）のとき、Hives Expanded や外部パッチの複製巨大プレトリアンがキャラ作成とハイブ開始に登場します。オフにすると既存セーブのプレトリアンに影響せず非表示になります。即時反映されます。"
+msgid "When On (default), giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
+msgstr "オン（既定）のとき、Hives Expanded や外部パッチの巨大プレトリアンがキャラ作成とハイブ開始に登場します。オフにすると既存セーブのプレトリアンに影響せず非表示になります。即時反映されます。"
+
+msgid "Standardize Hiver race names in character creation"
+msgstr "キャラ作成画面のハイブ種族名を統一する"
+
+msgid "When On (default), displays consistent Hiver race and race-group names on the New Game character creation screen (keeping Western Hive as 'Hive' and standardizing Southern, Deadhive, Praetorian, and external Hive labels). Does not alter in-game HUD names, plastic surgeon screens, dialogue, FCS records, or saves. Applies live."
+msgstr "オン（既定）のとき、ニューゲームのキャラクター作成画面でハイブ種族名と種族グループ名を統一表記します（西部ハイブは「Hive」のまま維持し、南部・デッドハイブ・プラエトリアン・外部ハイブを統一）。ゲーム内HUD・整形外科画面・会話・FCSレコード・セーブには影響しません。即時反映されます。"
 
 msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
 msgstr "オン（既定）のとき、捕食中のハイブの頭・胸・腕に血シェーダーで犠牲者の血が付着し、時間経過で乾いて薄れるほか雨や水中で素早く洗い流されます。プレイ中に即時反映されます。"
@@ -545,12 +539,6 @@ msgstr "ミッドランド・ハイブ互換を有効化"
 msgid "Compatibility — Praetorian Fix"
 msgstr "互換性 — Praetorian Fix"
 
-msgid "Apply Praetorian fix shirt unlocks"
-msgstr "Praetorian fix のシャツ枠解放を適用"
-
-msgid "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing."
-msgstr "Praetorian fix の追加機能：オン（既定）のとき、Praetorian fix.mod のシャツ枠解放（シャツ可）を Playable Hivers のデッドハイブおよび Hives Expanded プレトリアンに適用します。変更後はゲームの再起動が必要です。"
-
 msgid "All-Hivers test start"
 msgstr "全ハイブ検証テストスタート"
 
@@ -602,38 +590,32 @@ msgstr "Praetorian fixの追加機能：オン（既定）時、Praetorian fix.m
 msgid "Apply UHM per-Hive weather immunities"
 msgstr "UHMのハイブ別天候耐性を適用"
 
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing."
-msgstr "Ultimate Hive Mod機能：オン（既定）時、UHMのハイブ別天候耐性（西部ガス、南部燃焼、女王ガス・燃焼・砂嵐、ダーク砂嵐、原初ガス・燃焼）をPlayable Hiversクローンへ適用します。オフ時は元MODの耐性を保ったままUHM追加分の酸以外耐性を除去します。変更後は再起動が必要です。"
+msgid "Ultimate Hive Mod feature: when On (default), applies UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) across all matching Hiver races. When Off, restores clean base-game and source-mod weather immunities. Requires a game restart after changing."
+msgstr "Ultimate Hive Mod機能：オン（既定）時、UHMのハイブ別天候耐性（西部ガス、南部燃焼、女王ガス・燃焼・砂嵐、ダーク砂嵐、原初ガス・燃焼）を該当する全ハイブ種族へ適用します。オフ時はバニラ基本データと元MODの天候耐性へ復元します。変更後は再起動が必要です。"
 
 msgid "Apply UHM Hive & Queen stat rebalance"
 msgstr "UHMのハイブ・女王ステータス調整を適用"
 
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
-msgstr "Ultimate Hive Mod機能：オン（既定）時、UHMの女王自己回復・生理値および南部・デッドハイブ・プラエトリアン・外部ハイブのステータス調整をPlayable Hiversクローンへ適用します。オフ時はバニラや元MODの基準値（ダーク・プラエトリアンの自己回復やパール回復速度を含む）へ復元します。変更後は再起動が必要です。"
-
-msgid "Apply UHM equipment slot unlocks"
-msgstr "UHMの装備スロット解放を適用"
-
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing."
-msgstr "Ultimate Hive Mod機能：オン（既定）時、UHMのシャツ装備スロット解放（no shirts = false）をPlayable Hiversのデッドハイブ・女王・プラエトリアンへ適用します。兵隊とプラエトリアンのHiver Shell頭装備枠は「互換性 — Just a Hiver Mod」で制御されます。変更後は再起動が必要です。"
+msgid "Ultimate Hive Mod feature: when On (default), applies UHM's Hive Queen self-healing/physiology and Western/Southern/Deadhive/Praetorian/external stat rebalance across all matching Hiver races. When Off, restores vanilla base-game and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
+msgstr "Ultimate Hive Mod機能：オン（既定）時、UHMの女王自己回復・生理値および西部・南部・デッドハイブ・プラエトリアン・外部ハイブのステータス調整を該当する全ハイブ種族へ適用します。オフ時はバニラ基本データおよび元MODの基準値（ダーク・プラエトリアンの自己回復やパール回復速度を含む）へ復元します。変更後は再起動が必要です。"
 
 msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
 msgstr "UWEハイブ素手武器（FISTS- hiver）を適用"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWE独自の素手武器FISTS- hiverをPlayable HiversのUWE対象系統へ適用します。オフ時はバニラ素手へ戻します。変更後は再起動が必要です。"
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's custom FISTS- hiver unarmed weapon across all UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
+msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWE独自の素手武器FISTS- hiverをUWE対象の全ハイブ系統へ適用します。オフ時はバニラ素手へ戻します。変更後は再起動が必要です。"
 
 msgid "Apply UWE Soldier & Deadhive gas immunity"
 msgstr "UWEの兵隊・デッドハイブ毒ガス耐性を適用"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWEのガス天候耐性をPlayable Hiversの南部兵隊とデッドハイブ系統へ適用します。変更後は再起動が必要です。"
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's Gas weather immunity across Southern Soldier and Deadhive lineages. When Off, restores clean base-game weather immunities. Requires a game restart after changing."
+msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWEのガス天候耐性を南部兵隊とデッドハイブ系統へ適用します。オフ時はバニラ基本データの天候耐性へ復元します。変更後は再起動が必要です。"
 
 msgid "Apply UWE Hiver stat & anatomy overhaul"
 msgstr "UWEのハイブ能力・部位耐久オーバーホールを適用"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWEの血液範囲・視界・部位HP/命中率・デッドハイブ空腹率/スキル補正・デッドハイブ/女王のシャツ解放をPlayable Hiversのバニラ由来ハイブへ適用します。変更後は再起動が必要です。"
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's blood range, vision, anatomy HP/hit-chance, and Deadhive hunger/skills across all vanilla Hiver lineages. When Off, restores vanilla base-game attributes. Requires a game restart after changing."
+msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWEの血液範囲・視界・部位HP/命中率・デッドハイブ空腹率/スキル補正を全バニラハイブ系統へ適用します。オフ時はバニラ基本データの属性へ復元します。変更後は再起動が必要です。"
 
 msgid "Apply UWE Praetorian extra attack slots"
 msgstr "UWEのプラエトリアン追加攻撃スロットを適用"

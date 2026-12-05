@@ -58,8 +58,8 @@ msgstr "켜짐(기본값)일 때 여왕은 일꾼, 병사, 왕자 외에 새 여
 msgid "Queen unconscious after birth"
 msgstr "출산 후 여왕 기절"
 
-msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
-msgstr "켜짐(기본값)일 때 출산에 성공하면 여왕이 설정된 회복 시간 동안 기절합니다. 꺼짐일 때 의식을 유지합니다. 다음 출산부터 즉시 적용."
+msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth."
+msgstr "꺼짐(기본값)일 때 출산 후에도 여왕이 의식을 유지합니다. 켜짐일 때 출산에 성공하면 설정된 회복 시간 동안 기절합니다. 다음 출산부터 즉시 적용."
 
 msgid "Queen recovery duration (s)"
 msgstr "여왕 회복 시간 (초)"
@@ -326,23 +326,11 @@ msgstr "유기적인 하이브 주거지와 설비: 공동 오두막, 여왕의 
 msgid "Acid immunity"
 msgstr "산성 면역"
 
-msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
-msgstr "Just a Hiver Mod 추가 기능: 켜면(기본값) Just a Hiver Mod의 셔츠 슬롯 해금(데드하이브 및 여왕 셔츠 허용)을 Playable Hivers의 바닐라 기반 하이브에 적용합니다. 병사 및 프라에토리안의 Hiver Shell 투구 슬롯은 아래에서 별도로 제어됩니다. 변경 후 재시작이 필요합니다."
-
-msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
-msgstr "병사 및 프라에토리안의 Hiver Shell 투구 허용"
-
-msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing."
-msgstr "Just a Hiver Mod / Ultimate Hive Mod 추가 기능: 켬(기본값)일 때 모든 플레이 가능한 하이브 병사 및 프라에토리안의 투구 슬롯(no hats = false)을 열고 일반 투구를 제외한 채 Hiver Shell 호환성을 확장합니다. 끄면 모든 병사와 프라에토리안을 바닐라 no hats = true로 통일합니다. 변경 후 게임 재시작이 필요합니다."
-
 msgid "Allow NPC Hive recruitment"
 msgstr "NPC 하이브 영입 허용"
 
 msgid "Any Hive caste can recruit"
 msgstr "모든 하이브 계급 영입 가능"
-
-msgid "Apply Just a Hiver Mod equipment slot unlocks"
-msgstr "Just a Hiver Mod 장비 슬롯 해금 적용"
 
 msgid "Ashland Hive"
 msgstr "애쉬랜드 하이브"
@@ -476,14 +464,20 @@ msgstr "꺼짐(기본값)일 때 서부 하이브 일반 및 로보틱스 상인
 msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
 msgstr "켜짐(기본값)일 때 하이브 시작 시나리오는 하이브 건물 연구가 해금된 채 시작합니다. 끄면 바닐라 설계도 진행을 위해 미해금 상태로 시작합니다. 새 게임에 즉시 적용됩니다."
 
-msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
-msgstr "켜짐(기본값)일 때 Playable Hivers가 이 외부 하이브 모드를 복제 통합하여 여왕 출산, 대화, 장비 및 하이브별 행동을 완전히 지원합니다. 끄면 원본 종족을 복제하지 않습니다(저장된 캐릭터는 원본 종족으로 안전하게 복구됩니다). 변경 후 재시작이 필요합니다."
+msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
+msgstr "켜짐(기본값)일 때 Playable Hivers가 이 외부 하이브 모드를 직접 통합하여 여왕 출산, 대화, 장비 및 하이브별 행동을 완전히 지원합니다. 끄면 이 모드의 종족은 변경되지 않습니다(저장된 캐릭터는 안전하게 복구됩니다). 변경 후 재시작이 필요합니다."
 
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
 msgstr "켜짐(기본값)일 때 거대 프라에토리안 계급이 로드된 하이브의 여왕에게 출산 창의 프라에토리안 옵션이 추가됩니다. 즉시 적용."
 
-msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
-msgstr "켜짐(기본값)일 때 Hives Expanded 또는 외부 패치의 복제 거대 프레토리안이 캐릭터 생성과 하이브 시작에 표시됩니다. 끄면 기존 저장 파일의 프레토리안에 영향을 주지 않고 숨겨집니다. 즉시 적용됩니다."
+msgid "When On (default), giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
+msgstr "켜짐(기본값)일 때 Hives Expanded 또는 외부 패치의 거대 프레토리안이 캐릭터 생성과 하이브 시작에 표시됩니다. 끄면 기존 저장 파일의 프레토리안에 영향을 주지 않고 숨겨집니다. 즉시 적용됩니다."
+
+msgid "Standardize Hiver race names in character creation"
+msgstr "캐릭터 생성 화면에서 하이브 종족명 통일"
+
+msgid "When On (default), displays consistent Hiver race and race-group names on the New Game character creation screen (keeping Western Hive as 'Hive' and standardizing Southern, Deadhive, Praetorian, and external Hive labels). Does not alter in-game HUD names, plastic surgeon screens, dialogue, FCS records, or saves. Applies live."
+msgstr "켜짐(기본값)일 때 새 게임 캐릭터 생성 화면에서 하이브 종족 및 종족 그룹 이름을 일관되게 표시합니다(서부 하이브는 'Hive'로 유지하고 남부, 데드하이브, 프라에토리안 및 외부 하이브 표기를 통일). 게임 내 HUD, 성형외과 화면, 대화, FCS 레코드 및 저장 파일에는 영향을 주지 않습니다. 즉시 적용됩니다."
 
 msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
 msgstr "켜짐(기본값)일 때 포식 중인 하이브의 머리, 가슴, 팔에 혈액 셰이더로 희생자의 피가 묻으며, 시간이 지나면 마르고 옅어지거나 비와 물에서 더 빠르게 씻겨 나갑니다. 게임 중 즉시 적용됩니다."
@@ -545,12 +539,6 @@ msgstr "미들랜드 하이브 호환 활성화"
 msgid "Compatibility — Praetorian Fix"
 msgstr "호환성 — Praetorian Fix"
 
-msgid "Apply Praetorian fix shirt unlocks"
-msgstr "Praetorian fix 셔츠 슬롯 해금 적용"
-
-msgid "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing."
-msgstr "Praetorian fix 추가 기능: 켜면(기본값) Praetorian fix.mod의 셔츠 슬롯 해금(셔츠 착용 허용)을 Playable Hivers의 데드하이브 및 Hives Expanded 프레토리안에 적용합니다. 변경 후 재시작이 필요합니다."
-
 msgid "All-Hivers test start"
 msgstr "전체 하이브 테스트 시작"
 
@@ -602,38 +590,32 @@ msgstr "Praetorian fix 추가 기능: 켬(기본값)일 때 Praetorian fix.mod�
 msgid "Apply UHM per-Hive weather immunities"
 msgstr "UHM 하이브별 날씨 면역 적용"
 
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing."
-msgstr "Ultimate Hive Mod 기능: 켬(기본값)일 때 UHM의 하이브별 날씨 면역(서부 가스, 남부 화염, 여왕 가스/화염/모래폭풍, 다크 모래폭풍, 원시 가스/화염)을 Playable Hivers 클론에 전파합니다. 끄면 원본 모드 면역을 유지한 채 UHM이 추가한 비산성 면역을 제거합니다. 변경 후 게임 재시작이 필요합니다."
+msgid "Ultimate Hive Mod feature: when On (default), applies UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) across all matching Hiver races. When Off, restores clean base-game and source-mod weather immunities. Requires a game restart after changing."
+msgstr "Ultimate Hive Mod 기능: 켬(기본값)일 때 UHM의 하이브별 날씨 면역(서부 가스, 남부 화염, 여왕 가스/화염/모래폭풍, 다크 모래폭풍, 원시 가스/화염)을 해당하는 모든 하이브 종족에 적용합니다. 끄면 바닐라 기본 게임 및 원본 모드의 날씨 면역을 복원합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply UHM Hive & Queen stat rebalance"
 msgstr "UHM 하이브 및 여왕 능력치 재조정 적용"
 
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
-msgstr "Ultimate Hive Mod 기능: 켬(기본값)일 때 UHM의 여왕 자가치유/생리 특성 및 남부/데드하이브/프라에토리안/외부 하이브 능력치 조정을 Playable Hivers 클론에 전파합니다. 끄면 바닐라 및 원본 모드 기준치(다크 프라에토리안 자가치유 및 진주 치유 속도 포함)를 복원합니다. 변경 후 게임 재시작이 필요합니다."
-
-msgid "Apply UHM equipment slot unlocks"
-msgstr "UHM 장비 슬롯 잠금 해제 적용"
-
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing."
-msgstr "Ultimate Hive Mod 기능: 켬(기본값)일 때 UHM의 셔츠 슬롯 잠금 해제(no shirts = false)를 Playable Hivers 데드하이브, 여왕, 프라에토리안에 전파합니다. 병사와 프라에토리안의 Hiver Shell 투구 슬롯은 호환성 — Just a Hiver Mod에서 제어됩니다. 변경 후 게임 재시작이 필요합니다."
+msgid "Ultimate Hive Mod feature: when On (default), applies UHM's Hive Queen self-healing/physiology and Western/Southern/Deadhive/Praetorian/external stat rebalance across all matching Hiver races. When Off, restores vanilla base-game and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
+msgstr "Ultimate Hive Mod 기능: 켬(기본값)일 때 UHM의 여왕 자가치유/생리 특성 및 서부/남부/데드하이브/프라에토리안/외부 하이브 능력치 조정을 해당하는 모든 하이브 종족에 적용합니다. 끄면 바닐라 기본 게임 및 원본 모드 기준치(다크 프라에토리안 자가치유 및 진주 치유 속도 포함)를 복원합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
 msgstr "UWE 하이브 맨손 무기(FISTS- hiver) 적용"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE 전용 맨손 무기 FISTS- hiver를 Playable Hivers의 UWE 대상 계통에 전파합니다. 끄면 바닐라 맨손으로 되돌립니다. 변경 후 게임 재시작이 필요합니다."
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's custom FISTS- hiver unarmed weapon across all UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
+msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE 전용 맨손 무기 FISTS- hiver를 UWE가 수정한 모든 하이브 계통에 적용합니다. 끄면 바닐라 맨손으로 되돌립니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply UWE Soldier & Deadhive gas immunity"
 msgstr "UWE 병사 및 데드하이브 가스 면역 적용"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE의 가스 날씨 면역을 Playable Hivers 남부 병사 및 데드하이브 계통에 전파합니다. 변경 후 게임 재시작이 필요합니다."
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's Gas weather immunity across Southern Soldier and Deadhive lineages. When Off, restores clean base-game weather immunities. Requires a game restart after changing."
+msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE의 가스 날씨 면역을 남부 병사 및 데드하이브 계통에 적용합니다. 끄면 바닐라 기본 게임 날씨 면역을 복원합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply UWE Hiver stat & anatomy overhaul"
 msgstr "UWE 하이브 능력치 및 신체 부위 개편 적용"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE의 혈액 범위, 시야, 부위 체력/피격 확률, 데드하이브 허기/기술 및 데드하이브/여왕 셔츠 잠금 해제를 Playable Hivers 바닐라 파생 하이브에 전파합니다. 변경 후 게임 재시작이 필요합니다."
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's blood range, vision, anatomy HP/hit-chance, and Deadhive hunger/skills across all vanilla Hiver lineages. When Off, restores vanilla base-game attributes. Requires a game restart after changing."
+msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE의 혈액 범위, 시야, 부위 체력/피격 확률 및 데드하이브 허기/기술을 모든 바닐라 하이브 계통에 적용합니다. 끄면 바닐라 기본 게임 속성을 복원합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply UWE Praetorian extra attack slots"
 msgstr "UWE 프라에토리안 추가 공격 슬롯 적용"

@@ -29,7 +29,7 @@ All Dark Hive races, visuals, stats, limbs, factions, and lore belong to the ori
 
 - **Resilient heavy-hitter lineage:** Preserves Dark Hive's elevated HP, blood, hunger, custom severed limbs, and built-in **`self healing = true`** on both Dark Hive Queen and Dark Hive Praetorian.
 - **Fast Queen speed:** Preserves Dark Queen's authored `speed min/max = 80 / 135` (Playable Hivers only applies a `60/90` floor and never nerfs faster Queens).
-- **Non-humanoid pet excluded:** Dark Hive's `Queen's Puppy` (`5131069-Dark Hive.mod`) animal/pet record is explicitly excluded from playable Hiver cloning.
+- **Non-humanoid pet excluded:** Dark Hive's `Queen's Puppy` (`5131069-Dark Hive.mod`) animal/pet record is explicitly excluded from playable Hiver activation.
 
 ### Added & integrated by Playable Hivers
 
@@ -41,7 +41,7 @@ All Dark Hive races, visuals, stats, limbs, factions, and lore belong to the ori
 ## Important cross-mod notes
 
 :::warning Disable `DarkHiveBirthing.mod`
-Do **not** enable `DarkHiveBirthing.mod` (`3786129514`) on Meitou Client. It uses an unsupported RE_Kenshi DLL and renames the Dark Queen to `"Dark Hive DQuen"`. Playable Hivers logs an error + startup warning if it is active (and cleans up the rename on the Playable Hivers clone), so disable `DarkHiveBirthing.mod` and keep only `Dark Hive.mod`.
+Do **not** enable `DarkHiveBirthing.mod` (`3786129514`) on Meitou Client. It uses an unsupported RE_Kenshi DLL and renames the Dark Queen to `"Dark Hive DQuen"`. Playable Hivers logs an error + startup warning if it is active (and repairs the rename on `Dark Hive Queen` `5010537-Dark Hive.mod`), so disable `DarkHiveBirthing.mod` and keep only `Dark Hive.mod`.
 :::
 
 - **With Ultimate Hive Mod:** UHM's stat rebalance modifies Dark Praetorian's `self healing` and HP scale. To preserve standalone Dark Praetorian `self healing = true`, toggle **Compatibility — Ultimate Hive Mod → Apply UHM Hive & Queen stat rebalance** Off (and optionally toggle **Normalize Praetorian HP** Off for full HP) — see [Ultimate Hive Mod](../overhauls/ultimate-hive-mod.md).

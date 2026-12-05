@@ -15,7 +15,7 @@ All Midland Hive races, factions, starts, and overhaul content belong to the ori
 
 ## Castes (all 5 built-in to UWE)
 
-Playable Hivers clones all five Midland Hive castes from `Universal Wasteland Expansion.mod` (`220`–`224-PlayableHivers.mod`):
+Playable Hivers activates all five Midland Hive castes directly in-place from `Universal Wasteland Expansion.mod` (`1533845`/`1533844`/`1533843`/`1533847-Midland Hivers.mod` & `5032400-Universal Wasteland Expansion.mod`), synthesizing only newborn birth templates (`225`–`229-PlayableHivers.mod`):
 
 - **Midland Hive Worker, Soldier, Prince**
 - **Midland Hive Queen** (built-in)

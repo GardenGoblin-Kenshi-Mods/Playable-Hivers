@@ -18,8 +18,8 @@ All Radiant Primordial Hive races, textures, amphibious traits, starts, and comp
 
 | Caste | Source Mod | Notes |
 | --- | --- | --- |
-| **Primordial Worker, Soldier, Prince, Queen** | `Radiant Ancient Hive.mod` | All four castes (including a built-in organic Queen) clone automatically. |
-| **Primordial Hive Praetorian** | `Radiant Primordial Hive - Praetorian Patch.mod` | Cloned as a playable & birthable giant Praetorian when the companion patch is loaded. |
+| **Primordial Worker, Soldier, Prince, Queen** | `Radiant Ancient Hive.mod` | All four castes (including a built-in organic Queen) activate directly in-place. |
+| **Primordial Hive Praetorian** | `Radiant Primordial Hive - Praetorian Patch.mod` | Activated directly as a playable & birthable giant Praetorian when the companion patch is loaded. |
 
 ## Signature traits & gameplay feel
 
@@ -33,7 +33,7 @@ All Radiant Primordial Hive races, textures, amphibious traits, starts, and comp
 
 - **Praetorian swim speed parity (`Primordial Hive → Propagate Primordial swim speed to Praetorian`, default `On`, Restart):** Propagates Radiant Primordial Hive's signature `3.0×` swim speed onto the companion Primordial Hive Praetorian so your heavy bruiser doesn't get left behind in rivers or coastal raids.
 - **Western Hive shopkeeper trade hook:** Gates Radiant Primordial Hive's custom Western Hive shopkeeper rejection lines (`5011818`, `5011824`, `5011835`) on **`Primordial Hive → Western Hivers trade with this Hive`** (default **Off**, **Live**).
-- **Standardized Soldier/Praetorian helmet rule:** Follows Playable Hivers' standardized `no hats = true` baseline (and `Hiver Shell` allowlist if `Just a Hiver Mod` or `UHM` is loaded).
+- **Standardized Soldier/Praetorian helmet rule:** Follows Playable Hivers' standardized `no hats = true` baseline (automatically unlocking `Hiver Shell` across all playable Hivers whenever any loaded mod provides `Hiver Shell`, while keeping other helmets excluded).
 - **Full birthing, gear & per-Hive controls:** Built-in organic Queen birthing (including Praetorians when the companion patch is loaded), cross-mod armor compatibility, Exile start selection, and standardized **Primordial Hive** settings (`Enable Primordial Hive compatibility` = `On`, Restart). See [Per-Hive Settings](../../settings/reference.md#per-hive-settings).
 
 ## Cross-mod notes

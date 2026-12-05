@@ -21,7 +21,7 @@ All overhaul content, races, factions, starts, animations, items, and world-stat
 
 Rather than duplicating lineage details here, see the dedicated guides for each UWE-touched lineage:
 
-- **[Midland Hive](../lineages/midland-hive.md):** Cloned into Playable Hivers with all 5 castes (Worker, Soldier, Prince, organic Queen, and giant Midland Hive Praetorian).
+- **[Midland Hive](../lineages/midland-hive.md):** Activated directly in-place with all 5 castes (Worker, Soldier, Prince, organic Queen, and giant Midland Hive Praetorian).
 - **[Northern Hive](../lineages/northern-hive.md):** UWE's Northern Hive (`5007825`, full 5 castes) is automatically correlated with standalone `Northern Hive Race.mod` and `Ultimate Hive Mod.mod` in priority order (`Northern Hive Race.mod` > UWE > UHM), suppressing duplicate groups cleanly.
 - **Bundled Western, Southern & Deadhive Praetorians:** UWE ships Hives Expanded's giant Praetorian editor limits and meshes, so Playable Hivers activates playable and birthable giant Praetorians for Western, Southern, and Deadhive automatically (controlled live via **Races → Playable Praetorians** and **Birth → Queen Praetorian births**).
 - **Mechanical Hive (intentionally preserved as Skeletons):** UWE's robotic **Mechanical Hive** (`5007297-Mechanical_Hive.mod`) is **not** converted into an organic playable Hive lineage — Playable Hivers leaves it untouched as Skeletons so its robotic lore and mechanics remain intact.
@@ -33,7 +33,7 @@ Rather than duplicating lineage details here, see the dedicated guides for each 
 - **Mechanical Hive** remains robotic Skeletons.
 - **NPC Queen Rescue and Fog-escalation world-state campaigns** remain completely untouched (Playable Hivers never mutates NPC Queen records).
 - **Hostile `Savage Hive` raider faction (`2759716`):** Explicitly excluded from **NPC Hives recognize matching player Hivers** so hostile Savage Hive raiders do not falsely treat player Hivers as friendly.
-- **UWE equipment & starts:** UWE race-restricted armor/items propagate across Playable Hivers clones automatically via `EquipmentCompat`.
+- **UWE equipment & starts:** UWE race-restricted armor/items propagate across all active Playable Hivers races automatically via `EquipmentCompat`.
 
 ### Propagated & controlled by Playable Hivers
 
@@ -41,7 +41,7 @@ Every propagated mechanic below is gated under **Settings → Mods → Playable 
 
 - **Unarmed weapon (`FISTS- hiver`):** Propagates UWE's custom Hiver unarmed weapon onto UWE-touched playable Hivers (**Apply UWE Hiver unarmed weapon**, default **On**).
 - **Gas weather immunity:** Propagates UWE's `Gas` immunity onto Southern Soldier and Deadhive (**Apply UWE Soldier & Deadhive gas immunity**, default **On**).
-- **Stat & anatomy overhaul:** Propagates UWE's blood range (`35 / 65–90`), vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto vanilla-derived Hivers (**Apply UWE Hiver stat & anatomy overhaul**, default **On**).
+- **Stat & anatomy overhaul:** Propagates UWE's blood range (`35 / 65–90`), vision, anatomy HP/hit-chance, and Deadhive hunger/skills across Western, Southern, and Deadhive (**Apply UWE Hiver stat & anatomy overhaul**, default **On**; Off restores vanilla `BaseGameData` stats while respecting enabled UHM overrides).
 - **Praetorian extra attack slots:** Preserves UWE's `extra attack slots = 2` on UWE-supported playable Praetorians (**Apply UWE Praetorian extra attack slots**, default **On**).
 - **Cosmetics & AI:** Propagates UWE's expanded Hiver head variants (`+26` Southern, `+8` Deadhive), body mask, `Leisure Objects` animations, and `get out of bed` AI goal (**Apply UWE Hiver heads, Leisure anims & bed AI**, default **On**).
 - **Hive traders, `The Southern Hive Exile`, & `Wrath of the Fog` hooks** (**Apply UWE Hive trader & Wrath of the Fog hooks**, default **On**):

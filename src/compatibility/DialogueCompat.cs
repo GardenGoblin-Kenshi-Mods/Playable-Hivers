@@ -124,13 +124,83 @@ static class DialogueCompat
         // Attach generic Hive recruitment dialogue (79-PlayableHivers.mod) to eligible non-Deadhive mapped Hive NPC packages.
         int attachedPackages = AttachGenericHiveRecruitment(session);
 
-        if (updatedLines > 0 || addedRefs > 0 || fixedRoboticsGate || gatedVanillaRejects > 0 || gatedCompatRejects > 0 || attachedPackages > 0)
+        // Mirror Deadhive Queen (41) and Deadhive Praetorian (1535116) into any loaded competing Deadhive RaceGroup
+        // (pru.mod, UnlockedSubraces, UHM, UWE, Playable Praetorian Unlocker) so DC_IS_SAME_RACE_AS_ME resolves identically
+        // regardless of load order.
+        int syncedDeadhiveGroups = SyncDeadhiveRaceGroupParity(session);
+
+        if (updatedLines > 0 || addedRefs > 0 || fixedRoboticsGate || gatedVanillaRejects > 0 || gatedCompatRejects > 0 || attachedPackages > 0 || syncedDeadhiveGroups > 0)
         {
             session.Log(FormattableString.Invariant(
-                $"compat dialogue: extended {updatedLines} DialogueLine(s) (+{addedRefs} race ref(s)), fixedRoboticsGate={fixedRoboticsGate}, gatedWesternRejects={gatedVanillaRejects}, gatedCompatRejects={gatedCompatRejects}, attachedRecruitPackages={attachedPackages}"));
+                $"compat dialogue: extended {updatedLines} DialogueLine(s) (+{addedRefs} race ref(s)), fixedRoboticsGate={fixedRoboticsGate}, gatedWesternRejects={gatedVanillaRejects}, gatedCompatRejects={gatedCompatRejects}, attachedRecruitPackages={attachedPackages}, deadhiveGroupParity={syncedDeadhiveGroups}"));
         }
 
         return updatedLines;
+    }
+
+    static int SyncDeadhiveRaceGroupParity(CompatEditSession session)
+    {
+        bool useUweHooks = session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.UseUweTradeAndFactionHooks),
+            defaultValue: true);
+
+        var suppressedDeadhiveGroups = new List<string>
+        {
+            PlayableRacesUnlocked.DeadhiveGroupId,
+            UnlockedSubraces.DeadhiveGroupId,
+            HiveLineageRegistry.UhmDeadhiveGroupId,
+            HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId,
+        };
+        if (useUweHooks)
+            suppressedDeadhiveGroups.Add(HiveLineageRegistry.UweDeadhiveGroupId);
+
+        string[] deadhiveRaces =
+        [
+            HiverRaceRegistry.DeadhiveWorkerId,
+            HiverRaceRegistry.DeadhiveSoldierId,
+            HiverRaceRegistry.DeadhivePrinceId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            HiverRaceRegistry.DeadhivePraetorianId,
+        ];
+
+        int edits = 0;
+        foreach (string groupId in suppressedDeadhiveGroups)
+        {
+            if (session.Data.Find(groupId) is not { Type: FcsRecordType.RaceGroup })
+                continue;
+
+            foreach (string raceId in deadhiveRaces)
+            {
+                if (!session.HasRace(raceId))
+                    continue;
+
+                if (session.TryAppendReference(groupId, "races", raceId))
+                    edits++;
+            }
+        }
+
+        // Also ensure late-loaded mods cannot leave Southern/Deadhive races inside vanilla Western group 42901-rebirth.mod.
+        const string westernHiveGroupId = "42901-rebirth.mod";
+        if (session.Data.Find(westernHiveGroupId) is { Type: FcsRecordType.RaceGroup })
+        {
+            foreach (string nonWesternId in new[]
+            {
+                HiverRaceRegistry.SouthernWorkerId,
+                HiverRaceRegistry.SouthernSoldierId,
+                HiverRaceRegistry.SouthernPrinceId,
+                HiverRaceRegistry.SouthernQueenId,
+                HiverRaceRegistry.DeadhiveWorkerId,
+                HiverRaceRegistry.DeadhiveSoldierId,
+                HiverRaceRegistry.DeadhivePrinceId,
+                HiverRaceRegistry.DeadhiveQueenId,
+            })
+            {
+                if (session.TryRemoveReference(westernHiveGroupId, "races", nonWesternId))
+                    edits++;
+            }
+        }
+
+        return edits;
     }
 
     static int GateCompatHiveShopRejectLines(CompatEditSession session)

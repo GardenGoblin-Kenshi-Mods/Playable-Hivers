@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
@@ -23,7 +24,7 @@ internal static class HiverFcsInspectorCommand
         "ph-fcs [list | all | selected | <filter...> | <recordId>] [--diff] [--export [path]]";
 
     public const string Help =
-        "Inspect or export live post-EditData FCS values for Playable Hivers and mapped NPC Hiver races (e.g. 'ph-fcs southern prince --diff --export').";
+        "Inspect or export live post-EditData FCS values for Playable Hivers races (use --diff to compare against clean base-game or paired Queen source, e.g. 'ph-fcs southern prince --diff --export').";
 
     readonly record struct HiverCatalogEntry(
         GameRecord Record,
@@ -46,7 +47,8 @@ internal static class HiverFcsInspectorCommand
         HiveLineageData lineages,
         ConsoleCommandContext context,
         Action<string>? log = null,
-        string? defaultExportDirectory = null)
+        string? defaultExportDirectory = null,
+        GameDatabase? baseGameData = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(lineages);
@@ -60,7 +62,7 @@ internal static class HiverFcsInspectorCommand
         if (isListRequest)
         {
             if (parsed.HasExportFlag)
-                return FormatAndOptionallyExport(database, catalog, parsed, context.Tick, log, defaultExportDirectory);
+                return FormatAndOptionallyExport(database, catalog, parsed, context.Tick, log, defaultExportDirectory, baseGameData);
 
             return FormatCatalogList(database, catalog);
         }
@@ -89,7 +91,7 @@ internal static class HiverFcsInspectorCommand
                 $"No matching Hiver race found for '{string.Join(' ', parsed.Tokens)}'. Run 'ph-fcs list' to see loaded Hiver races.");
         }
 
-        return FormatAndOptionallyExport(database, matches, parsed, context.Tick, log, defaultExportDirectory);
+        return FormatAndOptionallyExport(database, matches, parsed, context.Tick, log, defaultExportDirectory, baseGameData);
     }
 
     static string FormatAndOptionallyExport(
@@ -98,7 +100,8 @@ internal static class HiverFcsInspectorCommand
         ParsedArguments parsed,
         long tick,
         Action<string>? log,
-        string? defaultExportDirectory)
+        string? defaultExportDirectory,
+        GameDatabase? baseGameData)
     {
         var outputBuilder = new StringBuilder();
 
@@ -112,7 +115,7 @@ internal static class HiverFcsInspectorCommand
         }
 
         if (parsed.HasDiffFlag)
-            AppendDiffSection(outputBuilder, database, matches);
+            AppendDiffSection(outputBuilder, database, matches, baseGameData);
 
         foreach (var entry in matches)
             AppendRecordSummary(outputBuilder, database, entry);
@@ -146,9 +149,20 @@ internal static class HiverFcsInspectorCommand
         var sourceByPlayableId = new Dictionary<string, string>(StringComparer.Ordinal);
 
         foreach (var mapping in HiverRaceRegistry.All)
-            sourceByPlayableId.TryAdd(mapping.SwapTargetId, mapping.SourceRaceId);
+        {
+            if (!string.Equals(mapping.SourceRaceId, mapping.SwapTargetId, StringComparison.Ordinal))
+                sourceByPlayableId.TryAdd(mapping.SwapTargetId, mapping.SourceRaceId);
+        }
+
         foreach (var mapping in lineages.GetAllDynamicMappings())
-            sourceByPlayableId[mapping.SwapTargetId] = mapping.SourceRaceId;
+        {
+            if (!string.Equals(mapping.SourceRaceId, mapping.SwapTargetId, StringComparison.Ordinal))
+                sourceByPlayableId[mapping.SwapTargetId] = mapping.SourceRaceId;
+        }
+
+        // Pair explicit Southern & Deadhive Queens against vanilla Hive Queen when QueenRetexture isn't loaded.
+        sourceByPlayableId.TryAdd(HiverRaceRegistry.SouthernQueenId, HiverRaceRegistry.VanillaHiveQueenId);
+        sourceByPlayableId.TryAdd(HiverRaceRegistry.DeadhiveQueenId, HiverRaceRegistry.VanillaHiveQueenId);
 
         foreach (string raceId in lineages.GetAllActivePlayableRaceIds())
         {
@@ -321,10 +335,16 @@ internal static class HiverFcsInspectorCommand
         }
     }
 
-    static void AppendDiffSection(StringBuilder outputBuilder, GameDatabase database, List<HiverCatalogEntry> matches)
+    static void AppendDiffSection(
+        StringBuilder outputBuilder,
+        GameDatabase database,
+        List<HiverCatalogEntry> matches,
+        GameDatabase? baseGameData)
     {
         GameRecord? left = null;
         GameRecord? right = null;
+        string leftLabel = "";
+        string rightLabel = "";
 
         if (matches.Count >= 2)
         {
@@ -341,17 +361,37 @@ internal static class HiverFcsInspectorCommand
                 right = matches[1].Record;
             }
         }
-        else if (matches.Count == 1 && matches[0].PairedSourceId is { } sourceId && database.Find(sourceId) is { } sourceRecord)
+        else if (matches.Count == 1)
         {
-            left = sourceRecord;
-            right = matches[0].Record;
+            var single = matches[0];
+            if (single.PairedSourceId is { } sourceId
+                && !string.Equals(sourceId, single.Record.StringId, StringComparison.Ordinal)
+                && database.Find(sourceId) is { } sourceRecord)
+            {
+                left = sourceRecord;
+                right = single.Record;
+            }
+            else
+            {
+                var resolvedBase = baseGameData;
+                if (resolvedBase is null && GameInstall.Locate() is { } install)
+                    resolvedBase = GameDatabase.Load(LoadOrder.BaseGame(install));
+
+                if (resolvedBase?.Find(single.Record.StringId) is { } baseRecord)
+                {
+                    left = baseRecord;
+                    right = single.Record;
+                    leftLabel = " [base]";
+                    rightLabel = " [live]";
+                }
+            }
         }
 
         if (left is null || right is null)
             return;
 
         outputBuilder.AppendLine(FormattableString.Invariant(
-            $"=== DIFF {left.StringId} ('{left.Name}') -> {right.StringId} ('{right.Name}') ==="));
+            $"=== DIFF {left.StringId} ('{left.Name}'{leftLabel}) -> {right.StringId} ('{right.Name}'{rightLabel}) ==="));
 
         int diffCount = 0;
         diffCount += AppendDictionaryDiff(outputBuilder, "Bool", left.Bools, right.Bools, static value => value.ToString());

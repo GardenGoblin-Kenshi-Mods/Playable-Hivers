@@ -28,7 +28,7 @@ All Hive Life lineages, visuals, factions, and starts belong to the original Hiv
 
 ### Added & integrated by Playable Hivers
 
-- **Organic Queen birthing:** Swampland Hive Queen gains full hold-right-click **Give birth** support for Swampland Workers, Soldiers, Princes, and Queens (`190`–`193-PlayableHivers.mod`).
+- **Organic Queen birthing:** Swampland Hive Queen gains full hold-right-click **Give birth** support for Swampland Workers, Soldiers, Princes, and Queens (synthesizing newborn birth templates `195`–`198-PlayableHivers.mod`).
 - **Cross-mod gear, dialogue & faction recognition:** Automatic armor propagation across vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE`, `/RACENAME/` dialogue recognition, Exile start selection, optional same-Hive NPC recognition/recruitment with the Swampland Hive faction, and standardized **Swampland Hive** settings (`Enable Swampland Hive compatibility` = `On`, Restart; [Per-Hive Settings](../../settings/reference.md#per-hive-settings)).
 
 ## Other Hive Life lineages

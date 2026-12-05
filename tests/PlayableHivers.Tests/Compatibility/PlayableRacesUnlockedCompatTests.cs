@@ -65,19 +65,17 @@ public sealed class PlayableRacesUnlockedCompatTests
             Assert.DoesNotContain(PlayableRacesUnlocked.DeadhiveGroupId, groupIds);
             Assert.Contains(CompatTestHarness.DeadhiveGroupId, groupIds);
 
-            // Competing vanilla/PRU Hiver IDs are suppressed in character creation.
+            // Competing vanilla/PRU Queen ID is suppressed in character creation; unified vanilla Southern/Deadhive races appear once each.
             Assert.DoesNotContain(HiverRaceRegistry.VanillaHiveQueenId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaSouthernWorkerId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaSouthernSoldierId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaSouthernPrinceId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaDeadhiveWorkerId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaDeadhiveSoldierId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaDeadhivePrinceId, raceIds);
 
-            // PH playable equivalents are present.
+            // PH playable equivalents are present (direct base races + 3 explicit Queens).
             Assert.Contains(HiverRaceRegistry.WesternQueenId, raceIds);
             Assert.Contains(HiverRaceRegistry.SouthernWorkerId, raceIds);
+            Assert.Contains(HiverRaceRegistry.SouthernSoldierId, raceIds);
+            Assert.Contains(HiverRaceRegistry.SouthernPrinceId, raceIds);
             Assert.Contains(HiverRaceRegistry.DeadhiveWorkerId, raceIds);
+            Assert.Contains(HiverRaceRegistry.DeadhiveSoldierId, raceIds);
+            Assert.Contains(HiverRaceRegistry.DeadhivePrinceId, raceIds);
             Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, raceIds);
 
             // Non-Hiver PRU groups & races remain completely intact.

@@ -18,8 +18,8 @@ All Veil Hive visuals, castes, stats, starts, and Praetorian assets belong to th
 
 | Caste | Source Mod | Notes |
 | --- | --- | --- |
-| **Veil Worker, Soldier, Prince, Queen** | `Veil_Hive.mod` | All four castes (including a built-in organic Queen) clone automatically. |
-| **Veil Hive Praetorian** | `Veil_Hive_Praetorian.mod` | Cloned as a playable & birthable giant Praetorian when the companion patch is loaded. |
+| **Veil Worker, Soldier, Prince, Queen** | `Veil_Hive.mod` | All four castes (including a built-in organic Queen) activate directly in-place. |
+| **Veil Hive Praetorian** | `Veil_Hive_Praetorian.mod` | Activated directly as a playable & birthable giant Praetorian when the companion patch is loaded. |
 
 ## Signature traits & gameplay feel
 

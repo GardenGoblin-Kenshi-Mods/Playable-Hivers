@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay;
 
 namespace PlayableHivers.Compatibility;
 
@@ -534,6 +535,30 @@ public sealed class HiveLineageData
         }
     }
 
+    public IReadOnlyList<string> GetAllPlayableNonQueenIds()
+    {
+        lock (_sync)
+        {
+            var result = new HashSet<string>(StringComparer.Ordinal)
+            {
+                HiveLineageRegistry.VanillaHiveWorkerId,
+                HiveLineageRegistry.VanillaHiveSoldierId,
+                HiveLineageRegistry.VanillaHivePrinceId,
+            };
+
+            foreach (var (raceId, caste) in _playableRaceToCaste)
+            {
+                if (caste != HiveCaste.Queen && !_unclonedThirdPartyRaceIds.Contains(raceId))
+                    result.Add(raceId);
+            }
+
+            foreach (string praeId in _playablePraetorianIds)
+                result.Add(praeId);
+
+            return [.. result.OrderBy(static id => id, StringComparer.Ordinal)];
+        }
+    }
+
     public IReadOnlyList<string> GetPlayableRaceIdsForHive(HiveId hive)
     {
         lock (_sync)
@@ -564,6 +589,22 @@ public sealed class HiveLineageData
             foreach (var (raceId, mappedCaste) in _playableRaceToCaste)
             {
                 if (mappedCaste == caste && _cloneToSourceRace.ContainsKey(raceId))
+                    result.Add(raceId);
+            }
+
+            result.Sort(StringComparer.Ordinal);
+            return result;
+        }
+    }
+
+    public IReadOnlyList<string> GetPlayableIdsByCaste(HiveCaste caste)
+    {
+        lock (_sync)
+        {
+            var result = new List<string>();
+            foreach (var (raceId, mappedCaste) in _playableRaceToCaste)
+            {
+                if (mappedCaste == caste && !_unclonedThirdPartyRaceIds.Contains(raceId))
                     result.Add(raceId);
             }
 
@@ -1181,13 +1222,12 @@ public static class HiveLineageRegistry
     };
 
     /// <summary>Resolves the NPC <see cref="HiveId"/> for an NPC character using its faction ID and race ID.</summary>
-    public static bool TryGetNpcHive(Meitou.Data.Gameplay.FactionRelations? relations, int factionIndex, string? raceId, out HiveId hive)
+    public static bool TryGetNpcHive(FactionRelations? relations, int factionIndex, string? raceId, out HiveId hive)
     {
         var active = Active;
-        bool hasKnownFaction = relations is not null && relations.Contains(factionIndex);
-        if (hasKnownFaction)
+        if (relations is not null && relations.Contains(factionIndex))
         {
-            string factionId = relations!.Factions[factionIndex].Id;
+            string factionId = relations.Factions[factionIndex].Id;
             if (s_hostileRogueHiveFactionIds.Contains(factionId))
             {
                 hive = default;
@@ -1238,26 +1278,81 @@ public static class HiveLineageRegistry
     {
         switch (raceId)
         {
-            case HiverRaceRegistry.WesternPraetorianId:
+            case HiverRaceRegistry.LegacySouthernWorkerId:
+                caste = HiveCaste.Worker;
+                preferredSourceIds = [HiverRaceRegistry.VanillaSouthernWorkerId];
+                builtInFallbackRaceId = HiverRaceRegistry.VanillaSouthernWorkerId;
+                return true;
+            case HiverRaceRegistry.LegacySouthernSoldierId:
+                caste = HiveCaste.Soldier;
+                preferredSourceIds = [HiverRaceRegistry.VanillaSouthernSoldierId];
+                builtInFallbackRaceId = HiverRaceRegistry.VanillaSouthernSoldierId;
+                return true;
+            case HiverRaceRegistry.LegacySouthernPrinceId:
+                caste = HiveCaste.Prince;
+                preferredSourceIds = [HiverRaceRegistry.VanillaSouthernPrinceId];
+                builtInFallbackRaceId = HiverRaceRegistry.VanillaSouthernPrinceId;
+                return true;
+            case HiverRaceRegistry.LegacyDeadhiveWorkerId:
+                caste = HiveCaste.Worker;
+                preferredSourceIds = [HiverRaceRegistry.VanillaDeadhiveWorkerId];
+                builtInFallbackRaceId = HiverRaceRegistry.VanillaDeadhiveWorkerId;
+                return true;
+            case HiverRaceRegistry.LegacyDeadhiveSoldierId:
+                caste = HiveCaste.Soldier;
+                preferredSourceIds = [HiverRaceRegistry.VanillaDeadhiveSoldierId];
+                builtInFallbackRaceId = HiverRaceRegistry.VanillaDeadhiveSoldierId;
+                return true;
+            case HiverRaceRegistry.LegacyDeadhivePrinceId:
+                caste = HiveCaste.Prince;
+                preferredSourceIds = [HiverRaceRegistry.VanillaDeadhivePrinceId];
+                builtInFallbackRaceId = HiverRaceRegistry.VanillaDeadhivePrinceId;
+                return true;
+            case HiverRaceRegistry.LegacyWesternPraetorianId:
+            case HiverRaceRegistry.HivesExpandedWesternPraetorianId:
                 caste = HiveCaste.Praetorian;
                 preferredSourceIds = [HiverRaceRegistry.HivesExpandedWesternPraetorianId];
                 builtInFallbackRaceId = VanillaHiveSoldierId;
                 return true;
-            case HiverRaceRegistry.SouthernPraetorianId:
+            case HiverRaceRegistry.LegacySouthernPraetorianId:
+            case HiverRaceRegistry.HivesExpandedSouthernPraetorianId:
                 caste = HiveCaste.Praetorian;
                 preferredSourceIds = [HiverRaceRegistry.HivesExpandedSouthernPraetorianId];
                 builtInFallbackRaceId = HiverRaceRegistry.SouthernSoldierId;
                 return true;
-            case HiverRaceRegistry.DeadhivePraetorianId:
+            case HiverRaceRegistry.LegacyDeadhivePraetorianId:
+            case HiverRaceRegistry.HivesExpandedDeadhivePraetorianId:
                 caste = HiveCaste.Praetorian;
                 preferredSourceIds = [HiverRaceRegistry.HivesExpandedDeadhivePraetorianId];
                 builtInFallbackRaceId = HiverRaceRegistry.DeadhiveSoldierId;
+                return true;
+            case PearlExecutorRaceId:
+                caste = HiveCaste.Praetorian;
+                preferredSourceIds = [PearlExecutorRaceId];
+                builtInFallbackRaceId = VanillaHiveSoldierId;
+                return true;
+            case "1535101-QueenRetexture.mod":
+                caste = HiveCaste.Queen;
+                preferredSourceIds = [HiverRaceRegistry.SouthernQueenId];
+                builtInFallbackRaceId = HiverRaceRegistry.SouthernQueenId;
+                return true;
+            case "1535099-QueenRetexture.mod":
+                caste = HiveCaste.Queen;
+                preferredSourceIds = [HiverRaceRegistry.DeadhiveQueenId];
+                builtInFallbackRaceId = HiverRaceRegistry.DeadhiveQueenId;
+                return true;
+            case "1535114-UnlockRaces.mod":
+                caste = HiveCaste.Queen;
+                preferredSourceIds = [HiverRaceRegistry.WesternQueenId];
+                builtInFallbackRaceId = HiverRaceRegistry.WesternQueenId;
                 return true;
         }
 
         foreach (var spec in ExternalSpecs)
         {
-            if (string.Equals(raceId, spec.CloneWorkerId, StringComparison.Ordinal))
+            if (string.Equals(raceId, spec.CloneWorkerId, StringComparison.Ordinal)
+                || string.Equals(raceId, spec.SourceWorkerId, StringComparison.Ordinal)
+                || spec.AlternateWorkerIds.Contains(raceId, StringComparer.Ordinal))
             {
                 caste = HiveCaste.Worker;
                 preferredSourceIds = CollectSources(spec.SourceWorkerId, spec.AlternateWorkerIds);
@@ -1265,7 +1360,9 @@ public static class HiveLineageRegistry
                 return true;
             }
 
-            if (string.Equals(raceId, spec.CloneSoldierId, StringComparison.Ordinal))
+            if (string.Equals(raceId, spec.CloneSoldierId, StringComparison.Ordinal)
+                || string.Equals(raceId, spec.SourceSoldierId, StringComparison.Ordinal)
+                || spec.AlternateSoldierIds.Contains(raceId, StringComparer.Ordinal))
             {
                 caste = HiveCaste.Soldier;
                 preferredSourceIds = CollectSources(spec.SourceSoldierId, spec.AlternateSoldierIds);
@@ -1273,7 +1370,9 @@ public static class HiveLineageRegistry
                 return true;
             }
 
-            if (string.Equals(raceId, spec.ClonePrinceId, StringComparison.Ordinal))
+            if (string.Equals(raceId, spec.ClonePrinceId, StringComparison.Ordinal)
+                || string.Equals(raceId, spec.SourcePrinceId, StringComparison.Ordinal)
+                || spec.AlternatePrinceIds.Contains(raceId, StringComparer.Ordinal))
             {
                 caste = HiveCaste.Prince;
                 preferredSourceIds = CollectSources(spec.SourcePrinceId, spec.AlternatePrinceIds);
@@ -1281,7 +1380,9 @@ public static class HiveLineageRegistry
                 return true;
             }
 
-            if (string.Equals(raceId, spec.CloneQueenId, StringComparison.Ordinal))
+            if (string.Equals(raceId, spec.CloneQueenId, StringComparison.Ordinal)
+                || string.Equals(raceId, spec.SourceQueenId, StringComparison.Ordinal)
+                || spec.AlternateQueenIds.Contains(raceId, StringComparer.Ordinal))
             {
                 caste = HiveCaste.Queen;
                 preferredSourceIds = CollectSources(spec.SourceQueenId, spec.AlternateQueenIds);
@@ -1289,7 +1390,9 @@ public static class HiveLineageRegistry
                 return true;
             }
 
-            if (string.Equals(raceId, spec.ClonePraetorianId, StringComparison.Ordinal))
+            if (string.Equals(raceId, spec.ClonePraetorianId, StringComparison.Ordinal)
+                || string.Equals(raceId, spec.SourcePraetorianId, StringComparison.Ordinal)
+                || spec.AlternatePraetorianIds.Contains(raceId, StringComparer.Ordinal))
             {
                 caste = HiveCaste.Praetorian;
                 preferredSourceIds = CollectSources(spec.SourcePraetorianId, spec.AlternatePraetorianIds);

@@ -37,7 +37,7 @@ public sealed class HiveSettings
     const string AcidImmunityHint = "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame.";
     const string ConsumeRawFoodsLabel = "Consume raw foods (meat, teeth, fish)";
     const string ConsumeRawFoodsHint = "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing.";
-    const string ExternalMasterHint = "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing.";
+    const string ExternalMasterHint = "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing.";
 
     // Runtime availability flags populated during IMod.Initialize (drive VisibleWhen; never persisted settings).
     public bool QueenRetextureAvailable { get; set; }
@@ -107,7 +107,6 @@ public sealed class HiveSettings
     public bool ShowNewbornRecoveryDuration => AllowQueenBirths && NewbornUnconsciousAfterBirth;
     public bool ShowAnyPraetorianBirthToggle => AnyQueenWithPraetorianAvailable && AllowQueenBirths;
     public bool ShowQueenNaturalArmour => JustAHiverModAvailable || UltimateHiveModAvailable;
-    public bool ShowHiverShellCompat => JustAHiverModAvailable || UltimateHiveModAvailable;
     public bool ShowUhmPraetorianHealth => UltimateHiveModAvailable && AnyPraetorianAvailable;
     public bool ShowUwePraetorianAttackSlots => UniversalWastelandExpansionAvailable && AnyPraetorianAvailable;
     public bool ShowPearlCompanionTraits => ShowPearlChildren && (PearlQueenAvailable || PearlPraetorianAvailable);
@@ -259,10 +258,15 @@ public sealed class HiveSettings
     public bool PlayableQueens { get; set; } = true;
 
     [Setting("Playable Praetorians",
-        Hint = "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live.",
+        Hint = "When On (default), giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live.",
         SubGroup = "Races",
         VisibleWhen = nameof(AnyPraetorianAvailable))]
     public bool PlayableHivesExpandedPraetorians { get; set; } = true;
+
+    [Setting("Standardize Hiver race names in character creation",
+        Hint = "When On (default), displays consistent Hiver race and race-group names on the New Game character creation screen (keeping Western Hive as 'Hive' and standardizing Southern, Deadhive, Praetorian, and external Hive labels). Does not alter in-game HUD names, plastic surgeon screens, dialogue, FCS records, or saves. Applies live.",
+        SubGroup = "Races")]
+    public bool StandardizeHiverRaceNames { get; set; } = true;
 
     // ==================== Global: Starts ====================
 
@@ -323,10 +327,10 @@ public sealed class HiveSettings
     public bool AllowHivesExpandedPraetorianBirths { get; set; } = true;
 
     [Setting("Queen unconscious after birth",
-        Hint = "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth.",
+        Hint = "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth.",
         SubGroup = "Birth",
         VisibleWhen = nameof(AllowQueenBirths))]
-    public bool QueenUnconsciousAfterBirth { get; set; } = true;
+    public bool QueenUnconsciousAfterBirth { get; set; } = false;
 
     [Setting("Queen recovery duration (s)",
         Hint = "Seconds a Queen remains unconscious after giving birth when Queen unconscious after birth is On (1–300 s, default 10 s). Applies live to the next birth.",
@@ -1066,29 +1070,11 @@ public sealed class HiveSettings
         VisibleWhen = nameof(UnlockedSubracesAvailable))]
     public bool UseUnlockedSubracesRoboticQueen { get; set; }
 
-    [Setting("Apply Just a Hiver Mod equipment slot unlocks",
-        Hint = "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing.",
-        SubGroup = "Compatibility — Just a Hiver Mod",
-        VisibleWhen = nameof(JustAHiverModAvailable))]
-    public bool ApplyJustAHiverModSlotUnlocks { get; set; } = true;
-
-    [Setting("Allow Hiver Shell helmets on Soldiers & Praetorians",
-        Hint = "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing.",
-        SubGroup = "Compatibility — Just a Hiver Mod",
-        VisibleWhen = nameof(ShowHiverShellCompat))]
-    public bool ApplyHiverShellHelmets { get; set; } = true;
-
     [Setting("Apply Hive Queen natural armour",
         Hint = "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), propagates Hiver Exoskeleton and Hiver Shell natural armour onto Playable Hivers' vanilla-derived Queens. Requires a game restart after changing.",
         SubGroup = "Compatibility — Just a Hiver Mod",
         VisibleWhen = nameof(ShowQueenNaturalArmour))]
     public bool ApplyHiverQueenNaturalArmour { get; set; } = true;
-
-    [Setting("Apply Praetorian fix shirt unlocks",
-        Hint = "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing.",
-        SubGroup = "Compatibility — Praetorian Fix",
-        VisibleWhen = nameof(PraetorianFixAvailable))]
-    public bool ApplyPraetorianFixShirtUnlocks { get; set; } = true;
 
     [Setting("Apply Praetorian fix body morph",
         Hint = "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing.",
@@ -1097,22 +1083,16 @@ public sealed class HiveSettings
     public bool ApplyPraetorianFixBodyMorph { get; set; } = true;
 
     [Setting("Apply UHM per-Hive weather immunities",
-        Hint = "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing.",
+        Hint = "Ultimate Hive Mod feature: when On (default), applies UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) across all matching Hiver races. When Off, restores clean base-game and source-mod weather immunities. Requires a game restart after changing.",
         SubGroup = "Compatibility — Ultimate Hive Mod",
         VisibleWhen = nameof(UltimateHiveModAvailable))]
     public bool UseUhmWeatherImmunities { get; set; } = true;
 
     [Setting("Apply UHM Hive & Queen stat rebalance",
-        Hint = "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing.",
+        Hint = "Ultimate Hive Mod feature: when On (default), applies UHM's Hive Queen self-healing/physiology and Western/Southern/Deadhive/Praetorian/external stat rebalance across all matching Hiver races. When Off, restores vanilla base-game and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing.",
         SubGroup = "Compatibility — Ultimate Hive Mod",
         VisibleWhen = nameof(UltimateHiveModAvailable))]
     public bool UseUhmHiveRebalance { get; set; } = true;
-
-    [Setting("Apply UHM equipment slot unlocks",
-        Hint = "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing.",
-        SubGroup = "Compatibility — Ultimate Hive Mod",
-        VisibleWhen = nameof(UltimateHiveModAvailable))]
-    public bool UseUhmSlotUnlocks { get; set; } = true;
 
     [Setting("Normalize Praetorian HP (UHM half-HP balance)",
         Hint = "Ultimate Hive Mod balance feature: when On (default), normalizes all registered playable Hive Praetorians to Ultimate Hive Mod's ~half-HP scale (300 Head / 250 Body standard, 250/200 Deadhive, 350/300 Dark Hive) regardless of load order. When Off, restores full Hives Expanded Praetorian HP (600/400/350 standard, 400/300/250 Deadhive, 500/400/350 Dark Hive) across all Praetorians. Requires a game restart after changing.",
@@ -1121,19 +1101,19 @@ public sealed class HiveSettings
     public bool UseUhmPraetorianHealth { get; set; } = true;
 
     [Setting("Apply UWE Hiver unarmed weapon (FISTS- hiver)",
-        Hint = "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing.",
+        Hint = "Universal Wasteland Expansion feature: when On (default), applies UWE's custom FISTS- hiver unarmed weapon across all UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing.",
         SubGroup = "Compatibility — Universal Wasteland Expansion",
         VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
     public bool UseUweHiverFists { get; set; } = true;
 
     [Setting("Apply UWE Soldier & Deadhive gas immunity",
-        Hint = "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing.",
+        Hint = "Universal Wasteland Expansion feature: when On (default), applies UWE's Gas weather immunity across Southern Soldier and Deadhive lineages. When Off, restores clean base-game weather immunities. Requires a game restart after changing.",
         SubGroup = "Compatibility — Universal Wasteland Expansion",
         VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
     public bool UseUweGasImmunity { get; set; } = true;
 
     [Setting("Apply UWE Hiver stat & anatomy overhaul",
-        Hint = "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing.",
+        Hint = "Universal Wasteland Expansion feature: when On (default), applies UWE's blood range, vision, anatomy HP/hit-chance, and Deadhive hunger/skills across all vanilla Hiver lineages. When Off, restores vanilla base-game attributes. Requires a game restart after changing.",
         SubGroup = "Compatibility — Universal Wasteland Expansion",
         VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
     public bool UseUweHiveRebalance { get; set; } = true;

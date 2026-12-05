@@ -42,7 +42,7 @@ public sealed class FogmenQueenStartTests
         Assert.Contains(start.Research, r => r.Id == ResearchGate.DefaultStartId);
         Assert.Contains(start.Research, r => r.Id == "47-PlayableHivers.mod");
         Assert.Equal(
-            ["38-PlayableHivers.mod", "39-PlayableHivers.mod", "40-PlayableHivers.mod", "41-PlayableHivers.mod"],
+            ["42027-rebirth.mod", "42031-rebirth.mod", "18915-small_changes_otto.mod", "41-PlayableHivers.mod"],
             start.ForceRace.Select(r => r.Id).ToArray());
         Assert.Contains(start.Squad, s => s.Id == SquadId);
 
@@ -65,11 +65,11 @@ public sealed class FogmenQueenStartTests
         var (_, queenStats, _) = bodyFactory.Create(queenRace, queenRecord, worldSeed: 42, characterKey: 1);
 
         var praetorianRecord = db.Find(StartPraetorianId)!;
-        var praetorianRace = db.Find("39-PlayableHivers.mod")!;
+        var praetorianRace = db.Find("42031-rebirth.mod")!;
         var (_, praetorianStats, _) = bodyFactory.Create(praetorianRace, praetorianRecord, worldSeed: 42, characterKey: 2);
 
         var droneRecord = db.Find(WorkerDroneId)!;
-        var droneRace = db.Find("38-PlayableHivers.mod")!;
+        var droneRace = db.Find("42027-rebirth.mod")!;
         var (_, droneStats, _) = bodyFactory.Create(droneRace, droneRecord, worldSeed: 42, characterKey: 3);
 
         foreach (var stat in StatsInfo.RecordStats)
@@ -83,11 +83,11 @@ public sealed class FogmenQueenStartTests
             Assert.Equal(1f, droneValue);
         }
 
-        // Birth templates must remain untouched at base stats.
+        // Birth templates must remain untouched at base stats (scaled only by each race's innate strength mult).
         var (_, birthQueenStats, _) = bodyFactory.Create(queenRace, db.Find(BirthQueenId)!, worldSeed: 42, characterKey: 4);
         var (_, birthPraetorianStats, _) = bodyFactory.Create(praetorianRace, db.Find(BirthPraetorianId)!, worldSeed: 42, characterKey: 5);
-        Assert.Equal(1f, birthQueenStats[StatsEnumerated.Strength]);
-        Assert.Equal(1f, birthPraetorianStats[StatsEnumerated.Strength]);
+        Assert.Equal(queenRace.GetFloat("strength", 1f), birthQueenStats[StatsEnumerated.Strength], precision: 3);
+        Assert.Equal(praetorianRace.GetFloat("strength", 1f), birthPraetorianStats[StatsEnumerated.Strength], precision: 3);
     }
 
     static string? ResolvePackagedModPath()

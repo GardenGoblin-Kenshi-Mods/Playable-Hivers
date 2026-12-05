@@ -249,7 +249,7 @@ public sealed class PlayableHiversLocalizationTests
                 // Verify dynamic Queen birth verbs and static Feed verb through UiHost.CharacterMenuVerbs.
                 using var testWorld = new MeitouTestWorld(publishSnapshots: true);
                 var queenRaceRecord = database.Find("33-PlayableHivers.mod");
-                var fogmanRaceRecord = database.Find("38-PlayableHivers.mod");
+                var fogmanRaceRecord = database.Find("42027-rebirth.mod");
                 Assert.NotNull(queenRaceRecord);
                 Assert.NotNull(fogmanRaceRecord);
 
@@ -477,7 +477,7 @@ public sealed class PlayableHiversLocalizationTests
     static ulong RunBirthNoticeAndCooldownScenario(PlayableHiversTranslator translator, out List<string> notices)
     {
         notices = [];
-        var settings = new HiveSettings { BirthCooldownHours = 4 };
+        var settings = new HiveSettings { BirthCooldownHours = 4, QueenUnconsciousAfterBirth = true };
         var bridge = new SettingsBridge(settings);
         var queenRace = new RaceData { StringId = "33-PlayableHivers.mod", Name = "Hive Queen" };
 
@@ -541,7 +541,7 @@ public sealed class PlayableHiversLocalizationTests
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false, translator: translator);
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
 
-        var fogRace = new RaceData { StringId = "38-PlayableHivers.mod", Name = "Deadhive Worker" };
+        var fogRace = new RaceData { StringId = PlayableHivers.Compatibility.HiverRaceRegistry.DeadhiveWorkerId, Name = "Deadhive Worker" };
         var humanRace = new RaceData { StringId = "human-test", Name = "Human" };
 
         var feeder = testWorld.SpawnPlayer("Fog", new Vector3(0f, 0f, 0f), race: fogRace);
@@ -656,7 +656,7 @@ public sealed class PlayableHiversLocalizationTests
         queenRace.Strings["description"] = "English queen desc";
         baseFile.Records.Add(queenRace);
 
-        baseFile.Records.Add(new FcsRecord { RecordType = FcsRecordType.Race, StringId = "38-PlayableHivers.mod", Name = "Deadhive Worker" });
+        baseFile.Records.Add(new FcsRecord { RecordType = FcsRecordType.Race, StringId = "42027-rebirth.mod", Name = "Deadhive Worker" });
         baseFile.Records.Add(new FcsRecord { RecordType = FcsRecordType.RaceGroup, StringId = "44-PlayableHivers.mod", Name = "Deadhive" });
 
         var phShopSee = new FcsRecord { RecordType = FcsRecordType.DialogueLine, StringId = "51-PlayableHivers.mod", Name = "DIALOGUE_LINE" };

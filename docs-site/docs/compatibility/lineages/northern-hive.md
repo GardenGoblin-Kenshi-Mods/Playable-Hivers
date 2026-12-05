@@ -18,7 +18,7 @@ All Northern Hive meshes, factions, caravans, starts, and campaigns belong to th
 
 ## Multi-mod correlation & priority order
 
-Because three popular mods can each introduce a Northern Hive, Playable Hivers correlates them into **one clean Northern Hive lineage** (`120`–`124-PlayableHivers.mod`) with zero duplicate race groups in character creation:
+Because three popular mods can each introduce a Northern Hive, Playable Hivers correlates them into **one clean Northern Hive lineage** (activating the winning source races directly in-place and synthesizing only newborn birth templates `125`–`129-PlayableHivers.mod`) with zero duplicate race groups in character creation:
 
 1. **Standalone `Northern Hive Race.mod`** (`3061446030`) — highest priority for Worker, Soldier, Prince, and Queen.
 2. **`Universal Wasteland Expansion.mod`** (`2142406806`) — second priority (full 5 castes including Queen and Praetorian).

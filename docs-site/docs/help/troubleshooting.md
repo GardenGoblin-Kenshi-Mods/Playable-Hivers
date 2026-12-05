@@ -22,10 +22,10 @@ When diagnosing unexpected behavior, launch Meitou Client with **`MEITOU_PLAYABL
 Inspect Meitou's `log.txt` for lines prefixed with `playable-hivers:` or `PlayableHivers:`:
 
 - Startup language detection (`language=<code>; translationsLoaded=<bool>`)
-- Detected external Workshop mods, companion patches, and cloned race IDs (`EditData` / `EditLateData`)
+- Detected external Workshop mods, companion patches, and direct base/external race activations (`EditData` / `EditLateData` / `ph-fcs`)
 - Queen birth requests, spawn IDs, editor handoffs, and post-editor KO commands
 - Predatory feeding starts, stops, and target validations
-- **`INCOMPATIBLE MOD DETECTED`** and save-recovery messages (these are logged **unconditionally**, even without `MEITOU_PLAYABLE_HIVERS_DEBUG=1`).
+- **`INCOMPATIBLE MOD DETECTED`**, legacy save-migration, and save-recovery messages (these are logged **unconditionally**, even without `MEITOU_PLAYABLE_HIVERS_DEBUG=1`).
 
 ## Common issues
 
