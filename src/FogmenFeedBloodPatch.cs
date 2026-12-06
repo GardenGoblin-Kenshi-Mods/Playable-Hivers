@@ -287,23 +287,26 @@ static class FogmenFeedBloodDrawnPatch
 {
     internal static MethodInfo? TargetMethod()
     {
-        var hostType = typeof(CharacterDrawList).Assembly.GetType("Meitou.Game.GameHost");
-        return hostType is null
-            ? null
-            : AccessTools.DeclaredMethod(
-                hostType,
-                "Drawn",
-                [
-                    typeof(CharacterSnapshot),
-                    typeof(CharacterAppearance),
-                    typeof(Vector3),
-                    typeof(float),
-                    typeof(IReadOnlyList<CharacterPose>),
-                    typeof(Quaternion?),
-                    typeof(BonePose),
-                    typeof(bool),
-                    typeof(bool),
-                ]);
+        var gameAssembly = typeof(CharacterDrawList).Assembly;
+        Type[] paramTypes =
+        [
+            typeof(CharacterSnapshot),
+            typeof(CharacterAppearance),
+            typeof(Vector3),
+            typeof(float),
+            typeof(IReadOnlyList<CharacterPose>),
+            typeof(Quaternion?),
+            typeof(BonePose),
+            typeof(bool),
+            typeof(bool),
+        ];
+
+        var feedType = gameAssembly.GetType("Meitou.Game.Host.WorldSync.CharacterFeed");
+        if (feedType is not null && AccessTools.DeclaredMethod(feedType, "Drawn", paramTypes) is { } feedMethod)
+            return feedMethod;
+
+        var hostType = gameAssembly.GetType("Meitou.Game.GameHost");
+        return hostType is null ? null : AccessTools.DeclaredMethod(hostType, "Drawn", paramTypes);
     }
 
     static bool Prepare() => TargetMethod() is not null;

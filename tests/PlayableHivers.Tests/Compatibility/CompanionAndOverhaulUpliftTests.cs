@@ -52,7 +52,7 @@ public sealed class CompanionAndOverhaulUpliftTests
         Assert.Contains(queenie.GetReferences("target race"), r => r.TargetStringId == HiverRaceRegistry.SouthernQueenId);
         Assert.Contains(queenie.GetReferences("target race"), r => r.TargetStringId == HiverRaceRegistry.DeadhiveQueenId);
 
-        // Opt-out Off: keeps PH baseline stats (hunger 3.0, speed 60/90)
+        // Opt-out Off: keeps base Queen's vanilla speed (player run-speed uplift applies per-character via ModifierTable)
         var dbOff = harness.Load(
             ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
@@ -64,8 +64,8 @@ public sealed class CompanionAndOverhaulUpliftTests
 
         var southQueenOff = dbOff.Find(HiverRaceRegistry.SouthernQueenId)!;
         Assert.Equal(3.0f, southQueenOff.GetFloat("hunger rate"));
-        Assert.Equal(60, southQueenOff.GetInt("speed min skill"));
-        Assert.Equal(90, southQueenOff.GetInt("speed max skill"));
+        Assert.Equal(20, southQueenOff.GetInt("speed min skill"));
+        Assert.Equal(30, southQueenOff.GetInt("speed max skill"));
     }
 
     [Fact]
@@ -102,9 +102,8 @@ public sealed class CompanionAndOverhaulUpliftTests
             userSettings: new Dictionary<string, bool> { ["ApplyHiverQueenNaturalArmour"] = false },
             cleanBase: cleanBase);
 
-        Assert.Empty(dbOff.Find(HiverRaceRegistry.WesternQueenId)!.GetReferences("natural armour"));
-        Assert.Empty(dbOff.Find(HiverRaceRegistry.SouthernQueenId)!.GetReferences("natural armour"));
-        Assert.Empty(dbOff.Find(HiverRaceRegistry.DeadhiveQueenId)!.GetReferences("natural armour"));
+        // With merged-data population, JHM's own edits on 57335 naturally remain intact without clobbering.
+        Assert.Contains(dbOff.Find(HiverRaceRegistry.WesternQueenId)!.GetReferences("natural armour"), r => r.TargetStringId == HiverExoskeletonId);
     }
 
     [Fact]

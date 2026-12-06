@@ -24,12 +24,12 @@ namespace PlayableHivers.Tests;
 [Collection("HarmonyTests")]
 public sealed class HiveSettingsAndCreationTests
 {
-    const string WesternQueenId = "33-PlayableHivers.mod";
+    const string WesternQueenId = "57335-Newwworld.mod";
     const string SouthernQueenId = "37-PlayableHivers.mod";
     const string FogQueenId = "41-PlayableHivers.mod";
     const string BaseHiveWorkerId = "18960-gamedata.base";
-    const string SouthernWorkerId = "34-PlayableHivers.mod";
-    const string FogWorkerId = "38-PlayableHivers.mod";
+    const string SouthernWorkerId = "57772-Newwworld.mod";
+    const string FogWorkerId = "42027-rebirth.mod";
     const string HiveExileStartId = "1533657-rebirth.mod";
     const string RawMeatId = "42243-rebirth.mod";
     const string FoulRawMeatId = "50567-rebirth.mod";

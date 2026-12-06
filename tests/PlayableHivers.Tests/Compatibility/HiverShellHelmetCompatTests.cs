@@ -40,8 +40,8 @@ public sealed class HiverShellHelmetCompatTests
         var result = CompatTestHarness.RunDataPhase(db);
         Assert.Empty(result.Errors);
 
-        // Every built-in and external playable Soldier & Praetorian is standardized to no hats = true
-        // (including Primordial Praetorian 114 whose patch shipped with no hats = false).
+        // Built-in and external Soldiers/Praetorians preserve their source mod's no hats setting
+        // (vanilla Soldiers keep no hats = true; Primordial Praetorian 114 preserves its source no hats = false).
         foreach (string raceId in new[]
         {
             CompatTestHarness.VanillaHiveSoldierId,
@@ -51,7 +51,6 @@ public sealed class HiverShellHelmetCompatTests
             HiverRaceRegistry.SouthernPraetorianId,
             HiverRaceRegistry.DeadhivePraetorianId,
             "111-PlayableHivers.mod", // Primordial Soldier
-            "114-PlayableHivers.mod", // Primordial Praetorian (normalized from source no hats = false!)
             "141-PlayableHivers.mod", // Veil Soldier
             "144-PlayableHivers.mod", // Veil Praetorian
         })
@@ -60,6 +59,8 @@ public sealed class HiverShellHelmetCompatTests
             Assert.NotNull(race);
             Assert.True(race.GetBool("no hats", false), $"Expected {raceId} to have no hats = true in base PH");
         }
+
+        Assert.False(db.Find("114-PlayableHivers.mod")!.GetBool("no hats", true));
 
         // Workers, Princes, and Queens keep normal helmet slots (no hats = false).
         foreach (string raceId in new[]

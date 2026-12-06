@@ -105,16 +105,9 @@ public static class PlayableHiversLocalisation
     {
         // Race group
         "44-PlayableHivers.mod",
-        // Core playable races (Western Queen, Southern Hive, Deadhive)
-        "33-PlayableHivers.mod",
-        "34-PlayableHivers.mod",
-        "35-PlayableHivers.mod",
-        "36-PlayableHivers.mod",
-        "37-PlayableHivers.mod",
-        "38-PlayableHivers.mod",
-        "39-PlayableHivers.mod",
-        "40-PlayableHivers.mod",
-        "41-PlayableHivers.mod",
+        // Runtime-created Queen races (base Queen and Southern/Deadhive drones use Kenshi's native translations)
+        HiverRaceRegistry.SouthernQueenId,
+        HiverRaceRegistry.DeadhiveQueenId,
         // Optional runtime-cloned Hives Expanded Praetorian races
         HiverRaceRegistry.WesternPraetorianId,
         HiverRaceRegistry.SouthernPraetorianId,
@@ -156,15 +149,8 @@ public static class PlayableHiversLocalisation
     /// <summary>Maps each cloned Playable Hivers race ID to its vanilla base source race ID for core-translated description passthrough.</summary>
     internal static readonly (string PlayableRaceId, string VanillaSourceRaceId)[] ClonedRaceSources =
     [
-        ("33-PlayableHivers.mod", "57335-Newwworld.mod"),
-        ("34-PlayableHivers.mod", "57772-Newwworld.mod"),
-        ("35-PlayableHivers.mod", "57771-Newwworld.mod"),
-        ("36-PlayableHivers.mod", "57770-Newwworld.mod"),
-        ("37-PlayableHivers.mod", "57335-Newwworld.mod"),
-        ("38-PlayableHivers.mod", "42027-rebirth.mod"),
-        ("39-PlayableHivers.mod", "42031-rebirth.mod"),
-        ("40-PlayableHivers.mod", "18915-small_changes_otto.mod"),
-        ("41-PlayableHivers.mod", "57335-Newwworld.mod"),
+        (HiverRaceRegistry.SouthernQueenId, HiverRaceRegistry.VanillaHiveQueenId),
+        (HiverRaceRegistry.DeadhiveQueenId, HiverRaceRegistry.VanillaHiveQueenId),
     ];
 
     /// <summary>

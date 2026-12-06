@@ -89,14 +89,14 @@ public sealed class HiveProstheticsCompatTests
         var savedQueen = testWorld.SpawnPlayer(
             "Cyber Queen",
             Vector3.Zero,
-            race: new RaceData { StringId = HiverRaceRegistry.VanillaHiveQueenId, Name = "Hive Queen", IsRobot = true });
-        savedQueen.Cold.Medical = new MedicalState([chest, rightArm]) { Hunger = 0f };
+            race: new RaceData { StringId = HiverRaceRegistry.UnlockedSubracesQueenId, Name = "Hive Queen", IsRobot = true });
+        savedQueen.Cold.Medical = new MedicalState([chest, rightArm]) { Hunger = 2.0f };
         savedQueen.Cold.Stats = new CharacterStats();
         savedQueen.Cold.Stats[StatsEnumerated.Dexterity] = 51f;
 
         Assert.True(savedQueen.Cold.Medical.HasProsthetics);
 
-        // Normalize on load -> converts from 57335 to 33 while keeping MedicalState, fitted prosthetic, damage, and stats intact.
+        // Normalize on load -> converts competing 1535114 to canonical 57335 while keeping MedicalState, fitted prosthetic, damage, and stats intact.
         normalizer.Ready(testWorld.World, fromSave: true);
 
         Assert.Equal(HiverRaceRegistry.WesternQueenId, savedQueen.Cold.Race?.StringId);
@@ -107,7 +107,7 @@ public sealed class HiveProstheticsCompatTests
         Assert.Equal(0.75f, savedQueen.Cold.Medical.Parts[1].ReplacementQuality);
         Assert.Equal(88f, savedQueen.Cold.Medical.Parts[0].Flesh);
         Assert.Equal(51f, savedQueen.Cold.Stats[StatsEnumerated.Dexterity]);
-        Assert.Equal(2.5f, savedQueen.Cold.Medical.Hunger, precision: 2);
+        Assert.Equal(2.0f, savedQueen.Cold.Medical.Hunger, precision: 2);
     }
 
     [Fact]

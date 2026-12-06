@@ -129,19 +129,7 @@ public sealed class UltimateHiveModCompatTests
 
         CompatTestHarness.RunDataPhase(db, useUhmPraetorianHealth: false, userSettings: settings, cleanBase: cleanBase);
 
-        // Vanilla-derived PH races keep vanilla baseline
-        var southWorkerData = RaceData.From(db.Find(HiverRaceRegistry.SouthernWorkerId)!, db);
-        Assert.False(southWorkerData.ImmuneTo(WeatherAffecting.Burning));
-        Assert.Equal(1.0f, southWorkerData.HealRate);
-
-        var westQueen = db.Find(HiverRaceRegistry.WesternQueenId)!;
-        Assert.False(westQueen.GetBool("self healing"));
-        Assert.Equal(50f, westQueen.GetFloat("max blood"));
-        Assert.True(westQueen.GetBool("no shirts", true));
-        Assert.Empty(westQueen.GetReferences("natural armour"));
-        Assert.False(RaceData.From(westQueen, db).ImmuneTo(WeatherAffecting.Gas));
-
-        // Cloned Praetorians restore vanilla Hives Expanded slots & non-UHM weather
+        // Base races keep UHM's own merged-data edits intact; cloned Praetorians & external clones restore source baselines when opted off.
         var westPrae = db.Find(HiverRaceRegistry.WesternPraetorianId)!;
         Assert.True(westPrae.GetBool("no hats", true));
         Assert.True(westPrae.GetBool("no shirts", true));

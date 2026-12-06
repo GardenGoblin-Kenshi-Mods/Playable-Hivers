@@ -19,6 +19,29 @@ static class BuildingModsCompat
     public const string CampfireCookingResearchId = "4999301-HiveBuildings.mod";
     public const string HoserHiveHutBuildingId = "5007294-Hoser_Hive_Buildings.mod";
 
+    const int DefaultHiveBuildingMaterials = 16;
+    const string WesternHiveGroupId = "42901-rebirth.mod";
+
+    static readonly string[] VanillaHiveBuildingIds =
+    [
+        "40599-Newwworld.mod", // Hive Commune Hut
+        "96344-Dialogue.mod",  // Hive Queen Hut
+        "40615-Newwworld.mod", // HIVE Door A
+        "40618-Newwworld.mod", // HIVE Door B
+        "40619-Newwworld.mod", // HIVE Door C
+        "62859-Newwworld.mod", // Hive Queen Throne
+    ];
+
+    static readonly string[] LeakedOtherHiveRaceIds =
+    [
+        HiverRaceRegistry.VanillaSouthernPrinceId,
+        HiverRaceRegistry.VanillaSouthernSoldierId,
+        HiverRaceRegistry.VanillaSouthernWorkerId,
+        HiverRaceRegistry.VanillaDeadhivePrinceId,
+        HiverRaceRegistry.VanillaDeadhiveSoldierId,
+        HiverRaceRegistry.VanillaDeadhiveWorkerId,
+    ];
+
     /// <summary>Returns whether <c>HiveBuildings.mod</c> is actually loaded (header-gated).</summary>
     public static bool IsHiveBuildingsPresent(GameDatabase data) =>
         CompatEditSession.HasModHeaderOrFallback(
@@ -33,7 +56,11 @@ static class BuildingModsCompat
             HoserHiveBuildingsModFile,
             static db => db.Find(HoserHiveHutBuildingId) is { Type: FcsRecordType.Building });
 
-    /// <summary>Records detected Hive building mods in <see cref="CompatEditSession.Lineages"/> during <c>EditLateData</c>.</summary>
+    /// <summary>
+    /// Records detected Hive building mods in <see cref="CompatEditSession.Lineages"/> during <c>EditLateData</c>,
+    /// assigns the fallback <c>build materials = 16</c> only to vanilla Hive buildings that no other mod priced,
+    /// and cleans any cross-group Southern/Deadhive leaks out of the Western <c>Hive</c> race group regardless of load order.
+    /// </summary>
     public static void EditLateData(CompatEditSession session)
     {
         bool hasHiveBuildings = IsHiveBuildingsPresent(session.Data);
@@ -41,6 +68,35 @@ static class BuildingModsCompat
 
         session.Lineages.HasHiveBuildingsMod = hasHiveBuildings;
         session.Lineages.HasHoserHiveBuildingsMod = hasHoser;
+
+        int pricedBuildings = 0;
+        foreach (string buildingId in VanillaHiveBuildingIds)
+        {
+            if (session.Data.Find(buildingId) is not { Type: FcsRecordType.Building } building)
+                continue;
+
+            if (building.GetInt("build materials", 0) > 0)
+                continue;
+
+            session.GetOrEdit(buildingId).Ints["build materials"] = DefaultHiveBuildingMaterials;
+            pricedBuildings++;
+        }
+
+        int strippedLeaks = 0;
+        if (session.Data.Find(WesternHiveGroupId) is { Type: FcsRecordType.RaceGroup })
+        {
+            foreach (string leakedRaceId in LeakedOtherHiveRaceIds)
+            {
+                if (session.TryRemoveReference(WesternHiveGroupId, "races", leakedRaceId))
+                    strippedLeaks++;
+            }
+        }
+
+        if (pricedBuildings > 0 || strippedLeaks > 0)
+        {
+            session.Log(FormattableString.Invariant(
+                $"compat BuildingMods: set fallback build materials on {pricedBuildings} unpriced Hive building(s); stripped {strippedLeaks} cross-group race leak(s) from Western Hive"));
+        }
 
         if (hasHiveBuildings)
         {

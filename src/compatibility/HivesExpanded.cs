@@ -136,7 +136,6 @@ static class HivesExpanded
                 var clone = session.AddRecord(spec.PlayableRaceId, FcsRecordType.Race, spec.DisplayName);
                 HiverRaceData.CopyFields(source, clone);
                 clone.Bools["playable"] = true;
-                clone.Bools["no hats"] = true;
                 if (spec.Hive == HiveId.Western)
                     RepairHiveLifeHijackedWesternHead(session, clone);
                 HiverRaceData.EnsureAcidWeatherImmunity(clone);

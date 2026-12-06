@@ -248,15 +248,15 @@ public sealed class PlayableHiversLocalizationTests
 
                 // Verify dynamic Queen birth verbs and static Feed verb through UiHost.CharacterMenuVerbs.
                 using var testWorld = new MeitouTestWorld(publishSnapshots: true);
-                var queenRaceRecord = database.Find("33-PlayableHivers.mod");
-                var fogmanRaceRecord = database.Find("38-PlayableHivers.mod");
+                var queenRaceRecord = database.Find("57335-Newwworld.mod");
+                var fogmanRaceRecord = database.Find("42027-rebirth.mod");
                 Assert.NotNull(queenRaceRecord);
                 Assert.NotNull(fogmanRaceRecord);
 
                 var queen = testWorld.SpawnPlayer(
                     "Queen",
                     new Vector3(10f, 0f, 10f),
-                    race: new RaceData { StringId = "33-PlayableHivers.mod", Name = "Hive Queen" },
+                    race: new RaceData { StringId = "57335-Newwworld.mod", Name = "Hive Queen" },
                     appearance: new CharacterAppearance { Race = queenRaceRecord });
                 var feeder = testWorld.SpawnPlayer(
                     "Fogman",
@@ -337,7 +337,7 @@ public sealed class PlayableHiversLocalizationTests
 
                 // Verify ShownText.Record localization for races, race groups, starts, research, and passthroughs.
                 string shownDeadhiveGroup = ShownText.Record("44-PlayableHivers.mod", "Deadhive");
-                string shownQueenRace = ShownText.Record("33-PlayableHivers.mod", "Hive Queen");
+                string shownQueenRace = ShownText.Record("37-PlayableHivers.mod", "Southern Hive Queen");
                 string shownStartName = ShownText.Record("15-PlayableHivers.mod", "Exiled Queen");
                 string shownStartDesc = ShownText.Record(
                     "15-PlayableHivers.mod",
@@ -348,7 +348,7 @@ public sealed class PlayableHiversLocalizationTests
                 if (expectModTranslations)
                 {
                     Assert.NotEqual("Deadhive", shownDeadhiveGroup);
-                    Assert.NotEqual("Hive Queen", shownQueenRace);
+                    Assert.NotEqual("Southern Hive Queen", shownQueenRace);
                     Assert.NotEqual("Exiled Queen", shownStartName);
                     Assert.NotEqual(
                         "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish.",
@@ -358,7 +358,7 @@ public sealed class PlayableHiversLocalizationTests
                 else
                 {
                     Assert.Equal("Deadhive", shownDeadhiveGroup);
-                    Assert.Equal("Hive Queen", shownQueenRace);
+                    Assert.Equal("Southern Hive Queen", shownQueenRace);
                     Assert.Equal("Exiled Queen", shownStartName);
                     Assert.Equal("Hive Buildings", shownResearchName);
                 }
@@ -367,7 +367,7 @@ public sealed class PlayableHiversLocalizationTests
                 Assert.Equal("CORE_TRANSLATED_CATEGORY", ShownText.Record("47-PlayableHivers.mod", "Core", "category"));
                 Assert.Equal("CORE_TRANSLATED_DIFFICULTY", ShownText.Record("15-PlayableHivers.mod", "Default", "difficulty"));
                 Assert.Equal("CORE_TRANSLATED_STYLE", ShownText.Record("15-PlayableHivers.mod", "RPG", "style"));
-                Assert.Equal("CORE_TRANSLATED_QUEEN_DESC", ShownText.Record("33-PlayableHivers.mod", "English queen desc", "description"));
+                Assert.Equal("CORE_TRANSLATED_QUEEN_DESC", ShownText.Record("37-PlayableHivers.mod", "English queen desc", "description"));
 
                 // Vanilla Western Hive shopkeeper rejection lines reuse official core translations directly from context.Data.
                 Assert.Equal(
@@ -479,7 +479,7 @@ public sealed class PlayableHiversLocalizationTests
         notices = [];
         var settings = new HiveSettings { BirthCooldownHours = 4 };
         var bridge = new SettingsBridge(settings);
-        var queenRace = new RaceData { StringId = "33-PlayableHivers.mod", Name = "Hive Queen" };
+        var queenRace = new RaceData { StringId = "57335-Newwworld.mod", Name = "Hive Queen" };
 
         CharacterId SpawnStub(World world, int squadId, string recordId, Vector2 pos)
         {
@@ -541,7 +541,7 @@ public sealed class PlayableHiversLocalizationTests
         var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false, translator: translator);
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
 
-        var fogRace = new RaceData { StringId = "38-PlayableHivers.mod", Name = "Deadhive Worker" };
+        var fogRace = new RaceData { StringId = "42027-rebirth.mod", Name = "Deadhive Worker" };
         var humanRace = new RaceData { StringId = "human-test", Name = "Human" };
 
         var feeder = testWorld.SpawnPlayer("Fog", new Vector3(0f, 0f, 0f), race: fogRace);
@@ -652,11 +652,11 @@ public sealed class PlayableHiversLocalizationTests
         baseFile.Records.Add(vanillaRoboTalk);
 
         // Playable Hivers mod records
-        var queenRace = new FcsRecord { RecordType = FcsRecordType.Race, StringId = "33-PlayableHivers.mod", Name = "Hive Queen" };
+        var queenRace = new FcsRecord { RecordType = FcsRecordType.Race, StringId = "37-PlayableHivers.mod", Name = "Southern Hive Queen" };
         queenRace.Strings["description"] = "English queen desc";
         baseFile.Records.Add(queenRace);
 
-        baseFile.Records.Add(new FcsRecord { RecordType = FcsRecordType.Race, StringId = "38-PlayableHivers.mod", Name = "Deadhive Worker" });
+        baseFile.Records.Add(new FcsRecord { RecordType = FcsRecordType.Race, StringId = "42027-rebirth.mod", Name = "Deadhive Worker" });
         baseFile.Records.Add(new FcsRecord { RecordType = FcsRecordType.RaceGroup, StringId = "44-PlayableHivers.mod", Name = "Deadhive" });
 
         var phShopSee = new FcsRecord { RecordType = FcsRecordType.DialogueLine, StringId = "51-PlayableHivers.mod", Name = "DIALOGUE_LINE" };

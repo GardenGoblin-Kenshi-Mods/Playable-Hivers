@@ -14,7 +14,7 @@ namespace PlayableHivers.Tests;
 
 public sealed class QueenBirthModalTests
 {
-    const string WesternQueenRaceId = "33-PlayableHivers.mod";
+    const string WesternQueenRaceId = "57335-Newwworld.mod";
     const string DeadhiveQueenRaceId = "41-PlayableHivers.mod";
 
     static readonly IReadOnlyDictionary<string, UiRect> DefaultSlots = new Dictionary<string, UiRect>(StringComparer.Ordinal)

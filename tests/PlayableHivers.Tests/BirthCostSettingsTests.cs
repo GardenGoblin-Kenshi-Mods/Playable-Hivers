@@ -17,7 +17,7 @@ namespace PlayableHivers.Tests;
 /// <summary>Verifies birth-cost and Deadhive scaling sliders propagate live to UI verbs and <see cref="BirthSystem"/>.</summary>
 public sealed class BirthCostSettingsTests
 {
-    const string WesternQueenRaceId = "33-PlayableHivers.mod";
+    const string WesternQueenRaceId = "57335-Newwworld.mod";
     const string DeadhiveQueenRaceId = QueenProfile.DeadhiveQueenRaceId;
 
     [Fact]

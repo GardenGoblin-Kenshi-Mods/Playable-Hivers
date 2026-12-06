@@ -14,6 +14,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// natural armour JHM &lt;-&gt; UHM, Deadhive/Praetorian shirt unlocks, Human Teeth diet Unlocked Subraces &lt;-&gt; UWE,
 /// 5-way race unlockers, and Dark Hive Hives Expanded armor compatibility).
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class DuplicateAndFallbackProviderTests
 {
     const string NorthernStandaloneGroupId = "10-Northern Hive Race.mod";

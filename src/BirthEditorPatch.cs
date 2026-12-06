@@ -21,6 +21,7 @@ static class BirthEditorGate
 
     sealed class EditorHostAccessor
     {
+        public FieldInfo? FeedHostField { get; }
         public FieldInfo? PlayerField { get; }
         public PropertyInfo? CharacterEditorProperty { get; }
         public PropertyInfo? EditorOpenProperty { get; }
@@ -36,19 +37,30 @@ static class BirthEditorGate
         {
             var gameAssembly = typeof(CharacterDrawList).Assembly;
             var hostType = gameAssembly.GetType("Meitou.Game.GameHost");
+            var feedType = gameAssembly.GetType("Meitou.Game.Host.WorldSync.CharacterFeed");
             var playerType = gameAssembly.GetType("Meitou.Game.PlayerInterface");
             var editorPanelType = gameAssembly.GetType("Meitou.Game.Editor.CharacterEditorPanel");
 
+            FeedHostField = feedType is null || hostType is null
+                ? null
+                : feedType.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+                    .FirstOrDefault(field => field.FieldType == hostType);
             PlayerField = hostType?.GetField("Player", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             CharacterEditorProperty = playerType?.GetProperty("CharacterEditor", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             EditorOpenProperty = editorPanelType?.GetProperty("EditorOpen", BindingFlags.Instance | BindingFlags.Public);
             EditorCharactersProperty = editorPanelType?.GetProperty("EditorCharacters", BindingFlags.Instance | BindingFlags.Public);
         }
 
-        public bool TryCheckCharacterInEditor(object? gameHost, CharacterId characterId, out bool isInEditor)
+        public bool TryCheckCharacterInEditor(object? hostOrFeed, CharacterId characterId, out bool isInEditor)
         {
             isInEditor = false;
-            if (gameHost is null || !IsReady)
+            if (hostOrFeed is null || !IsReady)
+                return false;
+
+            object? gameHost = FeedHostField is not null && FeedHostField.DeclaringType?.IsInstanceOfType(hostOrFeed) == true
+                ? FeedHostField.GetValue(hostOrFeed)
+                : hostOrFeed;
+            if (gameHost is null)
                 return false;
 
             object? player = PlayerField?.GetValue(gameHost);
@@ -241,23 +253,26 @@ static class BirthEditorDrawnPatch
 {
     internal static MethodInfo? TargetMethod()
     {
-        var hostType = typeof(CharacterDrawList).Assembly.GetType("Meitou.Game.GameHost");
-        return hostType is null
-            ? null
-            : AccessTools.DeclaredMethod(
-                hostType,
-                "Drawn",
-                [
-                    typeof(CharacterSnapshot),
-                    typeof(CharacterAppearance),
-                    typeof(Vector3),
-                    typeof(float),
-                    typeof(IReadOnlyList<CharacterPose>),
-                    typeof(Quaternion?),
-                    typeof(BonePose),
-                    typeof(bool),
-                    typeof(bool),
-                ]);
+        var gameAssembly = typeof(CharacterDrawList).Assembly;
+        Type[] paramTypes =
+        [
+            typeof(CharacterSnapshot),
+            typeof(CharacterAppearance),
+            typeof(Vector3),
+            typeof(float),
+            typeof(IReadOnlyList<CharacterPose>),
+            typeof(Quaternion?),
+            typeof(BonePose),
+            typeof(bool),
+            typeof(bool),
+        ];
+
+        var feedType = gameAssembly.GetType("Meitou.Game.Host.WorldSync.CharacterFeed");
+        if (feedType is not null && AccessTools.DeclaredMethod(feedType, "Drawn", paramTypes) is { } feedMethod)
+            return feedMethod;
+
+        var hostType = gameAssembly.GetType("Meitou.Game.GameHost");
+        return hostType is null ? null : AccessTools.DeclaredMethod(hostType, "Drawn", paramTypes);
     }
 
     static bool Prepare() => TargetMethod() is not null;

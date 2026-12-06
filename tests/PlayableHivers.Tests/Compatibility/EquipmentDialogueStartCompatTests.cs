@@ -170,15 +170,15 @@ public sealed class EquipmentDialogueStartCompatTests
         // Occupy slot 0 with a character that is then removed so Characters.Count < Characters.HighWater.
         var removed = testWorld.SpawnNpc("Removed Corpse", Vector3.Zero);
         var playerHiver = testWorld.SpawnPlayer(
-            "High Slot Southern Worker",
+            "High Slot Unlocked Subraces Queen",
             new Vector3(5f, 0f, 0f),
-            race: new RaceData { StringId = HiverRaceRegistry.VanillaSouthernWorkerId, Name = "Hive Worker Drone South" });
+            race: new RaceData { StringId = HiverRaceRegistry.UnlockedSubracesQueenId, Name = "Hive Queen" });
         testWorld.World.Characters.Remove(removed.Id);
 
         Assert.True(testWorld.World.Characters.Count < testWorld.World.Characters.HighWater);
 
         int converted = HiverCompatNormalizationSystem.NormalizePlayerCharacters(testWorld.World, popData);
         Assert.Equal(1, converted);
-        Assert.Equal(HiverRaceRegistry.SouthernWorkerId, playerHiver.Cold.Race?.StringId);
+        Assert.Equal(HiverRaceRegistry.WesternQueenId, playerHiver.Cold.Race?.StringId);
     }
 }

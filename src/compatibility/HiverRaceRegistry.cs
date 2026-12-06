@@ -59,15 +59,26 @@ public static class HiverRaceRegistry
     public const string VanillaDeadhiveSoldierId = "42031-rebirth.mod";
     public const string VanillaDeadhivePrinceId = "18915-small_changes_otto.mod";
 
-    public const string WesternQueenId = "33-PlayableHivers.mod";
-    public const string SouthernWorkerId = "34-PlayableHivers.mod";
-    public const string SouthernSoldierId = "35-PlayableHivers.mod";
-    public const string SouthernPrinceId = "36-PlayableHivers.mod";
+    // Canonical playable race IDs: base-game races used directly for Western Queen and Southern/Deadhive
+    // drones; runtime-created copies only for Southern Hive Queen (37) and Deadhive Queen (41).
+    public const string WesternQueenId = VanillaHiveQueenId;
+    public const string SouthernWorkerId = VanillaSouthernWorkerId;
+    public const string SouthernSoldierId = VanillaSouthernSoldierId;
+    public const string SouthernPrinceId = VanillaSouthernPrinceId;
     public const string SouthernQueenId = "37-PlayableHivers.mod";
-    public const string DeadhiveWorkerId = "38-PlayableHivers.mod";
-    public const string DeadhiveSoldierId = "39-PlayableHivers.mod";
-    public const string DeadhivePrinceId = "40-PlayableHivers.mod";
+    public const string DeadhiveWorkerId = VanillaDeadhiveWorkerId;
+    public const string DeadhiveSoldierId = VanillaDeadhiveSoldierId;
+    public const string DeadhivePrinceId = VanillaDeadhivePrinceId;
     public const string DeadhiveQueenId = "41-PlayableHivers.mod";
+
+    // Retired legacy 0.1.1 cloned race IDs remapped onto base races on save load.
+    public const string LegacyWesternQueenId = "33-PlayableHivers.mod";
+    public const string LegacySouthernWorkerId = "34-PlayableHivers.mod";
+    public const string LegacySouthernSoldierId = "35-PlayableHivers.mod";
+    public const string LegacySouthernPrinceId = "36-PlayableHivers.mod";
+    public const string LegacyDeadhiveWorkerId = "38-PlayableHivers.mod";
+    public const string LegacyDeadhiveSoldierId = "39-PlayableHivers.mod";
+    public const string LegacyDeadhivePrinceId = "40-PlayableHivers.mod";
 
     // Runtime-cloned Hives Expanded Praetorian race IDs (created only when Hiver_Expansion is present).
     public const string WesternPraetorianId = "68-PlayableHivers.mod";
@@ -84,63 +95,16 @@ public static class HiverRaceRegistry
 
     static readonly HiverRaceMapping[] s_mappings =
     [
-        // Vanilla NPC Hivers (also unlocked by Playable Races Unlocked / Unlocked Subraces).
+        // Base Hive Queen: used directly for Western Queen (not suppressed in creation);
+        // propagates equipment/dialogue/start rules to Southern Queen (37) and Deadhive Queen (41).
         new(
             VanillaHiveQueenId,
             WesternQueenId,
-            [WesternQueenId, SouthernQueenId, DeadhiveQueenId],
+            [SouthernQueenId, DeadhiveQueenId],
             HiveFamily.Western,
             HiveCaste.Queen,
-            SuppressInCreation: true,
+            SuppressInCreation: false,
             Hive: HiveId.Western),
-        new(
-            VanillaSouthernWorkerId,
-            SouthernWorkerId,
-            [SouthernWorkerId],
-            HiveFamily.Southern,
-            HiveCaste.Worker,
-            SuppressInCreation: true,
-            Hive: HiveId.Southern),
-        new(
-            VanillaSouthernSoldierId,
-            SouthernSoldierId,
-            [SouthernSoldierId],
-            HiveFamily.Southern,
-            HiveCaste.Soldier,
-            SuppressInCreation: true,
-            Hive: HiveId.Southern),
-        new(
-            VanillaSouthernPrinceId,
-            SouthernPrinceId,
-            [SouthernPrinceId],
-            HiveFamily.Southern,
-            HiveCaste.Prince,
-            SuppressInCreation: true,
-            Hive: HiveId.Southern),
-        new(
-            VanillaDeadhiveWorkerId,
-            DeadhiveWorkerId,
-            [DeadhiveWorkerId],
-            HiveFamily.Deadhive,
-            HiveCaste.Worker,
-            SuppressInCreation: true,
-            Hive: HiveId.Deadhive),
-        new(
-            VanillaDeadhiveSoldierId,
-            DeadhiveSoldierId,
-            [DeadhiveSoldierId],
-            HiveFamily.Deadhive,
-            HiveCaste.Soldier,
-            SuppressInCreation: true,
-            Hive: HiveId.Deadhive),
-        new(
-            VanillaDeadhivePrinceId,
-            DeadhivePrinceId,
-            [DeadhivePrinceId],
-            HiveFamily.Deadhive,
-            HiveCaste.Prince,
-            SuppressInCreation: true,
-            Hive: HiveId.Deadhive),
 
         // Unlocked Subraces competing playable Queen.
         new(

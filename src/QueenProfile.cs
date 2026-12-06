@@ -23,7 +23,7 @@ public sealed record QueenProfile(
     public const string DeadhiveQueenRaceId = "41-PlayableHivers.mod";
 
     internal static readonly QueenProfile WesternDefault = new(
-        "33-PlayableHivers.mod",
+        HiverRaceRegistry.WesternQueenId,
         "12-PlayableHivers.mod",
         "10-PlayableHivers.mod",
         "11-PlayableHivers.mod",

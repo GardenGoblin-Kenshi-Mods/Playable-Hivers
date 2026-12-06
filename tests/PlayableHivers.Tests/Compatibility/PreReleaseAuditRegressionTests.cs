@@ -278,15 +278,15 @@ public sealed class PreReleaseAuditRegressionTests
         var run = CompatTestHarness.RunDataPhase(db);
         Assert.Empty(run.Errors);
 
+        // Runtime-created Southern (37) and Deadhive (41) Queens keep robotic trait and ensure positive hunger rate.
         foreach (string queenId in new[]
         {
-            HiverRaceRegistry.WesternQueenId,
             HiverRaceRegistry.SouthernQueenId,
             HiverRaceRegistry.DeadhiveQueenId,
         })
         {
             var queen = db.Find(queenId)!;
-            Assert.False(queen.GetBool("is robot", true));
+            Assert.True(queen.GetBool("is robot", false));
             Assert.Equal(3.0f, queen.GetFloat("hunger rate", 0f), precision: 2);
         }
     }

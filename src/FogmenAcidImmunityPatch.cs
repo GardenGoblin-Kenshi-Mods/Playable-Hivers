@@ -7,12 +7,9 @@ using PlayableHivers.Compatibility;
 namespace PlayableHivers;
 
 /// <summary>
-/// Evaluates each Hive's live <c>Acid immunity</c> setting bidirectionally during weather checks.
-/// Grants or removes <see cref="WeatherAffecting.Acid"/> immunity live midgame for every mapped playable
-/// Hive lineage without altering non-acid weather immunities (<c>DustStorm</c>, <c>Burning</c>, <c>Gas</c>)
-/// or unmapped non-Hiver races.
+/// Legacy Harmony patch retired in favor of <see cref="HiverModifierSystem"/> using MeitouClient's
+/// native <see cref="Meitou.Simulation.Bodies.ModifierTable"/>. Kept as a non-patched helper for test compatibility.
 /// </summary>
-[HarmonyPatch]
 static class FogmenAcidImmunityPatch
 {
     static SettingsBridge? _bridge;

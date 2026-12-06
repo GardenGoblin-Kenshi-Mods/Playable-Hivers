@@ -41,9 +41,21 @@ static class SavedHiverRecoveryRuntime
             s_pendingRecoveredCount = 0;
     }
 
+    static readonly Dictionary<string, string> s_legacyBaseRaceMigration = new(StringComparer.Ordinal)
+    {
+        [HiverRaceRegistry.LegacyWesternQueenId] = HiverRaceRegistry.VanillaHiveQueenId,
+        [HiverRaceRegistry.LegacySouthernWorkerId] = HiverRaceRegistry.VanillaSouthernWorkerId,
+        [HiverRaceRegistry.LegacySouthernSoldierId] = HiverRaceRegistry.VanillaSouthernSoldierId,
+        [HiverRaceRegistry.LegacySouthernPrinceId] = HiverRaceRegistry.VanillaSouthernPrinceId,
+        [HiverRaceRegistry.LegacyDeadhiveWorkerId] = HiverRaceRegistry.VanillaDeadhiveWorkerId,
+        [HiverRaceRegistry.LegacyDeadhiveSoldierId] = HiverRaceRegistry.VanillaDeadhiveSoldierId,
+        [HiverRaceRegistry.LegacyDeadhivePrinceId] = HiverRaceRegistry.VanillaDeadhivePrinceId,
+    };
+
     /// <summary>
     /// Inspects <paramref name="savedCharacter"/> before <c>SavedCharacters.Read</c> resolves its record and race.
-    /// Rewrites missing dynamic PH birth <c>RecordId</c> and missing dynamic PH <c>Appearance.race</c> onto the best
+    /// Migrates retired v0.1.1 cloned race IDs (<c>33</c>-<c>36</c>, <c>38</c>-<c>40</c>) onto their base-game races,
+    /// and rewrites missing dynamic PH birth <c>RecordId</c> and missing dynamic PH <c>Appearance.race</c> onto the best
     /// surviving race in <paramref name="database"/>, preserving all stats, injuries, prosthetics, and inventory.
     /// Returns <c>true</c> if any field was recovered.
     /// </summary>
@@ -53,6 +65,7 @@ static class SavedHiverRecoveryRuntime
             return false;
 
         bool recovered = false;
+        bool recoveredRemovedMod = false;
 
         // 1. Recover missing dynamic birth CHARACTER record (71-73, 105-199) before SavedCharacters.RecordOf turns it into 136-gamedata.quack.
         if (!string.IsNullOrEmpty(savedCharacter.RecordId)
@@ -63,44 +76,60 @@ static class SavedHiverRecoveryRuntime
             string missingCharId = savedCharacter.RecordId;
             savedCharacter.RecordId = fallbackCharId;
             recovered = true;
+            recoveredRemovedMod = true;
             string msg = FormattableString.Invariant(
                 $"save recovery: character '{savedCharacter.Name}' birth record '{missingCharId}' is missing (mod removed or disabled); recovered using '{fallbackCharId}' with stats/medical/inventory intact");
             s_logError?.Invoke(msg);
             note?.Invoke(msg);
         }
 
-        // 2. Recover missing dynamic cloned RACE (68-70, 100-199) in Appearance.References["race"].
+        // 2. Migrate retired v0.1.1 cloned race IDs (33-36, 38-40) onto base-game races, or recover missing
+        //    dynamic cloned RACE (68-70, 100-199) in Appearance.References["race"].
         if (savedCharacter.Appearance is { } appearance
             && appearance.References.TryGetValue("race", out var raceRefs)
             && raceRefs.Count > 0)
         {
             string savedRaceId = raceRefs[0].TargetStringId;
-            if (!string.IsNullOrEmpty(savedRaceId)
-                && database.Find(savedRaceId) is null
-                && HiveLineageRegistry.TryResolveDynamicRaceRecovery(
-                    savedRaceId,
-                    out _,
-                    out string[] preferredSourceIds,
-                    out string builtInFallbackRaceId))
+            if (!string.IsNullOrEmpty(savedRaceId) && database.Find(savedRaceId) is null)
             {
-                string? replacementRaceId = ResolveBestSurvivingRace(database, preferredSourceIds, builtInFallbackRaceId);
-                if (replacementRaceId is not null)
+                if (s_legacyBaseRaceMigration.TryGetValue(savedRaceId, out string? baseRaceId)
+                    && database.Find(baseRaceId) is { Type: FcsRecordType.Race })
                 {
                     raceRefs[0] = new FcsReference(
-                        replacementRaceId,
+                        baseRaceId,
                         raceRefs[0].Value0,
                         raceRefs[0].Value1,
                         raceRefs[0].Value2);
                     recovered = true;
-                    string msg = FormattableString.Invariant(
-                        $"save recovery: character '{savedCharacter.Name}' race '{savedRaceId}' is missing (mod removed or compatibility toggle Off); recovered onto '{replacementRaceId}' with stats/medical/prosthetics/inventory intact");
-                    s_logError?.Invoke(msg);
-                    note?.Invoke(msg);
+                    note?.Invoke(FormattableString.Invariant(
+                        $"save migration: character '{savedCharacter.Name}' legacy race '{savedRaceId}' migrated onto base race '{baseRaceId}'"));
+                }
+                else if (HiveLineageRegistry.TryResolveDynamicRaceRecovery(
+                    savedRaceId,
+                    out _,
+                    out string[] preferredSourceIds,
+                    out string builtInFallbackRaceId))
+                {
+                    string? replacementRaceId = ResolveBestSurvivingRace(database, preferredSourceIds, builtInFallbackRaceId);
+                    if (replacementRaceId is not null)
+                    {
+                        raceRefs[0] = new FcsReference(
+                            replacementRaceId,
+                            raceRefs[0].Value0,
+                            raceRefs[0].Value1,
+                            raceRefs[0].Value2);
+                        recovered = true;
+                        recoveredRemovedMod = true;
+                        string msg = FormattableString.Invariant(
+                            $"save recovery: character '{savedCharacter.Name}' race '{savedRaceId}' is missing (mod removed or compatibility toggle Off); recovered onto '{replacementRaceId}' with stats/medical/prosthetics/inventory intact");
+                        s_logError?.Invoke(msg);
+                        note?.Invoke(msg);
+                    }
                 }
             }
         }
 
-        if (recovered)
+        if (recoveredRemovedMod)
         {
             lock (s_sync)
                 s_pendingRecoveredCount++;

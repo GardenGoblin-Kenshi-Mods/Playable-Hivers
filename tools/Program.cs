@@ -2,14 +2,10 @@ using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Construction;
 
-const int WesternQueen = 33;
-const int SouthernWorker = 34;
-const int SouthernSoldier = 35;
-const int SouthernPrince = 36;
+// 33-36 and 38-40 are retired legacy race IDs (base races are marked playable directly at load;
+// SavedHiverRecoveryPatch remaps existing saves cleanly).
+// 37 and 41 are runtime-created Southern Hive Queen and Deadhive Queen race records (added in EditData).
 const int SouthernQueen = 37;
-const int DeadhiveWorker = 38;
-const int DeadhiveSoldier = 39;
-const int DeadhivePrince = 40;
 const int DeadhiveQueen = 41;
 const int HiveBuildings = 47;
 const int ExiledTroupeSquad = 48;
@@ -62,6 +58,13 @@ const string BlueprintItem = "BLUEPRINT_ITEM";
 const string BaseHiveWorker = "18960-gamedata.base";
 const string BaseHiveSoldier = "18961-gamedata.base";
 const string BaseHivePrince = "5346-stick_people.mod";
+const string BaseHiveQueen = "57335-Newwworld.mod";
+const string BaseSouthernWorker = "57772-Newwworld.mod";
+const string BaseSouthernSoldier = "57771-Newwworld.mod";
+const string BaseSouthernPrince = "57770-Newwworld.mod";
+const string BaseDeadhiveWorker = "42027-rebirth.mod";
+const string BaseDeadhiveSoldier = "42031-rebirth.mod";
+const string BaseDeadhivePrince = "18915-small_changes_otto.mod";
 const string HiveCommuneHut = "40599-Newwworld.mod";
 const string HiveQueenHut = "96344-Dialogue.mod";
 const string HiveDoorA = "40615-Newwworld.mod";
@@ -70,7 +73,6 @@ const string HiveDoorC = "40619-Newwworld.mod";
 const string HiveQueenThrone = "62859-Newwworld.mod";
 const string HiveExileStart = "1533657-rebirth.mod";
 const string SmallHouse = "1892-gamedata.base";
-const int StormHouseBuildMaterials = 16;
 // Vendor lists that sell building / tech blueprints in towns and on hiver caravans.
 const string VendorConstructionGoods = "1502-gamedata.base";
 const string VendorAdventureShop = "50386-rebirth.mod";
@@ -98,24 +100,14 @@ mod.Records.Add(Character(12, "Worker Drone", BaseHiveWorker));
 mod.Records.Add(StartQueen());
 mod.Records.Add(Character(16, "Southern Hive Queen", Id(SouthernQueen)));
 mod.Records.Add(Character(17, "Deadhive Queen", Id(DeadhiveQueen)));
-mod.Records.Add(Character(18, "Southern Hive Worker Drone", Id(SouthernWorker)));
-mod.Records.Add(Character(19, "Southern Hive Soldier Drone", Id(SouthernSoldier)));
-mod.Records.Add(Character(20, "Southern Hive Prince", Id(SouthernPrince)));
-mod.Records.Add(Character(22, "Deadhive Worker", Id(DeadhiveWorker)));
-mod.Records.Add(Character(23, "Deadhive Soldier", Id(DeadhiveSoldier)));
-mod.Records.Add(Character(24, "Deadhive Prince", Id(DeadhivePrince)));
-// Stub RACE records: full vanilla race fields + Hiver traits are populated at data-phase load
-// in HiverRaceData.Populate so packaging works without a Kenshi install (CI-safe).
-mod.Records.Add(RaceStub(WesternQueen, "Hive Queen"));
-mod.Records.Add(RaceStub(SouthernWorker, "Southern Hive Worker Drone"));
-mod.Records.Add(RaceStub(SouthernSoldier, "Southern Hive Soldier Drone"));
-mod.Records.Add(RaceStub(SouthernPrince, "Southern Hive Prince"));
-// Southern/Deadhive Queens start from Western Hive Queen; optional QueenRetexture rebind at data load.
-mod.Records.Add(RaceStub(SouthernQueen, "Southern Hive Queen"));
-mod.Records.Add(RaceStub(DeadhiveWorker, "Deadhive Worker"));
-mod.Records.Add(RaceStub(DeadhiveSoldier, "Deadhive Soldier"));
-mod.Records.Add(RaceStub(DeadhivePrince, "Deadhive Prince"));
-mod.Records.Add(RaceStub(DeadhiveQueen, "Deadhive Queen"));
+mod.Records.Add(Character(18, "Southern Hive Worker Drone", BaseSouthernWorker));
+mod.Records.Add(Character(19, "Southern Hive Soldier Drone", BaseSouthernSoldier));
+mod.Records.Add(Character(20, "Southern Hive Prince", BaseSouthernPrince));
+mod.Records.Add(Character(22, "Deadhive Worker", BaseDeadhiveWorker));
+mod.Records.Add(Character(23, "Deadhive Soldier", BaseDeadhiveSoldier));
+mod.Records.Add(Character(24, "Deadhive Prince", BaseDeadhivePrince));
+// No stub RACE records in the .mod: base Hive Queen and Southern/Deadhive drone races are marked
+// playable in HiverRaceData.Populate, and Southern/Deadhive Queens (37, 41) are added at load time.
 mod.Records.Add(Squad());
 mod.Records.Add(Start());
 mod.Records.Add(TroupeSquad());
@@ -128,12 +120,8 @@ mod.Records.Add(DeadhiveQueenSquad());
 mod.Records.Add(DeadhiveQueenStart());
 mod.Records.Add(HiveExileStartUnlock());
 mod.Records.Add(HiveBuildingsResearch());
-mod.Records.Add(BuildingCost(HiveCommuneHut, "Hive Commune Hut", StormHouseBuildMaterials));
-mod.Records.Add(BuildingCost(HiveQueenHut, "Hive Queen Hut", StormHouseBuildMaterials));
-mod.Records.Add(BuildingCost(HiveDoorA, "HIVE Door A", StormHouseBuildMaterials));
-mod.Records.Add(BuildingCost(HiveDoorB, "HIVE Door B", StormHouseBuildMaterials));
-mod.Records.Add(BuildingCost(HiveDoorC, "HIVE Door C", StormHouseBuildMaterials));
-mod.Records.Add(BuildingCost(HiveQueenThrone, "Hive Queen Throne", StormHouseBuildMaterials));
+// Hive building build-material fallbacks (16 when unset) and Western Hive race-group cleanup run in
+// EditLateData so they never clobber other building mods or depend on load order.
 // Rare weights: common building BPs sit at 25; adventure tents at 6–8; rare BPs at 100.
 mod.Records.Add(VendorListAddBlueprint(VendorConstructionGoods, "construction goods", Id(HiveBuildings), 5));
 mod.Records.Add(VendorListAddBlueprint(VendorAdventureShop, "adventure shop", Id(HiveBuildings), 4));
@@ -142,11 +130,10 @@ mod.Records.Add(VendorListAddBlueprint(VendorRareBlueprints, "rare blueprints", 
 mod.Records.Add(VendorListAddBlueprint(VendorHive, "hive", Id(HiveBuildings), 5));
 mod.Records.Add(VendorListAddBlueprint(VendorCaravanSurvival, "caravan survival", Id(HiveBuildings), 3));
 mod.Records.Add(VendorListAddBlueprint(VendorCaravanMats, "caravan mats", Id(HiveBuildings), 3));
-// Hive = western base forms + organic Queen. Southern and Deadhive keep their own groups.
-// Original NPC race memberships stay intact for DC_IS_SAME_RACE_AS_ME; PlayableRaces.Of hides duplicates.
+// Hive = western base forms + base Hive Queen (57335). Southern adds 37; Deadhive groups base Deadhive + 41.
 mod.Records.Add(HiveRaceGroup());
 mod.Records.Add(SouthernHiveRaceGroup());
-mod.Records.Add(RaceGroup(44, "Deadhive", DeadhiveWorker, DeadhiveSoldier, DeadhivePrince, DeadhiveQueen));
+mod.Records.Add(DeadhiveRaceGroup());
 // Word-swap racial recognition: include Southern Hive and Deadhive in /RACENAME/ ("Hive") and
 // /RACENAMEHIVE/ ("Hiveless" / "no-hive") so NPCs never fall through to the "Human" default.
 mod.Records.Add(WordSwapAddOtherHives(RaceNameHiveLine, "DIALOGUE_LINE"));
@@ -181,13 +168,6 @@ mod.Records.Add(GenericHiveRecruitRootLineRecord());
 mod.Records.Add(GenericHiveRecruitDialogueRecord());
 FcsWriter.WriteFile(mod, args[0]);
 return 0;
-
-static FcsRecord RaceStub(int id, string name)
-{
-    var record = Record(FcsRecordType.Race, id, name);
-    record.Bools["playable"] = true;
-    return record;
-}
 
 static FcsRecord Character(int id, string name, string race)
 {
@@ -227,7 +207,7 @@ static FcsRecord StartQueen()
     References(record, "dialogue package", "96109-Dialogue.mod");
     References(record, "dialogue package player", "96109-Dialogue.mod");
     References(record, "personality", "17196-Dialogue.mod");
-    References(record, "race", Id(WesternQueen), 100);
+    References(record, "race", BaseHiveQueen, 100);
     return record;
 }
 
@@ -339,7 +319,7 @@ static FcsRecord DeadhiveQueenStartCharacter()
 
 static FcsRecord DeadhiveSoldierStartCharacter()
 {
-    var record = Character(DeadhiveStartSoldier, "Deadhive Soldier", Id(DeadhiveSoldier));
+    var record = Character(DeadhiveStartSoldier, "Deadhive Soldier", BaseDeadhiveSoldier);
     record.Ints.Add("stats randomise", 1);
     record.References.Add("stats", [new FcsReference(Id(DeadhiveStartSoldierStats), 0, 100, 0)]);
     return record;
@@ -381,9 +361,9 @@ static FcsRecord DeadhiveQueenStart()
 /// <summary>Playable Deadhive forms offered on the Deadhive Queen start.</summary>
 static List<FcsReference> DeadhiveForceRaces() =>
 [
-    new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
-    new FcsReference(Id(DeadhiveSoldier), 0, 0, 0),
-    new FcsReference(Id(DeadhivePrince), 0, 0, 0),
+    new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
+    new FcsReference(BaseDeadhiveSoldier, 0, 0, 0),
+    new FcsReference(BaseDeadhivePrince, 0, 0, 0),
     new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
 ];
 
@@ -393,14 +373,14 @@ static List<FcsReference> AdultHiveForceRaces() =>
     new FcsReference(BaseHiveWorker, 0, 0, 0),
     new FcsReference(BaseHiveSoldier, 0, 0, 0),
     new FcsReference(BaseHivePrince, 0, 0, 0),
-    new FcsReference(Id(WesternQueen), 0, 0, 0),
-    new FcsReference(Id(SouthernWorker), 0, 0, 0),
-    new FcsReference(Id(SouthernSoldier), 0, 0, 0),
-    new FcsReference(Id(SouthernPrince), 0, 0, 0),
+    new FcsReference(BaseHiveQueen, 0, 0, 0),
+    new FcsReference(BaseSouthernWorker, 0, 0, 0),
+    new FcsReference(BaseSouthernSoldier, 0, 0, 0),
+    new FcsReference(BaseSouthernPrince, 0, 0, 0),
     new FcsReference(Id(SouthernQueen), 0, 0, 0),
-    new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
-    new FcsReference(Id(DeadhiveSoldier), 0, 0, 0),
-    new FcsReference(Id(DeadhivePrince), 0, 0, 0),
+    new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
+    new FcsReference(BaseDeadhiveSoldier, 0, 0, 0),
+    new FcsReference(BaseDeadhivePrince, 0, 0, 0),
     new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
 ];
 
@@ -417,14 +397,14 @@ static FcsRecord HiveExileStartUnlock()
     // exile starts share the same adult Hive / Southern Hive / Deadhive palette (kids come from KK/bridge).
     record.References.Add("force race",
     [
-        new FcsReference(Id(WesternQueen), 0, 0, 0),
-        new FcsReference(Id(SouthernWorker), 0, 0, 0),
-        new FcsReference(Id(SouthernSoldier), 0, 0, 0),
-        new FcsReference(Id(SouthernPrince), 0, 0, 0),
+        new FcsReference(BaseHiveQueen, 0, 0, 0),
+        new FcsReference(BaseSouthernWorker, 0, 0, 0),
+        new FcsReference(BaseSouthernSoldier, 0, 0, 0),
+        new FcsReference(BaseSouthernPrince, 0, 0, 0),
         new FcsReference(Id(SouthernQueen), 0, 0, 0),
-        new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
-        new FcsReference(Id(DeadhiveSoldier), 0, 0, 0),
-        new FcsReference(Id(DeadhivePrince), 0, 0, 0),
+        new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
+        new FcsReference(BaseDeadhiveSoldier, 0, 0, 0),
+        new FcsReference(BaseDeadhivePrince, 0, 0, 0),
         new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
     ]);
     record.References.Add("research", HiveStartResearch());
@@ -470,19 +450,6 @@ static FcsRecord HiveBuildingsResearch()
     return record;
 }
 
-static FcsRecord BuildingCost(string stringId, string name, int buildMaterials)
-{
-    var record = new FcsRecord
-    {
-        RecordType = FcsRecordType.Building,
-        StringId = stringId,
-        Name = name,
-        Flags = 1,
-    };
-    record.Ints.Add("build materials", buildMaterials);
-    return record;
-}
-
 /// <summary>
 /// Pure Flags=1 merge that appends Hive Buildings onto an existing VENDOR_LIST's <c>blueprints</c> list
 /// without clobbering existing entries or needing vanilla base data at package time.
@@ -510,17 +477,11 @@ static FcsRecord HiveRaceGroup()
         Name = "Hive",
         Flags = 1,
     };
-    // Faces+ (and similar) shove Southern / Deadhive NPC races into western Hive. Strip those cross-group
-    // leaks while preserving native Western Hive NPCs (including Hives Expanded's 1535109) for dialogue.
+    // Add the base Hive Queen (57335) so Western Queen is mechanically recognized as Hive.
+    // Cross-group leak cleanup (e.g. Faces+) runs in EditLateData so it works in any load order.
     record.References.Add("races",
     [
-        FcsReference.Removed("57770-Newwworld.mod"),
-        FcsReference.Removed("57771-Newwworld.mod"),
-        FcsReference.Removed("57772-Newwworld.mod"),
-        FcsReference.Removed("18915-small_changes_otto.mod"),
-        FcsReference.Removed("42031-rebirth.mod"),
-        FcsReference.Removed("42027-rebirth.mod"),
-        new FcsReference(Id(WesternQueen), 0, 0, 0),
+        new FcsReference(BaseHiveQueen, 0, 0, 0),
     ]);
     return record;
 }
@@ -534,22 +495,24 @@ static FcsRecord SouthernHiveRaceGroup()
         Name = "Southern Hive",
         Flags = 1,
     };
-    // Preserve vanilla NPC Southern Hive races (57770–57772) in Southern Hive for DC_IS_SAME_RACE_AS_ME
-    // dialogue parity; PlayableRaces.Of visibility filtering hides non-PH duplicates in character creation.
+    // Base Southern Worker/Soldier/Prince (57770-57772) are already in Southern Hive; append Southern Queen (37).
     record.References.Add("races",
     [
-        new FcsReference(Id(SouthernWorker), 0, 0, 0),
-        new FcsReference(Id(SouthernSoldier), 0, 0, 0),
-        new FcsReference(Id(SouthernPrince), 0, 0, 0),
         new FcsReference(Id(SouthernQueen), 0, 0, 0),
     ]);
     return record;
 }
 
-static FcsRecord RaceGroup(int id, string name, params int[] races)
+static FcsRecord DeadhiveRaceGroup()
 {
-    var record = Record(FcsRecordType.RaceGroup, id, name);
-    record.References.Add("races", [.. races.Select(race => new FcsReference(Id(race), 0, 0, 0))]);
+    var record = Record(FcsRecordType.RaceGroup, 44, "Deadhive");
+    record.References.Add("races",
+    [
+        new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
+        new FcsReference(BaseDeadhiveSoldier, 0, 0, 0),
+        new FcsReference(BaseDeadhivePrince, 0, 0, 0),
+        new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
+    ]);
     return record;
 }
 
@@ -564,8 +527,8 @@ static FcsRecord WordSwapAddOtherHives(string lineId, string name)
     };
     record.References.Add("target race",
     [
-        new FcsReference(Id(SouthernWorker), 0, 0, 0),
-        new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
+        new FcsReference(BaseSouthernWorker, 0, 0, 0),
+        new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
     ]);
     return record;
 }
@@ -610,8 +573,8 @@ static FcsRecord HiveShopRejectLineBase(int id, string[] texts)
     References(record, "target faction", PlayerFaction);
     record.References.Add("target race",
     [
-        new FcsReference(Id(SouthernWorker), 0, 0, 0),
-        new FcsReference(Id(DeadhiveWorker), 0, 0, 0),
+        new FcsReference(BaseSouthernWorker, 0, 0, 0),
+        new FcsReference(BaseDeadhiveWorker, 0, 0, 0),
     ]);
     return record;
 }

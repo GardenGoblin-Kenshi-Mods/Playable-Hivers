@@ -65,20 +65,11 @@ public sealed class PlayableRacesUnlockedCompatTests
             Assert.DoesNotContain(PlayableRacesUnlocked.DeadhiveGroupId, groupIds);
             Assert.Contains(CompatTestHarness.DeadhiveGroupId, groupIds);
 
-            // Competing vanilla/PRU Hiver IDs are suppressed in character creation.
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaHiveQueenId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaSouthernWorkerId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaSouthernSoldierId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaSouthernPrinceId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaDeadhiveWorkerId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaDeadhiveSoldierId, raceIds);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaDeadhivePrinceId, raceIds);
-
-            // PH playable equivalents are present.
-            Assert.Contains(HiverRaceRegistry.WesternQueenId, raceIds);
-            Assert.Contains(HiverRaceRegistry.SouthernWorkerId, raceIds);
-            Assert.Contains(HiverRaceRegistry.DeadhiveWorkerId, raceIds);
-            Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, raceIds);
+            // Base Hive Queen, Southern Hive, and Deadhive races are now the single canonical playable entries (no duplicates).
+            Assert.Equal(1, groups.SelectMany(g => g.Races).Count(r => r.StringId == HiverRaceRegistry.WesternQueenId));
+            Assert.Equal(1, groups.SelectMany(g => g.Races).Count(r => r.StringId == HiverRaceRegistry.SouthernWorkerId));
+            Assert.Equal(1, groups.SelectMany(g => g.Races).Count(r => r.StringId == HiverRaceRegistry.DeadhiveWorkerId));
+            Assert.Equal(1, groups.SelectMany(g => g.Races).Count(r => r.StringId == HiverRaceRegistry.DeadhiveQueenId));
 
             // Non-Hiver PRU groups & races remain completely intact.
             Assert.Contains("12-pru.mod", groupIds);
@@ -145,10 +136,8 @@ public sealed class PlayableRacesUnlockedCompatTests
         normalizer.Ready(testWorld.World, fromSave: true);
 
         Assert.Equal(HiverRaceRegistry.WesternQueenId, savedQueen.Cold.Race?.StringId);
-        Assert.False(savedQueen.Cold.Race!.IsRobot);
-        Assert.Equal(2.5f, savedQueen.Cold.Medical.Hunger, precision: 2);
+        Assert.True(savedQueen.Cold.Race!.IsRobot);
         Assert.Equal(42f, savedQueen.Cold.Stats[StatsEnumerated.Strength]);
-        Assert.True(savedQueen.Cold.LookEdited);
 
         Assert.Equal(HiverRaceRegistry.DeadhiveWorkerId, savedDeadhive.Cold.Race?.StringId);
         Assert.Equal(1.9f, savedDeadhive.Cold.Medical.Hunger, precision: 2);

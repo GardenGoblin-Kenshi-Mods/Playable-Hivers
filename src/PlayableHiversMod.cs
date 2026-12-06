@@ -108,7 +108,6 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         var bridge = new SettingsBridge(settings);
         VendorBlueprintPatch.Bind(bridge);
         HiveCreationAndStartsRuntime.Bind(bridge);
-        FogmenAcidImmunityPatch.Bind(bridge);
         FogmenAggroRuntime.Bind(bridge);
         FogmenCaptiveSpareRuntime.Bind(bridge);
         FogmenTalkRuntime.Bind(bridge, log, translator);
@@ -146,6 +145,9 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         context.AddSystem("compat-normalize",
             build => new HiverCompatNormalizationSystem(build.Data, log, translator),
             SystemAnchor.AfterPart(StandardParts.Dialogue));
+        context.AddSystem("player-modifiers",
+            build => new HiverModifierSystem(build.Data?.Db, bridge),
+            SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("hive-talk-order",
             build => new HiveTalkOrderTaker(build.Data, build.Find<DialogueSystem>(), bridge),
             SystemAnchor.AfterPart(StandardParts.Player));
@@ -200,7 +202,6 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("NewGameStart.LoadAll", HiveStartsFilterPatch.TargetMethod()),
             ("FrontendScreens.BindNewGame", FrontendScreensRefreshStartsPatch.TargetMethod()),
             ("ResearchGate.StartResearch", StarterHiveResearchPatch.TargetMethod()),
-            ("RaceData.ImmuneTo", FogmenAcidImmunityPatch.TargetMethod()),
             ("LookCensus.Begin", FogmenCensusBeginPatch.TargetMethod()),
             ("LookCensus.Add", FogmenCensusAddPatch.TargetMethod()),
             ("LookCensus.HasEnemy", FogmenCensusHasEnemyPatch.TargetMethod()),

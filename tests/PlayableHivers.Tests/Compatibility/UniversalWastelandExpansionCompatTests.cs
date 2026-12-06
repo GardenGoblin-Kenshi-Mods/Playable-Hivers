@@ -160,23 +160,7 @@ public sealed class UniversalWastelandExpansionCompatTests
 
         CompatTestHarness.RunDataPhase(db, userSettings: settings, cleanBase: cleanBase);
 
-        // 33-41 stay cleanly on vanilla baseline
-        var southWorker = db.Find(HiverRaceRegistry.SouthernWorkerId)!;
-        Assert.DoesNotContain(southWorker.GetReferences("fists lv1"), r => r.TargetStringId == UweFistsId);
-        Assert.DoesNotContain(southWorker.GetReferences("special food"), r => r.TargetStringId == GrandFishId);
-        Assert.Equal(50f, southWorker.GetFloat("min blood"));
-        Assert.DoesNotContain(southWorker.GetReferences("animation files"), r => r.TargetStringId == LeisureAnimId);
-        Assert.DoesNotContain(southWorker.GetReferences("AI Goals"), r => r.TargetStringId == BedEscapeGoalId);
-        Assert.DoesNotContain(southWorker.GetReferences("heads male"), r => r.TargetStringId == UweExtraHeadId);
-
-        var southSoldierData = RaceData.From(db.Find(HiverRaceRegistry.SouthernSoldierId)!, db);
-        Assert.False(southSoldierData.ImmuneTo(WeatherAffecting.Gas));
-
-        var deadWorker = db.Find(HiverRaceRegistry.DeadhiveWorkerId)!;
-        Assert.True(deadWorker.GetBool("no shirts", true));
-        Assert.Equal(1.0f, deadWorker.GetFloat("hunger rate"));
-
-        // Cloned Praetorians (68-70) & Midland (220-224) strip UWE-opted-out mechanics
+        // Base races keep UWE's own merged-data edits intact; cloned Praetorians (68-70) strip UWE-opted-out mechanics.
         var westPrae = db.Find(HiverRaceRegistry.WesternPraetorianId)!;
         Assert.DoesNotContain(westPrae.GetReferences("fists lv1"), r => r.TargetStringId == UweFistsId);
         Assert.DoesNotContain(westPrae.GetReferences("special food"), r => r.TargetStringId == GrandFishId);
@@ -283,7 +267,7 @@ public sealed class UniversalWastelandExpansionCompatTests
         // Character creation still shows zero duplicates and hides UWE's duplicate Deadhive group
         var creationGroups = HiveCreationAndStartsRuntime.FilterCreationGroups(db, PlayableRaces.Of(db), bridge: null);
         Assert.DoesNotContain(creationGroups, g => g.Group.StringId == UweDeadhiveGroupId);
-        Assert.DoesNotContain(creationGroups.SelectMany(g => g.Races), r => r.StringId == HiverRaceRegistry.VanillaDeadhiveWorkerId);
+        Assert.Equal(1, creationGroups.SelectMany(g => g.Races).Count(r => r.StringId == HiverRaceRegistry.VanillaDeadhiveWorkerId));
 
         // 4. Savage Hive rogue faction is excluded from TryGetNpcHive even when carrying Midland/Western races
         var relations = FactionRelations.Build(db);

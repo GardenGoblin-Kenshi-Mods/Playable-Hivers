@@ -7,8 +7,10 @@ using Meitou.Modding;
 namespace PlayableHivers;
 
 /// <summary>
-/// Populates Playable Hivers' stub RACE records at data-phase load from Kenshi's vanilla base game
-/// (removing any build-time <c>KENSHI_PATH</c> dependency from packaging).
+/// Marks the seven vanilla non-playable Hive races (Western Queen, Southern Hive drones, Deadhive drones)
+/// playable in place from the merged game database, and creates Playable Hivers' two runtime Queen races
+/// (<c>37-PlayableHivers.mod</c> Southern Hive Queen and <c>41-PlayableHivers.mod</c> Deadhive Queen) from
+/// the merged <c>57335-Newwworld.mod</c> record so every other mod's race edits carry through automatically.
 /// </summary>
 static class HiverRaceData
 {
@@ -18,41 +20,38 @@ static class HiverRaceData
     const string FoulRawMeat = "50567-rebirth.mod";
     const int AcidWeatherAffecting = (int)WeatherAffecting.Acid;
 
-    static readonly (string RaceId, string SourceId, bool IsQueen)[] Specs =
+    static readonly string[] BasePlayableRaceIds =
     [
-        ("33-PlayableHivers.mod", BaseQueenSource, true),
-        ("34-PlayableHivers.mod", "57772-Newwworld.mod", false),
-        ("35-PlayableHivers.mod", "57771-Newwworld.mod", false),
-        ("36-PlayableHivers.mod", "57770-Newwworld.mod", false),
-        ("37-PlayableHivers.mod", BaseQueenSource, true),
-        ("38-PlayableHivers.mod", "42027-rebirth.mod", false),
-        ("39-PlayableHivers.mod", "42031-rebirth.mod", false),
-        ("40-PlayableHivers.mod", "18915-small_changes_otto.mod", false),
-        ("41-PlayableHivers.mod", BaseQueenSource, true),
+        BaseQueenSource,
+        "57772-Newwworld.mod",
+        "57771-Newwworld.mod",
+        "57770-Newwworld.mod",
+        "42027-rebirth.mod",
+        "42031-rebirth.mod",
+        "18915-small_changes_otto.mod",
+    ];
+
+    static readonly (string RaceId, string Name, string SourceId)[] RuntimeQueenSpecs =
+    [
+        ("37-PlayableHivers.mod", "Southern Hive Queen", BaseQueenSource),
+        ("41-PlayableHivers.mod", "Deadhive Queen", BaseQueenSource),
     ];
 
     /// <summary>
-    /// Clones each vanilla Hiver / Queen race onto the matching stub race id, applies Queen speed/organic
-    /// overrides and Hiver weather-immunity/diet traits, and returns the pending <see cref="FcsRecord"/> edits
-    /// so compatibility modules mutate the same queued race records.
+    /// Marks the seven base-game Hive races playable in place without clobbering any other mod's fields,
+    /// creates Southern Hive Queen (<c>37</c>) and Deadhive Queen (<c>41</c>) from the merged base Queen
+    /// record (keeping Queens robotic with positive hunger rate), and returns the queued edits so
+    /// compatibility modules mutate the same pending records.
     /// </summary>
     public static Dictionary<string, FcsRecord> Populate(ModDataContext context, UserSettingsSnapshot? userSettings = null)
     {
-        var install = GameInstall.Locate();
-        var baseDb = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
-        var sourceDb = baseDb ?? context.Data;
-
-        var settings = userSettings ?? UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
-        bool allowRawMeatDiet = settings.ReadBoolOrDefault(
-            "PlayableHiversRawMeatDiet",
-            defaultValue: true);
-
+        _ = userSettings;
         return PopulateFromSource(
-            sourceDb,
+            context.Data,
             context.Edit,
             context.Log,
-            allowRawMeatDiet,
-            baseDb is not null ? "vanilla base game" : "merged data");
+            sourceLabel: "merged data",
+            addRecord: context.Add);
     }
 
     internal static Dictionary<string, FcsRecord> PopulateFromSource(
@@ -60,39 +59,47 @@ static class HiverRaceData
         Func<string, FcsRecord> editRecord,
         Action<string> log,
         bool allowRawMeatDiet = true,
-        string sourceLabel = "merged data")
+        string sourceLabel = "merged data",
+        Func<string, FcsRecordType, string, FcsRecord>? addRecord = null)
     {
-        var hiver = sourceDb.Find(BaseHiveWorker)
-            ?? throw new InvalidOperationException($"Base Hive Worker Drone race not found: {BaseHiveWorker}.");
+        _ = allowRawMeatDiet;
+        var edits = new Dictionary<string, FcsRecord>(BasePlayableRaceIds.Length + RuntimeQueenSpecs.Length, StringComparer.Ordinal);
 
-        var edits = new Dictionary<string, FcsRecord>(Specs.Length, StringComparer.Ordinal);
-        foreach (var (raceId, sourceId, isQueen) in Specs)
+        // 1. Flip only playable = true on the seven base-game races so every other mod's stats, anatomy,
+        //    heads, hats, armour, and dialogue apply automatically with zero cloning.
+        foreach (string baseRaceId in BasePlayableRaceIds)
         {
-            var source = sourceDb.Find(sourceId)
-                ?? throw new InvalidOperationException($"Base race not found: {sourceId}.");
+            if (sourceDb.Find(baseRaceId) is not { Type: FcsRecordType.Race })
+                continue;
 
-            var edit = editRecord(raceId);
-            CopyFields(source, edit);
+            var edit = editRecord(baseRaceId);
             edit.Bools["playable"] = true;
+            edits[baseRaceId] = edit;
+        }
 
-            if (raceId is "35-PlayableHivers.mod" or "39-PlayableHivers.mod")
-                edit.Bools["no hats"] = true;
-
-            if (isQueen)
+        // 2. Create Southern Hive Queen (37) and Deadhive Queen (41) from the merged base Queen record,
+        //    keeping Queens robotic with hunger enabled (hunger rate > 0).
+        if (sourceDb.Find(BaseQueenSource) is { Type: FcsRecordType.Race } queenSource)
+        {
+            foreach (var (raceId, name, _) in RuntimeQueenSpecs)
             {
-                edit.Bools["is robot"] = false;
-                if (!edit.Floats.TryGetValue("hunger rate", out float hungerRate) || hungerRate <= 0f)
-                    edit.Floats["hunger rate"] = 3.0f;
-                edit.Ints["speed min skill"] = 60;
-                edit.Ints["speed max skill"] = 90;
-            }
+                bool exists = sourceDb.Find(raceId) is not null;
+                if (!exists && addRecord is null)
+                    continue;
 
-            ApplyHiverTraits(edit, hiver, allowRawMeatDiet);
-            edits[raceId] = edit;
+                var record = exists
+                    ? editRecord(raceId)
+                    : addRecord!(raceId, FcsRecordType.Race, name);
+                CopyFields(queenSource, record);
+                record.Bools["playable"] = true;
+                if (!record.Floats.TryGetValue("hunger rate", out float hungerRate) || hungerRate <= 0f)
+                    record.Floats["hunger rate"] = 3.0f;
+                edits[raceId] = record;
+            }
         }
 
         log(FormattableString.Invariant(
-            $"hiver races: populated {edits.Count} race(s) from {sourceLabel} (rawMeatDiet={allowRawMeatDiet})"));
+            $"hiver races: enabled {edits.Count} race(s) from {sourceLabel} (robotic Queens with hunger; player-only traits via ModifierTable)"));
         return edits;
     }
 

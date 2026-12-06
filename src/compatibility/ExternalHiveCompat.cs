@@ -298,8 +298,6 @@ static class ExternalHiveCompat
             var clone = session.AddRecord(cloneRaceId, FcsRecordType.Race, cleanName);
             HiverRaceData.CopyFields(source, clone);
             clone.Bools["playable"] = true;
-            if (caste is HiveCaste.Soldier or HiveCaste.Praetorian)
-                clone.Bools["no hats"] = true;
 
             if (string.IsNullOrWhiteSpace(clone.Filenames.GetValueOrDefault("editor limits")))
                 clone.Filenames["editor limits"] = FallbackLimitsForCaste(caste);

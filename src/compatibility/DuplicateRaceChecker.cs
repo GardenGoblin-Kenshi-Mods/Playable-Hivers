@@ -1,4 +1,6 @@
+using Meitou.Data;
 using Meitou.Data.Characters;
+using Meitou.Data.Fcs;
 
 namespace PlayableHivers.Compatibility;
 
@@ -12,10 +14,13 @@ static class DuplicateRaceChecker
     /// <summary>
     /// Audits filtered character-creation groups for duplicate race names within any Hive race group
     /// and logs warnings if an unhandled third-party mod introduced an unmapped duplicate.
+    /// Reads <see cref="FcsRecordType.RaceGroup"/> records directly instead of calling
+    /// <see cref="PlayableRaces.Of(GameDatabase)"/> so Meitou's per-database <c>PlayableRaces</c> cache
+    /// is never populated before <c>EditLateData</c> commits.
     /// </summary>
     public static int AuditCreationDuplicates(CompatEditSession session)
     {
-        var rawGroups = PlayableRaces.Of(session.Data);
+        var rawGroups = BuildUncachedCreationGroups(session.Data);
         var filtered = HiveCreationAndStartsRuntime.FilterCreationGroups(session.Data, rawGroups, bridge: null);
 
         int duplicateCount = 0;
@@ -42,5 +47,28 @@ static class DuplicateRaceChecker
         }
 
         return duplicateCount;
+    }
+
+    static List<EditorRaceGroup> BuildUncachedCreationGroups(GameDatabase db)
+    {
+        var result = new List<EditorRaceGroup>();
+        foreach (var group in db.OfType(FcsRecordType.RaceGroup))
+        {
+            var races = new List<GameRecord>();
+            foreach (var r in group.GetReferences("races"))
+            {
+                if (db.Find(r.TargetStringId) is { Type: FcsRecordType.Race } race
+                    && race.GetBool("playable", true)
+                    && race.GetPath("editor limits").Length > 0)
+                {
+                    races.Add(race);
+                }
+            }
+
+            if (races.Count > 0)
+                result.Add(new EditorRaceGroup(group, races));
+        }
+
+        return result;
     }
 }
