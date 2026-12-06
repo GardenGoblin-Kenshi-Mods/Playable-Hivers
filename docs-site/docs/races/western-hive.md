@@ -1,9 +1,9 @@
 ---
 title: Western Hive
-description: Playable Western Hive castes, organic Hive Queen, trade rules, and default settings in Playable Hivers.
+description: Playable Western Hive castes, robotic Hive Queen with hunger, trade rules, and default settings in Playable Hivers.
 ---
 
-The **Western Hive** (`Hive` race group) extends Kenshi's vanilla playable Western Hivers by adding a playable, organic **Hive Queen** alongside the vanilla Worker Drone, Soldier Drone, and Prince castes.
+The **Western Hive** (`Hive` race group) extends Kenshi's vanilla playable Western Hivers by marking the base **Hive Queen** (`57335-Newwworld.mod`) playable and adding her to the `Hive` race group alongside the vanilla Worker Drone, Soldier Drone, and Prince castes.
 
 ## Castes
 
@@ -12,7 +12,7 @@ The **Western Hive** (`Hive` race group) extends Kenshi's vanilla playable Weste
 | **Hive Worker Drone** | Fast runner and laborer; agile but low limb health. Vanilla playable baseline. |
 | **Hive Soldier Drone** | Frontline bruiser with reinforced head durability and `no hats = true`. Vanilla playable baseline. |
 | **Hive Prince** | Balanced leader and specialist caste; qualifies as a default recruiter when [Same-Hive Recruitment](../mechanics/recruitment.md) is enabled. Vanilla playable baseline. |
-| **[Hive Queen](./queens.md)** | Playable organic Queen (`is robot = false`, `hunger rate = 3.0`, speed skill `60–90`) capable of birthing new Western Hive Drones, Soldier Drones, Princes, and Queens directly into your squad. |
+| **[Hive Queen](./queens.md)** | Playable robotic Queen (`is robot = true`, `hunger rate = 3.0`, player run speed `60–90` via modifier) capable of birthing new Western Hive Drones, Soldier Drones, Princes, and Queens directly into your squad. |
 
 Playable Hivers preserves vanilla NPC Western Hive race-group memberships intact so vanilla dialogue checks (`DC_IS_SAME_RACE_AS_ME`) continue working without breaking Western Hive villages or caravans.
 
@@ -26,6 +26,6 @@ Playable Hivers preserves vanilla NPC Western Hive race-group memberships intact
 
 ## Settings & related guides
 
-- Configure Western Hive options under **Settings → Mods → Playable Hivers → Western Hive** — see [Per-Hive Settings](../settings/reference.md#per-hive-settings).
+- Configure Western Hive options under **Settings → Mods → Playable Hivers → Western Hive** - see [Per-Hive Settings](../settings/reference.md#per-hive-settings).
 - Recommended starts: [Exiled Queen & Exiled Troupe](../scenarios/exiled-queen-and-troupe.md) or vanilla **The Hive Exile**.
 - Learn how birthing works in [Hive Birth & Reproduction](../mechanics/hive-birth.md).

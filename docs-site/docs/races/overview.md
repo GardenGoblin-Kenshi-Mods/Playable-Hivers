@@ -9,7 +9,7 @@ Standalone Playable Hivers makes three distinct Hive lineages playable in **sepa
 - **[Southern Hive](./southern-hive.md)** (`Southern Hive` group)
 - **[Deadhive / Fogmen](./deadhive-fogmen.md)** (`Deadhive` group)
 
-Each native Hive includes **four playable castes**: **Worker Drone**, **Soldier Drone**, **Prince**, and an organic **[Queen](./queens.md)**.
+Each native Hive includes **four playable castes**: **Worker Drone**, **Soldier Drone**, **Prince**, and a robotic hunger-enabled **[Queen](./queens.md)**.
 
 :::note Native vs. optional-mod races
 This section covers **only** the three native Hives and four castes built into standalone Playable Hivers. Giant **Praetorians** and external Hive lineages (such as Pearl, Dark, Primordial, Northern, Veil, Eastern, Midland, Ashen, Visceral, and Hive Life lineages) come from optional Steam Workshop mods documented under [Compatibility](../compatibility/overview.md).
@@ -27,7 +27,7 @@ All three native Hives default to **Acid immunity = On**, **Consume raw foods (m
 
 ## Shared native Hiver traits
 
-Playable Hivers clones Southern Hive, Deadhive, and Queen race data cleanly from vanilla Kenshi's base game at startup and ensures consistent baseline Hiver traits across all playable castes:
+Playable Hivers marks the base Southern Hive, Deadhive, and Western Queen races playable in place from the merged game database (adding only Southern and Deadhive Queens at startup) and applies player-only Acid immunity, raw-food diets, and Queen speed through MeitouClient's per-character modifier table:
 
 - **Raw foods diet:** Controlled per Hive by **Consume raw foods (meat, teeth, fish)** (default **On**, requires restart). When On, playable Hivers can eat `Raw Meat`, `Foul Raw Meat`, `Human Teeth`, and any loaded raw special food (`item function = 15`). Turning it Off for a Hive removes raw foods from that Hive's playable castes.
 - **Acid immunity:** Controlled live per Hive by **Acid immunity** (default **On**). Protects against acid rain, acid water, and acid ground without affecting non-acid weather immunities.
