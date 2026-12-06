@@ -43,6 +43,15 @@ public sealed class HiverCompatNormalizationSystem(
         foreach (string warning in HiveLineageRegistry.Active.GetIncompatibleWarnings())
             world.Post(_translator.Tr(warning));
 
+        // Post one-time notice if SavedHiverRecoveryPatch migrated legacy v0.1.1 cloned races onto base races.
+        int migratedCount = SavedHiverRecoveryRuntime.ConsumePendingMigratedCount();
+        if (migratedCount > 0)
+        {
+            world.Post(_translator.TrFormat(
+                "Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races.",
+                migratedCount));
+        }
+
         // Post one-time warning if SavedHiverRecoveryPatch rescued characters whose source Hive mod was removed/disabled.
         int recoveredCount = SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount();
         if (recoveredCount > 0)

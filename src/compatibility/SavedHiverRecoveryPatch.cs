@@ -20,10 +20,16 @@ namespace PlayableHivers.Compatibility;
 static class SavedHiverRecoveryRuntime
 {
     static readonly Lock s_sync = new();
+    static Action<string>? s_log;
     static Action<string>? s_logError;
     static int s_pendingRecoveredCount;
+    static int s_pendingMigratedCount;
 
-    internal static void Bind(Action<string>? logError) => s_logError = logError;
+    internal static void Bind(Action<string>? logError, Action<string>? log = null)
+    {
+        s_logError = logError;
+        s_log = log;
+    }
 
     internal static int ConsumePendingRecoveredCount()
     {
@@ -35,10 +41,23 @@ static class SavedHiverRecoveryRuntime
         }
     }
 
+    internal static int ConsumePendingMigratedCount()
+    {
+        lock (s_sync)
+        {
+            int count = s_pendingMigratedCount;
+            s_pendingMigratedCount = 0;
+            return count;
+        }
+    }
+
     internal static void ResetPendingCountForTests()
     {
         lock (s_sync)
+        {
             s_pendingRecoveredCount = 0;
+            s_pendingMigratedCount = 0;
+        }
     }
 
     static readonly Dictionary<string, string> s_legacyBaseRaceMigration = new(StringComparer.Ordinal)
@@ -66,6 +85,7 @@ static class SavedHiverRecoveryRuntime
 
         bool recovered = false;
         bool recoveredRemovedMod = false;
+        bool migratedLegacy = false;
 
         // 1. Recover missing dynamic birth CHARACTER record (71-73, 105-199) before SavedCharacters.RecordOf turns it into 136-gamedata.quack.
         if (!string.IsNullOrEmpty(savedCharacter.RecordId)
@@ -101,8 +121,11 @@ static class SavedHiverRecoveryRuntime
                         raceRefs[0].Value1,
                         raceRefs[0].Value2);
                     recovered = true;
-                    note?.Invoke(FormattableString.Invariant(
-                        $"save migration: character '{savedCharacter.Name}' legacy race '{savedRaceId}' migrated onto base race '{baseRaceId}'"));
+                    migratedLegacy = true;
+                    string msg = FormattableString.Invariant(
+                        $"save migration: character '{savedCharacter.Name}' legacy race '{savedRaceId}' migrated onto base race '{baseRaceId}'");
+                    s_log?.Invoke(msg);
+                    note?.Invoke(msg);
                 }
                 else if (HiveLineageRegistry.TryResolveDynamicRaceRecovery(
                     savedRaceId,
@@ -133,6 +156,12 @@ static class SavedHiverRecoveryRuntime
         {
             lock (s_sync)
                 s_pendingRecoveredCount++;
+        }
+
+        if (migratedLegacy)
+        {
+            lock (s_sync)
+                s_pendingMigratedCount++;
         }
 
         return recovered;

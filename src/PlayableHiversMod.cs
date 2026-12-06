@@ -91,7 +91,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         var lineages = HiveLineageRegistry.ForDatabase(context.Data);
         HiveLineageRegistry.BindRuntime(lineages);
-        SavedHiverRecoveryRuntime.Bind(context.LogError);
+        SavedHiverRecoveryRuntime.Bind(context.LogError, context.Log);
 
         var settings = new HiveSettings();
         settings.ApplyAvailability(
