@@ -21,7 +21,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     /// <summary>
     /// Producer data pass (<c>IModDataPhase.EditData</c>): single <c>meitou.user.json</c> parse,
     /// incompatible RE_Kenshi mod detection, built-in Hiver/Queen race population, external Hiver lineage
-    /// cloning (<c>100</c>–<c>229</c>), <c>Hives Expanded</c> Praetorians (<c>68</c>–<c>70</c>),
+    /// direct in-place configuration, <c>Hives Expanded</c> Praetorians,
     /// <c>QueenRetexture</c>, <c>Playable Races Unlocked</c>, <c>Unlocked Subraces</c>, <c>Just a Hiver Mod</c>,
     /// <c>Universal Wasteland Expansion</c>, <c>Ultimate Hive Mod</c>, and standardized raw foods diet.
     /// Each compatibility pass is fault-isolated so one malformed external mod never aborts loading.
@@ -29,8 +29,18 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     public void EditData(ModDataContext context)
     {
         var userSettings = UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
-        var install = GameInstall.Locate();
-        var baseGameData = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
+        GameDatabase? baseGameData = null;
+        try
+        {
+            var install = GameInstall.Locate();
+            if (install is not null)
+                baseGameData = GameDatabase.Load(LoadOrder.BaseGame(install));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            context.Log($"BaseGameData load skipped ({ex.GetType().Name}: {ex.Message}) — opt-out restores will degrade gracefully");
+        }
+
         var session = new CompatEditSession(context, initialEdits: null, userSettings, baseGameData);
         HiverRaceData.Populate(session);
         RunEditDataPasses(session);
@@ -115,10 +125,11 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         VendorBlueprintPatch.Bind(bridge);
         HiveCreationAndStartsRuntime.Bind(bridge, translator);
         FogmenAcidImmunityPatch.Bind(bridge);
-        FogmenAggroRuntime.Bind(bridge);
-        FogmenCaptiveSpareRuntime.Bind(bridge);
+        FogmenAggroRuntime.Bind(bridge, context.Population);
+        FogmenCaptiveSpareRuntime.Bind(bridge, context.Population);
         FogmenTalkRuntime.Bind(bridge, log, translator);
-        FogmenTradeRuntime.Bind(bridge);
+        FogmenTalkRuntime.BindRelations(context.Population.Relations);
+        FogmenTradeRuntime.Bind(bridge, context.Population);
         FogmenFeedBloodRuntime.Bind(bridge, log);
         BirthEditorGate.Bind(context.Enqueue, log);
 
@@ -136,21 +147,22 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         context.AddJobType(FogmenFeedTypes.FeedTaskType, FogmenFeedTypes.TaskBarCaption);
 
         var snapshotCache = new FogmenSnapshotCache();
-        var birthCooldowns = new BirthCooldownTracker();
         var modInterface = context.Interface;
-        var birthUi = new QueenBirthUi(bridge, translator, _offspring, modInterface, birthCooldowns, log);
+        var birthUi = new QueenBirthUi(bridge, translator, _offspring, modInterface, cooldowns: null, log: log);
         var feedUi = new FogmenFeedUi(bridge, snapshotCache, log);
         var textUi = new PlayableHiversTextUi(context.Data, translator);
 
         context.AddFrame(frame =>
         {
             snapshotCache.Update(frame.Snapshot);
+            FogmenTalkRuntime.UpdateFrame(frame.Snapshot, frame.Selected);
+            FogmenFeedBloodRuntime.UpdateFromSnapshot(frame.Snapshot);
             birthUi.UpdateFrame(frame);
             BirthEditorGate.OnFrame(frame, modInterface);
         });
 
         context.AddSystem("compat-normalize",
-            build => new HiverCompatNormalizationSystem(build.Data, log, translator),
+            build => new HiverCompatNormalizationSystem(build.Data, log, translator, bridge),
             SystemAnchor.AfterPart(StandardParts.Dialogue));
         context.AddSystem("hive-talk-order",
             build => new HiveTalkOrderTaker(build.Data, build.Find<DialogueSystem>(), bridge),
@@ -163,17 +175,22 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
                 _offspring,
                 bridge,
                 translator,
-                birthCooldowns,
+                cooldowns: null,
                 birthUi.RequestCloseFromWorldReady),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("fogmen-feed",
-            build => new FogmenFeedSystem(build.Data, bridge, log, translator: translator),
+            build => new FogmenFeedSystem(
+                build.Data,
+                bridge,
+                log,
+                translator: translator,
+                rngPurpose: context.RngPurpose),
             SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("fogmen-recognition",
             build =>
             {
-                FogmenTalkRuntime.BindRelations(build.Data?.Relations);
-                return new FogmenRecognitionSystem(build.Data?.Relations, build.Find<DialogueSystem>(), bridge);
+                var popData = build.Data ?? context.Population;
+                return new FogmenRecognitionSystem(popData.Relations, build.Find<DialogueSystem>(), bridge, popData);
             },
             SystemAnchor.AfterPart(StandardParts.Player));
 
@@ -205,65 +222,58 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
     static void VerifyHarmonyPatches(ModContext context)
     {
-        (string Name, MethodInfo? Method)[] targets =
+        (string Name, Type PatchType, MethodInfo? Method)[] targets =
         [
-            ("VendorTables.Fetch", VendorBlueprintPatch.TargetMethod()),
-            ("PlayableRaces.Of", PlayableQueensRaceFilterPatch.TargetMethod()),
-            ("NewGameStart.LoadAll", HiveStartsFilterPatch.TargetMethod()),
-            ("FrontendScreens.BindNewGame", FrontendScreensRefreshStartsPatch.TargetMethod()),
-            ("CharacterEditorPanel.BindEditor", CharacterEditorCreationNamePatch.TargetMethod()),
-            ("ResearchGate.StartResearch", StarterHiveResearchPatch.TargetMethod()),
-            ("RaceData.ImmuneTo", FogmenAcidImmunityPatch.TargetMethod()),
-            ("LookCensus.Begin", FogmenCensusBeginPatch.TargetMethod()),
-            ("LookCensus.Add", FogmenCensusAddPatch.TargetMethod()),
-            ("LookCensus.HasEnemy", FogmenCensusHasEnemyPatch.TargetMethod()),
-            ("AggroSystem.RegardsEnemy", FogmenRegardsEnemyPatch.TargetMethod()),
-            ("AggroSystem.TakenAsEnemy", FogmenTakenAsEnemyPatch.TargetMethod()),
-            ("CharacterFacts.RegardsEnemy", FogmenCharacterFactsRegardsEnemyPatch.TargetMethod()),
-            ("SightSystem.SeeOther", FogmenSightSeeOtherPatch.TargetMethod()),
-            ("KidnapSystem.IsVictim", FogmenKidnapSparePatch.TargetMethod()),
-            ("CaptiveSystem.BodyToEat", FogmenBodyEatSparePatch.TargetMethod()),
-            ("DialogueSystem.Offer", FogmenOfferScreamMirrorPatch.TargetMethod()),
-            ("DialogueSystem.Condition", FogmenTradeDialogueConditionPatch.TargetMethod()),
-            ("TradeSystem.Parties", FogmenTradePartiesPatch.TargetMethod()),
-            ("TradeSystem.GiveTrade", FogmenTradeGiveTradePatch.TargetMethod()),
-            ("PointerView.Hostile", FogmenPointerHostilePatch.TargetMethod()),
-            ("PointerView.StandingHostile", FogmenPointerStandingHostilePatch.TargetMethod()),
-            ("GameHost.Drawn", FogmenFeedBloodDrawnPatch.TargetMethod()),
-            ("GameHost.Drawn (editor pose)", BirthEditorDrawnPatch.TargetMethod()),
-            ("CharacterRenderer.WriteMaterials", FogmenFeedBloodMaterialsPatch.TargetMethod()),
-            ("SavedCharacters.Read", SavedHiverRecoveryPatch.TargetMethod()),
+            ("VendorTables.Fetch", typeof(VendorBlueprintPatch), VendorBlueprintPatch.TargetMethod()),
+            ("PlayableRaces.Of", typeof(PlayableQueensRaceFilterPatch), PlayableQueensRaceFilterPatch.TargetMethod()),
+            ("NewGameStart.LoadAll", typeof(HiveStartsFilterPatch), HiveStartsFilterPatch.TargetMethod()),
+            ("FrontendScreens.BindNewGame", typeof(FrontendScreensRefreshStartsPatch), FrontendScreensRefreshStartsPatch.TargetMethod()),
+            ("CharacterEditorPanel.BindEditor", typeof(CharacterEditorCreationNamePatch), CharacterEditorCreationNamePatch.TargetMethod()),
+            ("RaceData.ImmuneTo", typeof(FogmenAcidImmunityPatch), FogmenAcidImmunityPatch.TargetMethod()),
+            ("LookCensus.Begin", typeof(FogmenCensusBeginPatch), FogmenCensusBeginPatch.TargetMethod()),
+            ("LookCensus.Add", typeof(FogmenCensusAddPatch), FogmenCensusAddPatch.TargetMethod()),
+            ("LookCensus.HasEnemy", typeof(FogmenCensusHasEnemyPatch), FogmenCensusHasEnemyPatch.TargetMethod()),
+            ("AggroSystem.RegardsEnemy", typeof(FogmenRegardsEnemyPatch), FogmenRegardsEnemyPatch.TargetMethod()),
+            ("AggroSystem.TakenAsEnemy", typeof(FogmenTakenAsEnemyPatch), FogmenTakenAsEnemyPatch.TargetMethod()),
+            ("CharacterFacts.RegardsEnemy", typeof(FogmenCharacterFactsRegardsEnemyPatch), FogmenCharacterFactsRegardsEnemyPatch.TargetMethod()),
+            ("SightSystem.SeeOther", typeof(FogmenSightSeeOtherPatch), FogmenSightSeeOtherPatch.TargetMethod()),
+            ("KidnapSystem.IsVictim", typeof(FogmenKidnapSparePatch), FogmenKidnapSparePatch.TargetMethod()),
+            ("CaptiveSystem.BodyToEat", typeof(FogmenBodyEatSparePatch), FogmenBodyEatSparePatch.TargetMethod()),
+            ("DialogueSystem.Offer", typeof(FogmenOfferScreamMirrorPatch), FogmenOfferScreamMirrorPatch.TargetMethod()),
+            ("DialogueSystem.Condition", typeof(FogmenTradeDialogueConditionPatch), FogmenTradeDialogueConditionPatch.TargetMethod()),
+            ("TradeSystem.Parties", typeof(FogmenTradePartiesPatch), FogmenTradePartiesPatch.TargetMethod()),
+            ("PointerView.Hostile", typeof(FogmenPointerHostilePatch), FogmenPointerHostilePatch.TargetMethod()),
+            ("PointerView.StandingHostile", typeof(FogmenPointerStandingHostilePatch), FogmenPointerStandingHostilePatch.TargetMethod()),
+            ("GameHost.Drawn", typeof(FogmenFeedBloodDrawnPatch), FogmenFeedBloodDrawnPatch.TargetMethod()),
+            ("GameHost.Drawn (editor pose)", typeof(BirthEditorDrawnPatch), BirthEditorDrawnPatch.TargetMethod()),
+            ("CharacterRenderer.WriteMaterials", typeof(FogmenFeedBloodMaterialsPatch), FogmenFeedBloodMaterialsPatch.TargetMethod()),
+            ("SavedCharacters.Read", typeof(SavedHiverRecoveryPatch), SavedHiverRecoveryPatch.TargetMethod()),
         ];
 
-        foreach (var (name, method) in targets)
+        foreach (var (name, patchType, method) in targets)
         {
-            if (method is null || Harmony.GetPatchInfo(method) is null)
+            var info = method is null ? null : Harmony.GetPatchInfo(method);
+            bool attached = info is not null
+                && info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)
+                    .Any(p => p.PatchMethod.DeclaringType == patchType);
+            if (!attached)
                 context.LogError($"Harmony patch target missing or unpatched: {name}");
         }
 
-        if (!BirthEditorGate.IsEditorAccessorReady)
-            context.LogError("Reflection accessor missing: GameHost.Player.CharacterEditor (birth editor ragdoll suppression degraded)");
+        if (!FrontendScreensRefreshStartsPatch.IsAccessorReady)
+            context.LogError("Reflection accessor missing: FrontendScreens._starts (live New Game starts refresh degraded)");
 
         if (!CharacterEditorCreationNamePatch.IsTargetReady)
             context.LogError("Reflection accessor missing: CharacterEditorPanel.BindEditor / EditorSession (creation-screen race name standardization degraded)");
 
-        if (!FogmenAggroRuntime.IsEmployerOfResolved)
-            context.LogError("Reflection accessor missing: AggroSystem.EmployerOf(World, CharacterCold, out bool, out bool)");
-
-        if (!FogmenAggroRuntime.IsSightDataResolved)
-            context.LogError("Reflection accessor missing: SightSystem PopulationData field (hostile same-Hive sight suppression degraded)");
+        if (!FogmenAggroRuntime.ScanAccessor.IsReady)
+            context.LogError("Reflection accessor missing: AggroSystem.Scan fields (per-Hive aggro and recognition degraded)");
 
         if (!FogmenTalkRuntime.IsConversationAccessorReady)
             context.LogError("Reflection accessor missing: DialogueSystem.Conversation Text/Choices (Deadhive scream mirroring degraded)");
 
-        if (!FogmenTalkRuntime.IsPointerAccessorReady)
-            context.LogError("Reflection accessor missing: PointerView player/session accessors (hover hostility suppression degraded)");
-
         if (!FogmenTalkRuntime.IsSenseAccessorReady)
             context.LogError("Reflection accessor missing: SenseBlock.EntryList / SenseEntry.Base (recruit sense invalidation degraded)");
-
-        if (!FogmenTradeRuntime.IsAccessorsReady)
-            context.LogError("Reflection accessor missing: TradeSystem/DialogueSystem _data/Close/Accepts (recognized same-Hive hostile trader compatibility degraded)");
 
         if (!FogmenFeedSystem.IsSightRayResolved)
             context.LogError("Reflection accessor missing: SightRay.Sees (feeding sneak-resume line-of-sight falls back to SightMap.Sees)");

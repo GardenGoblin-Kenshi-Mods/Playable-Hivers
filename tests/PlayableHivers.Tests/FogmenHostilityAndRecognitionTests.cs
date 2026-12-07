@@ -61,7 +61,7 @@ public sealed class FogmenHostilityAndRecognitionTests
         var settings = new HiveSettings { DeadhiveAttackedOnSight = false };
         var bridge = new SettingsBridge(settings);
         using var env = new HostilityEnvironment(bridge);
-        using var patches = new AggroPatchScope(bridge);
+        using var patches = new AggroPatchScope(bridge, env.Data);
 
         var playerFogman = env.SpawnPlayer("Foggy", FogmenRaces.PlayableWorkerId, new Vector3(0f, 0f, 20f));
         var playerHuman = env.SpawnPlayer("Human", GreenlanderRaceId, new Vector3(2f, 0f, 20f));
@@ -96,7 +96,7 @@ public sealed class FogmenHostilityAndRecognitionTests
         var settings = new HiveSettings { NpcDeadhiveRecognizePlayerDeadhive = false };
         var bridge = new SettingsBridge(settings);
         using var env = new HostilityEnvironment(bridge);
-        using var patches = new AggroPatchScope(bridge);
+        using var patches = new AggroPatchScope(bridge, env.Data);
 
         var playerFogman = env.SpawnPlayer("Foggy", FogmenRaces.PlayableWorkerId, new Vector3(0f, 0f, 15f));
         var playerHuman = env.SpawnPlayer("Human", GreenlanderRaceId, new Vector3(2f, 0f, 20f));
@@ -137,7 +137,7 @@ public sealed class FogmenHostilityAndRecognitionTests
         };
         var bridge = new SettingsBridge(settings);
         using var env = new HostilityEnvironment(bridge);
-        using var patches = new FullAssemblyPatchScope(bridge);
+        using var patches = new FullAssemblyPatchScope(bridge, env.Data);
 
         var playerFogman = env.SpawnPlayer("Foggy", FogmenRaces.PlayableWorkerId, new Vector3(0f, 0f, 15f));
         var playerHuman = env.SpawnPlayer("Human", GreenlanderRaceId, new Vector3(2f, 0f, 20f));
@@ -200,6 +200,7 @@ public sealed class FogmenHostilityAndRecognitionTests
             var db = GameDatabase.Load(order);
             var data = PopulationData.Create(db, []);
             data.Relations.PlayerFaction = data.PlayerFaction;
+            FogmenTalkRuntime.BindRelations(data.Relations);
             int deadhiveFaction = data.FactionIndex(FogmenRaces.DeadhiveFactionId);
 
             var walkability = new FlatWalkability();
@@ -250,8 +251,24 @@ public sealed class FogmenHostilityAndRecognitionTests
             CharacterSnapshot SnapshotOf(CharacterId id) =>
                 session.CurrentSnapshot.Characters.Single(character => character.Id == id);
 
-            bool IsHostile(CharacterSnapshot target) => hostileMethod.Invoke(pointerView, [target]) is true;
-            bool IsStandingHostile(CharacterSnapshot target) => standingHostileMethod.Invoke(pointerView, [target]) is true;
+            void SyncHostFrame()
+            {
+                var current = session.CurrentSnapshot;
+                var selected = current.Characters.Where(character => character.Selected).Select(character => character.Id).ToArray();
+                FogmenTalkRuntime.UpdateFrame(current, selected);
+            }
+
+            bool IsHostile(CharacterSnapshot target)
+            {
+                SyncHostFrame();
+                return hostileMethod.Invoke(pointerView, [target]) is true;
+            }
+
+            bool IsStandingHostile(CharacterSnapshot target)
+            {
+                SyncHostFrame();
+                return standingHostileMethod.Invoke(pointerView, [target]) is true;
+            }
 
             // 1. Newly recruited non-recruiting Deadhive Worker selected alone: neither Hostile nor StandingHostile
             //    may flag an unprovoked wild Fogman red.
@@ -359,38 +376,37 @@ public sealed class FogmenHostilityAndRecognitionTests
 
     sealed class FullAssemblyPatchScope : IDisposable
     {
-        readonly Harmony _harmony;
+        readonly HarmonyTestScope _patches = new("ph-full-test");
 
-        public FullAssemblyPatchScope(SettingsBridge bridge)
+        public FullAssemblyPatchScope(SettingsBridge bridge, PopulationData? populationData = null)
         {
-            FogmenAggroRuntime.Bind(bridge);
-            FogmenCaptiveSpareRuntime.Bind(bridge);
+            FogmenAggroRuntime.Bind(bridge, populationData);
+            FogmenCaptiveSpareRuntime.Bind(bridge, populationData);
             FogmenTalkRuntime.Bind(bridge);
-            _harmony = new Harmony($"ph-full-test-{Guid.NewGuid():N}");
-            _harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
+            FogmenTalkRuntime.BindRelations(populationData?.Relations);
+            _patches.PatchAllPlayableHivers();
         }
 
-        public void Dispose() => _harmony.UnpatchAll(_harmony.Id);
+        public void Dispose() => _patches.Dispose();
     }
 
     sealed class AggroPatchScope : IDisposable
     {
-        readonly Harmony _harmony;
+        readonly HarmonyTestScope _patches = new("ph-aggro-test");
 
-        public AggroPatchScope(SettingsBridge bridge)
+        public AggroPatchScope(SettingsBridge bridge, PopulationData? populationData = null)
         {
-            FogmenAggroRuntime.Bind(bridge);
-            FogmenCaptiveSpareRuntime.Bind(bridge);
-            _harmony = new Harmony($"ph-aggro-test-{Guid.NewGuid():N}");
-            _harmony.Patch(FogmenCensusBeginPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenCensusBeginPatch), "Postfix"));
-            _harmony.Patch(FogmenCensusAddPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenCensusAddPatch), "Postfix"));
-            _harmony.Patch(FogmenCensusHasEnemyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenCensusHasEnemyPatch), "Postfix"));
-            _harmony.Patch(FogmenRegardsEnemyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenRegardsEnemyPatch), "Postfix"));
-            _harmony.Patch(FogmenTakenAsEnemyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenTakenAsEnemyPatch), "Postfix"));
-            _harmony.Patch(FogmenKidnapSparePatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenKidnapSparePatch), "Postfix"));
+            FogmenAggroRuntime.Bind(bridge, populationData);
+            FogmenCaptiveSpareRuntime.Bind(bridge, populationData);
+            _patches.Patch(FogmenCensusBeginPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenCensusBeginPatch), "Postfix"));
+            _patches.Patch(FogmenCensusAddPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenCensusAddPatch), "Postfix"));
+            _patches.Patch(FogmenCensusHasEnemyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenCensusHasEnemyPatch), "Postfix"));
+            _patches.Patch(FogmenRegardsEnemyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenRegardsEnemyPatch), "Postfix"));
+            _patches.Patch(FogmenTakenAsEnemyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenTakenAsEnemyPatch), "Postfix"));
+            _patches.Patch(FogmenKidnapSparePatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenKidnapSparePatch), "Postfix"));
         }
 
-        public void Dispose() => _harmony.UnpatchAll(_harmony.Id);
+        public void Dispose() => _patches.Dispose();
     }
 
     sealed class HostilityEnvironment : IDisposable

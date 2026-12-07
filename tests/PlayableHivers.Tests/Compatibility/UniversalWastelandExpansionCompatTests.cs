@@ -1,4 +1,3 @@
-using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
@@ -15,6 +14,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// Workshop <c>2142406806</c>) race mechanic propagation, per-mechanic toggles, optional external Hive
 /// extension (<c>ExtendUweMechanicsToExternalHives</c>, default Off), and campaign/faction/dialogue/start hooks.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class UniversalWastelandExpansionCompatTests
 {
     const string UweFistsId = "5037670-Universal Wasteland Expansion.mod";
@@ -89,7 +89,7 @@ public sealed class UniversalWastelandExpansionCompatTests
             Assert.Contains(race.GetReferences("special food"), r => r.TargetStringId == CompatTestHarness.HumanTeethId);
         }
 
-        // 3. Gas immunity (WeatherAffecting.Gas = 4) on Southern Soldier (35) & Deadhive (38-40), Acid preserved
+        // 3. Gas immunity (WeatherAffecting.Gas = 4) on Southern Soldier & Deadhive non-Queens, Acid preserved
         foreach (string gasRaceId in new[]
         {
             HiverRaceRegistry.SouthernSoldierId,
@@ -103,7 +103,7 @@ public sealed class UniversalWastelandExpansionCompatTests
             Assert.True(raceData.ImmuneTo(WeatherAffecting.Gas), $"{gasRaceId} missing UWE Gas immunity");
         }
 
-        // 4. Stat / blood / anatomy / Deadhive hunger / shirt unlocks on 33-41
+        // 4. Stat / blood / anatomy / Deadhive hunger / shirt unlocks on direct Southern/Deadhive races & Queens
         var southWorker = RaceData.From(db.Find(HiverRaceRegistry.SouthernWorkerId)!, db);
         Assert.Equal(35f, southWorker.MinBlood);
         Assert.Equal(70f, southWorker.MaxBlood);
@@ -124,7 +124,7 @@ public sealed class UniversalWastelandExpansionCompatTests
         Assert.Equal(2, db.Find(HiverRaceRegistry.DeadhivePraetorianId)!.GetInt("extra attack slots"));
         Assert.Equal(2, db.Find("5032400-Universal Wasteland Expansion.mod")!.GetInt("extra attack slots"));
 
-        // 6. Cosmetics, Leisure anims, bed-escape AI on 33-41
+        // 6. Cosmetics, Leisure anims, bed-escape AI on direct Southern/Deadhive races & Queens
         var southSoldierRec = db.Find(HiverRaceRegistry.SouthernSoldierId)!;
         Assert.Contains(southSoldierRec.GetReferences("heads male"), r => r.TargetStringId == UweExtraHeadId);
         Assert.Equal(UweBodyMaskPath, southSoldierRec.GetPath("body mask male"));
@@ -170,7 +170,10 @@ public sealed class UniversalWastelandExpansionCompatTests
 
         var southWorker = db.Find(HiverRaceRegistry.SouthernWorkerId)!;
         Assert.DoesNotContain(southWorker.GetReferences("fists lv1"), r => r.TargetStringId == UweFistsId);
-        Assert.DoesNotContain(southWorker.GetReferences("special food"), r => r.TargetStringId == GrandFishId);
+        // When SouthernConsumeRawFoods is Off, Playable Hivers leaves FCS special food untouched (respecting UWE's FCS edit
+        // on Southern Worker while NOT propagating GrandFish onto Southern Queen).
+        Assert.Contains(southWorker.GetReferences("special food"), r => r.TargetStringId == GrandFishId);
+        Assert.DoesNotContain(db.Find(HiverRaceRegistry.SouthernQueenId)!.GetReferences("special food"), r => r.TargetStringId == GrandFishId);
         Assert.Equal(50f, southWorker.GetFloat("min blood"));
         Assert.DoesNotContain(southWorker.GetReferences("animation files"), r => r.TargetStringId == LeisureAnimId);
         Assert.DoesNotContain(southWorker.GetReferences("AI Goals"), r => r.TargetStringId == BedEscapeGoalId);
@@ -185,7 +188,9 @@ public sealed class UniversalWastelandExpansionCompatTests
         // Praetorians & Midland strip UWE-opted-out mechanics directly
         var westPrae = db.Find(HiverRaceRegistry.WesternPraetorianId)!;
         Assert.DoesNotContain(westPrae.GetReferences("fists lv1"), r => r.TargetStringId == UweFistsId);
-        Assert.DoesNotContain(westPrae.GetReferences("special food"), r => r.TargetStringId == GrandFishId);
+        // WesternConsumeRawFoods=false leaves UWE's FCS edit on Western Praetorian untouched while Western Queen gets no fish.
+        Assert.Contains(westPrae.GetReferences("special food"), r => r.TargetStringId == GrandFishId);
+        Assert.DoesNotContain(db.Find(HiverRaceRegistry.WesternQueenId)!.GetReferences("special food"), r => r.TargetStringId == GrandFishId);
         Assert.Equal(0, westPrae.GetInt("extra attack slots"));
         Assert.DoesNotContain(westPrae.GetReferences("animation files"), r => r.TargetStringId == LeisureAnimId);
         Assert.DoesNotContain(westPrae.GetReferences("AI Goals"), r => r.TargetStringId == BedEscapeGoalId);

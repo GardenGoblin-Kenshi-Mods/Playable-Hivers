@@ -31,11 +31,11 @@ msgstr "蓝图"
 msgid "Sell Hive Buildings blueprint"
 msgstr "出售“蜂巢建筑”蓝图"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "开启时，稀有的“蜂巢建筑”蓝图（包含所有蜂巢住所与配件）可能出现在城镇科技、冒险、建筑商店及部分蜂巢商队中。默认关闭。仅影响新生成或刷新后的商店库存。"
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "开启（默认）时，稀有的“蜂巢建筑”蓝图（包含所有蜂巢住所与配件）可能出现在城镇科技、冒险、建筑商店及部分蜂巢商队中。仅影响新生成或刷新后的商店库存。"
 
-msgid "Hive Buildings blueprint weight"
-msgstr "“蜂巢建筑”蓝图出现权重"
+msgid "Hive Buildings blueprint rarity"
+msgstr "“蜂巢建筑”蓝图稀有度"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "城镇与商队商人刷新“蜂巢建筑”蓝图的出现权重倍率（0.25–5.0×，默认 1.0×）。对新生成或刷新的库存即时生效。"
@@ -301,8 +301,8 @@ msgstr "仅带着一名随从工蜂被逐出族群、遗弃荒野。建立新的
 msgid "Exiled Troupe"
 msgstr "流亡小队"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "三名蜂巢流放者——工蜂、兵蜂与王子——在荒野中白手起家重建族群。可选择任意西蜂巢、南蜂巢或死蜂巢形态（同时加载 Kenshi Kids 与桥接补丁时也可选幼年形态）。"
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "三名蜂巢流放者——工蜂、兵蜂与王子——在荒野中白手起家重建族群。"
 
 msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
 msgstr "以一名死蜂巢蜂后、一名死蜂巢兵蜂和三名死蜂巢工蜂在迷雾群岛开局。"
@@ -465,8 +465,8 @@ msgstr "西蜂巢与该蜂巢交易"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "关闭（默认）时，西蜂巢杂货与义肢商人会将该蜂巢视为无巢者并拒绝交易。开启后将其视为蜂巢正常交易。局内即时生效。"
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "开启（默认）时，蜂巢开局将默认解锁“蜂巢建筑”研究。关闭后需按原版蓝图流程逐步解锁。立即生效于新游戏。"
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "开启（默认）时，只要新游戏的初始队伍中包含至少一名蜂人（包括“无名之辈”“流浪者”等非蜂巢开局），都将默认解锁“蜂巢建筑”研究。关闭后不会在开局赠送“蜂巢建筑”研究，需通过蓝图解锁。立即生效于新游戏。"
 
 msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
 msgstr "开启（默认）时，Playable Hivers 会直接整合该外部蜂巢模组，完整支持蜂后繁殖、对话、装备及分蜂巢行为设置。关闭后不改动该模组的种族（存档中角色会安全恢复）。更改后需重启游戏。"
@@ -492,11 +492,11 @@ msgstr "开启（默认）时，新生儿会在所属蜂巢设定的恢复时长
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "开启（默认）时，该蜂巢的可玩蜂巢角色免疫酸雨、酸水与酸地。关闭后承受原版酸液伤害。局内即时生效。"
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "食用生食（生肉、牙齿、生鱼）"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "食用所有生食（生肉、牙齿、生鱼）"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "开启（默认）时，该蜂巢的可玩蜂人可食用生食（生肉、腐烂生肉、人类牙齿、UWE/模组中的大鱼与细鱼等生鱼，以及其他模组新增的生食特殊食物）。关闭时，将从该蜂巢的可玩食谱中移除所有生食。更改后需重启游戏。"
+msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
+msgstr "开启（默认）时，将该蜂巢可食用的范围扩展为所有生食特殊食物（生肉、腐烂生肉、人类牙齿、UWE/模组中的大鱼与细鱼等生鱼，以及其他模组新增的生食特殊食物），而不仅是各种族默认的生肉/FCS食谱。关闭时，按你的加载顺序保留各种族原本的 FCS 特殊食物默认值不作修改（包括 Playable Hivers 的标准化 FCS 编辑及兼容模组蜂人种族的默认值）。更改后需重启游戏。"
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "开启（默认）时，所有已启用蜂巢的可玩蜂后均可在角色创建中选择，并显示蜂后开局（流放蜂后、死蜂巢蜂后）。关闭后仅隐藏新建选项，不影响已有存档。即时生效。"

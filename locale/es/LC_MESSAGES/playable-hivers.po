@@ -31,11 +31,11 @@ msgstr "Planos"
 msgid "Sell Hive Buildings blueprint"
 msgstr "Vender plano de Edificios de la Colmena"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "Si está activado, un raro plano de Edificios de la Colmena (todas las viviendas y accesorios de colmena) puede aparecer en tiendas urbanas de tecnología, aventura y construcción, y en algunas caravanas colmeneras. Desactivado por defecto. Solo afecta a inventarios nuevos o renovados, no al stock existente."
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Si está activado (por defecto), un raro plano de Edificios de la Colmena (todas las viviendas y accesorios de colmena) puede aparecer en tiendas urbanas de tecnología, aventura y construcción, y en algunas caravanas colmeneras. Solo afecta a inventarios nuevos o renovados, no al stock existente."
 
-msgid "Hive Buildings blueprint weight"
-msgstr "Peso del plano de Edificios de la Colmena"
+msgid "Hive Buildings blueprint rarity"
+msgstr "Rareza del plano de Edificios de la Colmena"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "Multiplicador del peso de aparición del plano de Edificios de la Colmena en tiendas urbanas y caravanas (0,25–5,0×, predeterminado 1,0×). Afecta en vivo a inventarios nuevos o renovados."
@@ -301,8 +301,8 @@ msgstr "Expulsada de tu prole con un único zángano acompañante y abandonada e
 msgid "Exiled Troupe"
 msgstr "Compañía exiliada"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "Tres parias de la Colmena — Obrero, Zángano soldado y Príncipe — abandonados a levantar una nueva prole en el yermo. Se puede elegir cualquier forma de Colmena, Colmena del Sur o Colmena Muerta (también niños con Kenshi Kids y el puente cargados)."
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "Tres parias de la Colmena — Obrero, Zángano soldado y Príncipe — abandonados a levantar una nueva prole en el yermo."
 
 msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
 msgstr "Reina de la Colmena Muerta, Soldado de la Colmena Muerta y tres Obreros de la Colmena Muerta empezando en las Islas de la Niebla."
@@ -465,8 +465,8 @@ msgstr "La Colmena del Oeste comercia con esta Colmena"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "Al desactivarse (por defecto), los tenderos y tiendas de robótica de la Colmena del Oeste rechazan a esta Colmena como Sin-Colmena. Al activarse, comercian normalmente reconociéndola como Colmena. Se aplica al instante."
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "Al activarse (por defecto), los inicios de Colmena comienzan con la investigación Edificios de la Colmena desbloqueada. Al desactivarse, comienzan sin ella para seguir la progresión de planos vanilla. Se aplica al instante a partidas nuevas."
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "Al activarse (por defecto), cualquier partida nueva cuyo grupo inicial incluya al menos un Colmenero comienza con la investigación Edificios de la Colmena desbloqueada (incluidos inicios no colmeneros como Nadies o Errante). Al desactivarse, no se otorga investigación inicial de Edificios de la Colmena para que progreses mediante planos. Se aplica al instante a partidas nuevas."
 
 msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
 msgstr "Al activarse (por defecto), Playable Hivers integra este mod de Colmena externo directamente con soporte completo de partos de Reina, diálogos, equipo y comportamientos por Colmena. Al desactivarse, las razas de este mod quedan intactas (los personajes guardados se recuperan limpiamente). Requiere reiniciar el juego."
@@ -492,11 +492,11 @@ msgstr "Al activarse (por defecto), los recién nacidos empiezan inconscientes d
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "Al activarse (por defecto), los Colmeneros jugables de esta Colmena son inmunes a la lluvia ácida, agua ácida y suelo ácido. Al desactivarse, reciben daño ácido vanilla. Se aplica al instante."
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "Consumir alimentos crudos (carne, dientes, pescado)"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "Consumir todos los alimentos crudos (carne, dientes, pescado)"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "Al activarse (por defecto), los Colmeneros jugables de esta Colmena pueden comer alimentos crudos (Carne cruda, Carne cruda podrida, Dientes humanos, pescado crudo de UWE/mods como Pez grande y Pez fino, y cualquier otro alimento especial crudo añadido por mods). Al desactivarse, los alimentos crudos se eliminan de la dieta jugable de esta Colmena. Requiere reiniciar el juego."
+msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
+msgstr "Al activarse (por defecto), añade todos los alimentos especiales crudos como fuentes comestibles para esta Colmena (Carne cruda, Carne cruda podrida, Dientes humanos, pescado crudo de UWE/mods como Pez grande y Pez fino, y cualquier otro alimento especial crudo añadido por mods) en lugar de solo la dieta base de Carne cruda/FCS de cada raza. Al desactivarse, deja intactos los valores predeterminados de comida especial en FCS de cada raza según tu orden de carga (incluyendo las ediciones FCS estandarizadas de Playable Hivers y los valores predeterminados de razas de Colmena compatibles de mods). Requiere reiniciar el juego."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Al activarse (por defecto), las Reinas jugables de todas las Colmenas activadas pueden elegirse en la creación de personajes y aparecen los inicios de Reina (Reina Exiliada, Reina de Colmena Muerta). Al desactivarse, se ocultan sin afectar a Reinas o partos en partidas guardadas. Se aplica al instante."

@@ -18,7 +18,6 @@ static class UnlockedSubraces
     public const string ModFileName = "UnlockedSubraces.mod";
     public const string DeadhiveGroupId = "1535111-UnlockRaces.mod";
     public const string CompetingQueenId = HiverRaceRegistry.UnlockedSubracesQueenId;
-    public const string HumanTeethItemId = "51372-rebirth.mod";
 
     static readonly string[] PlayableQueenIds =
     [

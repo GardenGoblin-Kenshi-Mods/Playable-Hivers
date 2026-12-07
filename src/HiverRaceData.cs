@@ -11,17 +11,19 @@ namespace PlayableHivers;
 /// <list type="bullet">
 ///   <item><b>Direct base-race edits:</b> modifies vanilla Southern Hive (<c>57770</c>–<c>57772-Newwworld.mod</c>)
 ///   and Deadhive (<c>42027</c>/<c>42031-rebirth.mod</c>, <c>18915-small_changes_otto.mod</c>) directly in-place
-///   (<c>playable = true</c>, Soldier <c>no hats = true</c>, acid weather immunity, and raw meat diet) without
-///   cloning or overwriting their stats/bleed/meshes.</item>
+///   (<c>playable = true</c> and acid weather immunity) without cloning or overwriting their stats/bleed/meshes.</item>
 ///   <item><b>Explicit Queen records (<c>33</c>, <c>37</c>, <c>41-PlayableHivers.mod</c>):</b> shipped complete
 ///   in <c>PlayableHivers.mod</c>; backfilled from vanilla <c>57335-Newwworld.mod</c> only when a synthetic test
-///   fixture omits fields, and reconciled with live raw-meat / acid-immunity / organic-Queen settings.</item>
+///   fixture omits fields, and configured for organic physiology, speed floors, shirt parity, and acid immunity.</item>
 /// </list>
 /// </summary>
 static class HiverRaceData
 {
     const string BaseHiveWorker = "18960-gamedata.base";
     const string BaseQueenSource = "57335-Newwworld.mod";
+    const int DeadhivePrinceBloodColour = 14990386;
+    const int DeadhivePrinceBloodHorizontal = 1;
+    const float DeadhivePrinceBloodVertical = 0.15f;
 
     static readonly (string RaceId, string Name)[] QueenSpecs =
     [
@@ -55,21 +57,15 @@ static class HiverRaceData
 
         var sourceDb = baseDb ?? session.Data;
 
-        bool allowRawMeatDiet = session.UserSettings.ReadBoolOrDefault(
-            "PlayableHiversRawMeatDiet",
-            defaultValue: true);
-
         return PopulateFromSource(
             sourceDb,
             session,
-            allowRawMeatDiet,
             baseDb is not null ? "vanilla base game" : "merged data");
     }
 
     internal static Dictionary<string, FcsRecord> PopulateFromSource(
         GameDatabase sourceDb,
         CompatEditSession session,
-        bool allowRawMeatDiet = true,
         string sourceLabel = "merged data")
     {
         var hiver = sourceDb.Find(BaseHiveWorker)
@@ -93,6 +89,9 @@ static class HiverRaceData
                 || existingQueen.GetReferences("heads female").Count == 0)
             {
                 CopyFields(queenSource, edit);
+                ApplyQueenBaselineSpecialFood(edit);
+                if (string.Equals(queenId, HiverRaceRegistry.DeadhiveQueenId, StringComparison.Ordinal))
+                    ApplyDeadhivePrinceBloodDefinition(sourceDb, edit);
             }
 
             edit.Bools["playable"] = true;
@@ -131,8 +130,35 @@ static class HiverRaceData
         }
 
         session.Log(FormattableString.Invariant(
-            $"hiver races: configured {QueenSpecs.Length} explicit Queen(s) + {DirectVanillaRaceIds.Length} direct base race(s) from {sourceLabel} (rawMeatDiet={allowRawMeatDiet})"));
+            $"hiver races: configured {QueenSpecs.Length} explicit Queen(s) + {DirectVanillaRaceIds.Length} direct base race(s) from {sourceLabel}"));
         return populated;
+    }
+
+    static void ApplyQueenBaselineSpecialFood(FcsRecord edit) =>
+        edit.References["special food"] = [new FcsReference(CompatRaceMechanics.RawMeatId, 0, 0, 0)];
+
+    static void ApplyDeadhivePrinceBloodDefinition(GameDatabase sourceDb, FcsRecord edit)
+    {
+        var deadhivePrince = sourceDb.Find(HiverRaceRegistry.VanillaDeadhivePrinceId);
+        int bloodColour = deadhivePrince is not null
+            && deadhivePrince.Ints.TryGetValue("blood colour", out int princeColour)
+            && princeColour != 0
+                ? princeColour
+                : DeadhivePrinceBloodColour;
+        int bloodHorizontal = deadhivePrince is not null
+            && deadhivePrince.Ints.TryGetValue("blood horizontal", out int princeHorizontal)
+            && princeHorizontal != 0
+                ? princeHorizontal
+                : DeadhivePrinceBloodHorizontal;
+        float bloodVertical = deadhivePrince is not null
+            && deadhivePrince.Floats.TryGetValue("blood vertical", out float princeVertical)
+            && princeVertical > 0f
+                ? princeVertical
+                : DeadhivePrinceBloodVertical;
+
+        edit.Ints["blood colour"] = bloodColour;
+        edit.Ints["blood horizontal"] = bloodHorizontal;
+        edit.Floats["blood vertical"] = bloodVertical;
     }
 
     static void ApplyHiverWeatherImmunities(CompatEditSession session, string raceId, GameRecord hiver)

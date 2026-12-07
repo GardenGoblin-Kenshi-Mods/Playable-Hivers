@@ -87,7 +87,7 @@ static class FogmenFeedBloodRuntime
     static readonly ConditionalWeakTable<object, OriginalMaterialColours> OriginalColours = new();
 
     static SettingsBridge? _bridge;
-    static volatile FogmenFeedBloodTracker? _activeTracker;
+    static FeedBloodSnapshot? _activeSnapshot;
     static Action<string>? _log;
     static bool _hasLoggedAccessorFailure;
 
@@ -95,9 +95,20 @@ static class FogmenFeedBloodRuntime
     {
         _bridge = bridge;
         _log = log;
+        _activeSnapshot = null;
     }
 
-    internal static void AttachTracker(FogmenFeedBloodTracker? tracker) => _activeTracker = tracker;
+    internal static void Reset()
+    {
+        _bridge = null;
+        _log = null;
+        _activeSnapshot = null;
+        ResetRenderCachesForTests();
+    }
+
+    /// <summary>Updates host-thread bloodspatter snapshot cache from <see cref="Meitou.Modding.ModContext.AddFrame"/>.</summary>
+    internal static void UpdateFromSnapshot(WorldSnapshot? snapshot) =>
+        _activeSnapshot = snapshot?.Extra<FeedBloodSnapshot>();
 
     internal static bool IsEnabled => _bridge?.LiveDeadhiveFeedingBloodspatter() ?? false;
 
@@ -113,10 +124,10 @@ static class FogmenFeedBloodRuntime
 
     internal static bool TryApplyDrawnBlood(CharacterSnapshot snapshot, ref CharacterInstance instance)
     {
-        if (!IsEnabled || _activeTracker is not { } tracker)
+        if (!IsEnabled || _activeSnapshot is not { } bloodSnapshot)
             return false;
 
-        if (!tracker.TryGetActive(snapshot.Id, out var spatter))
+        if (!bloodSnapshot.TryGet(snapshot.Id, out var spatter))
             return false;
 
         instance = instance with
@@ -306,9 +317,9 @@ static class FogmenFeedBloodDrawnPatch
                 ]);
     }
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(CharacterSnapshot c, ref CharacterInstance __result) =>
+    internal static void Postfix(CharacterSnapshot c, ref CharacterInstance __result) =>
         FogmenFeedBloodRuntime.TryApplyDrawnBlood(c, ref __result);
 }
 
@@ -327,7 +338,7 @@ static class FogmenFeedBloodMaterialsPatch
             : AccessTools.DeclaredMethod(rendererType, "WriteMaterials", [typeof(Vector3)]);
     }
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Prefix(object __instance) => FogmenFeedBloodRuntime.SyncMaterialsBeforeWrite(__instance);
+    internal static void Prefix(object __instance) => FogmenFeedBloodRuntime.SyncMaterialsBeforeWrite(__instance);
 }

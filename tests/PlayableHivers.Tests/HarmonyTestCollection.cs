@@ -1,11 +1,12 @@
 using Xunit;
 
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace PlayableHivers.Tests;
 
 /// <summary>
-/// Serializes Harmony-patching tests against all other collections because runtime Harmony detours
-/// (<c>PlayableRaces.Of</c>, <c>RaceData.ImmuneTo</c>, etc.) and static runtime bindings mutate
-/// process-wide state.
+/// Serializes Harmony-patching and global-state tests (<c>PlayableRaces.Of</c>, <c>RaceData.ImmuneTo</c>,
+/// <c>Loc.Use</c>, and static runtime bindings) so tests never race on process-wide state.
 /// </summary>
 [CollectionDefinition("HarmonyTests", DisableParallelization = true)]
 public sealed class HarmonyTestGroup;

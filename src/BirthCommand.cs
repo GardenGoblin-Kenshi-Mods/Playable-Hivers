@@ -11,6 +11,6 @@ public enum BirthKind
     GiantPraetorian,
 }
 
-public sealed record QueenBirthCommand(CharacterId Queen, BirthKind Kind) : SimCommand;
+public sealed record QueenBirthCommand(CharacterId Queen, BirthKind Kind) : SimCommand, IPausedCommand;
 
-public sealed record NewbornKnockOutCommand(CharacterId Newborn, float Seconds) : SimCommand;
+public sealed record NewbornKnockOutCommand(CharacterId Newborn, float Seconds) : SimCommand, IPausedCommand;

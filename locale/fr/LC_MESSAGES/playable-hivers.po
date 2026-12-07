@@ -31,11 +31,11 @@ msgstr "Plans"
 msgid "Sell Hive Buildings blueprint"
 msgstr "Vendre le plan Bâtiments de la Ruche"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "Activé : un plan rare Bâtiments de la Ruche (toutes les habitations et équipements de ruche) peut apparaître dans les boutiques urbaines de technologie, d'aventure ou de construction et chez certaines caravanes rucheuses. Désactivé par défaut. N'affecte que les stocks marchands nouveaux ou renouvelés."
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Activé (par défaut) : un plan rare Bâtiments de la Ruche (toutes les habitations et équipements de ruche) peut apparaître dans les boutiques urbaines de technologie, d'aventure ou de construction et chez certaines caravanes rucheuses. N'affecte que les stocks marchands nouveaux ou renouvelés."
 
-msgid "Hive Buildings blueprint weight"
-msgstr "Poids d'apparition du plan Bâtiments de la Ruche"
+msgid "Hive Buildings blueprint rarity"
+msgstr "Rareté du plan Bâtiments de la Ruche"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "Multiplicateur du poids de tirage du plan Bâtiments de la Ruche chez les marchands de ville et de caravane (0,25–5,0×, défaut 1,0×). S'applique en direct aux stocks nouveaux ou renouvelés."
@@ -301,8 +301,8 @@ msgstr "Chassée de votre couvée avec un unique ouvrier pour escorte et abandon
 msgid "Exiled Troupe"
 msgstr "Troupe exilée"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "Trois parias de la Ruche — Ouvrier, Soldat et Prince — livrés à eux-mêmes pour rebâtir une couvée dans les terres désolées. Toute forme de Ruche, Ruche du Sud ou Ruche morte est sélectionnable (y compris les enfants lorsque Kenshi Kids et le pont sont chargés)."
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "Trois parias de la Ruche — Ouvrier, Soldat et Prince — livrés à eux-mêmes pour rebâtir une couvée dans les terres désolées."
 
 msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
 msgstr "Reine de la Ruche morte, Soldat de la Ruche morte et trois Ouvriers de la Ruche morte débutant dans les Îles de Brume."
@@ -465,8 +465,8 @@ msgstr "La Ruche de l'Ouest commerce avec cette Ruche"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "Lorsqu'inactif (par défaut), les marchands et boutiques de robotique de la Ruche de l'Ouest rejettent cette Ruche comme Sans-Ruche. Lorsqu'actif, ils commercent normalement en la reconnaissant comme Ruche. S'applique immédiatement."
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "Lorsqu'actif (par défaut), les départs de la Ruche commencent avec la recherche Bâtiments de la Ruche débloquée. Lorsqu'inactif, ils commencent sans elle pour la progression classique par plans. S'applique aux nouvelles parties."
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "Lorsqu'actif (par défaut), toute nouvelle partie dont le groupe de départ comprend au moins un Rucheux commence avec la recherche Bâtiments de la Ruche débloquée (y compris les départs non rucheux comme Personnes ou Vagabond). Lorsqu'inactif, aucune recherche initiale Bâtiments de la Ruche n'est accordée afin de progresser par plans. S'applique aux nouvelles parties."
 
 msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
 msgstr "Lorsqu'actif (par défaut), Playable Hivers intègre directement ce mod de Ruche externe avec prise en charge complète des naissances par la Reine, des dialogues, de l'équipement et des comportements par Ruche. Lorsqu'inactif, les races de ce mod restent intactes (les personnages sauvegardés sont restaurés proprement). Nécessite un redémarrage."
@@ -492,11 +492,11 @@ msgstr "Lorsqu'actif (par défaut), les nouveau-nés commencent inconscients pen
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "Lorsqu'actif (par défaut), les Rucheux jouables de cette Ruche sont immunisés contre la pluie acide, l'eau acide et le sol acide. Lorsqu'inactif, ils subissent les dégâts d'acide du jeu de base. S'applique immédiatement."
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "Consommer des aliments crus (viande, dents, poisson)"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "Consommer tous les aliments crus (viande, dents, poisson)"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "Lorsqu'activée (par défaut), les Rucheux jouables de cette Ruche peuvent manger des aliments crus (Viande crue, Viande crue avariée, Dents humaines, poisson cru d'UWE/mods comme Grand poisson et Poisson fin, et tout autre aliment spécial cru ajouté par des mods). Lorsque désactivée, les aliments crus sont retirés du régime jouable de cette Ruche. Nécessite un redémarrage."
+msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
+msgstr "Lorsqu'activée (par défaut), ajoute tous les aliments spéciaux crus comme sources comestibles pour cette Ruche (Viande crue, Viande crue avariée, Dents humaines, poisson cru d'UWE/mods comme Grand poisson et Poisson fin, et tout autre aliment spécial cru ajouté par des mods) au lieu du seul régime de base Viande crue/FCS de chaque race. Lorsque désactivée, laisse intacts les aliments spéciaux FCS par défaut de chaque race selon votre ordre de chargement (y compris les modifications FCS standardisées de Playable Hivers et les valeurs par défaut des races de Ruche compatibles issues de mods). Nécessite un redémarrage."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Lorsqu'actif (par défaut), les Reines jouables de toutes les Ruches activées sont sélectionnables dans la création de personnage et les départs de Reine (Reine exilée, Reine de la Ruche morte) sont affichés. Lorsqu'inactif, elles sont masquées sans affecter les Reines ou naissances dans les sauvegardes. S'applique immédiatement."

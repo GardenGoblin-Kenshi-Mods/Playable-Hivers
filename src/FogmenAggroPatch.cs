@@ -26,28 +26,9 @@ static class FogmenAggroRuntime
         public int PlayerFaction = -1;
     }
 
-    delegate int EmployerOfDelegate(World world, CharacterCold lookerCold, out bool allies, out bool defending);
-
     static SettingsBridge? _bridge;
+    static PopulationData? _populationData;
     static readonly ConditionalWeakTable<object, CensusFlags> s_censusFlags = new();
-    static readonly EmployerOfDelegate? s_employerOf = BuildEmployerOfDelegate();
-    static readonly FieldInfo? s_sightDataField = AccessTools.GetDeclaredFields(typeof(SightSystem))
-        .FirstOrDefault(field => field.FieldType == typeof(PopulationData));
-
-    static EmployerOfDelegate? BuildEmployerOfDelegate()
-    {
-        var method = AccessTools.DeclaredMethod(
-            typeof(AggroSystem),
-            "EmployerOf",
-            [typeof(World), typeof(CharacterCold), typeof(bool).MakeByRefType(), typeof(bool).MakeByRefType()]);
-        return method is null ? null : (EmployerOfDelegate)Delegate.CreateDelegate(typeof(EmployerOfDelegate), method);
-    }
-
-    /// <summary>True when <c>AggroSystem.EmployerOf(World, CharacterCold, out bool, out bool)</c> resolved cleanly.</summary>
-    internal static bool IsEmployerOfResolved => s_employerOf is not null;
-
-    /// <summary>True when <see cref="SightSystem"/>'s <see cref="PopulationData"/> field resolved cleanly.</summary>
-    internal static bool IsSightDataResolved => s_sightDataField is not null;
 
     /// <summary>
     /// Returns whether <c>SightSystem.SeeOther</c> should be skipped for an unprovoked hostile-faction same-Hive NPC
@@ -56,7 +37,6 @@ static class FogmenAggroRuntime
     /// and hostile neutral-sight barks without affecting non-hostile Hive greetings).
     /// </summary>
     internal static bool ShouldSkipSightSeeOther(
-        SightSystem sight,
         World world,
         DialogueSystem talk,
         CharacterCold lookerCold,
@@ -70,10 +50,10 @@ static class FogmenAggroRuntime
         if (targetCold.Pending is not null)
             return false;
 
-        if (s_sightDataField?.GetValue(sight) is not PopulationData populationData)
+        var relations = (world.SystemOf<PopulationSystem>()?.Data ?? _populationData)?.Relations;
+        if (relations is null)
             return false;
 
-        var relations = populationData.Relations;
         if (!relations.Contains(lookerCold.Faction)
             || !relations.Contains(targetCold.Faction)
             || !relations.IsHostile(lookerCold.Faction, targetCold.Faction))
@@ -81,14 +61,28 @@ static class FogmenAggroRuntime
             return false;
         }
 
-        var targetId = world.Characters.IdOf(targetSlot);
+        var characters = world.Characters;
+        if (targetSlot < 0 || targetSlot >= characters.Previous.Length)
+            return false;
+
+        var targetId = characters.IdOf(targetSlot);
         return FogmenAggroPolicy.ShouldNpcHiveSparePlayerHiver(
             world, relations, talk.Memory, lookerCold, targetId, targetCold, bridge);
     }
 
     internal static SettingsBridge? Bridge => _bridge;
 
-    internal static void Bind(SettingsBridge bridge) => _bridge = bridge;
+    internal static void Bind(SettingsBridge bridge, PopulationData? populationData = null)
+    {
+        _bridge = bridge;
+        _populationData = populationData;
+    }
+
+    internal static void Reset()
+    {
+        _bridge = null;
+        _populationData = null;
+    }
 
     internal static CensusFlags FlagsFor(object census) => s_censusFlags.GetOrCreateValue(census);
 
@@ -160,12 +154,29 @@ static class FogmenAggroRuntime
             ref isEnemy);
     }
 
+    /// <summary>
+    /// Resolves the employer faction exempting a hired bodyguard (<c>Contract.Signal == 12</c>) or base-defence
+    /// squad (<c>Contract.Signal == 15 or 31</c>) using Meitou's public AI contract APIs (matching
+    /// <c>AggroSystem.EmployerOf</c> without reflection).
+    /// </summary>
     internal static int ResolveEmployerFaction(World world, CharacterCold lookerCold)
     {
-        if (s_employerOf is null || lookerCold.Ai is null)
-            return -1;
+        if (lookerCold.Ai?.Squad.Ai is { Contract.Signal: 15 or 31 } defence)
+            return world.Buildings.FindTown(defence.ContractTown.PlayerTown)?.Owner ?? -1;
 
-        return s_employerOf(world, lookerCold, out _, out _);
+        var characters = world.Characters;
+        int limit = Math.Min(characters.HighWater, characters.Previous.Length);
+        if (lookerCold.Ai?.Squad.Ai is not { Contract.Signal: 12 } board
+            || board.MissionEmployer is not { IsNone: false } employerId
+            || employerId.Slot < 0
+            || employerId.Slot >= limit
+            || characters.Previous[employerId.Slot].Generation != employerId.Generation
+            || characters.Cold(employerId.Slot) is not { } hirer)
+        {
+            return -1;
+        }
+
+        return hirer.Faction;
     }
 
     internal static void AdjustCharacterFactsEnemyResult(
@@ -267,9 +278,9 @@ static class FogmenCensusBeginPatch
         return type is null ? null : AccessTools.DeclaredMethod(type, "Begin", [typeof(int)]);
     }
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(object __instance)
+    internal static void Postfix(object __instance)
     {
         var flags = FogmenAggroRuntime.FlagsFor(__instance);
         Volatile.Write(ref flags.PresentPlayerHiveMask, 0u);
@@ -287,9 +298,9 @@ static class FogmenCensusAddPatch
         return type is null ? null : AccessTools.DeclaredMethod(type, "Add", [typeof(CharacterTable), typeof(int), typeof(FactionRelations)]);
     }
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(object __instance, CharacterTable table, int i, FactionRelations relations)
+    internal static void Postfix(object __instance, CharacterTable table, int i, FactionRelations relations)
     {
         if (i < 0 || i >= table.Next.Length)
             return;
@@ -324,9 +335,9 @@ static class FogmenCensusHasEnemyPatch
         return type is null ? null : AccessTools.DeclaredMethod(type, "HasEnemy", [typeof(int)]);
     }
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(object __instance, int faction, ref bool __result)
+    internal static void Postfix(object __instance, int faction, ref bool __result)
     {
         if (__result)
             return;
@@ -358,9 +369,9 @@ static class FogmenRegardsEnemyPatch
     internal static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(typeof(AggroSystem), "RegardsEnemy");
 
-    static bool Prepare() => TargetMethod() is not null && FogmenAggroRuntime.ScanAccessor.IsReady;
+    internal static bool Prepare() => TargetMethod() is not null && FogmenAggroRuntime.ScanAccessor.IsReady;
 
-    static void Postfix(object s, int slot, CharacterCold c, ref bool __result) =>
+    internal static void Postfix(object s, int slot, CharacterCold c, ref bool __result) =>
         FogmenAggroRuntime.AdjustEnemyResult(s, slot, c, ref __result);
 }
 
@@ -371,9 +382,9 @@ static class FogmenTakenAsEnemyPatch
     internal static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(typeof(AggroSystem), "TakenAsEnemy");
 
-    static bool Prepare() => TargetMethod() is not null && FogmenAggroRuntime.ScanAccessor.IsReady;
+    internal static bool Prepare() => TargetMethod() is not null && FogmenAggroRuntime.ScanAccessor.IsReady;
 
-    static void Postfix(object s, int slot, CharacterCold c, ref bool __result) =>
+    internal static void Postfix(object s, int slot, CharacterCold c, ref bool __result) =>
         FogmenAggroRuntime.AdjustEnemyResult(s, slot, c, ref __result);
 }
 
@@ -398,9 +409,9 @@ static class FogmenCharacterFactsRegardsEnemyPatch
                 typeof(CharacterCold),
             ]);
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(
+    internal static void Postfix(
         World world,
         SquadMemory? memory,
         FactionRelations? relations,
@@ -436,14 +447,13 @@ static class FogmenSightSeeOtherPatch
                 typeof(CharacterCold),
             ]);
 
-    static bool Prepare() => TargetMethod() is not null && FogmenAggroRuntime.IsSightDataResolved;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static bool Prefix(
-        SightSystem __instance,
+    internal static bool Prefix(
         World world,
         DialogueSystem talk,
         CharacterCold lc,
         int t,
         CharacterCold tc) =>
-        !FogmenAggroRuntime.ShouldSkipSightSeeOther(__instance, world, talk, lc, t, tc);
+        !FogmenAggroRuntime.ShouldSkipSightSeeOther(world, talk, lc, t, tc);
 }

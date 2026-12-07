@@ -15,7 +15,7 @@ From **New Game**, Playable Hivers offers four custom starts plus an expanded ve
 - **[Fog Prince](../scenarios/deadhive-queen.md#fog-prince):** Start deep in the Fog Islands as a Deadhive Prince leading three Deadhive Workers (`0` Cats) — a lean non-Queen Fogman pack.
 - **The Hive Exile (expanded vanilla start):** Vanilla solo exile start updated so you can choose any native Western, Southern, or Deadhive caste (including Queens).
 
-All five starts unlock **Small House** (Storm House) and, by default, **Hive Buildings** research so you can construct organic Hive commune huts and queen thrones once you settle.
+Any new game whose starting party includes at least one Hiver unlocks **Hive Buildings** research by default so you can construct organic Hive commune huts and queen thrones once you settle (alongside the normal default start research; **Hive Buildings** blueprints are also sold in town/caravan shops by default).
 
 ## 2. Give birth with a Queen
 
@@ -41,4 +41,4 @@ See exact nutrition formulas, stealth/crime rules, and strategies in [Predatory 
 
 Open **Settings → Mods → Playable Hivers** at any time. Almost all gameplay settings — Queen birth costs, cooldowns, recovery durations, feeding speed and efficiency, **Attacked on sight**, **Western Hivers trade with this Hive**, **Acid immunity**, **NPC Hives recognize matching player Hivers**, and **Allow NPC Hive recruitment** — apply **live** without restarting.
 
-Only data-phase settings (such as **Consume raw foods (meat, teeth, fish)** and external mod compatibility toggles) require a game restart. See the complete [Settings Reference](../settings/reference.md).
+Only data-phase settings (such as **Consume all raw foods (meat, teeth, fish)** and external mod compatibility toggles) require a game restart. See the complete [Settings Reference](../settings/reference.md).

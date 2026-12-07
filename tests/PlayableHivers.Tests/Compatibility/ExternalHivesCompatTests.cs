@@ -7,8 +7,9 @@ namespace PlayableHivers.Tests.Compatibility;
 
 /// <summary>
 /// Red-Green TDD tests for B-23 external Hiver race mods, header-gated detection, companion Queen/Praetorian
-/// patches, non-destructive weather immunities, and Dark/Pearl/Primordial/Northern/Veil/Eastern/HiveLife cloning.
+/// patches, non-destructive weather immunities, and direct Dark/Pearl/Primordial/Northern/Veil/Eastern/HiveLife integration.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class ExternalHivesCompatTests
 {
     const string PearlGroupId = "5007288-Pearl Hive.mod";
@@ -238,5 +239,57 @@ public sealed class ExternalHivesCompatTests
         record.Filenames["male mesh"] = "data/character/meshes/hiver.mesh";
         record.Filenames["editor limits"] = "data/character/hive.limits";
         return record;
+    }
+
+    [Fact]
+    public void PhantomPrimaryRaceGroupStubDoesNotSuppressRealAlternateGroup()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = CompatTestHarness.BuildPlayableHiversStub();
+
+        // Simulate a stub pack pre-declaring Northern Hive's primary RaceGroup (10-Northern Hive Race.mod)
+        // with no real standalone Northern Hive Race.mod loaded, while UWE provides real Northern Hive (5007825).
+        var stubPack = new FcsFile { Author = "Anrhaa", Description = "ACP stub pack", NextId = 100 };
+        var phantomNorthGroup = new FcsRecord
+        {
+            StringId = "10-Northern Hive Race.mod",
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Northern Hive",
+            Flags = 0x0000C040,
+        };
+        stubPack.Records.Add(phantomNorthGroup);
+
+        var uwe = new FcsFile { Author = "UWE", Description = "Universal Wasteland Expansion", NextId = 5090000 };
+        uwe.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
+        uwe.Records.Add(MakeExternalRace("1531900-Northern Hivers.mod", "Northern Hive Worker", playable: true, isRobot: false, hungerRate: 0.5f, speedMin: 80, speedMax: 140));
+        uwe.Records.Add(MakeExternalRace("1531906-Northern Hivers.mod", "Northern Hive Soldier", playable: true, isRobot: false, hungerRate: 0.6f, speedMin: 70, speedMax: 130));
+        uwe.Records.Add(MakeExternalRace("1531909-Northern Hivers.mod", "Northern Hive Prince", playable: true, isRobot: false, hungerRate: 0.6f, speedMin: 80, speedMax: 140));
+        var realUweNorthGroup = new FcsRecord
+        {
+            StringId = "5007825-Universal Wasteland Expansion.mod",
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Northern Hive",
+        };
+        realUweNorthGroup.References["races"] =
+        [
+            new FcsReference("1531900-Northern Hivers.mod", 0, 0, 0),
+            new FcsReference("1531906-Northern Hivers.mod", 0, 0, 0),
+            new FcsReference("1531909-Northern Hivers.mod", 0, 0, 0),
+        ];
+        uwe.Records.Add(realUweNorthGroup);
+
+        var db = harness.Load(
+            ("gamedata.base", vanilla),
+            (AnimationCollectionPackCompat.ModFileName, stubPack),
+            (UniversalWastelandExpansionCompat.ModFileName, uwe),
+            ("PlayableHivers.mod", ph));
+        CompatTestHarness.RunDataPhase(db);
+
+        // Real UWE Northern Hive group must NOT be suppressed or stripped in favor of the phantom stub group.
+        Assert.False(HiverRaceRegistry.IsSuppressedRaceGroup(db, "5007825-Universal Wasteland Expansion.mod"));
+        var creationGroups = HiveCreationAndStartsRuntime.FilterCreationGroups(db, PlayableRaces.Of(db), bridge: null);
+        var northGroup = Assert.Single(creationGroups, g => g.Group.StringId == "5007825-Universal Wasteland Expansion.mod");
+        Assert.Contains(northGroup.Races, r => r.StringId == "1531900-Northern Hivers.mod");
     }
 }

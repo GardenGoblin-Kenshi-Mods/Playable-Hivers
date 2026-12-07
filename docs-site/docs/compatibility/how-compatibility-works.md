@@ -33,5 +33,5 @@ Each individual mod pass is fault-isolated so a broken third-party record never 
   - Cross-mod armor/clothing support from vanilla Kenshi, `Hives Expanded`, `Just a Hiver Mod`, and `UWE`.
   - Racial dialogue recognition (`/RACENAME/` → `Hive`, `/RACENAMEHIVE/` → `Hiveless`).
   - Exile start availability (**Exiled Queen**, **Exiled Troupe**, **The Hive Exile**) plus support for that external mod's own starts.
-  - Per-Hive **Consume raw foods (meat, teeth, fish)**, live **Acid immunity**, live **Western Hivers trade with this Hive**, live **Attacked on sight**, live predatory feeding, and generalized **NPC Hive recognition** / **recruitment**.
+  - Per-Hive **Consume all raw foods (meat, teeth, fish)**, live **Acid immunity**, live **Western Hivers trade with this Hive**, live **Attacked on sight**, live predatory feeding, and generalized **NPC Hive recognition** / **recruitment**.
 - **Per-Hive enable/disable master switch:** Every loaded external Hive gets its own collapsible SubGroup in **Settings → Mods → Playable Hivers** with an **`Enable <Hive> compatibility`** switch (`On` by default, requires restart). Absent mods stay completely hidden.

@@ -83,7 +83,7 @@ static class PraetorianFixCompat
             if (data.Find(charId) is { Type: FcsRecordType.Character } npc)
             {
                 string path = npc.GetPath("body");
-                if (path.Length > 0)
+                if (path.Contains("fixed_prae", StringComparison.OrdinalIgnoreCase))
                     return path;
             }
         }

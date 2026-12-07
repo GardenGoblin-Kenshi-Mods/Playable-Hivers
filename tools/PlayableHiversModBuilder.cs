@@ -1,6 +1,5 @@
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
-using Meitou.Data.Gameplay.Construction;
 
 namespace PlayableHivers.Packaging;
 
@@ -71,11 +70,13 @@ internal static class PlayableHiversModBuilder
     const string BaseDeadhivePrince = "18915-small_changes_otto.mod";
     const string RawMeatItem = "42243-rebirth.mod";
     const string FoulRawMeatItem = "50567-rebirth.mod";
+    const string HumanTeethItem = "51372-rebirth.mod";
     const string HiveCommuneHut = "40599-Newwworld.mod";
     const string HiveQueenThrone = "62859-Newwworld.mod";
     const string HiveExileStart = "1533657-rebirth.mod";
-    const string SmallHouse = "1892-gamedata.base";
     const int StormHouseBuildMaterials = 16;
+    const int DefaultQueenBloodColour = 8388608;
+    const int DeadhivePrinceBloodColour = 14990386;
     // Vendor lists that sell building / tech blueprints in towns and on hiver caravans.
     const string VendorConstructionGoods = "1502-gamedata.base";
     const string VendorAdventureShop = "50386-rebirth.mod";
@@ -109,26 +110,28 @@ internal static class PlayableHiversModBuilder
         // Playable Hivers' organic/speed/acid/diet overrides so FCS inspectors see complete, valid definitions).
         mod.Records.Add(CompleteQueenRace(WesternQueen, "Hive Queen"));
         mod.Records.Add(CompleteQueenRace(SouthernQueen, "Southern Hive Queen"));
-        mod.Records.Add(CompleteQueenRace(DeadhiveQueen, "Deadhive Queen"));
-        // Direct Flags=1 unlocks on the 6 vanilla Southern Hive and Deadhive non-Queen races (zero clones).
-        mod.Records.Add(UnlockBaseRace(BaseSouthernWorker, "Hive Worker Drone South Hive"));
-        mod.Records.Add(UnlockBaseRace(BaseSouthernSoldier, "Hive Soldier Drone South Hive"));
+        mod.Records.Add(CompleteQueenRace(DeadhiveQueen, "Deadhive Queen", DeadhivePrinceBloodColour));
+        // Direct Flags=1 unlocks on the 6 vanilla Southern Hive and Deadhive non-Queen races (zero clones),
+        // standardized to the caste special-food pattern (Workers/Soldiers: Foul Raw Meat + Raw Meat + Human Teeth;
+        // Princes/Queens: Raw Meat only).
+        mod.Records.Add(UnlockBaseRace(BaseSouthernWorker, "Hive Worker Drone South Hive", HumanTeethItem));
+        mod.Records.Add(UnlockBaseRace(BaseSouthernSoldier, "Hive Soldier Drone South Hive", HumanTeethItem));
         mod.Records.Add(UnlockBaseRace(BaseSouthernPrince, "Hive Prince South Hive"));
-        mod.Records.Add(UnlockBaseRace(BaseDeadhiveWorker, "Deadhive Worker"));
-        mod.Records.Add(UnlockBaseRace(BaseDeadhiveSoldier, "Deadhive Soldier"));
-        mod.Records.Add(UnlockBaseRace(BaseDeadhivePrince, "Deadhive Prince"));
-        mod.Records.Add(Squad());
-        mod.Records.Add(Start());
+        mod.Records.Add(UnlockBaseRace(BaseDeadhiveWorker, "Deadhive Worker", FoulRawMeatItem, RawMeatItem, HumanTeethItem));
+        mod.Records.Add(UnlockBaseRace(BaseDeadhiveSoldier, "Deadhive Soldier", FoulRawMeatItem, RawMeatItem, HumanTeethItem));
+        mod.Records.Add(UnlockBaseRace(BaseDeadhivePrince, "Deadhive Prince", RawMeatItem));
         mod.Records.Add(TroupeSquad());
         mod.Records.Add(TroupeStart());
+        mod.Records.Add(Squad());
+        mod.Records.Add(Start());
         mod.Records.Add(StartStats(DeadhiveStartQueenStats, "Deadhive Queen start stats", DeadhiveQueenStartStatLevel));
         mod.Records.Add(StartStats(DeadhiveStartSoldierStats, "Deadhive Soldier start stats", DeadhiveSoldierStartStatLevel));
         mod.Records.Add(DeadhiveQueenStartCharacter());
         mod.Records.Add(DeadhiveSoldierStartCharacter());
-        mod.Records.Add(DeadhiveQueenSquad());
-        mod.Records.Add(DeadhiveQueenStart());
         mod.Records.Add(FogPrinceSquad());
         mod.Records.Add(FogPrinceStart());
+        mod.Records.Add(DeadhiveQueenSquad());
+        mod.Records.Add(DeadhiveQueenStart());
         mod.Records.Add(HiveExileStartUnlock());
         mod.Records.Add(HiveBuildingsResearch());
         mod.Records.Add(BuildingCost(HiveCommuneHut, "Hive Commune Hut", StormHouseBuildMaterials));
@@ -136,11 +139,11 @@ internal static class PlayableHiversModBuilder
         // Rare weights: common building BPs sit at 25; adventure tents at 6–8; rare BPs at 100.
         mod.Records.Add(VendorListAddBlueprint(VendorConstructionGoods, "construction goods", Id(HiveBuildings), 5));
         mod.Records.Add(VendorListAddBlueprint(VendorAdventureShop, "adventure shop", Id(HiveBuildings), 4));
-        mod.Records.Add(VendorListAddBlueprint(VendorAdventureShopLowFood, "adventure shop low food", Id(HiveBuildings), 4));
+        mod.Records.Add(VendorListAddBlueprint(VendorAdventureShopLowFood, "adventure shop (low food)", Id(HiveBuildings), 4));
         mod.Records.Add(VendorListAddBlueprint(VendorRareBlueprints, "rare blueprints", Id(HiveBuildings), 20));
         mod.Records.Add(VendorListAddBlueprint(VendorHive, "hive", Id(HiveBuildings), 5));
-        mod.Records.Add(VendorListAddBlueprint(VendorCaravanSurvival, "caravan survival", Id(HiveBuildings), 3));
-        mod.Records.Add(VendorListAddBlueprint(VendorCaravanMats, "caravan mats", Id(HiveBuildings), 3));
+        mod.Records.Add(VendorListAddBlueprint(VendorCaravanSurvival, "caravan (survival items)", Id(HiveBuildings), 3));
+        mod.Records.Add(VendorListAddBlueprint(VendorCaravanMats, "caravan (mats)", Id(HiveBuildings), 3));
         // Hive = western base forms + organic Queen. Southern and Deadhive keep their own groups.
         // Original NPC race memberships stay intact for DC_IS_SAME_RACE_AS_ME; PlayableRaces.Of hides duplicates.
         mod.Records.Add(HiveRaceGroup());
@@ -181,7 +184,7 @@ internal static class PlayableHiversModBuilder
         return mod;
     }
 
-    static FcsRecord CompleteQueenRace(int id, string name)
+    static FcsRecord CompleteQueenRace(int id, string name, int bloodColour = DefaultQueenBloodColour)
     {
         var record = Record(FcsRecordType.Race, id, name);
         record.Bools.Add("barefoot", false);
@@ -222,7 +225,7 @@ internal static class PlayableHiversModBuilder
         record.Floats.Add("walk speed", 15f);
         record.Floats.Add("water avoidance", 8f);
 
-        record.Ints.Add("blood colour", 8388608);
+        record.Ints.Add("blood colour", bloodColour);
         record.Ints.Add("blood horizontal", 1);
         record.Ints.Add("buy value", 100);
         record.Ints.Add("extra attack slots", 0);
@@ -298,15 +301,11 @@ internal static class PlayableHiversModBuilder
             new FcsReference("96903-limbs.mod", 1, 0, 0),
             new FcsReference("96904-limbs.mod", 3, 0, 0),
         ]);
-        record.References.Add("special food",
-        [
-            new FcsReference(FoulRawMeatItem, 0, 0, 0),
-            new FcsReference(RawMeatItem, 0, 0, 0),
-        ]);
+        record.References.Add("special food", [new FcsReference(RawMeatItem, 0, 0, 0)]);
         return record;
     }
 
-    static FcsRecord UnlockBaseRace(string stringId, string name)
+    static FcsRecord UnlockBaseRace(string stringId, string name, params string[] specialFoods)
     {
         var record = new FcsRecord
         {
@@ -316,6 +315,10 @@ internal static class PlayableHiversModBuilder
             Flags = 1,
         };
         record.Bools.Add("playable", true);
+        if (specialFoods.Length > 0)
+        {
+            record.References.Add("special food", [.. specialFoods.Select(static foodId => new FcsReference(foodId, 0, 0, 0))]);
+        }
         return record;
     }
 
@@ -387,15 +390,16 @@ internal static class PlayableHiversModBuilder
         record.Strings.Add("difficulty", "Default");
         record.Strings.Add("style", "RPG");
         record.References.Add("force race", AdultHiveForceRaces());
-        record.References.Add("research", HiveStartResearch());
+        // Leave Ref[research] empty (inline with vanilla Wanderer / The Hive Exile) so the engine applies
+        // _Default Start and HiverCompatNormalizationSystem grants Hive Buildings when a Hiver starts in party.
         References(record, "squad", Id(14));
         References(record, "town", "40631-Newwworld.mod");
         return record;
     }
 
     /// <summary>
-    /// Mixed western Hive starter squad: Worker leader with Praetorian and Prince attendants.
-    /// Character creation may use any adult Hive / Southern Hive / Fogmen form; the Kenshi Kids bridge
+    /// Mixed western Hive starter squad: Worker leader with Soldier Drone and Prince attendants.
+    /// Character creation may use any adult Hive / Southern Hive / Deadhive form; the Kenshi Kids bridge
     /// appends child races when that package is loaded.
     /// </summary>
     static FcsRecord TroupeSquad()
@@ -422,12 +426,10 @@ internal static class PlayableHiversModBuilder
         record.Ints.Add("start pos X", 4000);
         record.Ints.Add("start pos Z", 4000);
         record.Strings.Add("description",
-            "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. " +
-            "Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded).");
+            "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes.");
         record.Strings.Add("difficulty", "Default");
         record.Strings.Add("style", "RPG");
         record.References.Add("force race", AdultHiveForceRaces());
-        record.References.Add("research", HiveStartResearch());
         References(record, "squad", Id(ExiledTroupeSquad));
         References(record, "town", "40631-Newwworld.mod");
         return record;
@@ -505,7 +507,6 @@ internal static class PlayableHiversModBuilder
         record.Strings.Add("difficulty", "Default");
         record.Strings.Add("style", "RPG");
         record.References.Add("force race", DeadhiveForceRaces());
-        record.References.Add("research", HiveStartResearch());
         References(record, "squad", Id(DeadhiveQueenSquadId));
         return record;
     }
@@ -537,7 +538,6 @@ internal static class PlayableHiversModBuilder
         record.Strings.Add("difficulty", "Default");
         record.Strings.Add("style", "RPG");
         record.References.Add("force race", DeadhiveForceRaces());
-        record.References.Add("research", HiveStartResearch());
         References(record, "squad", Id(FogPrinceSquadId));
         return record;
     }
@@ -591,18 +591,8 @@ internal static class PlayableHiversModBuilder
             new FcsReference(BaseDeadhivePrince, 0, 0, 0),
             new FcsReference(Id(DeadhiveQueen), 0, 0, 0),
         ]);
-        record.References.Add("research", HiveStartResearch());
         return record;
     }
-
-    static List<FcsReference> HiveStartResearch() =>
-    [
-        // Explicit list replaces the empty-list Default Start fallback, so include it and Small House
-        // (Storm House) alongside Hive Buildings — same outdoor shell options Freedom Seekers get, plus hive.
-        new FcsReference(ResearchGate.DefaultStartId, 0, 0, 0),
-        new FcsReference(SmallHouse, 0, 0, 0),
-        new FcsReference(Id(HiveBuildings), 0, 0, 0),
-    ];
 
     static FcsRecord HiveBuildingsResearch()
     {
@@ -767,7 +757,7 @@ internal static class PlayableHiversModBuilder
         record.Floats.Add("chance permanent", 100);
         record.Floats.Add("chance temporary", 100);
         for (int i = 0; i < texts.Length; i++)
-            record.Strings.Add($"text{i}", texts[i]);
+            record.Strings.Add(FormattableString.Invariant($"text{i}"), texts[i]);
         References(record, "conditions", Id(RejectOtherHivesCondition), 1);
         References(record, "target faction", PlayerFaction);
         record.References.Add("target race",
@@ -989,7 +979,7 @@ internal static class PlayableHiversModBuilder
         StringId = Id(id),
     };
 
-    static string Id(int id) => $"{id}-PlayableHivers.mod";
+    static string Id(int id) => FormattableString.Invariant($"{id}-PlayableHivers.mod");
 
     static void References(FcsRecord record, string category, string target, int value0 = 0)
     {

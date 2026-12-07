@@ -33,6 +33,6 @@ Start a **New Game** or **Import** without Playable Hivers Queens or templates b
 
 ## Compatibility troubleshooting quick checks
 
-1. **Changed a compatibility toggle and saw no difference?** Every **Compatibility — ...** toggle, **Enable `<Hive>` compatibility** master switch, and per-Hive **Consume raw foods** toggle is a **Restart** setting — restart Meitou Client after changing it.
+1. **Changed a compatibility toggle and saw no difference?** Every **Compatibility — ...** toggle, **Enable `<Hive>` compatibility** master switch, and per-Hive **Consume all raw foods (meat, teeth, fish)** toggle is a **Restart** setting — restart Meitou Client after changing it.
 2. **External Hive didn't appear in Settings or character creation?** Launch with `MEITOU_PLAYABLE_HIVERS_DEBUG=1` and inspect `PlayableHivers:` entries in `log.txt` to verify the `.mod` header was detected (see [Troubleshooting](../help/troubleshooting.md)).
 3. **Northern Hive loaded from multiple mods (standalone + UWE + UHM)?** Playable Hivers automatically correlates them in strict priority order (`Northern Hive Race.mod` > `Universal Wasteland Expansion.mod` > `Ultimate Hive Mod.mod`) and suppresses duplicate race groups — see [Northern Hive](./lineages/northern-hive.md).

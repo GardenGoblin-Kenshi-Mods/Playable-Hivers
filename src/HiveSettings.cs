@@ -35,8 +35,8 @@ public sealed class HiveSettings
     const string FeedIncapacitatedHint = "When On, player Hivers of this Hive can hold right-click an eligible unconscious or restrained non-robot victim to feed on them, causing real limb damage and restoring hunger. Applies live midgame.";
     const string AcidImmunityLabel = "Acid immunity";
     const string AcidImmunityHint = "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame.";
-    const string ConsumeRawFoodsLabel = "Consume raw foods (meat, teeth, fish)";
-    const string ConsumeRawFoodsHint = "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing.";
+    const string ConsumeRawFoodsLabel = "Consume all raw foods (meat, teeth, fish)";
+    const string ConsumeRawFoodsHint = "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing.";
     const string ExternalMasterHint = "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing.";
 
     // Runtime availability flags populated during IMod.Initialize (drive VisibleWhen; never persisted settings).
@@ -108,6 +108,7 @@ public sealed class HiveSettings
     public bool ShowNewbornRecoveryDuration => AllowQueenBirths && NewbornUnconsciousAfterBirth;
     public bool ShowAnyPraetorianBirthToggle => AnyQueenWithPraetorianAvailable && AllowQueenBirths;
     public bool ShowQueenNaturalArmour => JustAHiverModAvailable || UltimateHiveModAvailable;
+    public bool ShowPraetorianFixBodyMorph => PraetorianFixAvailable && AnyPraetorianAvailable;
     public bool ShowUhmPraetorianHealth => UltimateHiveModAvailable && AnyPraetorianAvailable;
     public bool ShowUwePraetorianAttackSlots => UniversalWastelandExpansionAvailable && AnyPraetorianAvailable;
     public bool ShowPearlCompanionTraits => ShowPearlChildren && (PearlQueenAvailable || PearlPraetorianAvailable);
@@ -278,7 +279,7 @@ public sealed class HiveSettings
     public bool EnableCustomStarts { get; set; } = true;
 
     [Setting("Starter Hive Buildings research",
-        Hint = "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games.",
+        Hint = "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games.",
         SubGroup = "Starts")]
     public bool StarterHiveBuildingsResearch { get; set; } = true;
 
@@ -290,11 +291,11 @@ public sealed class HiveSettings
     // ==================== Global: Blueprints ====================
 
     [Setting("Sell Hive Buildings blueprint",
-        Hint = "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale.",
+        Hint = "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale.",
         SubGroup = "Blueprints")]
-    public bool SellHiveBuildingBlueprints { get; set; }
+    public bool SellHiveBuildingBlueprints { get; set; } = true;
 
-    [Setting("Hive Buildings blueprint weight",
+    [Setting("Hive Buildings blueprint rarity",
         Hint = "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live.",
         Min = 0.25,
         Max = 5.0,
@@ -1075,7 +1076,7 @@ public sealed class HiveSettings
     [Setting("Apply Praetorian fix body morph",
         Hint = "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing.",
         SubGroup = "Compatibility — Praetorian Fix",
-        VisibleWhen = nameof(PraetorianFixAvailable))]
+        VisibleWhen = nameof(ShowPraetorianFixBodyMorph))]
     public bool ApplyPraetorianFixBodyMorph { get; set; } = true;
 
     [Setting("Apply UHM per-Hive weather immunities",

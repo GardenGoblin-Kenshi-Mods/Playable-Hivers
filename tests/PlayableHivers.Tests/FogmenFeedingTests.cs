@@ -159,7 +159,7 @@ public sealed class FogmenFeedingTests
         testWorld.RunTicks(5);
 
         Assert.Equal(0, feedSystem.ActiveCount);
-        Assert.Null(feeder.Cold.ActionClip);
+        Assert.Null(feeder.Cold.ModClip);
         Assert.Null(feeder.Cold.ModTaskBar);
 
         // Total hunger gain across initial + resumed feed cannot exceed initialConsumable * BaseHungerPerHp * efficiency.
@@ -209,7 +209,7 @@ public sealed class FogmenFeedingTests
             using var paths = new PathService(walkability, synchronous: true);
             using var movement = new MovementSystem(paths);
             var dialogue = new DialogueSystem(data, new DialogueSettings { AmbientEvents = true });
-            var feedSystem = new FogmenFeedSystem(data, bridge, _ => { }, bindBloodRuntime: false);
+            var feedSystem = new FogmenFeedSystem(data, bridge, _ => { });
 
             using var world = new World(
                 new WorldSettings { Seed = 31, Threads = 1, PublishSnapshots = false },
@@ -336,7 +336,7 @@ public sealed class FogmenFeedingTests
     {
         var settings = new HiveSettings { DeadhiveConsumeCorpses = true };
         var bridge = new SettingsBridge(settings);
-        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], publishSnapshots: true);
         var fogRaceRecord = CreateRaceRecord(FogmenRaces.PlayableWorkerId, "Deadhive Worker");
@@ -465,7 +465,7 @@ public sealed class FogmenFeedingTests
             DeadhiveFeedOnIncapacitated = true,
         };
         var bridge = new SettingsBridge(settings);
-        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], publishSnapshots: true);
         var fogRaceRecord = CreateRaceRecord(FogmenRaces.PlayableWorkerId, "Deadhive Worker");
@@ -578,7 +578,7 @@ public sealed class FogmenFeedingTests
         settings.DeadhiveFeedOnIncapacitated = false;
         testWorld.RunTicks(3);
         Assert.Equal(0, feedSystem.ActiveCount);
-        Assert.Null(feeder.Cold.ActionClip);
+        Assert.Null(feeder.Cold.ModClip);
         Assert.Null(feeder.Cold.ModTaskBar);
     }
 
@@ -884,7 +884,7 @@ public sealed class FogmenFeedingTests
     {
         var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedOnIncapacitated = true };
         var bridge = new SettingsBridge(settings);
-        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], publishSnapshots: true);
         testWorld.World.Player.Faction = 0;
@@ -1009,7 +1009,7 @@ public sealed class FogmenFeedingTests
                 var aggroSystem = new AggroSystem(relations, new AggroSettings { ScanEveryTicks = 5, AttackOnSight = true }) { Memory = dialogueSystem.Memory };
                 var combatSystem = new CombatSystem([], new CombatConstants(), new GameConstants(), new BodyOptions(), new AnimationLengths()) { Crimes = crimeSystem, Memory = dialogueSystem.Memory };
                 var retaliationSystem = new RetaliationSystem(combatSystem);
-                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { });
                 using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, aggroSystem, combatSystem, retaliationSystem, feedSystem, crimeSystem]);
                 testWorld.World.Player.Faction = playerFaction;
 
@@ -1063,7 +1063,7 @@ public sealed class FogmenFeedingTests
                 var retaliationSystem = new RetaliationSystem(combatSystem);
                 var deaths = new List<CharacterDeath>();
                 var deathSpy = new SpyDeathObserver(deaths);
-                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { });
                 using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, aggroSystem, combatSystem, retaliationSystem, deathSpy, feedSystem, crimeSystem]);
                 testWorld.World.Player.Faction = playerFaction;
 
@@ -1146,7 +1146,7 @@ public sealed class FogmenFeedingTests
             {
                 var crimeSystem = new CrimeSystem(relations);
                 var dialogueSystem = new DialogueSystem(popData);
-                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { });
                 using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, feedSystem, crimeSystem]);
                 testWorld.World.Player.Faction = playerFaction;
 
@@ -1196,7 +1196,7 @@ public sealed class FogmenFeedingTests
                 var aggroSystem = new AggroSystem(relations, new AggroSettings { ScanEveryTicks = 15, AttackOnSight = true }) { Memory = dialogueSystem.Memory };
                 var observed = new List<CrimeEvent>();
                 var crimeSpy = new SpyCrimeObserver(observed);
-                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { });
                 using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, aggroSystem, feedSystem, crimeSpy, crimeSystem]);
                 testWorld.World.Player.Faction = playerFaction;
 
@@ -1240,7 +1240,7 @@ public sealed class FogmenFeedingTests
             {
                 var crimeSystem = new CrimeSystem(relations);
                 var dialogueSystem = new DialogueSystem(popData);
-                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { }, bindBloodRuntime: false);
+                var feedSystem = new FogmenFeedSystem(popData, bridge, _ => { });
                 using var testWorld = new MeitouTestWorld(modSystems: [dialogueSystem, feedSystem, crimeSystem]);
                 testWorld.World.Player.Faction = playerFaction;
 
@@ -1452,7 +1452,7 @@ public sealed class FogmenFeedingTests
     public void ReadTruncatedSavePayloadDoesNotThrowAndPreservesCompleteAssignments()
     {
         var bridge = new SettingsBridge(new HiveSettings { DeadhiveConsumeCorpses = true });
-        var writerSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var writerSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
         using var testWorld = new MeitouTestWorld(modSystems: [writerSystem]);
         var feeder1 = testWorld.SpawnPlayer("Foggy 1", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
         var feeder2 = testWorld.SpawnPlayer("Foggy 2", new Vector3(1f, 0f, 0f), race: FogWorkerRace());
@@ -1473,7 +1473,7 @@ public sealed class FogmenFeedingTests
 
         // Truncate midway through the second v3 assignment entry (header 12B + entry1 39B + partial entry2 10B).
         using var truncated = new MemoryStream(fullBytes, 0, 12 + 39 + 10);
-        var readerSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var readerSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
         var exception = Record.Exception(() => readerSystem.Read(truncated));
 
         Assert.Null(exception);
@@ -1507,7 +1507,7 @@ public sealed class FogmenFeedingTests
             using var paths = new PathService(walkability, synchronous: true);
             using var movement = new MovementSystem(paths);
             var dialogue = new DialogueSystem(data, new DialogueSettings { AmbientEvents = true });
-            var feedSystem = new FogmenFeedSystem(data, bridge, _ => { }, bindBloodRuntime: false);
+            var feedSystem = new FogmenFeedSystem(data, bridge, _ => { });
 
             using var world = new World(
                 new WorldSettings { Seed = 77, Threads = 1, PublishSnapshots = false },
@@ -1632,7 +1632,7 @@ public sealed class FogmenFeedingTests
             using var paths = new PathService(walkability, synchronous: true);
             using var movement = new MovementSystem(paths);
             var dialogue = new DialogueSystem(data, new DialogueSettings { AmbientEvents = true });
-            var feedSystem = new FogmenFeedSystem(data, bridge, _ => { }, bindBloodRuntime: false);
+            var feedSystem = new FogmenFeedSystem(data, bridge, _ => { });
             var recordedDialogueEvents = new List<DialogueEvent>();
             var eventSpy = new DialogueEventCaptureSystem(recordedDialogueEvents);
 
@@ -1785,6 +1785,154 @@ public sealed class FogmenFeedingTests
         banditChar.References["dialogue package"] = [new FcsReference(pkg.StringId, 0, 0, 0)];
         mod.Records.Add(banditChar);
         return mod;
+    }
+
+    [Fact]
+    public void FeedCommandAppliesImmediatelyWhilePausedViaPausedCommandHandler()
+    {
+        var settings = new HiveSettings { DeadhiveConsumeCorpses = true };
+        var bridge = new SettingsBridge(settings);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
+
+        Assert.IsAssignableFrom<IPausedCommandHandler>(feedSystem);
+
+        using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], publishSnapshots: true);
+        var feeder = testWorld.SpawnPlayer("Foggy", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
+        feeder.Cold.Medical!.Hunger = 0.5f;
+
+        var corpse = testWorld.SpawnNpc("Bandit", new Vector3(2f, 0f, 0f), isDead: true);
+        corpse.Cold.Race = HumanRace();
+        corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+        testWorld.RunTicks(1);
+        long pausedTick = testWorld.World.Tick;
+
+        var command = new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = pausedTick };
+        Assert.IsAssignableFrom<IPausedCommand>(command);
+
+        testWorld.World.Commands.Enqueue(command);
+        testWorld.World.ApplyPausedInterfaceCommands();
+
+        // Feed order must register synchronously while paused without advancing ticks.
+        Assert.Equal(pausedTick, testWorld.World.Tick);
+        Assert.Equal(1, feedSystem.ActiveCount);
+    }
+
+    [Fact]
+    public void FeedingBarkRngUsesIsolatedModRngPurpose()
+    {
+        Assert.NotEqual(RngPurpose.Dialogue, FogmenFeedTypes.DefaultRngPurpose);
+        Assert.NotEqual(0u, (uint)FogmenFeedTypes.DefaultRngPurpose & 0x8000_0000u);
+
+        var feederId = new LastingId(101);
+        var targetId = new LastingId(202);
+
+        float modInit = FogmenFeedTypes.ComputeInitialBarkDelaySeconds(42UL, feederId, targetId, 100L, FogmenFeedTypes.DefaultRngPurpose);
+        float otherInit = FogmenFeedTypes.ComputeInitialBarkDelaySeconds(42UL, feederId, targetId, 100L, RngPurpose.Dialogue);
+        float modNext = FogmenFeedTypes.ComputeNextBarkIntervalSeconds(42UL, feederId, targetId, 250L, FogmenFeedTypes.DefaultRngPurpose);
+        float otherNext = FogmenFeedTypes.ComputeNextBarkIntervalSeconds(42UL, feederId, targetId, 250L, RngPurpose.Dialogue);
+
+        Assert.InRange(modInit, FogmenFeedTypes.InitialBarkMinSeconds, FogmenFeedTypes.InitialBarkMaxSeconds);
+        Assert.InRange(modNext, FogmenFeedTypes.BarkMinIntervalSeconds, FogmenFeedTypes.BarkMaxIntervalSeconds);
+        Assert.NotEqual(otherInit, modInit);
+        Assert.NotEqual(otherNext, modNext);
+    }
+
+    [Fact]
+    public void MidFeedSaveLoadRestoresRunningTaskAndStowsWeapon()
+    {
+        var settings = new HiveSettings
+        {
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedingEfficiency = 0.25f,
+            DeadhiveFeedingSpeed = 0.5f,
+        };
+        var bridge = new SettingsBridge(settings);
+        var originalFeed = new FogmenFeedSystem(data: null, bridge, _ => { });
+
+        using var testWorld = new MeitouTestWorld(modSystems: [originalFeed]);
+        var feeder = testWorld.SpawnPlayer("Foggy", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
+        feeder.Cold.Medical!.Hunger = 0.2f;
+        var corpse = testWorld.SpawnNpc("Bandit", new Vector3(1.5f, 0f, 0f), isDead: true);
+        corpse.Cold.Race = HumanRace();
+        corpse.Cold.Medical = MultiPartOrganicMedical(isDead: true);
+
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(5);
+        Assert.Equal(1, originalFeed.ActiveCount);
+
+        byte[] savedBytes;
+        using (var ms = new MemoryStream())
+        {
+            originalFeed.Write(ms);
+            savedBytes = ms.ToArray();
+        }
+
+        // Simulate save reload: Meitou does not persist CharacterCold.Running, and a weapon may start drawn.
+        var reloadedFeed = new FogmenFeedSystem(data: null, bridge, _ => { });
+        using (var ms = new MemoryStream(savedBytes))
+            reloadedFeed.Read(ms);
+
+        feeder.Cold.Running = null;
+        feeder.Cold.DrawnWeapon = WeaponKinds.Katana;
+
+        reloadedFeed.SlowWorld(testWorld.World);
+
+        Assert.Equal(1, reloadedFeed.ActiveCount);
+        Assert.NotNull(feeder.Cold.Running);
+        Assert.Equal(FogmenFeedTypes.FeedTaskType, feeder.Cold.Running!.Row);
+        Assert.Equal(WeaponKinds.None, feeder.Cold.DrawnWeapon);
+    }
+
+    [Fact]
+    public void ConsumingCagedCorpseReleasesFixtureBeforeRemovingCharacter()
+    {
+        var settings = new HiveSettings
+        {
+            DeadhiveConsumeCorpses = true,
+            DeadhiveFeedingEfficiency = 0.05f,
+            DeadhiveFeedingSpeed = 3.0f,
+        };
+        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { });
+
+        using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
+        var feeder = testWorld.SpawnPlayer("Foggy", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
+        feeder.Cold.Medical!.Hunger = 0.1f;
+
+        var corpse = testWorld.SpawnNpc("Bandit", new Vector3(0.5f, 0f, 0f), isDead: true);
+        corpse.Cold.Race = HumanRace();
+        var corpseChest = new HealthPart(new BodyPartTemplate { StringId = "chest", Name = "Chest", Vital = true, Type = BodyPartType.Torso }, 100, 100f);
+        corpse.Cold.Medical = new MedicalState([corpseChest]);
+        corpse.Cold.Medical.Kill(null);
+        corpseChest.Flesh = -85f;
+
+        // Register a locked prisoner cage holding the corpse via Meitou's FixtureRegistry.
+        var cage = new Meitou.Simulation.Locks.Fixture
+        {
+            Id = "cage-feed-1",
+            Building = "cage-bldg-1",
+            Kind = Meitou.Simulation.Locks.FixtureKind.Cage,
+            Position = new Vector3(0.5f, 0f, 0f),
+            UseRange = 15f,
+            Owner = testWorld.World.Player.Faction,
+            Lock = new Meitou.Simulation.Locks.LockState { Level = 20, Locked = true },
+            Occupant = corpse.Id,
+        };
+        var byIdField = typeof(Meitou.Simulation.Locks.FixtureRegistry).GetField(
+            "_byId",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.NotNull(byIdField);
+        var byId = (Dictionary<string, Meitou.Simulation.Locks.Fixture>)byIdField!.GetValue(testWorld.World.Fixtures)!;
+        byId[cage.Id] = cage;
+        corpse.Cold.InSomething = Meitou.Simulation.Locks.HeldState.Imprisoned;
+        corpse.Cold.InWhat = cage.Id;
+
+        testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
+        testWorld.RunTicks(200);
+
+        Assert.False(testWorld.World.Characters.TryResolveNext(corpse.Id, out _));
+        Assert.Equal(CharacterId.None, cage.Occupant);
+        Assert.False(cage.Lock!.Locked, "Cage lock should be unlocked after Release.");
     }
 
     static ulong RunFeedHash(ulong seed)

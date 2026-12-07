@@ -1,9 +1,11 @@
 using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Save;
 using Meitou.Data.World;
 using PlayableHivers.Compatibility;
+using PlayableHivers.Packaging;
 using PlayableHivers.Tests.Compatibility;
 using Xunit;
 
@@ -18,6 +20,7 @@ namespace PlayableHivers.Tests;
 ///   <item>One-way legacy save recovery from retired <c>34</c>–<c>40</c>, <c>68</c>–<c>70</c>, and <c>100</c>–<c>229</c> IDs.</item>
 /// </list>
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class DirectBaseRacesTests
 {
     [Fact]
@@ -268,5 +271,64 @@ public sealed class DirectBaseRacesTests
             .ToList();
         Assert.Contains(WeatherAffecting.Acid, immunities);
         Assert.DoesNotContain(WeatherAffecting.Burning, immunities);
+    }
+
+    [Fact]
+    public void DeadhiveQueenMatchesDeadhivePrinceBloodColourInDirectAndBackfillPaths()
+    {
+        const int deadhivePrinceBloodColour = 14990386;
+        const int defaultQueenBloodColour = 8388608;
+
+        // 1. Production PlayableHivers.mod path: Deadhive Queen matches Deadhive Prince blood colour definition.
+        var baseMod = CompatTestHarness.BuildVanillaBase();
+        var vanillaQueen = baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaHiveQueenId);
+        vanillaQueen.Ints["blood colour"] = defaultQueenBloodColour;
+        vanillaQueen.Ints["blood horizontal"] = 1;
+        vanillaQueen.Floats["blood vertical"] = 0.15f;
+
+        var vanillaDeadhivePrince = baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhivePrinceId);
+        vanillaDeadhivePrince.Ints["blood colour"] = deadhivePrinceBloodColour;
+        vanillaDeadhivePrince.Ints["blood horizontal"] = 1;
+        vanillaDeadhivePrince.Floats["blood vertical"] = 0.15f;
+
+        var db = new GameDatabase();
+        db.Apply(baseMod, "gamedata.base");
+        db.Apply(PlayableHiversModBuilder.Build(), "PlayableHivers.mod");
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        var deadQueen = db.Find(HiverRaceRegistry.DeadhiveQueenId)!;
+        var deadPrince = db.Find(HiverRaceRegistry.VanillaDeadhivePrinceId)!;
+        var westQueen = db.Find(HiverRaceRegistry.WesternQueenId)!;
+        var southQueen = db.Find(HiverRaceRegistry.SouthernQueenId)!;
+
+        Assert.Equal(deadPrince.GetInt("blood colour"), deadQueen.GetInt("blood colour"));
+        Assert.Equal(deadhivePrinceBloodColour, deadQueen.GetInt("blood colour"));
+        Assert.Equal(deadPrince.GetInt("blood horizontal"), deadQueen.GetInt("blood horizontal"));
+        Assert.Equal(deadPrince.GetFloat("blood vertical"), deadQueen.GetFloat("blood vertical"));
+        Assert.Equal(RaceData.From(deadPrince, db).BloodColour, RaceData.From(deadQueen, db).BloodColour);
+        Assert.Equal((uint)deadhivePrinceBloodColour, RaceData.From(deadQueen, db).BloodColour);
+        Assert.Equal(defaultQueenBloodColour, westQueen.GetInt("blood colour"));
+        Assert.Equal(defaultQueenBloodColour, southQueen.GetInt("blood colour"));
+
+        // 2. Backfill path: stubbed Deadhive Queen without meshes/heads still inherits Deadhive Prince blood colour.
+        var stubMod = CompatTestHarness.BuildPlayableHiversStub();
+        var stubDeadQueen = stubMod.Records.First(r => r.StringId == HiverRaceRegistry.DeadhiveQueenId);
+        stubDeadQueen.Filenames.Remove("male mesh");
+        stubDeadQueen.References.Remove("heads female");
+        stubDeadQueen.Ints.Remove("blood colour");
+
+        var backfillDb = new GameDatabase();
+        backfillDb.Apply(baseMod, "gamedata.base");
+        backfillDb.Apply(stubMod, "PlayableHivers.mod");
+
+        var backfillResult = CompatTestHarness.RunDataPhase(backfillDb);
+        Assert.Empty(backfillResult.Errors);
+
+        var backfilledDeadQueen = backfillDb.Find(HiverRaceRegistry.DeadhiveQueenId)!;
+        Assert.Equal(deadhivePrinceBloodColour, backfilledDeadQueen.GetInt("blood colour"));
+        Assert.Equal(1, backfilledDeadQueen.GetInt("blood horizontal"));
+        Assert.Equal(0.15f, backfilledDeadQueen.GetFloat("blood vertical"));
     }
 }

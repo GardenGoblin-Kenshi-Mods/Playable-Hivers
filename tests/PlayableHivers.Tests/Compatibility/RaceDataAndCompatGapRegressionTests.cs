@@ -1,11 +1,8 @@
 using System.Numerics;
-using Meitou.Data;
-using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Dialogue;
-using Meitou.Data.Save;
 using Meitou.Data.World;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -164,14 +161,14 @@ public sealed class RaceDataAndCompatGapRegressionTests
         SavedHiverRecoveryRuntime.Bind(_ => { });
         SavedHiverRecoveryRuntime.ResetPendingCountForTests();
 
-        var directPrae = MakeSaveCharacter("Direct Prae", "71-PlayableHivers.mod", HiverRaceRegistry.HivesExpandedWesternPraetorianId);
+        var directPrae = TestFixtures.CreateSavedCharacter("Direct Prae", "71-PlayableHivers.mod", HiverRaceRegistry.HivesExpandedWesternPraetorianId);
         Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(directPrae, db));
         Assert.Equal(CompatTestHarness.VanillaHiveSoldierId, directPrae.Appearance!.References["race"][0].TargetStringId);
         Assert.Equal("10-PlayableHivers.mod", directPrae.RecordId);
 
         // 2. All Hivers (Test) character (290-PlayableHivers.mod = Pearl Worker) when EnablePearlCompat = false.
         //    Saved race 5007282-Pearl Hive.mod still exists in db, but RecordId 290-PlayableHivers.mod was not generated.
-        var testStartPearlWorker = MakeSaveCharacter("Pearl Hive Worker", "290-PlayableHivers.mod", "5007282-Pearl Hive.mod");
+        var testStartPearlWorker = TestFixtures.CreateSavedCharacter("Pearl Hive Worker", "290-PlayableHivers.mod", "5007282-Pearl Hive.mod");
         Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(testStartPearlWorker, db));
         Assert.Equal("5007282-Pearl Hive.mod", testStartPearlWorker.Appearance!.References["race"][0].TargetStringId);
         Assert.Equal("12-PlayableHivers.mod", testStartPearlWorker.RecordId);
@@ -426,15 +423,15 @@ public sealed class RaceDataAndCompatGapRegressionTests
 
         // Uninstall recovery for QueenRetexture (1535101 / 1535099) and UnlockRaces (1535114).
         SavedHiverRecoveryRuntime.Bind(_ => { });
-        var qrSouth = MakeSaveCharacter("QR South Queen", "13-PlayableHivers.mod", "1535101-QueenRetexture.mod");
+        var qrSouth = TestFixtures.CreateSavedCharacter("QR South Queen", "13-PlayableHivers.mod", "1535101-QueenRetexture.mod");
         Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(qrSouth, db));
         Assert.Equal(HiverRaceRegistry.SouthernQueenId, qrSouth.Appearance!.References["race"][0].TargetStringId);
 
-        var qrDead = MakeSaveCharacter("QR Fog Queen", "13-PlayableHivers.mod", "1535099-QueenRetexture.mod");
+        var qrDead = TestFixtures.CreateSavedCharacter("QR Fog Queen", "13-PlayableHivers.mod", "1535099-QueenRetexture.mod");
         Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(qrDead, db));
         Assert.Equal(HiverRaceRegistry.DeadhiveQueenId, qrDead.Appearance!.References["race"][0].TargetStringId);
 
-        var unlockedQueen = MakeSaveCharacter("UnlockRaces Queen", "13-PlayableHivers.mod", "1535114-UnlockRaces.mod");
+        var unlockedQueen = TestFixtures.CreateSavedCharacter("UnlockRaces Queen", "13-PlayableHivers.mod", "1535114-UnlockRaces.mod");
         Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(unlockedQueen, db));
         Assert.Equal(HiverRaceRegistry.WesternQueenId, unlockedQueen.Appearance!.References["race"][0].TargetStringId);
     }
@@ -560,7 +557,7 @@ public sealed class RaceDataAndCompatGapRegressionTests
                 log: _ => { },
                 offspring: new OffspringHub(),
                 settings: bridge);
-            var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+            var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
             using var testWorld = new MeitouTestWorld(modSystems: [birthSystem, feedSystem]);
             var darkQueen = testWorld.SpawnPlayer(
@@ -684,20 +681,5 @@ public sealed class RaceDataAndCompatGapRegressionTests
         race.Ints["speed max skill"] = maxSpeed;
         race.Filenames["male mesh"] = "data/character/meshes/hiver.mesh";
         return race;
-    }
-
-    static SaveCharacter MakeSaveCharacter(string name, string recordId, string raceId)
-    {
-        var appearance = new FcsRecord { RecordType = FcsRecordType.CharacterAppearance, StringId = "app-1", Name = "app" };
-        appearance.References["race"] = [new FcsReference(raceId, 0, 0, 0)];
-        var gameState = new FcsRecord { StringId = "gs-1", RecordType = FcsRecordType.Character, Name = name };
-        var instance = new FcsInstance { Id = "inst-1" };
-        var platoon = new SavePlatoon(new FcsRecord { Name = "Player" }, file: null);
-        return new SaveCharacter(platoon, instance)
-        {
-            GameState = gameState,
-            RecordId = recordId,
-            Appearance = appearance,
-        };
     }
 }

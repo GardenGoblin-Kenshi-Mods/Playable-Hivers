@@ -13,6 +13,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// <c>Visceral_hive.mod</c> (3338584075), and
 /// <c>Universal Wasteland Expansion.mod</c> (2142406806).
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class ExtendedWorkshopModsCompatTests
 {
     [Fact]

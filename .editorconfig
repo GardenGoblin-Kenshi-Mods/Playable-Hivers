@@ -52,6 +52,9 @@ dotnet_style_qualification_for_event = false:warning
 dotnet_code_quality_unused_parameters = all:warning
 csharp_style_unused_value_expression_statement_preference = discard_variable:silent
 csharp_style_unused_value_assignment_preference = discard_variable:warning
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
 
 # Naming rules (ordered by precedence: constants must precede private fields and locals)
 dotnet_naming_rule.interfaces_should_be_begins_with_i.severity = warning
@@ -66,6 +69,10 @@ dotnet_naming_rule.constants_should_be_pascal_case.severity = warning
 dotnet_naming_rule.constants_should_be_pascal_case.symbols = constants
 dotnet_naming_rule.constants_should_be_pascal_case.style = pascal_case
 
+dotnet_naming_rule.private_static_fields_allow_s_or_underscore.severity = silent
+dotnet_naming_rule.private_static_fields_allow_s_or_underscore.symbols = private_static_fields
+dotnet_naming_rule.private_static_fields_allow_s_or_underscore.style = underscore_camel_case
+
 dotnet_naming_rule.private_fields_should_be_underscore_camel_case.severity = warning
 dotnet_naming_rule.private_fields_should_be_underscore_camel_case.symbols = private_fields
 dotnet_naming_rule.private_fields_should_be_underscore_camel_case.style = underscore_camel_case
@@ -74,9 +81,13 @@ dotnet_naming_rule.non_field_members_should_be_pascal_case.severity = warning
 dotnet_naming_rule.non_field_members_should_be_pascal_case.symbols = non_field_members
 dotnet_naming_rule.non_field_members_should_be_pascal_case.style = pascal_case
 
-dotnet_naming_rule.locals_and_parameters_should_be_camel_case.severity = warning
-dotnet_naming_rule.locals_and_parameters_should_be_camel_case.symbols = locals_and_parameters
-dotnet_naming_rule.locals_and_parameters_should_be_camel_case.style = camel_case
+dotnet_naming_rule.locals_should_be_camel_case.severity = warning
+dotnet_naming_rule.locals_should_be_camel_case.symbols = locals
+dotnet_naming_rule.locals_should_be_camel_case.style = camel_case
+
+dotnet_naming_rule.parameters_should_be_camel_case.severity = warning
+dotnet_naming_rule.parameters_should_be_camel_case.symbols = parameters
+dotnet_naming_rule.parameters_should_be_camel_case.style = camel_case
 
 # Symbol groups
 dotnet_naming_symbols.interfaces.applicable_kinds = interface
@@ -89,14 +100,21 @@ dotnet_naming_symbols.constants.applicable_kinds = field, local
 dotnet_naming_symbols.constants.applicable_accessibilities = *
 dotnet_naming_symbols.constants.required_modifiers = const
 
+dotnet_naming_symbols.private_static_fields.applicable_kinds = field
+dotnet_naming_symbols.private_static_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_static_fields.required_modifiers = static
+
 dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 
 dotnet_naming_symbols.non_field_members.applicable_kinds = property, event, method
 dotnet_naming_symbols.non_field_members.applicable_accessibilities = *
 
-dotnet_naming_symbols.locals_and_parameters.applicable_kinds = parameter, local
-dotnet_naming_symbols.locals_and_parameters.applicable_accessibilities = *
+dotnet_naming_symbols.locals.applicable_kinds = local
+dotnet_naming_symbols.locals.applicable_accessibilities = *
+
+dotnet_naming_symbols.parameters.applicable_kinds = parameter
+dotnet_naming_symbols.parameters.applicable_accessibilities = *
 
 # Naming styles
 dotnet_naming_style.pascal_case.capitalization = pascal_case
@@ -112,7 +130,15 @@ dotnet_diagnostic.CS1571.severity = warning
 dotnet_diagnostic.CS1572.severity = warning
 dotnet_diagnostic.CS1573.severity = warning
 dotnet_diagnostic.CS1574.severity = warning
+dotnet_diagnostic.CS1580.severity = warning
+dotnet_diagnostic.CS1581.severity = warning
+dotnet_diagnostic.CS1584.severity = warning
+dotnet_diagnostic.CS1658.severity = warning
 dotnet_diagnostic.CS1591.severity = none
 
 # Meitou code mods use lightweight Action<string> delegates rather than LoggerMessage generators
 dotnet_diagnostic.CA1848.severity = none
+
+[*Patch.cs]
+# Harmony injection parameters (__instance, __result, __state) require leading double underscores.
+dotnet_naming_rule.parameters_should_be_camel_case.severity = none

@@ -31,11 +31,11 @@ msgstr "Чертежи"
 msgid "Sell Hive Buildings blueprint"
 msgstr "Продажа чертежа «Постройки Улья»"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "Если Вкл, редкий чертёж «Постройки Улья» (все жилища и элементы Улья) может появляться в городских магазинах технологий, приключений и стройматериалов, а также у караванов Улья. По умолчанию Выкл. Влияет только на новый или обновлённый ассортимент торговцев."
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Если Вкл (по умолчанию), редкий чертёж «Постройки Улья» (все жилища и элементы Улья) может появляться в городских магазинах технологий, приключений и стройматериалов, а также у караванов Улья. Влияет только на новый или обновлённый ассортимент торговцев."
 
-msgid "Hive Buildings blueprint weight"
-msgstr "Шанс появления чертежа «Постройки Улья»"
+msgid "Hive Buildings blueprint rarity"
+msgstr "Редкость чертежа «Постройки Улья»"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "Множитель веса выпадения чертежа «Постройки Улья» у городских торговцев и караванов (0,25–5,0×, по умолчанию 1,0×). Применяется сразу к новым поставкам."
@@ -301,8 +301,8 @@ msgstr "Изгнанная из выводка с единственным тр�
 msgid "Exiled Troupe"
 msgstr "Изгнанная труппа"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "Трое изгнанников Улья — Рабочий, Солдат-трутень и Принц — брошены в пустошах, чтобы создать новый выводок. Доступна любая форма Улья, Южного или Мёртвого Улья (включая детей при установленных Kenshi Kids и мосте)."
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "Трое изгнанников Улья — Рабочий, Солдат-трутень и Принц — брошены в пустошах, чтобы создать новый выводок."
 
 msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
 msgstr "Королева Мёртвого Улья, Солдат Мёртвого Улья и три Рабочих Мёртвого Улья начинают в Островах Тумана."
@@ -465,8 +465,8 @@ msgstr "Западный Улей торгует с этим Ульем"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "Если выключено (по умолчанию), торговцы и магазины робототехники Западного Улья отвергают этот Улей как Безульевых. При включении торгуют как обычно, признавая их Ульем. Применяется сразу."
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "При включении (по умолчанию) старты Улья начинаются с открытым исследованием «Постройки Улья». При выключении — без него, для стандартного поиска чертежей. Применяется к новым играм."
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "При включении (по умолчанию) любая новая игра, в стартовом отряде которой есть хотя бы один ульевец, начинается с открытым исследованием «Постройки Улья» (включая неульевские старты вроде «Никто» или «Странник»). При выключении стартовое исследование «Постройки Улья» не выдаётся — изучайте его по чертежам. Применяется к новым играм."
 
 msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
 msgstr "При включении (по умолчанию) Playable Hivers напрямую интегрирует этот внешний мод Улья с полной поддержкой родов Королевы, диалогов, снаряжения и настроек поведения. При выключении расы этого мода остаются нетронутыми (сохранённые персонажи безопасно восстанавливаются). Требуется перезапуск."
@@ -492,11 +492,11 @@ msgstr "При включении (по умолчанию) новорождён
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "При включении (по умолчанию) играбельные ульевцы этого Улья невосприимчивы к кислотному дождю, кислотной воде и кислотной почве. При выключении получают обычный урон от кислоты. Применяется сразу."
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "Поедать сырую пищу (мясо, зубы, рыбу)"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "Поедать всю сырую пищу (мясо, зубы, рыбу)"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "При включении (по умолчанию) играбельные ульевцы этого Улья могут есть сырую пищу (Сырое мясо, Тухлое сырое мясо, Человеческие зубы, сырую рыбу из UWE/модов вроде Крупной и Мелкой рыбы, а также любую другую особую сырую пищу из модов). При выключении сырая пища убирается из рациона этого Улья. После изменения требуется перезапуск игры."
+msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
+msgstr "При включении (по умолчанию) добавляет всю особую сырую пищу как съедобные источники для этого Улья (Сырое мясо, Тухлое сырое мясо, Человеческие зубы, сырую рыбу из UWE/модов вроде Крупной и Мелкой рыбы, а также любую другую особую сырую пищу из модов) вместо базового рациона из Сырого мяса/FCS каждой расы. При выключении оставляет без изменений стандартный список особой пищи FCS каждой расы согласно вашему порядку загрузки (включая стандартизированные правки FCS от Playable Hivers и значения по умолчанию совместимых модовых рас Улья). После изменения требуется перезапуск игры."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "При включении (по умолчанию) играбельные Королевы всех включённых Ульев доступны в создании персонажа, а старты Королев (Изгнанная Королева, Королева Мёртвого Улья) отображаются. При выключении скрываются без влияния на сохранения. Применяется сразу."

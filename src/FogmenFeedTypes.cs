@@ -14,6 +14,12 @@ public static class FogmenFeedTypes
     /// <summary>Garden Goblin reserved task type (<c>400002</c>) for Playable Hivers Fogmen feeding.</summary>
     public const TaskType FeedTaskType = (TaskType)400002;
 
+    /// <summary>
+    /// Fallback isolated mod RNG purpose (<c>"PHF"</c> with Meitou's high mod bit <c>0x80000000</c>) used by
+    /// offline tests when <see cref="Meitou.Modding.ModContext.RngPurpose"/> is not supplied.
+    /// </summary>
+    public const RngPurpose DefaultRngPurpose = (RngPurpose)0x8050_4846u;
+
     /// <summary>Context menu verb label shown on hold-right-click over eligible targets.</summary>
     public const string FeedVerbCaption = "Feed";
 
@@ -152,10 +158,11 @@ public static class FogmenFeedTypes
         ulong worldSeed,
         LastingId feederLastingId,
         LastingId targetLastingId,
-        long startTick)
+        long startTick,
+        RngPurpose rngPurpose = DefaultRngPurpose)
     {
         ulong key = feederLastingId.Value ^ Rng.Mix(targetLastingId.Value);
-        float roll = Rng.Float(Rng.Hash(worldSeed, key, RngPurpose.Dialogue, (ulong)startTick));
+        float roll = Rng.Float(Rng.Hash(worldSeed, key, rngPurpose, (ulong)startTick));
         return InitialBarkMinSeconds + (InitialBarkMaxSeconds - InitialBarkMinSeconds) * roll;
     }
 
@@ -167,10 +174,11 @@ public static class FogmenFeedTypes
         ulong worldSeed,
         LastingId feederLastingId,
         LastingId targetLastingId,
-        long tick)
+        long tick,
+        RngPurpose rngPurpose = DefaultRngPurpose)
     {
         ulong key = Rng.Mix(feederLastingId.Value) ^ targetLastingId.Value;
-        float roll = Rng.Float(Rng.Hash(worldSeed, key, RngPurpose.Dialogue, (ulong)tick));
+        float roll = Rng.Float(Rng.Hash(worldSeed, key, rngPurpose, (ulong)tick));
         return BarkMinIntervalSeconds + (BarkMaxIntervalSeconds - BarkMinIntervalSeconds) * roll;
     }
 

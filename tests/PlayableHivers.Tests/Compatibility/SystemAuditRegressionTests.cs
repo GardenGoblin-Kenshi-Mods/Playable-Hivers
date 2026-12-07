@@ -1,12 +1,11 @@
-using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Dialogue;
-using Meitou.Data.Save;
 using Meitou.Data.Ui;
 using Meitou.Localisation;
 using Meitou.Simulation.Editing;
 using PlayableHivers.Compatibility;
+using PlayableHivers.Tests.Harness;
 using Xunit;
 
 namespace PlayableHivers.Tests.Compatibility;
@@ -17,6 +16,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// localized creation-screen standardization, Deadhive Queen DC_IS_SAME_RACE_AS_ME parity
 /// across late-loaded unlockers, and seamless save migration / broken-stub recovery guards.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class SystemAuditRegressionTests
 {
     [Fact]
@@ -26,15 +26,15 @@ public sealed class SystemAuditRegressionTests
         var baseMod = CompatTestHarness.BuildVanillaBase();
 
         // 1. Shirt excluding ONLY Soldier Drone (18961) -> Workers & Princes MUST stay allowed!
-        const string soldierExcludedShirtId = "91001-custom.mod";
-        var soldierExcludedShirt = new FcsRecord { StringId = soldierExcludedShirtId, RecordType = FcsRecordType.Armour, Name = "Slim Hive Tunic" };
+        const string SoldierExcludedShirtId = "91001-custom.mod";
+        var soldierExcludedShirt = new FcsRecord { StringId = SoldierExcludedShirtId, RecordType = FcsRecordType.Armour, Name = "Slim Hive Tunic" };
         soldierExcludedShirt.Ints["slot"] = 8;
         soldierExcludedShirt.References["races exclude"] = [new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0)];
         baseMod.Records.Add(soldierExcludedShirt);
 
         // 2. Caste-specific Prince-only shirt (races = [5346]) -> Soldiers & Workers MUST NOT be added!
-        const string princeOnlyShirtId = "91002-custom.mod";
-        var princeOnlyShirt = new FcsRecord { StringId = princeOnlyShirtId, RecordType = FcsRecordType.Armour, Name = "Prince Silk Liner" };
+        const string PrinceOnlyShirtId = "91002-custom.mod";
+        var princeOnlyShirt = new FcsRecord { StringId = PrinceOnlyShirtId, RecordType = FcsRecordType.Armour, Name = "Prince Silk Liner" };
         princeOnlyShirt.Ints["slot"] = 8;
         princeOnlyShirt.References["races"] = [new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0)];
         baseMod.Records.Add(princeOnlyShirt);
@@ -51,8 +51,8 @@ public sealed class SystemAuditRegressionTests
         shell.References["races"] = [new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0)];
         baseMod.Records.Add(shell);
 
-        const string soldierPraeHelmId = "91003-custom.mod";
-        var soldierPraeHelm = new FcsRecord { StringId = soldierPraeHelmId, RecordType = FcsRecordType.Armour, Name = "Soldier/Praetorian Crest" };
+        const string SoldierPraeHelmId = "91003-custom.mod";
+        var soldierPraeHelm = new FcsRecord { StringId = SoldierPraeHelmId, RecordType = FcsRecordType.Armour, Name = "Soldier/Praetorian Crest" };
         soldierPraeHelm.Ints["slot"] = 3;
         soldierPraeHelm.References["races"] =
         [
@@ -74,13 +74,13 @@ public sealed class SystemAuditRegressionTests
         var deadWorker = db.Find(HiverRaceRegistry.DeadhiveWorkerId)!;
 
         // Soldier-excluded shirt keeps Workers & Princes allowed!
-        var slimTunic = db.Find(soldierExcludedShirtId)!;
+        var slimTunic = db.Find(SoldierExcludedShirtId)!;
         Assert.True(RaceLimiter.Allows(slimTunic, westWorker));
         Assert.True(RaceLimiter.Allows(slimTunic, westPrince));
         Assert.False(RaceLimiter.Allows(slimTunic, westSoldier));
 
         // Prince-only shirt stays Prince-only!
-        var princeShirt = db.Find(princeOnlyShirtId)!;
+        var princeShirt = db.Find(PrinceOnlyShirtId)!;
         Assert.True(RaceLimiter.Allows(princeShirt, westPrince));
         Assert.False(RaceLimiter.Allows(princeShirt, westWorker));
         Assert.False(RaceLimiter.Allows(princeShirt, westSoldier));
@@ -89,7 +89,7 @@ public sealed class SystemAuditRegressionTests
         Assert.True(RaceLimiter.Allows(db.Find(CompatRaceMechanics.HiverExoskeletonId)!, deadWorker));
 
         // Soldier+Praetorian helmet preserves Western Soldier even when Hives Expanded is not loaded!
-        Assert.True(RaceLimiter.Allows(db.Find(soldierPraeHelmId)!, westSoldier));
+        Assert.True(RaceLimiter.Allows(db.Find(SoldierPraeHelmId)!, westSoldier));
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed class SystemAuditRegressionTests
         CompatTestHarness.RunDataPhase(db);
 
         // Load real German catalog for PlayableHivers
-        string modRoot = LocateModRoot();
+        string modRoot = TestFixtures.LocateModRoot();
         var ownCatalog = new ModTranslations();
         Assert.True(ownCatalog.Add(modRoot, PlayableHiversLocalisation.TranslationDomain, "de"));
         var translator = PlayableHiversTranslator.FromCatalog(ownCatalog);
@@ -256,7 +256,7 @@ public sealed class SystemAuditRegressionTests
         SavedHiverRecoveryRuntime.Bind(errors.Add);
         SavedHiverRecoveryRuntime.ResetPendingCountForTests();
 
-        var legacySouth = MakeSaveCharacter("Old South Drone", "10-PlayableHivers.mod", HiverRaceRegistry.LegacySouthernWorkerId);
+        var legacySouth = TestFixtures.CreateSavedCharacter("Old South Drone", "10-PlayableHivers.mod", HiverRaceRegistry.LegacySouthernWorkerId);
         Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(legacySouth, dbUpgrade));
         Assert.Equal(HiverRaceRegistry.SouthernWorkerId, legacySouth.Appearance!.References["race"][0].TargetStringId);
         Assert.Equal(0, SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount());
@@ -275,7 +275,7 @@ public sealed class SystemAuditRegressionTests
         HiveLineageRegistry.BindRuntime(HiveLineageRegistry.ForDatabase(dbRemovedHe));
 
         SavedHiverRecoveryRuntime.ResetPendingCountForTests();
-        var praeChar = MakeSaveCharacter("Old Praetorian", "71-PlayableHivers.mod", HiverRaceRegistry.LegacyWesternPraetorianId);
+        var praeChar = TestFixtures.CreateSavedCharacter("Old Praetorian", "71-PlayableHivers.mod", HiverRaceRegistry.LegacyWesternPraetorianId);
         Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(praeChar, dbRemovedHe));
         Assert.Equal(CompatTestHarness.VanillaHiveSoldierId, praeChar.Appearance!.References["race"][0].TargetStringId);
         Assert.Equal(1, SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount());
@@ -290,36 +290,9 @@ public sealed class SystemAuditRegressionTests
         HiveLineageRegistry.BindRuntime(HiveLineageRegistry.ForDatabase(dbRemovedPearl));
 
         SavedHiverRecoveryRuntime.ResetPendingCountForTests();
-        var executorChar = MakeSaveCharacter("Old Pearl Executor", "999999-Pearl Hive.mod", HiveLineageRegistry.PearlExecutorRaceId);
+        var executorChar = TestFixtures.CreateSavedCharacter("Old Pearl Executor", "999999-Pearl Hive.mod", HiveLineageRegistry.PearlExecutorRaceId);
         Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(executorChar, dbRemovedPearl));
         Assert.Equal(CompatTestHarness.VanillaHiveSoldierId, executorChar.Appearance!.References["race"][0].TargetStringId);
         Assert.Equal("10-PlayableHivers.mod", executorChar.RecordId);
-    }
-
-    static SaveCharacter MakeSaveCharacter(string name, string recordId, string raceId)
-    {
-        var appearance = new FcsRecord { RecordType = FcsRecordType.CharacterAppearance, StringId = "app-1", Name = "app" };
-        appearance.References["race"] = [new FcsReference(raceId, 0, 0, 0)];
-        var gameState = new FcsRecord { StringId = "gs-1", RecordType = FcsRecordType.Character, Name = name };
-        var instance = new FcsInstance { Id = "inst-1" };
-        var platoon = new SavePlatoon(new FcsRecord { Name = "Player" }, file: null);
-        return new SaveCharacter(platoon, instance)
-        {
-            GameState = gameState,
-            RecordId = recordId,
-            Appearance = appearance,
-        };
-    }
-
-    static string LocateModRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        for (int depth = 0; depth < 8 && dir is not null; depth++, dir = dir.Parent)
-        {
-            if (Directory.Exists(Path.Combine(dir.FullName, "locale")))
-                return dir.FullName;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate Playable Hivers mod root with locale/ directory.");
     }
 }

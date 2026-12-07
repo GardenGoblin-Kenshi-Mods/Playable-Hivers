@@ -7,8 +7,7 @@ namespace PlayableHivers.Compatibility;
 /// <summary>
 /// Reusable, deterministic data-phase helpers for propagating or reverting compatibility-mod race
 /// mechanics (weather immunities, natural armour, fists weapons, anatomy deltas, heads, animations,
-/// AI goals, and skill stat multipliers) on Playable Hivers' owned playable race records without
-/// ever mutating external NPC records.
+/// AI goals, and skill stat multipliers) on Playable Hivers' playable race records.
 /// </summary>
 internal static class CompatRaceMechanics
 {
@@ -16,19 +15,6 @@ internal static class CompatRaceMechanics
     public const string HiverShellId = "1532526-Hiver Shell Experiment.mod";
     public const int HeadArmourSlot = 3;
     public const int ShirtArmourSlot = 8;
-
-    static readonly HashSet<string> VanillaNonQueenHiverIds = new(StringComparer.Ordinal)
-    {
-        HiveLineageRegistry.VanillaHiveWorkerId,
-        HiveLineageRegistry.VanillaHiveSoldierId,
-        HiveLineageRegistry.VanillaHivePrinceId,
-        HiverRaceRegistry.VanillaSouthernWorkerId,
-        HiverRaceRegistry.VanillaSouthernSoldierId,
-        HiverRaceRegistry.VanillaSouthernPrinceId,
-        HiverRaceRegistry.VanillaDeadhiveWorkerId,
-        HiverRaceRegistry.VanillaDeadhiveSoldierId,
-        HiverRaceRegistry.VanillaDeadhivePrinceId,
-    };
 
     static readonly string[] VanillaWesternHiverIds =
     [
@@ -85,10 +71,11 @@ internal static class CompatRaceMechanics
 
     /// <summary>
     /// Unified data-phase pass (runs at the end of <c>EditData</c>): applies each Hive's standardized
-    /// <c>Consume raw foods (meat, teeth, fish)</c> setting (default <c>true</c>) across every playable race
-    /// belonging to that Hive (built-in Western/Southern/Deadhive, cloned Praetorians, and all loaded external
-    /// Hives). When On, appends every discovered raw/special food item; when Off, cleanly removes all of them
-    /// regardless of third-party diet additions (<c>Unlocked Subraces</c>, <c>UWE</c>, <c>Hives Expanded</c>).
+    /// <c>Consume all raw foods (meat, teeth, fish)</c> setting (default <c>true</c>) across every playable race
+    /// belonging to that Hive (built-in Western/Southern/Deadhive, Praetorians, and all loaded external
+    /// Hives). When On, appends every discovered raw/special food item; when Off, leaves each race's FCS
+    /// <c>special food</c> list completely untouched so vanilla defaults, Playable Hivers' static FCS edits,
+    /// and the player's mod load order are respected verbatim.
     /// </summary>
     public static int ApplyRawFoodsDiet(CompatEditSession session, bool? legacyGlobalOverride = null)
     {
@@ -99,7 +86,10 @@ internal static class CompatRaceMechanics
         int updated = 0;
         foreach (HiveId hive in HiveLineageRegistry.AllHives)
         {
-            bool allowRawFoods = ResolveHiveRawFoodsSetting(session.UserSettings, hive, legacyGlobalOverride);
+            bool allowAllRawFoods = ResolveHiveRawFoodsSetting(session.UserSettings, hive, legacyGlobalOverride);
+            if (!allowAllRawFoods)
+                continue;
+
             var raceIds = session.Lineages.GetPlayableRaceIdsForHive(hive);
             foreach (string raceId in raceIds)
             {
@@ -108,17 +98,14 @@ internal static class CompatRaceMechanics
 
                 foreach (string foodId in rawFoodIds)
                 {
-                    bool changed = allowRawFoods
-                        ? session.TryAppendReference(raceId, "special food", foodId)
-                        : session.TryRemoveReference(raceId, "special food", foodId);
-                    if (changed)
+                    if (session.TryAppendReference(raceId, "special food", foodId))
                         updated++;
                 }
             }
         }
 
         session.Log(FormattableString.Invariant(
-            $"compat RawFoodsDiet: reconciled {rawFoodIds.Count} raw food item(s) across all Hives ({updated} ref edit(s))"));
+            $"compat RawFoodsDiet: reconciled {rawFoodIds.Count} raw food item(s) across enabled Hives ({updated} ref edit(s))"));
         return updated;
     }
 
@@ -333,10 +320,15 @@ internal static class CompatRaceMechanics
                         || VanillaWesternHiverIds.All(effectiveAllow.Contains);
                     if (isHiverShirt)
                     {
-                        foreach (string nonQueenId in nonQueenIds)
+                        // When a third-party Hiver shirt explicitly whitelists vanilla Hive Queen (57335),
+                        // include all active playable Hivers (including external Queens); otherwise non-Queens.
+                        bool includesVanillaQueen = !isExoskeleton
+                            && effectiveAllow.Contains(HiverRaceRegistry.VanillaHiveQueenId);
+                        var targetIds = includesVanillaQueen ? allPlayableIds : nonQueenIds;
+                        foreach (string targetId in targetIds)
                         {
-                            if (!effectiveAllow.Contains(nonQueenId)
-                                && session.TryAppendReference(armour.StringId, "races", nonQueenId))
+                            if (!effectiveAllow.Contains(targetId)
+                                && session.TryAppendReference(armour.StringId, "races", targetId))
                             {
                                 shirtEdits++;
                             }
@@ -370,17 +362,24 @@ internal static class CompatRaceMechanics
                             && VanillaWesternHiverIds.All(effectiveExclude.Contains);
                         if (excludesAllVanillaHivers)
                         {
-                            foreach (string nonQueenId in nonQueenIds)
+                            foreach (string activeId in allPlayableIds)
                             {
-                                if (effectiveExclude.Contains(nonQueenId))
+                                if (effectiveExclude.Contains(activeId))
                                     continue;
+
+                                bool isQueen = session.Lineages.TryGetPlayableCaste(activeId, out var caste)
+                                    && caste == HiveCaste.Queen;
 
                                 // Compare against pre-EditLateData authored exclusions so EquipmentCompat's
                                 // runtime-queued Worker/Soldier/Prince exclusions never mask same-mod Praetorians.
-                                if (ShouldSkipExternalModExclusion(session, authoredExclude, nonQueenId))
+                                // For Queens on non-own-mod (vanilla/shared) Human shirts, exclude the Queen even
+                                // when an external mod excluded its playable castes but omitted its originally
+                                // unplayable NPC Queen; preserve Queen-only shirts defined by the Queen's own mod.
+                                bool overrideQueenSkip = isQueen && !IsArmourDefinedByQueensSourceMod(session, armour, activeId);
+                                if (!overrideQueenSkip && ShouldSkipExternalModExclusion(session, authoredExclude, activeId))
                                     continue;
 
-                                if (session.TryAppendReference(armour.StringId, "races exclude", nonQueenId))
+                                if (session.TryAppendReference(armour.StringId, "races exclude", activeId))
                                     shirtEdits++;
                             }
                         }
@@ -396,6 +395,16 @@ internal static class CompatRaceMechanics
         }
 
         return headEdits + shirtEdits;
+    }
+
+    static bool IsArmourDefinedByQueensSourceMod(CompatEditSession session, GameRecord armour, string queenRaceId)
+    {
+        string realMod = CompatEditSession.ResolveRealSourceModFile(armour, "");
+        if (string.IsNullOrEmpty(realMod))
+            return false;
+
+        return session.Lineages.TryGetSourceModForClone(queenRaceId, out string? sourceMod)
+            && string.Equals(realMod, sourceMod, StringComparison.OrdinalIgnoreCase);
     }
 
     static bool ShouldSkipExternalModExclusion(
@@ -540,8 +549,14 @@ internal static class CompatRaceMechanics
         return true;
     }
 
-    static bool ReadEffectiveBool(CompatEditSession session, string raceId, string key, bool fallback)
+    internal static bool ReadEffectiveBool(CompatEditSession session, string raceId, string key, bool fallback)
     {
+        if (session.AddedRecords.TryGetValue(raceId, out var added)
+            && added.Bools.TryGetValue(key, out bool addedValue))
+        {
+            return addedValue;
+        }
+
         if (session.PendingEdits.TryGetValue(raceId, out var pending)
             && pending.Bools.TryGetValue(key, out bool pendingValue))
         {
@@ -590,6 +605,10 @@ internal static class CompatRaceMechanics
         if (sourceAnatomy.Count == 0 || !session.HasRace(targetRaceId))
             return false;
 
+        // Read-only pre-check: avoid queuing an empty dirty GetOrEdit when anatomy already matches.
+        if (!NeedsAnatomyMerge(session, targetRaceId, sourceAnatomy))
+            return false;
+
         var edit = session.GetOrEdit(targetRaceId);
         if (!TryGetMutableAnatomy(session, targetRaceId, edit, out var targetAnatomy))
             return false;
@@ -618,72 +637,54 @@ internal static class CompatRaceMechanics
         return changed;
     }
 
-    /// <summary>Appends missing <c>heads male</c> and <c>heads female</c> from <paramref name="sourceRace"/> onto <paramref name="targetRaceId"/>.</summary>
-    public static bool AppendHeadsFrom(CompatEditSession session, string targetRaceId, GameRecord sourceRace)
+    static bool NeedsAnatomyMerge(
+        CompatEditSession session,
+        string targetRaceId,
+        IReadOnlyList<GameReference> sourceAnatomy)
     {
-        if (!session.HasRace(targetRaceId))
+        if (session.PendingEdits.TryGetValue(targetRaceId, out var pending)
+            && pending.References.TryGetValue("combat anatomy", out var pendingAnatomy))
+        {
+            foreach (var src in sourceAnatomy)
+            {
+                int idx = pendingAnatomy.FindIndex(e => string.Equals(e.TargetStringId, src.TargetStringId, StringComparison.Ordinal));
+                if (idx < 0)
+                    return true;
+                var cur = pendingAnatomy[idx];
+                if (cur.Value0 != src.Values.Value0 || cur.Value1 != src.Values.Value1 || cur.Value2 != src.Values.Value2)
+                    return true;
+            }
+
+            return false;
+        }
+
+        if (session.Data.Find(targetRaceId) is not { Type: FcsRecordType.Race } existing)
             return false;
 
-        bool changed = false;
-        foreach (string category in HeadCategories)
+        var existingAnatomy = existing.GetReferences("combat anatomy");
+        foreach (var src in sourceAnatomy)
         {
-            foreach (var headRef in sourceRace.GetReferences(category)
-                         .OrderBy(static r => r.TargetStringId, StringComparer.Ordinal))
+            bool found = false;
+            foreach (var cur in existingAnatomy)
             {
-                if (session.TryAppendReference(targetRaceId, category, headRef.TargetStringId,
-                        headRef.Values.Value0, headRef.Values.Value1, headRef.Values.Value2))
+                if (!string.Equals(cur.TargetStringId, src.TargetStringId, StringComparison.Ordinal))
+                    continue;
+                found = true;
+                if (cur.Values.Value0 != src.Values.Value0
+                    || cur.Values.Value1 != src.Values.Value1
+                    || cur.Values.Value2 != src.Values.Value2)
                 {
-                    changed = true;
+                    return true;
                 }
+
+                break;
             }
+
+            if (!found)
+                return true;
         }
 
-        return changed;
-    }
-
-    /// <summary>Copies <c>stats good*</c> and <c>stats bad*</c> numbered ints from <paramref name="sourceRace"/> onto <paramref name="targetRaceId"/>.</summary>
-    public static bool CopyStatBonusLists(CompatEditSession session, string targetRaceId, GameRecord sourceRace)
-    {
-        if (!session.HasRace(targetRaceId))
-            return false;
-
-        bool changed = false;
-        var edit = session.GetOrEdit(targetRaceId);
-        foreach (string prefix in new[] { "stats good", "stats bad" })
-        {
-            for (int i = 0; sourceRace.Ints.TryGetValue(prefix + i, out int statValue); i++)
-            {
-                string key = prefix + i;
-                if (ReadEffectiveInt(session, targetRaceId, key, int.MinValue) != statValue)
-                {
-                    edit.Ints[key] = statValue;
-                    changed = true;
-                }
-            }
-        }
-
-        return changed;
-    }
-
-    /// <summary>Copies a non-empty <c>body mask male</c> / <c>body mask female</c> path from <paramref name="sourceRace"/> onto <paramref name="targetRaceId"/>.</summary>
-    public static bool CopyBodyMasks(CompatEditSession session, string targetRaceId, GameRecord sourceRace)
-    {
-        if (!session.HasRace(targetRaceId))
-            return false;
-
-        bool changed = false;
-        var edit = session.GetOrEdit(targetRaceId);
-        foreach (string field in new[] { "body mask male", "body mask female" })
-        {
-            string path = sourceRace.GetPath(field);
-            if (path.Length > 0)
-            {
-                edit.Filenames[field] = path;
-                changed = true;
-            }
-        }
-
-        return changed;
+        return false;
     }
 
     /// <summary>Reads effective non-zero <see cref="WeatherAffecting"/> entries on <paramref name="raceId"/>.</summary>
@@ -693,7 +694,7 @@ internal static class CompatRaceMechanics
         slotCount = 0;
         for (int i = 0; i < 16; i++)
         {
-            string key = $"weather immunity{i}";
+            string key = FormattableString.Invariant($"weather immunity{i}");
             if (!TryReadEffectiveInt(session, raceId, key, out int value))
                 break;
 
@@ -721,10 +722,10 @@ internal static class CompatRaceMechanics
         return false;
     }
 
-    static int ReadEffectiveInt(CompatEditSession session, string raceId, string key, int fallback) =>
+    internal static int ReadEffectiveInt(CompatEditSession session, string raceId, string key, int fallback) =>
         TryReadEffectiveInt(session, raceId, key, out int value) ? value : fallback;
 
-    static bool TryGetMutableAnatomy(
+    internal static bool TryGetMutableAnatomy(
         CompatEditSession session,
         string raceId,
         FcsRecord record,
@@ -847,11 +848,14 @@ internal static class CompatRaceMechanics
         if (baseParts.Count == 0)
             return false;
 
+        var baseByPart = baseParts.ToDictionary(static reference => reference.TargetStringId, StringComparer.Ordinal);
+        if (!NeedsAnatomyRestore(session, raceId, baseByPart))
+            return false;
+
         var edit = session.GetOrEdit(raceId);
         if (!TryGetMutableAnatomy(session, raceId, edit, out var anatomy) || anatomy.Count == 0)
             return false;
 
-        var baseByPart = baseParts.ToDictionary(static reference => reference.TargetStringId, StringComparer.Ordinal);
         bool isChanged = false;
         for (int index = 0; index < anatomy.Count; index++)
         {
@@ -875,6 +879,45 @@ internal static class CompatRaceMechanics
         }
 
         return isChanged;
+    }
+
+    static bool NeedsAnatomyRestore(
+        CompatEditSession session,
+        string raceId,
+        Dictionary<string, GameReference> baseByPart)
+    {
+        if (session.PendingEdits.TryGetValue(raceId, out var pending)
+            && pending.References.TryGetValue("combat anatomy", out var pendingAnatomy))
+        {
+            foreach (var entry in pendingAnatomy)
+            {
+                if (baseByPart.TryGetValue(entry.TargetStringId, out var baseEntry)
+                    && (entry.Value0 != baseEntry.Values.Value0
+                        || entry.Value1 != baseEntry.Values.Value1
+                        || entry.Value2 != baseEntry.Values.Value2))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (session.Data.Find(raceId) is not { Type: FcsRecordType.Race } existing)
+            return false;
+
+        foreach (var entry in existing.GetReferences("combat anatomy"))
+        {
+            if (baseByPart.TryGetValue(entry.TargetStringId, out var baseEntry)
+                && (entry.Values.Value0 != baseEntry.Values.Value0
+                    || entry.Values.Value1 != baseEntry.Values.Value1
+                    || entry.Values.Value2 != baseEntry.Values.Value2))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -950,7 +993,7 @@ internal static class CompatRaceMechanics
                     continue;
 
                 if (session.Data.Find(headId) is { } headRecord
-                    && string.Equals(headRecord.DefinedBy, modFileName, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(CompatEditSession.ResolveRealSourceModFile(headRecord, ""), modFileName, StringComparison.OrdinalIgnoreCase)
                     && session.TryRemoveReference(raceId, category, headId))
                 {
                     isChanged = true;

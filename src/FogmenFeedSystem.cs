@@ -4,7 +4,6 @@ using System.Reflection;
 using System.Text;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
-using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Modding;
@@ -20,7 +19,6 @@ using Meitou.Simulation.Factions;
 using Meitou.Simulation.Kidnap;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Movement;
-using Meitou.Simulation.Perception;
 using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
@@ -33,7 +31,7 @@ namespace PlayableHivers;
 /// <see cref="CharacterCold.ModClip"/>, and <see cref="CharacterCold.ModTaskBar"/> with proportional
 /// hunger restoration and save-safe depletion limits.
 /// </summary>
-public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSaveData
+public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSaveData, IPausedCommandHandler, ISnapshotSource
 {
     const uint SaveMagic = 0x50484631; // "PHF1"
     const int SaveFormatVersion = 3;
@@ -80,32 +78,29 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
     readonly SettingsBridge _settings;
     readonly Action<string> _log;
     readonly PlayableHiversTranslator _translator;
+    readonly RngPurpose _rngPurpose;
     readonly Dictionary<LastingId, FeedAssignment> _assignments = [];
     readonly List<LastingId> _tickKeys = [];
     readonly HashSet<LastingId> _activelyFeeding = [];
     readonly List<MedicalEvent> _medicalEvents = [];
     readonly FogmenFeedBloodTracker _bloodTracker = new();
 
-    readonly bool _bindBloodRuntime;
-
     /// <summary>Initializes the predatory feeding system.</summary>
     public FogmenFeedSystem(
         PopulationData? data,
         SettingsBridge settings,
         Action<string> log,
-        bool bindBloodRuntime = true,
-        PlayableHiversTranslator? translator = null)
+        PlayableHiversTranslator? translator = null,
+        RngPurpose rngPurpose = FogmenFeedTypes.DefaultRngPurpose)
     {
         _data = data;
         _settings = settings;
         _log = log;
-        _bindBloodRuntime = bindBloodRuntime;
         _translator = translator ?? PlayableHiversTranslator.English;
-        if (bindBloodRuntime)
-            FogmenFeedBloodRuntime.AttachTracker(_bloodTracker);
+        _rngPurpose = rngPurpose;
     }
 
-    /// <summary>Implements <see cref="IWorldReady.Ready"/> — attaches this world's blood tracker cleanly when a world loads or starts.</summary>
+    /// <summary>Implements <see cref="IWorldReady.Ready"/> — clears feeding state cleanly on new worlds.</summary>
     public void Ready(World world, bool fromSave)
     {
         if (!fromSave)
@@ -113,10 +108,10 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             _assignments.Clear();
             _bloodTracker.Clear();
         }
-
-        if (_bindBloodRuntime)
-            FogmenFeedBloodRuntime.AttachTracker(_bloodTracker);
     }
+
+    /// <summary>Implements <see cref="ISnapshotSource.Publish"/> — publishes active feeding bloodspatter lock-free.</summary>
+    public object? Publish(World world) => _bloodTracker.BuildSnapshot();
 
     /// <summary>Number of active feeding assignments (for diagnostics and tests).</summary>
     internal int ActiveCount => _assignments.Count;
@@ -323,7 +318,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             world.Seed,
             feederLastingId,
             targetLastingId,
-            world.Tick);
+            world.Tick,
+            _rngPurpose);
 
         _assignments[feederLastingId] = new FeedAssignment
         {
@@ -437,6 +433,13 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         else
         {
             BreakSneakForFeed(feederCold, assignment);
+            if (feederCold.Running is null)
+            {
+                TaskStart.Stand(characters, feederSlot);
+                feederCold.Running = new RunningTask(CharacterTask.Idle, FogmenFeedTypes.FeedTaskType, TaskSource.Order, -1, targetId, null, world.Tick);
+                feederCold.DrawnWeapon = WeaponKinds.None;
+            }
+
             feederCold.ModClip = new ModClip(FogmenFeedTypes.FeedClip, world.Tick);
         }
 
@@ -456,7 +459,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
                 world.Seed,
                 feederLastingId,
                 assignment.TargetLastingId,
-                world.Tick);
+                world.Tick,
+                _rngPurpose);
             assignment.NextBarkSeconds = assignment.ElapsedSeconds + nextBarkInterval;
             if (!IsUnseenIndoors(world, feederSlot))
             {
@@ -784,7 +788,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             if (!IsEligibleNonBookingWitness(world, crimeSystem, relations, witnessCold, feederCold, targetCold))
                 continue;
 
-            bool isAlreadyFlagged = dialogueSystem.Memory.HasShort(world, witnessCold!.SquadId, feederId, MemoryTag.TempEnemy)
+            bool isAlreadyFlagged = dialogueSystem.Memory.HasShort(world, witnessCold.SquadId, feederId, MemoryTag.TempEnemy)
                 && dialogueSystem.Memory.HasShort(world, witnessCold.SquadId, feederId, MemoryTag.Aggressor);
             if (isAlreadyFlagged)
                 continue;
@@ -834,7 +838,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (isBookingPolice)
             return false;
 
-        bool caresAboutVictim = relations.Contains(targetCold.Faction)
+        bool caresAboutVictim = relations.Contains(witnessCold.Faction)
+            && relations.Contains(targetCold.Faction)
             && !relations.IsHostile(witnessCold.Faction, targetCold.Faction);
         return caresAboutVictim;
     }
@@ -929,7 +934,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         var characters = world.Characters;
         var next = characters.Next;
         var feederPosition = next[feederSlot].Position;
-        var relations = _data?.Relations;
+        var relations = (_data ?? world.SystemOf<PopulationSystem>()?.Data)?.Relations;
         float baseSight = world.SystemOf<AggroSystem>()?.Settings.SightRange ?? AggroSystem.OutdoorSight;
 
         int highWater = Math.Min(characters.HighWater, next.Length);
@@ -1012,9 +1017,6 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (feederCold.ModClip is { Name: var clipName } && string.Equals(clipName, FogmenFeedTypes.FeedClip, StringComparison.Ordinal))
             feederCold.ModClip = null;
 
-        if (feederCold.ActionClip == FogmenFeedTypes.FeedClip)
-            feederCold.ActionClip = null;
-
         if (assignment.ActiveBar is { } ownedBar && feederCold.ModTaskBar == ownedBar)
             feederCold.ModTaskBar = null;
 
@@ -1023,6 +1025,15 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
     static void RemoveExhaustedCorpse(World world, CharacterId targetId)
     {
+        if (world.Characters.TryResolveNext(targetId, out int slot)
+            && world.Characters.Cold(slot) is { } targetCold)
+        {
+            if (targetCold.IsImprisoned)
+                world.Fixtures.Release(world, targetId);
+            else if (targetCold.InSomething != HeldState.None)
+                world.Fixtures.ReleaseHeld(world, targetId);
+        }
+
         world.Uniques.Left(targetId);
         world.Characters.Remove(targetId);
     }

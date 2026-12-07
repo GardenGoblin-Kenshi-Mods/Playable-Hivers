@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Meitou.Data;
-using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 
 namespace PlayableHivers.Compatibility;
@@ -169,6 +168,8 @@ public sealed class HiveLineageData
             _loadedHives.Add(hive);
             if (isEnabled)
                 _enabledHives.Add(hive);
+            else
+                _enabledHives.Remove(hive);
         }
     }
 

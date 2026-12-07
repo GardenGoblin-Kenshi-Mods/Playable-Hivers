@@ -31,11 +31,11 @@ msgstr "Projetos"
 msgid "Sell Hive Buildings blueprint"
 msgstr "Vender projeto Construções da Colmeia"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "Quando ativado, um projeto raro de Construções da Colmeia (todas as habitações e estruturas da colmeia) pode aparecer em lojas urbanas de tecnologia, aventura e construção e em algumas caravanas da Colmeia. Desativado por padrão. Afeta apenas estoques novos ou atualizados."
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Quando ativado (padrão), um projeto raro de Construções da Colmeia (todas as habitações e estruturas da colmeia) pode aparecer em lojas urbanas de tecnologia, aventura e construção e em algumas caravanas da Colmeia. Afeta apenas estoques novos ou atualizados."
 
-msgid "Hive Buildings blueprint weight"
-msgstr "Peso do projeto Construções da Colmeia"
+msgid "Hive Buildings blueprint rarity"
+msgstr "Raridade do projeto Construções da Colmeia"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "Multiplicador do peso de aparição do projeto Construções da Colmeia em lojas urbanas e caravanas (0,25–5,0×, padrão 1,0×). Aplica-se ao vivo a estoques novos ou atualizados."
@@ -301,8 +301,8 @@ msgstr "Expulsa de sua ninhada com apenas um zangão acompanhante e abandonada n
 msgid "Exiled Troupe"
 msgstr "Trupe Exilada"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "Três exilados da Colmeia — Operário, Zangão Soldado e Príncipe — abandonados para erguer uma nova ninhada nos ermos. Qualquer forma da Colmeia, Colmeia do Sul ou Colmeia Morta pode ser escolhida (incluindo crianças com Kenshi Kids e a ponte carregados)."
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "Três exilados da Colmeia — Operário, Zangão Soldado e Príncipe — abandonados para erguer uma nova ninhada nos ermos."
 
 msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
 msgstr "Rainha da Colmeia Morta, Soldado da Colmeia Morta e três Operários da Colmeia Morta começando nas Ilhas da Névoa."
@@ -465,8 +465,8 @@ msgstr "Colmeia do Oeste negocia com esta Colmeia"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "Quando desligado (padrão), lojistas e lojas de robótica da Colmeia do Oeste rejeitam esta Colmeia como Sem-Colmeia. Quando ligado, negociam normalmente reconhecendo-a como Colmeia. Aplica-se imediatamente."
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "Quando ligado (padrão), inícios de Colmeia começam com a pesquisa Construções da Colmeia desbloqueada. Quando desligado, começam sem ela para a progressão padrão por diagramas. Aplica-se a novos jogos."
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "Quando ligado (padrão), qualquer novo jogo cujo grupo inicial inclua pelo menos um Colmeeiro começa com a pesquisa Construções da Colmeia desbloqueada (incluindo inícios não-Colmeeiro como Ninguém ou Andarilho). Quando desligado, nenhuma pesquisa inicial de Construções da Colmeia é concedida para progredir por projetos. Aplica-se a novos jogos."
 
 msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
 msgstr "Quando ligado (padrão), o Playable Hivers integra este mod externo de Colmeia diretamente com suporte completo a partos de Rainha, diálogos, equipamentos e comportamentos por Colmeia. Quando desligado, as raças deste mod permanecem intocadas (personagens salvos são recuperados com segurança). Requer reiniciar o jogo."
@@ -492,11 +492,11 @@ msgstr "Quando ligado (padrão), recém-nascidos começam inconscientes pela dur
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "Quando ligado (padrão), Colmeeiros jogáveis desta Colmeia são imunes a chuva ácida, água ácida e solo ácido. Quando desligado, sofrem dano ácido padrão. Aplica-se imediatamente."
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "Consumir alimentos crus (carne, dentes, peixe)"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "Consumir todos os alimentos crus (carne, dentes, peixe)"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "Quando ligado (padrão), Colmeeiros jogáveis desta Colmeia podem comer alimentos crus (Carne crua, Carne crua podre, Dentes humanos, peixe cru do UWE/mods como Peixe grande e Peixe fino e quaisquer outros alimentos especiais crus adicionados por mods). Quando desligado, alimentos crus são removidos da dieta jogável desta Colmeia. Requer reiniciar o jogo."
+msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
+msgstr "Quando ligado (padrão), adiciona todos os alimentos especiais crus como fontes comestíveis para esta Colmeia (Carne crua, Carne crua podre, Dentes humanos, peixe cru do UWE/mods como Peixe grande e Peixe fino e quaisquer outros alimentos especiais crus adicionados por mods) em vez de apenas a dieta base de Carne crua/FCS de cada raça. Quando desligado, deixa intactos os padrões de alimentos especiais no FCS de cada raça conforme sua ordem de carregamento (incluindo as edições FCS padronizadas de Playable Hivers e os padrões das raças de Colmeia compatíveis de mods). Requer reiniciar o jogo."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Quando ligado (padrão), Rainhas jogáveis de todas as Colmeias ativadas podem ser escolhidas na criação de personagem e os inícios de Rainha (Rainha Exilada, Rainha da Colmeia Morta) são exibidos. Quando desligado, ficam ocultos sem afetar Rainhas ou partos em jogos salvos. Aplica-se imediatamente."

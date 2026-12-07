@@ -170,39 +170,6 @@ static class QueenRetexture
     static void ReplaceHeadLists(FcsRecord edit, GameRecord existingTarget, GameRecord donor)
     {
         foreach (string list in HeadLists)
-        {
-            var donorRefs = donor.GetReferences(list);
-            if (donorRefs.Count == 0)
-                continue;
-
-            var toRemove = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var r in existingTarget.GetReferences(list))
-                toRemove.Add(r.TargetStringId);
-
-            if (edit.References.TryGetValue(list, out var pending))
-            {
-                foreach (var r in pending)
-                {
-                    if (!r.IsRemoved)
-                        toRemove.Add(r.TargetStringId);
-                }
-            }
-
-            var donorIds = donorRefs
-                .Select(r => r.TargetStringId)
-                .ToHashSet(StringComparer.Ordinal);
-
-            var refs = new List<FcsReference>(toRemove.Count + donorRefs.Count);
-            foreach (string removeId in toRemove.OrderBy(id => id, StringComparer.Ordinal))
-            {
-                if (!donorIds.Contains(removeId))
-                    refs.Add(FcsReference.Removed(removeId));
-            }
-
-            foreach (var r in donorRefs)
-                refs.Add(new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2));
-
-            edit.References[list] = refs;
-        }
+            ReplaceReferenceList(edit, existingTarget, donor, list);
     }
 }

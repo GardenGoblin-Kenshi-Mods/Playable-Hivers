@@ -1,11 +1,8 @@
 using System.Numerics;
 using HarmonyLib;
-using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Gameplay.Bodies;
-using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
-using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
@@ -49,53 +46,46 @@ public sealed class PlayableRacesUnlockedCompatTests
 
         var settings = new HiveSettings { PlayableQueens = true };
         var bridge = new SettingsBridge(settings);
+        using var patches = new HarmonyTestScope("ph-pru-test");
         HiveCreationAndStartsRuntime.Bind(bridge);
-
-        var harmony = new Harmony($"ph-pru-test-{Guid.NewGuid():N}");
-        harmony.Patch(
+        patches.Patch(
             PlayableQueensRaceFilterPatch.TargetMethod(),
             postfix: new HarmonyMethod(typeof(PlayableQueensRaceFilterPatch), "Postfix"));
-        try
-        {
-            var groups = PlayableRaces.Of(db);
-            var groupIds = groups.Select(g => g.Group.StringId).ToHashSet(StringComparer.Ordinal);
-            var raceIds = groups.SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
 
-            // PRU's duplicate Deadhive group (11-pru.mod) is hidden; PH's Deadhive (44) is visible.
-            Assert.DoesNotContain(PlayableRacesUnlocked.DeadhiveGroupId, groupIds);
-            Assert.Contains(CompatTestHarness.DeadhiveGroupId, groupIds);
+        var groups = PlayableRaces.Of(db);
+        var groupIds = groups.Select(g => g.Group.StringId).ToHashSet(StringComparer.Ordinal);
+        var raceIds = groups.SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
 
-            // Competing vanilla/PRU Queen ID is suppressed in character creation; unified vanilla Southern/Deadhive races appear once each.
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaHiveQueenId, raceIds);
+        // PRU's duplicate Deadhive group (11-pru.mod) is hidden; PH's Deadhive (44) is visible.
+        Assert.DoesNotContain(PlayableRacesUnlocked.DeadhiveGroupId, groupIds);
+        Assert.Contains(CompatTestHarness.DeadhiveGroupId, groupIds);
 
-            // PH playable equivalents are present (direct base races + 3 explicit Queens).
-            Assert.Contains(HiverRaceRegistry.WesternQueenId, raceIds);
-            Assert.Contains(HiverRaceRegistry.SouthernWorkerId, raceIds);
-            Assert.Contains(HiverRaceRegistry.SouthernSoldierId, raceIds);
-            Assert.Contains(HiverRaceRegistry.SouthernPrinceId, raceIds);
-            Assert.Contains(HiverRaceRegistry.DeadhiveWorkerId, raceIds);
-            Assert.Contains(HiverRaceRegistry.DeadhiveSoldierId, raceIds);
-            Assert.Contains(HiverRaceRegistry.DeadhivePrinceId, raceIds);
-            Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, raceIds);
+        // Competing vanilla/PRU Queen ID is suppressed in character creation; unified vanilla Southern/Deadhive races appear once each.
+        Assert.DoesNotContain(HiverRaceRegistry.VanillaHiveQueenId, raceIds);
 
-            // Non-Hiver PRU groups & races remain completely intact.
-            Assert.Contains("12-pru.mod", groupIds);
-            Assert.Contains("13-pru.mod", groupIds);
-            Assert.Contains(CompatTestHarness.VanillaCannibalId, raceIds);
-            Assert.Contains(CompatTestHarness.VanillaFishmanId, raceIds);
+        // PH playable equivalents are present (direct base races + 3 explicit Queens).
+        Assert.Contains(HiverRaceRegistry.WesternQueenId, raceIds);
+        Assert.Contains(HiverRaceRegistry.SouthernWorkerId, raceIds);
+        Assert.Contains(HiverRaceRegistry.SouthernSoldierId, raceIds);
+        Assert.Contains(HiverRaceRegistry.SouthernPrinceId, raceIds);
+        Assert.Contains(HiverRaceRegistry.DeadhiveWorkerId, raceIds);
+        Assert.Contains(HiverRaceRegistry.DeadhiveSoldierId, raceIds);
+        Assert.Contains(HiverRaceRegistry.DeadhivePrinceId, raceIds);
+        Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, raceIds);
 
-            // Playable Queens = Off leaks ZERO Queens (neither PH's nor PRU's 57335).
-            settings.PlayableQueens = false;
-            var noQueenRaces = PlayableRaces.Of(db).SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
-            Assert.DoesNotContain(HiverRaceRegistry.WesternQueenId, noQueenRaces);
-            Assert.DoesNotContain(HiverRaceRegistry.SouthernQueenId, noQueenRaces);
-            Assert.DoesNotContain(HiverRaceRegistry.DeadhiveQueenId, noQueenRaces);
-            Assert.DoesNotContain(HiverRaceRegistry.VanillaHiveQueenId, noQueenRaces);
-        }
-        finally
-        {
-            harmony.UnpatchAll(harmony.Id);
-        }
+        // Non-Hiver PRU groups & races remain completely intact.
+        Assert.Contains("12-pru.mod", groupIds);
+        Assert.Contains("13-pru.mod", groupIds);
+        Assert.Contains(CompatTestHarness.VanillaCannibalId, raceIds);
+        Assert.Contains(CompatTestHarness.VanillaFishmanId, raceIds);
+
+        // Playable Queens = Off leaks ZERO Queens (neither PH's nor PRU's 57335).
+        settings.PlayableQueens = false;
+        var noQueenRaces = PlayableRaces.Of(db).SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain(HiverRaceRegistry.WesternQueenId, noQueenRaces);
+        Assert.DoesNotContain(HiverRaceRegistry.SouthernQueenId, noQueenRaces);
+        Assert.DoesNotContain(HiverRaceRegistry.DeadhiveQueenId, noQueenRaces);
+        Assert.DoesNotContain(HiverRaceRegistry.VanillaHiveQueenId, noQueenRaces);
     }
 
     [Fact]
@@ -123,14 +113,14 @@ public sealed class PlayableRacesUnlockedCompatTests
         savedQueen.Cold.Stats = new CharacterStats();
         savedQueen.Cold.Stats[StatsEnumerated.Strength] = 42f;
 
-        // Player-saved PRU Deadhive Worker (42027) -> PH Deadhive Worker (38).
+        // Player-saved PRU Deadhive Worker keeps canonical direct vanilla race ID (42027) and hunger intact.
         var savedDeadhive = testWorld.SpawnPlayer(
             "Saved PRU Deadhive",
             new Vector3(2f, 0f, 0f),
             race: new RaceData { StringId = HiverRaceRegistry.VanillaDeadhiveWorkerId, Name = "Hive Worker Drone" });
         savedDeadhive.Cold.Medical!.Hunger = 1.9f;
 
-        // Player-saved PRU Southern Worker (57772) -> PH Southern Worker (34).
+        // Player-saved PRU Southern Worker keeps canonical direct vanilla race ID (57772).
         var savedSouthern = testWorld.SpawnPlayer(
             "Saved PRU Southern",
             new Vector3(4f, 0f, 0f),

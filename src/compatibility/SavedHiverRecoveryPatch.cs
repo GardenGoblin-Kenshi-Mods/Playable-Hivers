@@ -2,7 +2,6 @@ using System.Reflection;
 using HarmonyLib;
 using Meitou.Data;
 using Meitou.Data.Fcs;
-using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Save;
 using Meitou.Simulation.Population;
 
@@ -20,8 +19,8 @@ namespace PlayableHivers.Compatibility;
 static class SavedHiverRecoveryRuntime
 {
     static readonly Lock s_sync = new();
-    static Action<string>? s_logError;
-    static Action<string>? s_logInfo;
+    static volatile Action<string>? s_logError;
+    static volatile Action<string>? s_logInfo;
     static int s_pendingRecoveredCount;
 
     internal static void Bind(Action<string>? logError, Action<string>? logInfo = null)
@@ -215,6 +214,9 @@ static class SavedHiverRecoveryRuntime
         if (database.Find(raceId) is not { Type: FcsRecordType.Race } candidate)
             return false;
 
+        if (!CompatEditSession.IsRealRecord(candidate))
+            return false;
+
         if (raceId is HiverRaceRegistry.HivesExpandedWesternPraetorianId
             or HiverRaceRegistry.HivesExpandedSouthernPraetorianId
             or HiverRaceRegistry.HivesExpandedDeadhivePraetorianId)
@@ -233,11 +235,16 @@ static class SavedHiverRecoveryPatch
     internal static MethodInfo? TargetMethod()
     {
         var type = AccessTools.TypeByName("Meitou.Simulation.Saving.SavedCharacters");
-        return type is null ? null : AccessTools.DeclaredMethod(type, "Read");
+        return type?
+            .GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+            .FirstOrDefault(method =>
+                method.Name == "Read"
+                && method.GetParameters() is { Length: >= 3 } parameters
+                && parameters[0].ParameterType == typeof(SaveCharacter));
     }
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Prefix(SaveCharacter sc, PopulationData data, Action<string>? note) =>
+    internal static void Prefix(SaveCharacter sc, PopulationData data, Action<string>? note) =>
         SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(sc, data?.Db, note);
 }

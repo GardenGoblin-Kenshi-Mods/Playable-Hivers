@@ -17,6 +17,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// Red-Green TDD regressions for the pre-release adversarial audit findings
 /// (B-1, B-2, H-1, H-2, H-4, H-5, M-1, M-4, M-5, M-6, M-7).
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class PreReleaseAuditRegressionTests
 {
     const string UnitedCitiesFactionId = "29109-rebirth.mod";
@@ -83,39 +84,39 @@ public sealed class PreReleaseAuditRegressionTests
         vanilla.Records.Add(new FcsRecord { StringId = WesternHiveFactionId, RecordType = FcsRecordType.Faction, Name = "Western Hive" });
         vanilla.Records.Add(new FcsRecord { StringId = UnitedCitiesFactionId, RecordType = FcsRecordType.Faction, Name = "United Cities" });
 
-        const string pureHivePkg = "80001-test.mod";
-        const string ucSharedPkg = "80002-test.mod";
-        const string uniqueSharedPkg = "80003-test.mod";
+        const string PureHivePkg = "80001-test.mod";
+        const string UcSharedPkg = "80002-test.mod";
+        const string UniqueSharedPkg = "80003-test.mod";
 
-        vanilla.Records.Add(new FcsRecord { StringId = pureHivePkg, RecordType = FcsRecordType.DialoguePackage, Name = "Pure Hive Drone Pkg" });
-        vanilla.Records.Add(new FcsRecord { StringId = ucSharedPkg, RecordType = FcsRecordType.DialoguePackage, Name = "UC Guard Shared Pkg" });
-        vanilla.Records.Add(new FcsRecord { StringId = uniqueSharedPkg, RecordType = FcsRecordType.DialoguePackage, Name = "Unique Non-Hiver Shared Pkg" });
+        vanilla.Records.Add(new FcsRecord { StringId = PureHivePkg, RecordType = FcsRecordType.DialoguePackage, Name = "Pure Hive Drone Pkg" });
+        vanilla.Records.Add(new FcsRecord { StringId = UcSharedPkg, RecordType = FcsRecordType.DialoguePackage, Name = "UC Guard Shared Pkg" });
+        vanilla.Records.Add(new FcsRecord { StringId = UniqueSharedPkg, RecordType = FcsRecordType.DialoguePackage, Name = "Unique Non-Hiver Shared Pkg" });
 
-        // Character 1: Western Hive faction drone with pureHivePkg
+        // Character 1: Western Hive faction drone with PureHivePkg
         var whDrone = new FcsRecord { StringId = "80010-test.mod", RecordType = FcsRecordType.Character, Name = "Western Drone" };
         whDrone.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHiveWorkerId, 100, 0, 0)];
         whDrone.References["faction"] = [new FcsReference(WesternHiveFactionId, 0, 0, 0)];
-        whDrone.References["dialogue package"] = [new FcsReference(pureHivePkg, 0, 0, 0)];
+        whDrone.References["dialogue package"] = [new FcsReference(PureHivePkg, 0, 0, 0)];
         vanilla.Records.Add(whDrone);
 
-        // Character 2: United Cities Hiver guard sharing ucSharedPkg
+        // Character 2: United Cities Hiver guard sharing UcSharedPkg
         var ucGuard = new FcsRecord { StringId = "80011-test.mod", RecordType = FcsRecordType.Character, Name = "UC Samurai Hiver" };
         ucGuard.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHiveSoldierId, 100, 0, 0)];
         ucGuard.References["faction"] = [new FcsReference(UnitedCitiesFactionId, 0, 0, 0)];
-        ucGuard.References["dialogue package"] = [new FcsReference(ucSharedPkg, 0, 0, 0)];
+        ucGuard.References["dialogue package"] = [new FcsReference(UcSharedPkg, 0, 0, 0)];
         vanilla.Records.Add(ucGuard);
 
-        // Character 3: Western Hive drone + non-Hiver unique boss sharing uniqueSharedPkg
+        // Character 3: Western Hive drone + non-Hiver unique boss sharing UniqueSharedPkg
         var whDroneShared = new FcsRecord { StringId = "80012-test.mod", RecordType = FcsRecordType.Character, Name = "Western Drone Shared" };
         whDroneShared.References["race"] = [new FcsReference(HiveLineageRegistry.VanillaHiveWorkerId, 100, 0, 0)];
         whDroneShared.References["faction"] = [new FcsReference(WesternHiveFactionId, 0, 0, 0)];
-        whDroneShared.References["dialogue package"] = [new FcsReference(uniqueSharedPkg, 0, 0, 0)];
+        whDroneShared.References["dialogue package"] = [new FcsReference(UniqueSharedPkg, 0, 0, 0)];
         vanilla.Records.Add(whDroneShared);
 
         var uniqueGreenlander = new FcsRecord { StringId = "80013-test.mod", RecordType = FcsRecordType.Character, Name = "Boss Greenlander" };
         uniqueGreenlander.Bools["unique"] = true;
         uniqueGreenlander.References["race"] = [new FcsReference("10-gamedata.base", 100, 0, 0)];
-        uniqueGreenlander.References["dialogue package"] = [new FcsReference(uniqueSharedPkg, 0, 0, 0)];
+        uniqueGreenlander.References["dialogue package"] = [new FcsReference(UniqueSharedPkg, 0, 0, 0)];
         vanilla.Records.Add(uniqueGreenlander);
 
         var ph = CompatTestHarness.BuildPlayableHiversStub();
@@ -125,11 +126,11 @@ public sealed class PreReleaseAuditRegressionTests
         var run = CompatTestHarness.RunDataPhase(db);
         Assert.Empty(run.Errors);
 
-        Assert.Contains(db.Find(pureHivePkg)!.GetReferences("dialogs"),
+        Assert.Contains(db.Find(PureHivePkg)!.GetReferences("dialogs"),
             r => r.TargetStringId == GenericHiveRecruitDialogueId);
-        Assert.DoesNotContain(db.Find(ucSharedPkg)!.GetReferences("dialogs"),
+        Assert.DoesNotContain(db.Find(UcSharedPkg)!.GetReferences("dialogs"),
             r => r.TargetStringId == GenericHiveRecruitDialogueId);
-        Assert.DoesNotContain(db.Find(uniqueSharedPkg)!.GetReferences("dialogs"),
+        Assert.DoesNotContain(db.Find(UniqueSharedPkg)!.GetReferences("dialogs"),
             r => r.TargetStringId == GenericHiveRecruitDialogueId);
     }
 
@@ -197,8 +198,8 @@ public sealed class PreReleaseAuditRegressionTests
         var jhm = BuildJustAHiverMod();
 
         // Add a custom Soldier/Praetorian-only helmet referencing Southern Soldier & Southern Praetorian.
-        const string customSoldierHelmId = "90001-custom.mod";
-        var soldierHelm = new FcsRecord { StringId = customSoldierHelmId, RecordType = FcsRecordType.Armour, Name = "Custom Soldier Plate Helm" };
+        const string CustomSoldierHelmId = "90001-custom.mod";
+        var soldierHelm = new FcsRecord { StringId = CustomSoldierHelmId, RecordType = FcsRecordType.Armour, Name = "Custom Soldier Plate Helm" };
         soldierHelm.Ints["slot"] = 3;
         soldierHelm.References["races"] =
         [
@@ -208,8 +209,8 @@ public sealed class PreReleaseAuditRegressionTests
         he.Records.Add(soldierHelm);
 
         // Also add a normal mixed helmet allowing Greenlander + Soldier (must exclude Soldiers/Praetorians).
-        const string mixedHelmId = "90002-custom.mod";
-        var mixedHelm = new FcsRecord { StringId = mixedHelmId, RecordType = FcsRecordType.Armour, Name = "Mixed Helmet" };
+        const string MixedHelmId = "90002-custom.mod";
+        var mixedHelm = new FcsRecord { StringId = MixedHelmId, RecordType = FcsRecordType.Armour, Name = "Mixed Helmet" };
         mixedHelm.Ints["slot"] = 3;
         mixedHelm.References["races"] =
         [
@@ -233,12 +234,12 @@ public sealed class PreReleaseAuditRegressionTests
         Assert.False(db.Find(HiverRaceRegistry.WesternPraetorianId)!.GetBool("no hats", false));
 
         // Custom Soldier/Praetorian-only helmet stays preserved!
-        var soldierHelmRaces = db.Find(customSoldierHelmId)!.GetReferences("races").Select(r => r.TargetStringId).ToList();
+        var soldierHelmRaces = db.Find(CustomSoldierHelmId)!.GetReferences("races").Select(r => r.TargetStringId).ToList();
         Assert.Contains(HiverRaceRegistry.SouthernSoldierId, soldierHelmRaces);
         Assert.Contains(HiverRaceRegistry.SouthernPraetorianId, soldierHelmRaces);
 
         // Mixed helmet excludes Soldiers under Hiver Shell rules.
-        var mixedHelmRaces = db.Find(mixedHelmId)!.GetReferences("races").Select(r => r.TargetStringId).ToList();
+        var mixedHelmRaces = db.Find(MixedHelmId)!.GetReferences("races").Select(r => r.TargetStringId).ToList();
         Assert.DoesNotContain(HiverRaceRegistry.SouthernSoldierId, mixedHelmRaces);
     }
 

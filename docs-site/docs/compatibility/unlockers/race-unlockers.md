@@ -31,7 +31,7 @@ All original mod work belongs to its respective Steam Workshop creators — see 
 ## Unlocked Subraces (`UnlockedSubraces.mod`) {#unlocked-subraces}
 
 - **What is preserved:** All non-Hiver subrace unlocks remain untouched.
-- **Auto-ignored duplicates (no clutter):** Deadhive acid immunity, Raw/Foul Raw Meat, Human Teeth (governed natively per Hive by `<Hive> → Consume raw foods (meat, teeth, fish)`), duplicate `Dead Hive` group (`1535111-UnlockRaces.mod`), and competing vanilla Hiver/Queen creation entries are deduplicated cleanly.
+- **Auto-ignored duplicates (no clutter):** Deadhive acid immunity, Raw/Foul Raw Meat, Human Teeth (governed natively per Hive by `<Hive> → Consume all raw foods (meat, teeth, fish)`), duplicate `Dead Hive` group (`1535111-UnlockRaces.mod`), and competing vanilla Hiver/Queen creation entries are deduplicated cleanly.
 - **Opt-in robotic Queen** (**Compatibility — Unlocked Subraces → Use Unlocked Subraces robotic Queen**, default **Off**, **Restart**):
   - Left **Off** by default so Playable Hivers' native organic birthing Queens keep their hunger bar and birthing loop.
   - Turning it **On** applies `UnlockedSubraces.mod`'s robotic zero-hunger Queen physiology (`is robot = true`, `hunger rate = 0`, speed `50–100`) strictly to Playable Hivers' vanilla-derived Queens (`Hive Queen`, `Southern Hive Queen`, `Deadhive Queen`).

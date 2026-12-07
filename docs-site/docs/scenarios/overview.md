@@ -9,14 +9,14 @@ Playable Hivers ships **four custom New Game starts**, extends vanilla **The Hiv
 
 | Start Name | Type | Starting Squad | Starting Location | Starting Cats | Selectable Native Races | Default Starter Research |
 | --- | --- | --- | --- | --- | --- | --- |
-| **[Exiled Queen](./exiled-queen-and-troupe.md#exiled-queen)** | Custom start | 1 Hive Queen + 1 Worker Drone | The Hub | `0` | All 12 adult native Hiver forms | Default Start, Small House, Hive Buildings* |
-| **[Exiled Troupe](./exiled-queen-and-troupe.md#exiled-troupe)** | Custom start | 1 Worker Drone + 1 Soldier Drone + 1 Prince | The Hub | `0` | All 12 adult native Hiver forms | Default Start, Small House, Hive Buildings* |
-| **[Deadhive Queen](./deadhive-queen.md)** | Custom start | 1 Deadhive Queen (stats ~`14`) + 1 Deadhive Soldier (stats ~`33`) + 3 Deadhive Workers (base stats) | Fog Islands `(-71560, -40153)` | `0` | All 4 native Deadhive forms | Default Start, Small House, Hive Buildings* |
-| **[Fog Prince](./deadhive-queen.md#fog-prince)** | Custom start | 1 Deadhive Prince + 3 Deadhive Workers | Fog Islands `(-71560, -40153)` | `0` | All 4 native Deadhive forms | Default Start, Small House, Hive Buildings* |
-| **The Hive Exile** | Extended vanilla start | 1 solo Hiver (vanilla) | Vanilla Hive Exile start | Vanilla | All 12 adult native Hiver forms | Default Start, Small House, Hive Buildings* |
-| **All Hivers (Test)** | Optional test start *(Off by default)* | 1 character of every loaded Playable Hivers race/subrace (1 squad per Hive) | The Hub | `10,000` | All loaded Playable Hivers races | Default Start, Small House, Hive Buildings* |
+| **[Exiled Queen](./exiled-queen-and-troupe.md#exiled-queen)** | Custom start | 1 Hive Queen + 1 Worker Drone | The Hub | `0` | All 12 adult native Hiver forms | Hive Buildings* |
+| **[Exiled Troupe](./exiled-queen-and-troupe.md#exiled-troupe)** | Custom start | 1 Worker Drone + 1 Soldier Drone + 1 Prince | The Hub | `0` | All 12 adult native Hiver forms | Hive Buildings* |
+| **[Deadhive Queen](./deadhive-queen.md)** | Custom start | 1 Deadhive Queen (stats ~`14`) + 1 Deadhive Soldier (stats ~`33`) + 3 Deadhive Workers (base stats) | Fog Islands `(-71560, -40153)` | `0` | All 4 native Deadhive forms | Hive Buildings* |
+| **[Fog Prince](./deadhive-queen.md#fog-prince)** | Custom start | 1 Deadhive Prince + 3 Deadhive Workers | Fog Islands `(-71560, -40153)` | `0` | All 4 native Deadhive forms | Hive Buildings* |
+| **The Hive Exile** | Extended vanilla start | 1 solo Hiver (vanilla) | Vanilla Hive Exile start | Vanilla | All 12 adult native Hiver forms | Hive Buildings* |
+| **All Hivers (Test)** | Optional test start *(Off by default)* | 1 character of every loaded Playable Hivers race/subrace (1 squad per Hive) | The Hub | `10,000` | All loaded Playable Hivers races | Hive Buildings* |
 
-*\***Hive Buildings** starter research is controlled by **Starts → Starter Hive Buildings research** (default **On**, live on New Game; see [Starts Settings](../settings/reference.md#starts)).*
+*\***Hive Buildings** starter research is controlled by **Starts → Starter Hive Buildings research** (default **On**, live on New Game; unlocks automatically for any start whose finalized starting party includes at least one Hiver, including non-Hiver starts such as Nobodies or Wanderer — see [Starts Settings](../settings/reference.md#starts)).*
 
 ### Visibility controls
 

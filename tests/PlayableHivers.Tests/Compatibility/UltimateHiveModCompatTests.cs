@@ -1,4 +1,3 @@
-using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
@@ -12,6 +11,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// propagation across weather immunities, Hive Queen regeneration/physiology, Hive stat rebalance,
 /// slot unlocks, Queen natural armour, and opt-out restoration of external Hive baselines.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class UltimateHiveModCompatTests
 {
     const string HiverExoskeletonId = "1532525-Hiver Shell Experiment.mod";
@@ -486,5 +486,47 @@ public sealed class UltimateHiveModCompatTests
         mod.Records.Add(uhmPrimQueen);
 
         return mod;
+    }
+
+    [Fact]
+    public void UseUhmWeatherImmunitiesOffPreservesUweWesternSoldierGasImmunity()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = CompatTestHarness.BuildPlayableHiversStub();
+        var uhm = BuildUhmMod();
+
+        // Real UWE grants Gas immunity to Hive Soldier Drone (18961-gamedata.base).
+        var uwe = new FcsFile { Author = "UWE", Description = "Universal Wasteland Expansion", NextId = 5090000 };
+        uwe.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
+        var uweWestSoldier = new FcsRecord
+        {
+            StringId = HiveLineageRegistry.VanillaHiveSoldierId,
+            RecordType = FcsRecordType.Race,
+            Name = "Hive Soldier Drone",
+            Flags = 1,
+        };
+        uweWestSoldier.Ints["weather immunity1"] = (int)WeatherAffecting.Gas;
+        uwe.Records.Add(uweWestSoldier);
+
+        var db = harness.Load(
+            ("gamedata.base", vanilla),
+            ("Universal Wasteland Expansion.mod", uwe),
+            ("Ultimate Hive Mod.mod", uhm),
+            ("PlayableHivers.mod", ph));
+        var baseDb = harness.Load(("gamedata.base", vanilla));
+
+        CompatTestHarness.RunDataPhase(
+            db,
+            cleanBase: baseDb,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.UseUweGasImmunity)] = true,
+                [nameof(HiveSettings.UseUhmWeatherImmunities)] = false,
+            });
+
+        // UHM's Western Worker Gas immunity is reverted, while UWE's active Western Soldier Gas immunity stays intact.
+        Assert.False(RaceData.From(db.Find(HiveLineageRegistry.VanillaHiveWorkerId)!, db).ImmuneTo(WeatherAffecting.Gas));
+        Assert.True(RaceData.From(db.Find(HiveLineageRegistry.VanillaHiveSoldierId)!, db).ImmuneTo(WeatherAffecting.Gas));
     }
 }

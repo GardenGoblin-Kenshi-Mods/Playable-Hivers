@@ -30,36 +30,29 @@ public sealed class FogmenAcidImmunityTests
     {
         var settings = new HiveSettings();
         var bridge = new SettingsBridge(settings);
-        var harmony = new Harmony($"ph-acid-test-{Guid.NewGuid():N}");
-        try
+        using var harmony = new HarmonyTestScope("ph-acid-test");
+        FogmenAcidImmunityPatch.Bind(bridge);
+        harmony.Patch(
+            FogmenAcidImmunityPatch.TargetMethod(),
+            postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+
+        var race = new RaceData
         {
-            FogmenAcidImmunityPatch.Bind(bridge);
-            harmony.Patch(
-                FogmenAcidImmunityPatch.TargetMethod(),
-                postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+            StringId = fogRaceId,
+            Name = fogRaceId,
+            WeatherImmunity = [WeatherAffecting.Acid, WeatherAffecting.DustStorm],
+        };
 
-            var race = new RaceData
-            {
-                StringId = fogRaceId,
-                Name = fogRaceId,
-                WeatherImmunity = [WeatherAffecting.Acid, WeatherAffecting.DustStorm],
-            };
+        Assert.True(settings.DeadhiveAcidImmunity);
+        Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
+        Assert.True(race.ImmuneTo(WeatherAffecting.DustStorm));
 
-            Assert.True(settings.DeadhiveAcidImmunity);
-            Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
-            Assert.True(race.ImmuneTo(WeatherAffecting.DustStorm));
+        settings.DeadhiveAcidImmunity = false;
+        Assert.False(race.ImmuneTo(WeatherAffecting.Acid));
+        Assert.True(race.ImmuneTo(WeatherAffecting.DustStorm));
 
-            settings.DeadhiveAcidImmunity = false;
-            Assert.False(race.ImmuneTo(WeatherAffecting.Acid));
-            Assert.True(race.ImmuneTo(WeatherAffecting.DustStorm));
-
-            settings.DeadhiveAcidImmunity = true;
-            Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
-        }
-        finally
-        {
-            harmony.UnpatchAll(harmony.Id);
-        }
+        settings.DeadhiveAcidImmunity = true;
+        Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
     }
 
     [Theory]
@@ -71,40 +64,33 @@ public sealed class FogmenAcidImmunityTests
     {
         var settings = new HiveSettings { DeadhiveAcidImmunity = false };
         var bridge = new SettingsBridge(settings);
-        var harmony = new Harmony($"ph-acid-nonfog-{Guid.NewGuid():N}");
-        try
-        {
-            FogmenAcidImmunityPatch.Bind(bridge);
-            harmony.Patch(
-                FogmenAcidImmunityPatch.TargetMethod(),
-                postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+        using var harmony = new HarmonyTestScope("ph-acid-nonfog");
+        FogmenAcidImmunityPatch.Bind(bridge);
+        harmony.Patch(
+            FogmenAcidImmunityPatch.TargetMethod(),
+            postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
 
-            var race = new RaceData
-            {
-                StringId = nonFogRaceId,
-                Name = nonFogRaceId,
-                WeatherImmunity = [WeatherAffecting.Acid],
-            };
-
-            Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
-        }
-        finally
+        var race = new RaceData
         {
-            harmony.UnpatchAll(harmony.Id);
-        }
+            StringId = nonFogRaceId,
+            Name = nonFogRaceId,
+            WeatherImmunity = [WeatherAffecting.Acid],
+        };
+
+        Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
     }
 
     [Fact]
     public void RegisteredBridgeFogmanChildRaceObeysAcidImmunityToggleAndCleansUpOnUnregister()
     {
-        const string owner = "test-bridge-mod";
-        const string childRaceId = "999-test-fog-child.mod";
+        const string Owner = "test-bridge-mod";
+        const string ChildRaceId = "999-test-fog-child.mod";
         var settings = new HiveSettings { DeadhiveAcidImmunity = false };
         var bridge = new SettingsBridge(settings);
-        var harmony = new Harmony($"ph-acid-bridge-{Guid.NewGuid():N}");
+        using var harmony = new HarmonyTestScope("ph-acid-bridge");
         try
         {
-            FogmenRaces.RegisterPlayableFogmanRace(owner, childRaceId);
+            FogmenRaces.RegisterPlayableFogmanRace(Owner, ChildRaceId);
             FogmenAcidImmunityPatch.Bind(bridge);
             harmony.Patch(
                 FogmenAcidImmunityPatch.TargetMethod(),
@@ -112,20 +98,19 @@ public sealed class FogmenAcidImmunityTests
 
             var race = new RaceData
             {
-                StringId = childRaceId,
+                StringId = ChildRaceId,
                 Name = "Deadhive Child",
                 WeatherImmunity = [WeatherAffecting.Acid],
             };
 
             Assert.False(race.ImmuneTo(WeatherAffecting.Acid));
 
-            FogmenRaces.UnregisterOwner(owner);
+            FogmenRaces.UnregisterOwner(Owner);
             Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
         }
         finally
         {
-            FogmenRaces.UnregisterOwner(owner);
-            harmony.UnpatchAll(harmony.Id);
+            FogmenRaces.UnregisterOwner(Owner);
         }
     }
 
@@ -134,13 +119,11 @@ public sealed class FogmenAcidImmunityTests
     {
         var settings = new HiveSettings { DeadhiveAcidImmunity = true };
         var bridge = new SettingsBridge(settings);
-        var harmony = new Harmony($"ph-acid-weather-{Guid.NewGuid():N}");
-        try
-        {
-            FogmenAcidImmunityPatch.Bind(bridge);
-            harmony.Patch(
-                FogmenAcidImmunityPatch.TargetMethod(),
-                postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+        using var harmony = new HarmonyTestScope("ph-acid-weather");
+        FogmenAcidImmunityPatch.Bind(bridge);
+        harmony.Patch(
+            FogmenAcidImmunityPatch.TargetMethod(),
+            postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
 
             var weatherSystem = new WeatherSystem(new GameConstants { BluntPermanentOrganDamage = 0.2f });
             using var testWorld = new MeitouTestWorld(modSystems: [weatherSystem]);
@@ -179,15 +162,10 @@ public sealed class FogmenAcidImmunityTests
             Assert.Equal(westernStartFlesh, western.Cold.Medical.Parts[0].Flesh);
             Assert.Equal(0f, western.Cold.Medical.Parts[0].Stun);
 
-            // Toggle back On live: Deadhive stops taking further acid damage.
-            settings.DeadhiveAcidImmunity = true;
-            float fogAfterOff = fogman.Cold.Medical.Parts[0].Flesh;
-            testWorld.RunTicks(30);
-            Assert.Equal(fogAfterOff, fogman.Cold.Medical.Parts[0].Flesh);
-        }
-        finally
-        {
-            harmony.UnpatchAll(harmony.Id);
-        }
+        // Toggle back On live: Deadhive stops taking further acid damage.
+        settings.DeadhiveAcidImmunity = true;
+        float fogAfterOff = fogman.Cold.Medical.Parts[0].Flesh;
+        testWorld.RunTicks(30);
+        Assert.Equal(fogAfterOff, fogman.Cold.Medical.Parts[0].Flesh);
     }
 }

@@ -2,7 +2,6 @@ using System.Numerics;
 using HarmonyLib;
 using Meitou.Data.Characters;
 using Meitou.Data.Gameplay.Bodies;
-using Meitou.Simulation;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
@@ -65,13 +64,13 @@ public sealed class UnlockedSubracesCompatTests
 
         // Visibility filter hides US competing Queen (1535114) and Dead Hive group (1535111), preserves Skeleton MkII.
         var settings = new HiveSettings { PlayableQueens = true, UnlockedSubracesAvailable = true };
-        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(settings));
-        var harmony = new Harmony($"ph-us-test-{Guid.NewGuid():N}");
-        harmony.Patch(
-            PlayableQueensRaceFilterPatch.TargetMethod(),
-            postfix: new HarmonyMethod(typeof(PlayableQueensRaceFilterPatch), "Postfix"));
-        try
+        using (var patches = new HarmonyTestScope("ph-us-test"))
         {
+            HiveCreationAndStartsRuntime.Bind(new SettingsBridge(settings));
+            patches.Patch(
+                PlayableQueensRaceFilterPatch.TargetMethod(),
+                postfix: new HarmonyMethod(typeof(PlayableQueensRaceFilterPatch), "Postfix"));
+
             var groups = PlayableRaces.Of(db);
             var groupIds = groups.Select(g => g.Group.StringId).ToHashSet(StringComparer.Ordinal);
             var raceIds = groups.SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
@@ -81,10 +80,6 @@ public sealed class UnlockedSubracesCompatTests
             Assert.Contains(HiverRaceRegistry.WesternQueenId, raceIds);
             Assert.Contains("1535112-UnlockRaces.mod", groupIds);
             Assert.Contains(CompatTestHarness.VanillaSkeletonMk2Id, raceIds);
-        }
-        finally
-        {
-            harmony.UnpatchAll(harmony.Id);
         }
 
         // Idempotent second run.
@@ -117,6 +112,8 @@ public sealed class UnlockedSubracesCompatTests
             userSettings: userSettings);
         Assert.Empty(run.Errors);
 
+        // Off leaves FCS special food untouched according to load order (Unlocked Subraces' Worker/Soldier
+        // Human Teeth FCS edits remain intact, while Playable Hivers does not add Human Teeth to Princes/Queens).
         foreach (string id in new[]
         {
             HiverRaceRegistry.SouthernWorkerId,
@@ -126,6 +123,18 @@ public sealed class UnlockedSubracesCompatTests
         })
         {
             var food = db.Find(id)!.GetReferences("special food").Select(r => r.TargetStringId).ToList();
+            Assert.Contains(CompatTestHarness.HumanTeethId, food);
+        }
+
+        foreach (string untouchedId in new[]
+        {
+            HiverRaceRegistry.SouthernPrinceId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhivePrinceId,
+            HiverRaceRegistry.DeadhiveQueenId,
+        })
+        {
+            var food = db.Find(untouchedId)!.GetReferences("special food").Select(r => r.TargetStringId).ToList();
             Assert.DoesNotContain(CompatTestHarness.HumanTeethId, food);
         }
 

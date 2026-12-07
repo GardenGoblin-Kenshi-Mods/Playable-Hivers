@@ -31,11 +31,11 @@ msgstr "설계도"
 msgid "Sell Hive Buildings blueprint"
 msgstr "하이브 건물 설계도 판매"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "켜짐일 때 희귀한 하이브 건물 설계도(모든 하이브 주거지 및 설비)가 도시 기술·모험·건설 상점과 일부 하이브 상단에 등장할 수 있습니다. 기본값은 꺼짐이며, 새로 생성되거나 갱신되는 상점 재고에만 적용됩니다."
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "켜짐(기본값)일 때 희귀한 하이브 건물 설계도(모든 하이브 주거지 및 설비)가 도시 기술·모험·건설 상점과 일부 하이브 상단에 등장할 수 있습니다. 새로 생성되거나 갱신되는 상점 재고에만 적용됩니다."
 
-msgid "Hive Buildings blueprint weight"
-msgstr "하이브 건물 설계도 등장 가중치"
+msgid "Hive Buildings blueprint rarity"
+msgstr "하이브 건물 설계도 희귀도"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "도시 및 상단 상인의 하이브 건물 설계도 등장 가중치 배율(0.25–5.0×, 기본값 1.0×). 신규 또는 갱신 재고에 즉시 적용됩니다."
@@ -301,8 +301,8 @@ msgstr "단 한 마리의 수행 드론과 함께 무리에서 추방되어 황�
 msgid "Exiled Troupe"
 msgstr "추방된 무리"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "일꾼, 병사 드론, 왕자 세 하이브 추방자가 황무지에서 새 군체를 일구려 합니다. 서부·남부·데드하이브의 모든 형태를 선택할 수 있습니다(Kenshi Kids 및 브리지 적용 시 아동 포함)."
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "일꾼, 병사 드론, 왕자 세 하이브 추방자가 황무지에서 새 군체를 일구려 합니다."
 
 msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
 msgstr "안개 제도에서 데드하이브 여왕 1명, 데드하이브 병사 1명, 데드하이브 일꾼 3명으로 시작합니다."
@@ -465,14 +465,14 @@ msgstr "서부 하이브가 이 하이브와 거래"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "꺼짐(기본값)일 때 서부 하이브 일반 및 로보틱스 상인은 이 하이브를 하이브리스로 취급해 거래를 거부합니다. 켜면 하이브로 인식하면서 정상 거래합니다. 게임 중 즉시 적용됩니다."
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "켜짐(기본값)일 때 하이브 시작 시나리오는 하이브 건물 연구가 해금된 채 시작합니다. 끄면 바닐라 설계도 진행을 위해 미해금 상태로 시작합니다. 새 게임에 즉시 적용됩니다."
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "켜짐(기본값)일 때 시작 파티에 하이브가 한 명 이상 포함된 모든 새 게임(무명인이나 방랑자 같은 비하이브 시작 포함)은 하이브 건물 연구가 해금된 채 시작합니다. 끄면 초기 하이브 건물 연구가 부여되지 않아 설계도로 해금해야 합니다. 새 게임에 즉시 적용됩니다."
 
 msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
 msgstr "켜짐(기본값)일 때 Playable Hivers가 이 외부 하이브 모드를 직접 통합하여 여왕 출산, 대화, 장비 및 하이브별 행동을 완전히 지원합니다. 끄면 이 모드의 종족은 변경되지 않습니다(저장된 캐릭터는 안전하게 복구됩니다). 변경 후 재시작이 필요합니다."
 
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
-msgstr "켜짐(기본값)일 때 거대 프라에토리안 계급이 로드된 하이브의 여왕에게 출산 창의 프라에토리안 옵션이 추가됩니다. 즉시 적용."
+msgstr "켜짐(기본값)일 때 거대 프레토리안 계급이 로드된 하이브의 여왕에게 출산 창의 프레토리안 옵션이 추가됩니다. 즉시 적용."
 
 msgid "When On (default), giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "켜짐(기본값)일 때 Hives Expanded 또는 외부 패치의 거대 프레토리안이 캐릭터 생성과 하이브 시작에 표시됩니다. 끄면 기존 저장 파일의 프레토리안에 영향을 주지 않고 숨겨집니다. 즉시 적용됩니다."
@@ -481,7 +481,7 @@ msgid "Standardize Hiver race names in character creation"
 msgstr "캐릭터 생성 화면에서 하이브 종족명 통일"
 
 msgid "When On (default), displays consistent Hiver race and race-group names on the New Game character creation screen (keeping Western Hive as 'Hive' and standardizing Southern, Deadhive, Praetorian, and external Hive labels). Does not alter in-game HUD names, plastic surgeon screens, dialogue, FCS records, or saves. Applies live."
-msgstr "켜짐(기본값)일 때 새 게임 캐릭터 생성 화면에서 하이브 종족 및 종족 그룹 이름을 일관되게 표시합니다(서부 하이브는 'Hive'로 유지하고 남부, 데드하이브, 프라에토리안 및 외부 하이브 표기를 통일). 게임 내 HUD, 성형외과 화면, 대화, FCS 레코드 및 저장 파일에는 영향을 주지 않습니다. 즉시 적용됩니다."
+msgstr "켜짐(기본값)일 때 새 게임 캐릭터 생성 화면에서 하이브 종족 및 종족 그룹 이름을 일관되게 표시합니다(서부 하이브는 'Hive'로 유지하고 남부, 데드하이브, 프레토리안 및 외부 하이브 표기를 통일). 게임 내 HUD, 성형외과 화면, 대화, FCS 레코드 및 저장 파일에는 영향을 주지 않습니다. 즉시 적용됩니다."
 
 msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
 msgstr "켜짐(기본값)일 때 포식 중인 하이브의 머리, 가슴, 팔에 혈액 셰이더로 희생자의 피가 묻으며, 시간이 지나면 마르고 옅어지거나 비와 물에서 더 빠르게 씻겨 나갑니다. 게임 중 즉시 적용됩니다."
@@ -492,11 +492,11 @@ msgstr "켜짐(기본값)일 때 신생아는 소속 하이브의 회복 시간 
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "켜짐(기본값)일 때 이 하이브의 플레이어블 하이브는 산성비, 산성수, 산성 지형에 면역입니다. 끄면 바닐라 산성 피해를 입습니다. 게임 중 즉시 적용됩니다."
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "날음식 섭취 (고기, 이빨, 생선)"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "모든 날음식 섭취 (고기, 이빨, 생선)"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "켬(기본값)일 때 이 하이브의 플레이 가능한 하이브는 날음식(생고기, 상한 생고기, 사람의 이빨, UWE/모드의 날생선인 대어·세어 및 모드가 추가한 기타 생특수 식량)을 먹을 수 있습니다. 끄면 이 하이브의 플레이 가능 식단에서 날음식이 제거됩니다. 변경 후 게임 재시작이 필요합니다."
+msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
+msgstr "켬(기본값)일 때 각 종족의 기본 생고기/FCS 식단만이 아니라 모든 생특수 식량(생고기, 상한 생고기, 사람의 이빨, UWE/모드의 날생선인 대어·세어 및 모드가 추가한 기타 생특수 식량)을 이 하이브의 섭취 가능 식량으로 추가합니다. 끄면 로드 순서에 따른 각 종족의 FCS 특수 식량 기본값(Playable Hivers의 표준화된 FCS 편집 및 호환 모드 하이브 종족 기본값 포함)을 변경하지 않고 그대로 유지합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "켜짐(기본값)일 때 활성화된 모든 하이브의 플레이어블 여왕을 캐릭터 생성에서 선택할 수 있으며 여왕 시작(추방된 여왕, 데드하이브 여왕)이 표시됩니다. 끄면 기존 저장 파일에 영향을 주지 않고 숨겨집니다. 즉시 적용됩니다."
@@ -560,16 +560,16 @@ msgid "Compatibility — Universal Wasteland Expansion"
 msgstr "호환성 — Universal Wasteland Expansion"
 
 msgid "Propagate Pearl traits to Queen & Praetorian"
-msgstr "진주 하이브 특성을 여왕 및 프라에토리안에 전파"
+msgstr "진주 하이브 특성을 여왕 및 프레토리안에 전파"
 
 msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
-msgstr "켬(기본값)일 때 진주 하이브 고유의 모래폭풍 면역, 빠른 치유(4.0), 낮은 출혈률(0.15)을 진주 하이브 여왕 및 프라에토리안 종족에도 전파합니다. 변경 후 게임 재시작이 필요합니다."
+msgstr "켬(기본값)일 때 진주 하이브 고유의 모래폭풍 면역, 빠른 치유(4.0), 낮은 출혈률(0.15)을 진주 하이브 여왕 및 프레토리안 종족에도 전파합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Propagate Primordial swim speed to Praetorian"
-msgstr "원시 하이브 수영 속도를 프라에토리안에 전파"
+msgstr "원시 하이브 수영 속도를 프레토리안에 전파"
 
 msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
-msgstr "켬(기본값)일 때 라디언트 원시 하이브 고유의 3.0배 수영 속도를 원시 하이브 프라에토리안 종족에도 전파합니다. 변경 후 게임 재시작이 필요합니다."
+msgstr "켬(기본값)일 때 라디언트 원시 하이브 고유의 3.0배 수영 속도를 원시 하이브 프레토리안 종족에도 전파합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Queen Retexture 능력치 및 특성 사용"
@@ -587,7 +587,7 @@ msgid "Apply Praetorian fix body morph"
 msgstr "Praetorian fix 체형 모프 적용"
 
 msgid "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing."
-msgstr "Praetorian fix 추가 기능: 켬(기본값)일 때 Praetorian fix.mod의 건장한 fixed_prae.bod2 체형을 Playable Hivers 여왕 출산 프라에토리안에 적용합니다. 변경 후 게임 재시작이 필요합니다."
+msgstr "Praetorian fix 추가 기능: 켬(기본값)일 때 Praetorian fix.mod의 건장한 fixed_prae.bod2 체형을 Playable Hivers 여왕 출산 프레토리안에 적용합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply UHM per-Hive weather immunities"
 msgstr "UHM 하이브별 날씨 면역 적용"
@@ -599,7 +599,7 @@ msgid "Apply UHM Hive & Queen stat rebalance"
 msgstr "UHM 하이브 및 여왕 능력치 재조정 적용"
 
 msgid "Ultimate Hive Mod feature: when On (default), applies UHM's Hive Queen self-healing/physiology and Western/Southern/Deadhive/Praetorian/external stat rebalance across all matching Hiver races. When Off, restores vanilla base-game and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
-msgstr "Ultimate Hive Mod 기능: 켬(기본값)일 때 UHM의 여왕 자가치유/생리 특성 및 서부/남부/데드하이브/프라에토리안/외부 하이브 능력치 조정을 해당하는 모든 하이브 종족에 적용합니다. 끄면 바닐라 기본 게임 및 원본 모드 기준치(다크 프라에토리안 자가치유 및 진주 치유 속도 포함)를 복원합니다. 변경 후 게임 재시작이 필요합니다."
+msgstr "Ultimate Hive Mod 기능: 켬(기본값)일 때 UHM의 여왕 자가치유/생리 특성 및 서부/남부/데드하이브/프레토리안/외부 하이브 능력치 조정을 해당하는 모든 하이브 종족에 적용합니다. 끄면 바닐라 기본 게임 및 원본 모드 기준치(다크 프레토리안 자가치유 및 진주 치유 속도 포함)를 복원합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
 msgstr "UWE 하이브 맨손 무기(FISTS- hiver) 적용"
@@ -620,10 +620,10 @@ msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's b
 msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE의 혈액 범위, 시야, 부위 체력/피격 확률 및 데드하이브 허기/기술을 모든 바닐라 하이브 계통에 적용합니다. 끄면 바닐라 기본 게임 속성을 복원합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply UWE Praetorian extra attack slots"
-msgstr "UWE 프라에토리안 추가 공격 슬롯 적용"
+msgstr "UWE 프레토리안 추가 공격 슬롯 적용"
 
 msgid "Universal Wasteland Expansion feature: when On (default), preserves UWE's 2 extra attack slots across UWE-supported playable Praetorians. When Off, resets UWE Praetorian extra attack slots to 0. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE 지원 플레이 가능 프라에토리안의 추가 공격 슬롯 2를 유지합니다. 끄면 0으로 초기화합니다. 변경 후 게임 재시작이 필요합니다."
+msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE 지원 플레이 가능 프레토리안의 추가 공격 슬롯 2를 유지합니다. 끄면 0으로 초기화합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply UWE Hiver heads, Leisure anims & bed AI"
 msgstr "UWE 머리, Leisure 애니메이션 및 침대 AI 적용"
@@ -641,7 +641,7 @@ msgid "Extend UWE universal mechanics to external Hive mods"
 msgstr "UWE 공통 메커니즘을 외부 하이브 모드로 확장"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
-msgstr "선택적 모드 간 조화 옵션(기본값 끔): 켜면 활성화된 UWE 공통 전투, 애니메이션 및 AI 메커니즘(FISTS- hiver, Leisure Objects 애니메이션, 침대 탈출 AI 목표, 프라에토리안 추가 공격 슬롯)을 계통 능력치를 변경하지 않고 다른 외부 플레이 가능 하이브 모드에도 확장합니다. 변경 후 게임 재시작이 필요합니다."
+msgstr "선택적 모드 간 조화 옵션(기본값 끔): 켜면 활성화된 UWE 공통 전투, 애니메이션 및 AI 메커니즘(FISTS- hiver, Leisure Objects 애니메이션, 침대 탈출 AI 목표, 프레토리안 추가 공격 슬롯)을 계통 능력치를 변경하지 않고 다른 외부 플레이 가능 하이브 모드에도 확장합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "여왕이 기절한 상태에서는 출산할 수 없습니다."

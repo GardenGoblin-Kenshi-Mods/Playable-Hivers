@@ -1,22 +1,16 @@
 using System.Numerics;
 using System.Reflection;
-using HarmonyLib;
 using Meitou.Content;
 using Meitou.Data;
-using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
-using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Data.Save;
 using Meitou.Data.Ui;
 using Meitou.Localisation;
-using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
-using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Editing;
-using Meitou.Simulation.Kidnap;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Packaging;
@@ -28,7 +22,7 @@ namespace PlayableHivers.Tests;
 
 /// <summary>
 /// High-signal audit coverage for:
-/// (1) All 26 Harmony patch targets &amp; 10 reflection accessors verified in <see cref="PlayableHiversMod"/>,
+/// (1) All 24 Harmony patch targets &amp; 7 reflection accessors verified in <see cref="PlayableHiversMod"/>,
 /// (2) Offline deterministic <see cref="PlayableHiversModBuilder"/> static <c>PlayableHivers.mod</c> contract,
 /// (3) Western Hive live trade toggle &amp; mixed-squad <c>RaceFound</c> retargeting (B-10),
 /// (4) Non-Deadhive <c>AttackedOnSight</c>, mixed-Hive squad feeding, and <c>CaptiveSystem.BodyToEat</c> (B-12/13/14),
@@ -41,7 +35,7 @@ namespace PlayableHivers.Tests;
 public sealed class HarmonyAndPackageAuditTests
 {
     [Fact]
-    public void AllTwentySixHarmonyTargetsAndTenReflectionAccessorsResolveCleanly()
+    public void AllTwentyFourHarmonyTargetsAndSevenReflectionAccessorsResolveCleanly()
     {
         (string Name, MethodInfo? Method)[] targets =
         [
@@ -50,7 +44,6 @@ public sealed class HarmonyAndPackageAuditTests
             ("NewGameStart.LoadAll", HiveStartsFilterPatch.TargetMethod()),
             ("FrontendScreens.BindNewGame", FrontendScreensRefreshStartsPatch.TargetMethod()),
             ("CharacterEditorPanel.BindEditor", CharacterEditorCreationNamePatch.TargetMethod()),
-            ("ResearchGate.StartResearch", StarterHiveResearchPatch.TargetMethod()),
             ("RaceData.ImmuneTo", FogmenAcidImmunityPatch.TargetMethod()),
             ("LookCensus.Begin", FogmenCensusBeginPatch.TargetMethod()),
             ("LookCensus.Add", FogmenCensusAddPatch.TargetMethod()),
@@ -64,7 +57,6 @@ public sealed class HarmonyAndPackageAuditTests
             ("DialogueSystem.Offer", FogmenOfferScreamMirrorPatch.TargetMethod()),
             ("DialogueSystem.Condition", FogmenTradeDialogueConditionPatch.TargetMethod()),
             ("TradeSystem.Parties", FogmenTradePartiesPatch.TargetMethod()),
-            ("TradeSystem.GiveTrade", FogmenTradeGiveTradePatch.TargetMethod()),
             ("PointerView.Hostile", FogmenPointerHostilePatch.TargetMethod()),
             ("PointerView.StandingHostile", FogmenPointerStandingHostilePatch.TargetMethod()),
             ("GameHost.Drawn", FogmenFeedBloodDrawnPatch.TargetMethod()),
@@ -73,18 +65,40 @@ public sealed class HarmonyAndPackageAuditTests
             ("SavedCharacters.Read", SavedHiverRecoveryPatch.TargetMethod()),
         ];
 
-        Assert.Equal(26, targets.Length);
+        Assert.Equal(24, targets.Length);
+        var declaredPatchTypes = typeof(PlayableHiversMod).Assembly
+            .GetTypes()
+            .Where(t => t.GetCustomAttributes(typeof(HarmonyLib.HarmonyPatch), inherit: false).Length > 0)
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
+            .ToArray();
+        Assert.Equal(targets.Length, declaredPatchTypes.Length);
+
         foreach (var (name, method) in targets)
             Assert.True(method is not null, $"Harmony target failed to resolve: {name}");
 
-        Assert.True(BirthEditorGate.IsEditorAccessorReady, "GameHost.Player.CharacterEditor accessor failed");
+        // Verify PatchAll actually attaches every declared Harmony patch (including both GameHost.Drawn postfixes).
+        using (var scope = new HarmonyTestScope("ph-audit-patchall"))
+        {
+            scope.PatchAllPlayableHivers();
+            foreach (var patchType in declaredPatchTypes)
+            {
+                var targetMethodInfo = patchType.GetMethod("TargetMethod", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                Assert.True(targetMethodInfo is not null, $"Patch type missing TargetMethod: {patchType.Name}");
+                var resolved = targetMethodInfo!.Invoke(null, null) as MethodInfo;
+                Assert.True(resolved is not null, $"Patch TargetMethod returned null: {patchType.Name}");
+                var info = HarmonyLib.Harmony.GetPatchInfo(resolved);
+                Assert.True(info is not null, $"Harmony.GetPatchInfo null for {patchType.Name}");
+                bool hasDeclaringType = info!.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)
+                    .Any(p => p.PatchMethod.DeclaringType == patchType);
+                Assert.True(hasDeclaringType, $"PatchAll did not attach patch from {patchType.Name}");
+            }
+        }
+
+        Assert.True(FrontendScreensRefreshStartsPatch.IsAccessorReady, "FrontendScreens._starts accessor failed");
         Assert.True(CharacterEditorCreationNamePatch.IsTargetReady, "CharacterEditorPanel.BindEditor accessor failed");
-        Assert.True(FogmenAggroRuntime.IsEmployerOfResolved, "AggroSystem.EmployerOf accessor failed");
-        Assert.True(FogmenAggroRuntime.IsSightDataResolved, "SightSystem PopulationData field accessor failed");
+        Assert.True(FogmenAggroRuntime.ScanAccessor.IsReady, "AggroSystem.Scan accessor failed");
         Assert.True(FogmenTalkRuntime.IsConversationAccessorReady, "DialogueSystem.Conversation accessor failed");
-        Assert.True(FogmenTalkRuntime.IsPointerAccessorReady, "PointerView accessor failed");
         Assert.True(FogmenTalkRuntime.IsSenseAccessorReady, "SenseBlock/SenseEntry accessor failed");
-        Assert.True(FogmenTradeRuntime.IsAccessorsReady, "TradeSystem/DialogueSystem accessor failed");
         Assert.True(FogmenFeedSystem.IsSightRayResolved, "SightRay.Sees accessor failed");
         Assert.True(FogmenFeedBloodRuntime.IsMaterialAccessorReady, "CharacterRenderer material accessor failed");
     }
@@ -108,14 +122,23 @@ public sealed class HarmonyAndPackageAuditTests
             Assert.Equal(60, q.Ints["speed min skill"]);
             Assert.Equal(90, q.Ints["speed max skill"]);
             Assert.Equal(2, q.Ints["weather immunity0"]);
+            Assert.Equal(1, q.Ints["blood horizontal"]);
+            Assert.Equal(0.15f, q.Floats["blood vertical"]);
+            Assert.Equal(
+                queenId == "41-PlayableHivers.mod" ? 14990386 : 8388608,
+                q.Ints["blood colour"]);
             Assert.False(string.IsNullOrEmpty(q.Filenames["male mesh"]));
             Assert.NotEmpty(q.References["heads male"]);
             Assert.NotEmpty(q.References["heads female"]);
             Assert.NotEmpty(q.References["combat anatomy"]);
             Assert.NotEmpty(q.References["limb replacement"]);
+            var specialFoods = q.References["special food"].Select(static r => r.TargetStringId).ToList();
+            Assert.Equal(["42243-rebirth.mod"], specialFoods);
         }
 
-        // 2. All 6 vanilla Southern & Deadhive unlocks are pure Flags=1 records setting only playable=true.
+        // 2. Vanilla Southern & Deadhive unlocks follow the caste special-food baseline:
+        //    Workers/Soldiers = Foul Raw Meat + Raw Meat + Human Teeth (Southern adds missing Human Teeth; Deadhive adds all 3);
+        //    Princes = Raw Meat only (Southern already has it in vanilla; Deadhive adds Raw Meat).
         foreach (string vanillaId in new[]
         {
             HiverRaceRegistry.VanillaSouthernWorkerId,
@@ -132,6 +155,29 @@ public sealed class HarmonyAndPackageAuditTests
             Assert.True(unlock.Bools["playable"]);
             Assert.Empty(unlock.Floats);
             Assert.Empty(unlock.Ints);
+
+            if (vanillaId is HiverRaceRegistry.VanillaSouthernWorkerId or HiverRaceRegistry.VanillaSouthernSoldierId)
+            {
+                var southFoods = unlock.References["special food"].Select(static r => r.TargetStringId).ToList();
+                Assert.Equal(["51372-rebirth.mod"], southFoods);
+            }
+            else if (vanillaId is HiverRaceRegistry.VanillaSouthernPrinceId)
+            {
+                Assert.Empty(unlock.References);
+            }
+            else if (vanillaId is HiverRaceRegistry.VanillaDeadhiveWorkerId or HiverRaceRegistry.VanillaDeadhiveSoldierId)
+            {
+                var deadWorkerFoods = unlock.References["special food"].Select(static r => r.TargetStringId).ToList();
+                Assert.Contains("50567-rebirth.mod", deadWorkerFoods);
+                Assert.Contains("42243-rebirth.mod", deadWorkerFoods);
+                Assert.Contains("51372-rebirth.mod", deadWorkerFoods);
+                Assert.Equal(3, deadWorkerFoods.Count);
+            }
+            else
+            {
+                var deadPrinceFoods = unlock.References["special food"].Select(static r => r.TargetStringId).ToList();
+                Assert.Equal(["42243-rebirth.mod"], deadPrinceFoods);
+            }
         }
 
         // 3. All 3 Queen birth templates (13, 16, 17) carry full Queen metadata (female chance=100, NPC class=9, Queen dialogue).
@@ -152,6 +198,21 @@ public sealed class HarmonyAndPackageAuditTests
         }
 
         // 4. Starts (Exiled Queen 15, Exiled Troupe 49, Deadhive Queen 67, Fog Prince 81, The Hive Exile 1533657) & all 7 vendor merges.
+        // Starts keep Ref[research] empty in FCS (inline with vanilla Wanderer / The Hive Exile; no Small House or _Default Start override).
+        foreach (string startId in new[]
+        {
+            "15-PlayableHivers.mod",
+            "49-PlayableHivers.mod",
+            "67-PlayableHivers.mod",
+            "81-PlayableHivers.mod",
+            "1533657-rebirth.mod",
+        })
+        {
+            Assert.False(
+                byId[startId].References.ContainsKey("research"),
+                $"Start {startId} should leave Ref[research] empty in FCS (no Small House or _Default Start override).");
+        }
+
         // The Hive Exile (1533657-rebirth.mod) is a Flags=1 merge over vanilla's 3 Western races, appending the 9 remaining races.
         Assert.Equal(12, byId["15-PlayableHivers.mod"].References["force race"].Count);
         Assert.Equal(12, byId["49-PlayableHivers.mod"].References["force race"].Count);
@@ -262,7 +323,7 @@ public sealed class HarmonyAndPackageAuditTests
         Assert.Equal(0u, aosMask & HiveLineageRegistry.MaskBit(HiveId.Deadhive));
 
         // 2. Mixed-Hive squad feeding: Deadhive feeds, Western is blocked until WesternConsumeCorpses flips On.
-        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
 
         var deadWorker = testWorld.SpawnPlayer(
@@ -300,8 +361,8 @@ public sealed class HarmonyAndPackageAuditTests
         tempDb.Change(new FcsRecord { StringId = "204-gamedata.base", RecordType = FcsRecordType.Faction, Name = "Player" }, "gamedata.base");
         tempDb.Change(new FcsRecord { StringId = FogmenRaces.DeadhiveFactionId, RecordType = FcsRecordType.Faction, Name = "Fogmen" }, "rebirth.mod");
         var popData = PopulationData.Create(tempDb, []);
-        var captiveSystem = new CaptiveSystem(popData, combat: null);
-        FogmenCaptiveSpareRuntime.Bind(bridge);
+        using var captiveScope = new HarmonyTestScope("ph-captive-audit");
+        FogmenCaptiveSpareRuntime.Bind(bridge, popData);
 
         int fogFaction = popData.Relations.IndexOf(FogmenRaces.DeadhiveFactionId);
         var wildFogman = testWorld.SpawnNpc("Wild Fogman", Vector3.Zero);
@@ -315,14 +376,14 @@ public sealed class HarmonyAndPackageAuditTests
 
         var postfix = typeof(FogmenBodyEatSparePatch).GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic)!;
         Assert.True(testWorld.World.Characters.TryResolveNext(deadWorker.Id, out int deadSlot));
-        object[] argsSameHive = [captiveSystem, testWorld.World, wildFogman.Cold, deadSlot];
+        object[] argsSameHive = [testWorld.World, wildFogman.Cold, deadSlot];
         postfix.Invoke(null, argsSameHive);
-        Assert.Equal(-1, (int)argsSameHive[3]);
+        Assert.Equal(-1, (int)argsSameHive[2]);
 
         Assert.True(testWorld.World.Characters.TryResolveNext(humanPlayer.Id, out int humanSlot));
-        object[] argsHuman = [captiveSystem, testWorld.World, wildFogman.Cold, humanSlot];
+        object[] argsHuman = [testWorld.World, wildFogman.Cold, humanSlot];
         postfix.Invoke(null, argsHuman);
-        Assert.Equal(humanSlot, (int)argsHuman[3]);
+        Assert.Equal(humanSlot, (int)argsHuman[2]);
     }
 
     [Fact]
@@ -490,9 +551,93 @@ public sealed class HarmonyAndPackageAuditTests
             Assert.Equal(0f, suppressedEditorCalls[0].Ko);
         }
 
-        // 4. PHB1 & PHF1 512-entry write caps.
+        // 4. PHB1 & PHF1 512-entry write caps (real round-trip >512 entries).
         Assert.Equal(512, BirthSystem.MaxSavedCooldowns);
         Assert.Equal(512, FogmenFeedSystem.MaxSavedAssignments);
+
+        var birthCooldownsField = typeof(BirthSystem).GetField("_lastBirthGameHours", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(birthCooldownsField);
+        var birthCapSystem = new BirthSystem(
+            spawnIntoPlayerSquad: (_, _, _, _) => CharacterId.None,
+            openCharacterEditor: (_, _) => { },
+            log: _ => { },
+            offspring: new OffspringHub(),
+            settings: defaultBridge);
+        var birthMap = (Dictionary<LastingId, double>)birthCooldownsField!.GetValue(birthCapSystem)!;
+        for (ulong i = 1; i <= 600; i++)
+            birthMap[new LastingId(i)] = i * 1.5;
+        using (var birthStream = new MemoryStream())
+        {
+            birthCapSystem.Write(birthStream);
+            birthStream.Position = 0;
+            var reloadedBirth = new BirthSystem(
+                spawnIntoPlayerSquad: (_, _, _, _) => CharacterId.None,
+                openCharacterEditor: (_, _) => { },
+                log: _ => { },
+                offspring: new OffspringHub(),
+                settings: defaultBridge);
+            reloadedBirth.Read(birthStream);
+            var reloadedBirthMap = (Dictionary<LastingId, double>)birthCooldownsField.GetValue(reloadedBirth)!;
+            Assert.Equal(BirthSystem.MaxSavedCooldowns, reloadedBirthMap.Count);
+            Assert.Contains(new LastingId(600), reloadedBirthMap.Keys);
+            Assert.DoesNotContain(new LastingId(1), reloadedBirthMap.Keys);
+        }
+
+        var feedAssignmentsField = typeof(FogmenFeedSystem).GetField("_assignments", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(feedAssignmentsField);
+        var feedCapSystem = new FogmenFeedSystem(data: null, defaultBridge, _ => { });
+        var feedMap = (System.Collections.IDictionary)feedAssignmentsField!.GetValue(feedCapSystem)!;
+        var assignmentType = feedAssignmentsField.FieldType.GetGenericArguments()[1];
+        var targetProp = assignmentType.GetProperty("TargetLastingId")!;
+        var nextBarkProp = assignmentType.GetProperty("NextBarkSeconds")!;
+        for (ulong i = 1; i <= 600; i++)
+        {
+            object entry = Activator.CreateInstance(assignmentType, nonPublic: true)!;
+            targetProp.SetValue(entry, new LastingId(1000 + i));
+            nextBarkProp.SetValue(entry, 3f);
+            feedMap[new LastingId(i)] = entry;
+        }
+        using (var feedStream = new MemoryStream())
+        {
+            feedCapSystem.Write(feedStream);
+            feedStream.Position = 0;
+            var reloadedFeed = new FogmenFeedSystem(data: null, defaultBridge, _ => { });
+            reloadedFeed.Read(feedStream);
+            Assert.Equal(FogmenFeedSystem.MaxSavedAssignments, reloadedFeed.ActiveCount);
+        }
+
+        // 4b. BirthSystem.Publish returns null with zero allocation when BirthCooldownHours == 0 even after a birth.
+        var zeroCooldownSettings = new HiveSettings { BirthCooldownHours = 0 };
+        var zeroCooldownBridge = new SettingsBridge(zeroCooldownSettings);
+        var publishBirthSystem = new BirthSystem(
+            spawnIntoPlayerSquad: (world, squadId, recordId, pos) => world.Characters.Spawn(
+                new CharacterHot { Alive = true, Position = new Vector3(pos.X, 0f, pos.Y), MaxSpeed = 50f, WalkSpeed = 20f },
+                new CharacterCold
+                {
+                    Name = recordId,
+                    IsPlayer = true,
+                    Faction = 0,
+                    SquadId = squadId,
+                    Medical = new MedicalState([new HealthPart(new BodyPartTemplate { StringId = "chest", Name = "Chest" }, 100, 100f)]),
+                },
+                world.Tick),
+            openCharacterEditor: (_, _) => { },
+            log: _ => { },
+            offspring: new OffspringHub(),
+            settings: zeroCooldownBridge);
+        using (var world = new MeitouTestWorld(modSystems: [publishBirthSystem]))
+        {
+            var queen = world.SpawnPlayer("Queen", Vector3.Zero, race: new RaceData { StringId = HiverRaceRegistry.WesternQueenId, Name = "Hive Queen" });
+            queen.Cold.Medical!.Hunger = 2.5f;
+            world.World.Commands.Enqueue(new QueenBirthCommand(queen.Id, BirthKind.Worker) { Tick = world.World.Tick });
+            world.RunTicks(1);
+
+            Assert.Null(publishBirthSystem.Publish(world.World));
+
+            zeroCooldownSettings.BirthCooldownHours = 24;
+            var snapshot = Assert.IsType<BirthCooldownSnapshot>(publishBirthSystem.Publish(world.World));
+            Assert.True(snapshot.TryGetRemainingHours(queen.Id, 24, out double remaining) && remaining > 0);
+        }
 
         // 5. HiverRaceData.CopyFields skips empty reference targets cleanly.
         var srcDb = new GameDatabase();
@@ -548,6 +693,57 @@ public sealed class HarmonyAndPackageAuditTests
         Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(savedPearlQueen, dbNoBase));
         Assert.Equal(HiverRaceRegistry.WesternQueenId, savedPearlQueen.Appearance!.References["race"][0].TargetStringId);
         Assert.Equal("13-PlayableHivers.mod", savedPearlQueen.RecordId);
+    }
+
+    [Fact]
+    public void HiverCompatNormalizationSystemHandlesPausedFinishCreationRemovedObserverAndRaceGroupFallback()
+    {
+        using var harness = new CompatTestHarness();
+        var childBridgeMod = new FcsFile { Author = "Bridge", Description = "Synthetic Hiver Child Bridge", NextId = 900 };
+        var childRace = new FcsRecord { StringId = "850-ChildBridge.mod", RecordType = FcsRecordType.Race, Name = "Hive Worker Child" };
+        childRace.Bools["playable"] = true;
+        childRace.Filenames["male mesh"] = "data/character/meshes/hiver.mesh";
+        childRace.Filenames["editor limits"] = "data/character/hive.limits";
+        childBridgeMod.Records.Add(childRace);
+        var westernGroupEdit = new FcsRecord { StringId = CompatTestHarness.WesternHiveGroupId, RecordType = FcsRecordType.RaceGroup, Name = "Hive", Flags = 1 };
+        westernGroupEdit.References["races"] = [new FcsReference("850-ChildBridge.mod", 0, 0, 0)];
+        childBridgeMod.Records.Add(westernGroupEdit);
+
+        var phStub = CompatTestHarness.BuildPlayableHiversStub();
+        phStub.Records.Add(new FcsRecord { StringId = HiveBlueprintIds.ResearchId, RecordType = FcsRecordType.Research, Name = "Hive Buildings" });
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", phStub),
+            ("ChildBridge.mod", childBridgeMod));
+        CompatTestHarness.RunDataPhase(db);
+
+        var popData = PopulationData.Create(db, []);
+        var bridge = new SettingsBridge(new HiveSettings { StarterHiveBuildingsResearch = true });
+        var normalizer = new HiverCompatNormalizationSystem(popData, _ => { }, settings: bridge);
+        Assert.IsAssignableFrom<IPausedCommandHandler>(normalizer);
+        Assert.IsAssignableFrom<ICharacterRemovedObserver>(normalizer);
+
+        using var world = new MeitouTestWorld(modSystems: [normalizer]);
+        world.World.Research.Set(db, [Meitou.Data.Gameplay.Construction.ResearchGate.DefaultStartId]);
+        world.World.Player.InCreation = true;
+        var child = world.SpawnPlayer("Tiny Beep", Vector3.Zero, race: new RaceData { StringId = "850-ChildBridge.mod", Name = "Hive Worker Child" });
+
+        normalizer.Ready(world.World, fromSave: false);
+        Assert.False(world.World.Research.IsDone(HiveBlueprintIds.ResearchId));
+
+        // Finish creation while paused via ApplyPausedInterfaceCommands (IPausedCommandHandler).
+        long pausedTick = world.World.Tick;
+        world.World.Player.InCreation = false;
+        world.World.Commands.Enqueue(new FinishCreation { Tick = pausedTick });
+        world.World.ApplyPausedInterfaceCommands();
+
+        Assert.Equal(pausedTick, world.World.Tick);
+        Assert.True(world.World.Research.IsDone(HiveBlueprintIds.ResearchId));
+
+        // ICharacterRemovedObserver cleanly untrack removed player characters without throwing.
+        var ex = Record.Exception(() => world.World.Characters.Remove(child.Id));
+        Assert.Null(ex);
     }
 
     static string LocateModRoot()

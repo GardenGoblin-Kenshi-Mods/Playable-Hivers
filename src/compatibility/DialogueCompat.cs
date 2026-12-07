@@ -153,7 +153,9 @@ static class DialogueCompat
             HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId,
         };
         if (useUweHooks)
+        {
             suppressedDeadhiveGroups.Add(HiveLineageRegistry.UweDeadhiveGroupId);
+        }
 
         string[] deadhiveRaces =
         [
@@ -180,9 +182,38 @@ static class DialogueCompat
             }
         }
 
+        // When UseUweTradeAndFactionHooks is Off, strip Deadhive races out of UWE's suppressed Deadhive
+        // group (5022194) rather than appending Deadhive Queen onto it, so a late-loaded UWE cannot
+        // steal DialogueDatabase.RaceGroupOf() for Worker/Soldier/Prince away from 44-PlayableHivers.mod.
+        if (!useUweHooks
+            && session.Data.Find(HiveLineageRegistry.UweDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup })
+        {
+            foreach (string raceId in deadhiveRaces)
+            {
+                if (session.TryRemoveReference(HiveLineageRegistry.UweDeadhiveGroupId, "races", raceId))
+                    edits++;
+            }
+        }
+
+        // Remove Western & Southern Praetorians from Playable Hive Praetorian Race for Hives Expanded's
+        // suppressed group (1535100) so it never steals DC_IS_SAME_RACE_AS_ME RaceGroupOf() away from
+        // Western Hive (42901-rebirth.mod) or Southern Hive (1533856-rebirth.mod).
+        if (session.Data.Find(HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup })
+        {
+            foreach (string nonDeadhivePraeId in new[]
+            {
+                HiverRaceRegistry.WesternPraetorianId,
+                HiverRaceRegistry.SouthernPraetorianId,
+            })
+            {
+                if (session.TryRemoveReference(HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId, "races", nonDeadhivePraeId))
+                    edits++;
+            }
+        }
+
         // Also ensure late-loaded mods cannot leave Southern/Deadhive races inside vanilla Western group 42901-rebirth.mod.
-        const string westernHiveGroupId = "42901-rebirth.mod";
-        if (session.Data.Find(westernHiveGroupId) is { Type: FcsRecordType.RaceGroup })
+        const string WesternHiveGroupId = "42901-rebirth.mod";
+        if (session.Data.Find(WesternHiveGroupId) is { Type: FcsRecordType.RaceGroup })
         {
             foreach (string nonWesternId in new[]
             {
@@ -190,13 +221,15 @@ static class DialogueCompat
                 HiverRaceRegistry.SouthernSoldierId,
                 HiverRaceRegistry.SouthernPrinceId,
                 HiverRaceRegistry.SouthernQueenId,
+                HiverRaceRegistry.SouthernPraetorianId,
                 HiverRaceRegistry.DeadhiveWorkerId,
                 HiverRaceRegistry.DeadhiveSoldierId,
                 HiverRaceRegistry.DeadhivePrinceId,
                 HiverRaceRegistry.DeadhiveQueenId,
+                HiverRaceRegistry.DeadhivePraetorianId,
             })
             {
-                if (session.TryRemoveReference(westernHiveGroupId, "races", nonWesternId))
+                if (session.TryRemoveReference(WesternHiveGroupId, "races", nonWesternId))
                     edits++;
             }
         }

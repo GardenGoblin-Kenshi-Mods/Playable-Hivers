@@ -27,7 +27,7 @@ All Praetorian meshes, Hiver armor sets, research tiers, and body morphs belong 
 - **Queen Praetorian birthing:** Western, Southern, and Deadhive Queens gain a **Praetorian** card in the **Give birth** modal (default hunger cost `230` for Western/Southern, `115` for Deadhive).
 - **Deadhive Praetorian integration:** `Deadhive Praetorian` joins Playable Hivers' Deadhive mechanics — supporting predatory feeding, bloodspatter, live acid-immunity toggle, attack-on-sight, NPC Deadhive recognition, and same-Hive recruitment.
 - **Cross-mod Hives Expanded armor & shirt propagation:** Hives Expanded armor, Hiver shirts, and Soldier Plate race rules propagate automatically onto **all** active Playable Hivers races — including Southern, Deadhive, Praetorians (all non-Queen Hivers have `no shirts = false` for Hiver-whitelisted shirts while preserving Human shirt exclusions), and loaded external Hive mods!
-- **Per-Hive raw foods diet:** Praetorians follow their Hive's **Consume raw foods (meat, teeth, fish)** toggle (**On** by default).
+- **Per-Hive raw foods diet:** Praetorians follow their Hive's **Consume all raw foods (meat, teeth, fish)** toggle (**On** by default).
 - **Live controls:** Toggle character-creation visibility via **Races → Playable Praetorians**, birthing via **Birth → Queen Praetorian births**, and per-Hive costs via `<Hive> → Praetorian birth hunger cost` ([Settings Reference](../../settings/reference.md#races)).
 
 *(When `Ultimate Hive Mod` is also loaded, **Compatibility — Ultimate Hive Mod → Normalize Praetorian HP (UHM half-HP balance)** controls whether Praetorians use UHM's ~half-HP scale or full Hives Expanded HP — see [Ultimate Hive Mod](../overhauls/ultimate-hive-mod.md).)*

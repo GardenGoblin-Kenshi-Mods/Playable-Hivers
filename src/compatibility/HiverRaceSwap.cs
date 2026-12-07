@@ -1,7 +1,6 @@
 using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
-using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Population;

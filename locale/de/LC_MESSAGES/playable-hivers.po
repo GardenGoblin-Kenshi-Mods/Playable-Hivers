@@ -31,11 +31,11 @@ msgstr "Baupläne"
 msgid "Sell Hive Buildings blueprint"
 msgstr "Bauplan „Schwarmgebäude“ verkaufen"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "Wenn Ein, kann ein seltener Bauplan für Schwarmgebäude (alle Schwarmbehausungen und Einrichtungen) in Technik-, Abenteuer- und Bauläden in Städten sowie bei einigen Schwarm-Karawanen erscheinen. Standardmäßig Aus. Änderungen wirken sich nur auf neue oder aufgefrischte Händlerbestände aus, nicht auf bereits vorhandene Ware."
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Wenn Ein (Standard), kann ein seltener Bauplan für Schwarmgebäude (alle Schwarmbehausungen und Einrichtungen) in Technik-, Abenteuer- und Bauläden in Städten sowie bei einigen Schwarm-Karawanen erscheinen. Änderungen wirken sich nur auf neue oder aufgefrischte Händlerbestände aus, nicht auf bereits vorhandene Ware."
 
-msgid "Hive Buildings blueprint weight"
-msgstr "Häufigkeitsfaktor für Bauplan „Schwarmgebäude“"
+msgid "Hive Buildings blueprint rarity"
+msgstr "Seltenheit des Bauplans „Schwarmgebäude“"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "Multiplikator für das Händler-Wurfgewicht des Bauplans „Schwarmgebäude“ bei Stadt- und Karawanenhändlern (0,25–5,0×, Standard 1,0×). Wirkt sofort auf neue oder aufgefrischte Händlerbestände."
@@ -301,8 +301,8 @@ msgstr "Mit einer einzelnen begleitenden Drohne aus deiner Brut verstoßen und i
 msgid "Exiled Troupe"
 msgstr "Verbannte Truppe"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "Drei Verstoßene des Schwarms — Arbeiter, Soldatendrohne und Prinz — auf sich allein gestellt, um in der Ödnis eine neue Brut aufzubauen. Jede Form von Schwarm, Südschwarm oder Totem Schwarm ist wählbar (auch Kinder, wenn Kenshi Kids und die Brücke geladen sind)."
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "Drei Verstoßene des Schwarms — Arbeiter, Soldatendrohne und Prinz — auf sich allein gestellt, um in der Ödnis eine neue Brut aufzubauen."
 
 msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
 msgstr "Königin des Toten Schwarms, Soldat des Toten Schwarms und drei Arbeiter des Toten Schwarms mit Start in den Nebelinseln."
@@ -465,8 +465,8 @@ msgstr "Westschwarm handelt mit diesem Schwarm"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "Wenn Aus (Standard), lehnen Händler und Robotikläden des Westschwarms diesen Schwarm als Schwarmlose ab. Wenn Ein, handeln sie normal und erkennen ihn als Schwarm. Wirkt sofort im laufenden Spiel."
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "Wenn Ein (Standard), beginnen Schwarm-Starts mit freigeschalteter Forschung „Schwarmgebäude“. Wenn Aus, starten sie ohne diese Forschung für den regulären Bauplan-Fortschritt. Wirkt sofort für neue Spiele."
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "Wenn Ein (Standard), beginnt jedes neue Spiel, dessen Startgruppe mindestens ein Schwarmwesen enthält, mit freigeschalteter Forschung „Schwarmgebäude“ (einschließlich Nicht-Schwarm-Starts wie Niemande oder Wanderer). Wenn Aus, wird keine Startforschung „Schwarmgebäude“ gewährt, sodass du über Baupläne voranschreitest. Wirkt sofort für neue Spiele."
 
 msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
 msgstr "Wenn Ein (Standard), integriert Playable Hivers diese externe Schwarm-Mod direkt mit voller Unterstützung für Königinnen-Geburten, Dialoge, Ausrüstung und schwarmbezogenes Verhalten. Wenn Aus, bleiben die Völker dieser Mod unangetastet (gespeicherte Charaktere werden sauber wiederhergestellt). Erfordert nach Änderung einen Neustart."
@@ -492,11 +492,11 @@ msgstr "Wenn Ein (Standard), starten Neugeborene für die eingestellte Erholungs
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "Wenn Ein (Standard), sind spielbare Schwarmwesen dieses Schwarms gegen Säureregen, Säurewasser und Säureboden immun. Wenn Aus, erleiden sie Vanilla-Säureschaden. Wirkt sofort im laufenden Spiel."
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "Rohe Nahrung verzehren (Fleisch, Zähne, Fisch)"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "Alle rohe Nahrung verzehren (Fleisch, Zähne, Fisch)"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "Wenn Ein (Standard), können spielbare Schwarmwesen dieses Schwarms rohe Nahrung essen (Rohes Fleisch, Verdorbenes rohes Fleisch, Menschenzähne, UWE-/Mod-Rohfisch wie Großer Fisch und Dünnfisch sowie jede andere durch Mods hinzugefügte rohe Spezialnahrung). Wenn Aus, wird rohe Nahrung aus der spielbaren Ernährung dieses Schwarms entfernt. Erfordert nach Änderung einen Neustart."
+msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), werden alle rohen Spezialnahrungsmittel als essbare Quellen für diesen Schwarm hinzugefügt (Rohes Fleisch, Verdorbenes rohes Fleisch, Menschenzähne, UWE-/Mod-Rohfisch wie Großer Fisch und Dünnfisch sowie jede andere durch Mods hinzugefügte rohe Spezialnahrung) statt nur der Basis-Ernährung aus Rohem Fleisch/FCS jeder Rasse. Wenn Aus, bleiben die FCS-Spezialnahrungs-Standardwerte jeder Rasse entsprechend deiner Ladereihenfolge unverändert (einschließlich der standardisierten FCS-Änderungen von Playable Hivers und der Standardwerte kompatibler Mod-Schwarmrassen). Erfordert nach Änderung einen Neustart."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Wenn Ein (Standard), sind spielbare Königinnen aller aktivierten Schwärme in der Charaktererstellung wählbar und Königinnen-Starts (Verbannte Königin, Königin des Toten Schwarms) werden angezeigt. Wenn Aus, werden sie ausgeblendet, ohne bestehende Königinnen oder Geburtsaktionen in laufenden Spielständen zu beeinflussen. Wirkt sofort."

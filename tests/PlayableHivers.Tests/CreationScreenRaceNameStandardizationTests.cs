@@ -8,9 +8,10 @@ using Xunit;
 namespace PlayableHivers.Tests;
 
 /// <summary>
-/// Red-Green TDD tests for creation-screen-only standardized Hiver race and race-group names
+/// Verifies creation-screen-only standardized Hiver race and race-group names
 /// (<see cref="HiveSettings.StandardizeHiverRaceNames"/>, default <c>true</c>, keeping Western Hive as <c>Hive</c>).
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class CreationScreenRaceNameStandardizationTests
 {
     [Fact]
@@ -98,10 +99,76 @@ public sealed class CreationScreenRaceNameStandardizationTests
     }
 
     [Fact]
-    public void CharacterEditorCreationNameHarmonyPatchResolvesMeitouTargetCleanly()
+    public void CoreTranslatedWesternWorkerAndCommunityLocaleWithoutCatalogAreNotClobberedToEnglish()
     {
-        Assert.NotNull(CharacterEditorCreationNamePatch.TargetMethod());
-        Assert.True(CharacterEditorCreationNamePatch.IsTargetReady);
+        using var harness = new CompatTestHarness();
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+        CompatTestHarness.RunDataPhase(db);
+
+        // Simulate Kenshi's native core translation renaming records while preserving BaseName.
+        var translateMethod = typeof(Meitou.Data.GameRecord).GetMethod(
+            "Translate",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.NotNull(translateMethod);
+
+        var westernGroup = db.Find(CompatTestHarness.WesternHiveGroupId)!;
+        var westernWorker = db.Find(CompatTestHarness.VanillaHiveWorkerId)!;
+        var southernWorker = db.Find(HiverRaceRegistry.SouthernWorkerId)!;
+
+        translateMethod!.Invoke(westernGroup, ["Ruche"]);
+        translateMethod.Invoke(westernWorker, ["Ouvrier de la Ruche"]);
+        translateMethod.Invoke(southernWorker, ["Ouvrier de la Ruche du Sud"]);
+
+        var bridge = new SettingsBridge(new HiveSettings { StandardizeHiverRaceNames = true });
+
+        // 1. Supported non-English catalog (fr): catalog has no override for "Hive" or "Hive Worker Drone",
+        //    so BindEditor's native core translations must be preserved (null returned for those slots).
+        string modRoot = PlayableHivers.Tests.Harness.TestFixtures.LocateModRoot();
+        var frTranslations = new Meitou.Localisation.ModTranslations();
+        Assert.True(frTranslations.Add(modRoot, "playable-hivers", "fr"));
+        var frTranslator = PlayableHiversTranslator.FromCatalog(frTranslations);
+
+        var frBindings = new UiBindings();
+        frBindings.Text["RaceText"] = "Ruche";
+        frBindings.Text["SubRaceText"] = "Ouvrier de la Ruche";
+        HiveCreationNameStandardizer.TryApplyToEditorBindings(
+            frBindings,
+            EditKind.Creation,
+            db,
+            CompatTestHarness.VanillaHiveWorkerId,
+            bridge,
+            frTranslator);
+        Assert.Equal("Ruche", frBindings.Text["RaceText"]);
+        Assert.Equal("Ouvrier de la Ruche", frBindings.Text["SubRaceText"]);
+
+        // 2. Community translation with no Playable Hivers .po catalog (HasOwnCatalog == false):
+        //    core-translated records must never be overwritten back to English.
+        var communityBindings = new UiBindings();
+        communityBindings.Text["RaceText"] = "Ruche";
+        communityBindings.Text["SubRaceText"] = "Ouvrier de la Ruche";
+        HiveCreationNameStandardizer.TryApplyToEditorBindings(
+            communityBindings,
+            EditKind.Creation,
+            db,
+            CompatTestHarness.VanillaHiveWorkerId,
+            bridge,
+            PlayableHiversTranslator.English);
+        Assert.Equal("Ruche", communityBindings.Text["RaceText"]);
+        Assert.Equal("Ouvrier de la Ruche", communityBindings.Text["SubRaceText"]);
+
+        var communitySouthBindings = new UiBindings();
+        communitySouthBindings.Text["RaceText"] = "Ruche du Sud";
+        communitySouthBindings.Text["SubRaceText"] = "Ouvrier de la Ruche du Sud";
+        HiveCreationNameStandardizer.TryApplyToEditorBindings(
+            communitySouthBindings,
+            EditKind.Creation,
+            db,
+            HiverRaceRegistry.SouthernWorkerId,
+            bridge,
+            PlayableHiversTranslator.English);
+        Assert.Equal("Ouvrier de la Ruche du Sud", communitySouthBindings.Text["SubRaceText"]);
     }
 
     static void AssertCreationNames(

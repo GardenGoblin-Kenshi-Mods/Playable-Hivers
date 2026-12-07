@@ -43,6 +43,8 @@ static class UltimateHiveModCompat
             ModFileName,
             static db => db.Find("24-Ultimate Hive Mod.mod") is { Type: FcsRecordType.Race }
                 || db.Find("13-Ultimate Hive Mod.mod") is { Type: FcsRecordType.Race }
+                || db.Find("27-Ultimate Hive Mod.mod") is { Type: FcsRecordType.RaceGroup }
+                || db.Find(HiveLineageRegistry.UhmDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup }
                 || (db.Find(HiverRaceRegistry.VanillaHiveQueenId) is { Type: FcsRecordType.Race } q
                     && q.GetBool("self healing")));
 
@@ -123,6 +125,9 @@ static class UltimateHiveModCompat
         }
         else
         {
+            bool uweGasEnabled = UniversalWastelandExpansionCompat.IsPresent(session.Data)
+                && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweGasImmunity), defaultValue: true);
+
             foreach (string westId in new[]
             {
                 HiveLineageRegistry.VanillaHiveWorkerId,
@@ -130,6 +135,10 @@ static class UltimateHiveModCompat
                 HiveLineageRegistry.VanillaHivePrinceId,
             })
             {
+                // Preserve UWE's active Gas immunity on Western Hive Soldier when both UWE and UHM are loaded.
+                if (uweGasEnabled && string.Equals(westId, HiveLineageRegistry.VanillaHiveSoldierId, StringComparison.Ordinal))
+                    continue;
+
                 if (CompatRaceMechanics.RestoreWeatherImmunityFromBase(session, westId, WeatherAffecting.Gas))
                     touched++;
             }

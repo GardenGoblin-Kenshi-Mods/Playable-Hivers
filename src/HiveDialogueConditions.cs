@@ -2,7 +2,6 @@ using System.Numerics;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
-using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Simulation;
 using Meitou.Simulation.Aggro;
@@ -59,20 +58,19 @@ public static class HiveDialogueConditions
     {
         ArgumentNullException.ThrowIfNull(bridge);
 
-        bool rejects;
+        bool isRejected;
         if (TryResolveRelevantHive(bridge, check, out var hive))
         {
-            rejects = !bridge.LiveWesternHiversTradeWithHive(hive);
+            isRejected = !bridge.LiveWesternHiversTradeWithHive(hive);
         }
         else
         {
             // Fallback for headless unit tests invoking condition without a World/Subject:
             // default to Southern Hive trade flag (Off by default).
-            rejects = !bridge.LiveWesternHiversTradeWithHive(HiveId.Southern);
+            isRejected = !bridge.LiveWesternHiversTradeWithHive(HiveId.Southern);
         }
 
-        bool expected = check.Condition.Value > 0;
-        return rejects == expected;
+        return check.Matches(isRejected);
     }
 
     static bool TryResolveRelevantHive(SettingsBridge bridge, DialogueCheck check, out HiveId hive)

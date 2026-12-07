@@ -1,0 +1,707 @@
+{
+  "schemaVersion": 1,
+  "modId": "playable-hivers",
+  "mods": [
+    {
+      "key": "QueenRetexture",
+      "name": "Southern Hive Queen and Fog Queen",
+      "workshopId": "1737749536",
+      "modFile": "QueenRetexture.mod",
+      "category": "visual",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "33-PlayableHivers.mod",
+        "37-PlayableHivers.mod",
+        "41-PlayableHivers.mod"
+      ],
+      "forbiddenCreationRaceIds": [
+        "1535101-QueenRetexture.mod",
+        "1535099-QueenRetexture.mod"
+      ],
+      "forbiddenCreationGroupIds": [
+        "1535103-QueenRetexture.mod"
+      ],
+      "behaviors": ["B-08", "B-28"]
+    },
+    {
+      "key": "HivesExpanded",
+      "name": "Hives Expanded",
+      "workshopId": "1688546539",
+      "modFile": "Hiver_Expansion.mod",
+      "category": "content",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "1535109-Hiver_Expansion.mod",
+        "1535117-Hiver_Expansion.mod",
+        "1535116-Hiver_Expansion.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-20"]
+    },
+    {
+      "key": "PraetorianFix",
+      "name": "Praetorian fix for Hives expanded ENG",
+      "workshopId": "3645062602",
+      "modFile": "Praetorian fix.mod",
+      "category": "visual",
+      "loadOrderRule": "any",
+      "prerequisites": ["HivesExpanded"],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "1535109-Hiver_Expansion.mod",
+        "1535117-Hiver_Expansion.mod",
+        "1535116-Hiver_Expansion.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-24", "B-28"]
+    },
+    {
+      "key": "HiveProsthetics",
+      "name": "Hive Prosthetics",
+      "workshopId": "1820566492",
+      "modFile": "Hive Prosthetics.mod",
+      "category": "equipment",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "33-PlayableHivers.mod",
+        "37-PlayableHivers.mod",
+        "41-PlayableHivers.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-21"]
+    },
+    {
+      "key": "JustAHiverMod",
+      "name": "Just a Hiver Mod",
+      "workshopId": "1394434292",
+      "modFile": "Just a Hiver Mod.mod",
+      "category": "equipment",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "33-PlayableHivers.mod",
+        "37-PlayableHivers.mod",
+        "41-PlayableHivers.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-18", "B-24"]
+    },
+    {
+      "key": "PlayableRacesUnlocked",
+      "name": "Playable Races Unlocked",
+      "workshopId": "1701635693",
+      "modFile": "pru.mod",
+      "category": "unlocker",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "33-PlayableHivers.mod",
+        "37-PlayableHivers.mod",
+        "41-PlayableHivers.mod"
+      ],
+      "forbiddenCreationRaceIds": [
+        "57335-Newwworld.mod"
+      ],
+      "forbiddenCreationGroupIds": [
+        "11-pru.mod"
+      ],
+      "preservedNonHiverRaceIds": [
+        "17946-stick_people.mod"
+      ],
+      "behaviors": ["B-17"]
+    },
+    {
+      "key": "UnlockedSubraces",
+      "name": "Unlocked Subraces",
+      "workshopId": "1704271042",
+      "modFile": "UnlockedSubraces.mod",
+      "category": "unlocker",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "33-PlayableHivers.mod",
+        "37-PlayableHivers.mod",
+        "41-PlayableHivers.mod"
+      ],
+      "forbiddenCreationRaceIds": [
+        "1535114-UnlockRaces.mod"
+      ],
+      "forbiddenCreationGroupIds": [
+        "1535111-UnlockRaces.mod"
+      ],
+      "preservedNonHiverRaceIds": [
+        "17946-stick_people.mod"
+      ],
+      "behaviors": ["B-19"]
+    },
+    {
+      "key": "AnimationCollectionPack",
+      "name": "MEGA All-In-One Compatibility Pack",
+      "workshopId": "3066628535",
+      "modFile": "Animation - Collection Pack.mod",
+      "category": "mega-pack",
+      "loadOrderRule": "before-race-mods",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "33-PlayableHivers.mod",
+        "37-PlayableHivers.mod",
+        "41-PlayableHivers.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "preservedNonHiverRaceIds": [
+        "17946-stick_people.mod"
+      ],
+      "behaviors": ["B-29"]
+    },
+    {
+      "key": "JuryriggedAllRaces",
+      "name": "Juryrigged - All Races Playable",
+      "workshopId": "3544471746",
+      "modFile": "Juryrigged - All Races Playable.mod",
+      "category": "unlocker",
+      "loadOrderRule": "after-acp",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "33-PlayableHivers.mod",
+        "37-PlayableHivers.mod",
+        "41-PlayableHivers.mod"
+      ],
+      "forbiddenCreationRaceIds": [
+        "57335-Newwworld.mod"
+      ],
+      "forbiddenCreationGroupIds": [],
+      "preservedNonHiverRaceIds": [
+        "17946-stick_people.mod"
+      ],
+      "behaviors": ["B-29"]
+    },
+    {
+      "key": "PearlHive",
+      "name": "Pearl Hive",
+      "workshopId": "2116555527",
+      "modFile": "Pearl Hive.mod",
+      "category": "race",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Pearl"],
+      "expectedPlayableRaceIds": [
+        "5007282-Pearl Hive.mod",
+        "5007286-Pearl Hive.mod",
+        "5007287-Pearl Hive.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23"]
+    },
+    {
+      "key": "PearlQueenPatch",
+      "name": "Pearl Queen Patch",
+      "workshopId": "2928930643",
+      "modFile": "Pearl queen patch.mod",
+      "category": "companion",
+      "loadOrderRule": "any",
+      "prerequisites": ["PearlHive"],
+      "expectedEnabledHives": ["Pearl"],
+      "expectedPlayableRaceIds": [
+        "5007282-Pearl Hive.mod",
+        "10-Pearl queen patch.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23", "B-28"]
+    },
+    {
+      "key": "PearlPraetorian",
+      "name": "Pearl Hive Praetorian",
+      "workshopId": "2883970482",
+      "modFile": "Pearl Hive Praetorian.mod",
+      "category": "companion",
+      "loadOrderRule": "any",
+      "prerequisites": ["PearlHive"],
+      "expectedEnabledHives": ["Pearl"],
+      "expectedPlayableRaceIds": [
+        "5007282-Pearl Hive.mod",
+        "10-Pearl Hive Praetorian.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23", "B-28"]
+    },
+    {
+      "key": "RadiantPrimordialHive",
+      "name": "Radiant Primordial Hive",
+      "workshopId": "2545328388",
+      "modFile": "Radiant Ancient Hive.mod",
+      "category": "race",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Primordial"],
+      "expectedPlayableRaceIds": [
+        "5007304-Radiant Ancient Hive.mod",
+        "5007301-Radiant Ancient Hive.mod",
+        "5007305-Radiant Ancient Hive.mod",
+        "5011714-Radiant Ancient Hive.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23", "B-28"]
+    },
+    {
+      "key": "RadiantPrimordialPraetorian",
+      "name": "Radiant Primordial Hive - Praetorian Patch",
+      "workshopId": "2702675879",
+      "modFile": "Radiant Primordial Hive - Praetorian Patch.mod",
+      "category": "companion",
+      "loadOrderRule": "any",
+      "prerequisites": ["RadiantPrimordialHive"],
+      "expectedEnabledHives": ["Primordial"],
+      "expectedPlayableRaceIds": [
+        "5007304-Radiant Ancient Hive.mod",
+        "10-Radiant Primordial Hive - Praetorian Patch.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23", "B-28"]
+    },
+    {
+      "key": "NorthernHiveRace",
+      "name": "Northern Hive Race",
+      "workshopId": "3061446030",
+      "modFile": "Northern Hive Race.mod",
+      "category": "race",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Northern"],
+      "expectedPlayableRaceIds": [
+        "11-Northern Hive Race.mod",
+        "12-Northern Hive Race.mod",
+        "14-Northern Hive Race.mod",
+        "13-Northern Hive Race.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23"]
+    },
+    {
+      "key": "NorthernHivePraetorian",
+      "name": "Northern Hive Race Praetorian",
+      "workshopId": "3454920805",
+      "modFile": "Northern Hive Race Praetorian.mod",
+      "category": "companion",
+      "loadOrderRule": "any",
+      "prerequisites": ["NorthernHiveRace"],
+      "expectedEnabledHives": ["Northern"],
+      "expectedPlayableRaceIds": [
+        "11-Northern Hive Race.mod",
+        "10-Northern Hive Race Praetorian.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23"]
+    },
+    {
+      "key": "DarkHive",
+      "name": "Dark Hive",
+      "workshopId": "1909887188",
+      "modFile": "Dark Hive.mod",
+      "category": "race",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Dark"],
+      "expectedPlayableRaceIds": [
+        "5007275-Dark Hive.mod",
+        "5007284-Dark Hive.mod",
+        "5007271-Dark Hive.mod",
+        "5007287-Dark Hive.mod",
+        "5007285-Dark Hive.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23", "B-28"]
+    },
+    {
+      "key": "VeilHive",
+      "name": "Veil Hive",
+      "workshopId": "3187090661",
+      "modFile": "Veil_Hive.mod",
+      "category": "race",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Veil"],
+      "expectedPlayableRaceIds": [
+        "14-Veil_Hive.mod",
+        "13-Veil_Hive.mod",
+        "11-Veil_Hive.mod",
+        "12-Veil_Hive.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23"]
+    },
+    {
+      "key": "VeilHivePraetorian",
+      "name": "Veil Hive Praetorian",
+      "workshopId": "3749818588",
+      "modFile": "Veil_Hive_Praetorian.mod",
+      "category": "companion",
+      "loadOrderRule": "any",
+      "prerequisites": ["VeilHive"],
+      "expectedEnabledHives": ["Veil"],
+      "expectedPlayableRaceIds": [
+        "14-Veil_Hive.mod",
+        "10-Veil_Hive_Praetorian.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23"]
+    },
+    {
+      "key": "HiveLife",
+      "name": "Hive Life",
+      "workshopId": "2041421799",
+      "modFile": "hivelife.mod",
+      "category": "race",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Ashland", "Feral", "Sandstorm", "Swampland"],
+      "expectedPlayableRaceIds": [
+        "5007312-only races.mod",
+        "5007311-only races.mod",
+        "5007310-only races.mod",
+        "5007315-only races.mod",
+        "5007293-only races.mod",
+        "5007294-only races.mod",
+        "5007292-only races.mod",
+        "5007298-only races.mod",
+        "5007284-only races.mod",
+        "5007285-only races.mod",
+        "5007283-only races.mod",
+        "5007289-only races.mod",
+        "5007303-only races.mod",
+        "5007302-only races.mod",
+        "5007301-only races.mod",
+        "5007307-only races.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23"]
+    },
+    {
+      "key": "AshenHive",
+      "name": "Ashen Hive",
+      "workshopId": "3260477992",
+      "modFile": "Ashen_HIve.mod",
+      "category": "race",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Ashen"],
+      "expectedPlayableRaceIds": [
+        "12-Ashen_HIve.mod",
+        "11-Ashen_HIve.mod",
+        "10-Ashen_HIve.mod",
+        "32-Ashen_HIve.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23"]
+    },
+    {
+      "key": "VisceralHive",
+      "name": "Visceral Hive",
+      "workshopId": "3338584075",
+      "modFile": "Ashen_Hive.mod",
+      "category": "race",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Visceral"],
+      "expectedPlayableRaceIds": [
+        "12-Ashen_Hive.mod",
+        "11-Ashen_Hive.mod",
+        "10-Ashen_Hive.mod",
+        "99-Ashen_Hive.mod",
+        "13-Ashen_Hive.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-23"]
+    },
+    {
+      "key": "UniversalWastelandExpansion",
+      "name": "Universal Wasteland Expansion",
+      "workshopId": "2142406806",
+      "modFile": "Universal Wasteland Expansion.mod",
+      "category": "overhaul",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Midland", "Northern"],
+      "expectedPlayableRaceIds": [
+        "1533845-Midland Hivers.mod",
+        "1533844-Midland Hivers.mod",
+        "1533843-Midland Hivers.mod",
+        "1533847-Midland Hivers.mod",
+        "5032400-Universal Wasteland Expansion.mod",
+        "1531909-Northern Hivers.mod",
+        "1531906-Northern Hivers.mod",
+        "1531900-Northern Hivers.mod",
+        "2759081-Hiver Expansion.mod",
+        "5032401-Universal Wasteland Expansion.mod",
+        "1535109-Hiver_Expansion.mod",
+        "1535117-Hiver_Expansion.mod",
+        "1535116-Hiver_Expansion.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [
+        "5022194-Universal Wasteland Expansion.mod"
+      ],
+      "behaviors": ["B-23", "B-28"]
+    },
+    {
+      "key": "UltimateHiveMod",
+      "name": "Ultimate Hive Mod",
+      "workshopId": "3178825357",
+      "modFile": "Ultimate Hive Mod.mod",
+      "category": "overhaul",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": ["Pearl", "Primordial", "Northern", "Dark", "Eastern"],
+      "expectedPlayableRaceIds": [
+        "26-Ultimate Hive Mod.mod",
+        "25-Ultimate Hive Mod.mod",
+        "24-Ultimate Hive Mod.mod",
+        "13-Ultimate Hive Mod.mod",
+        "20-Ultimate Hive Mod.mod",
+        "21-Ultimate Hive Mod.mod",
+        "22-Ultimate Hive Mod.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [
+        "333-Ultimate Hive Mod.mod"
+      ],
+      "behaviors": ["B-23", "B-28"]
+    },
+    {
+      "key": "HiveBuildings",
+      "name": "Hive Buildings",
+      "workshopId": "1828950009",
+      "modFile": "HiveBuildings.mod",
+      "category": "buildings",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "expectedHiveTechBuildingIds": [
+        "4999258-HiveBuildings.mod",
+        "4999261-HiveBuildings.mod",
+        "4999275-HiveBuildings.mod",
+        "4999292-HiveBuildings.mod",
+        "4999295-HiveBuildings.mod",
+        "4999297-HiveBuildings.mod",
+        "4999302-HiveBuildings.mod",
+        "4999304-HiveBuildings.mod",
+        "4999320-HiveBuildings.mod",
+        "4999341-HiveBuildings.mod",
+        "4999344-HiveBuildings.mod"
+      ],
+      "behaviors": ["B-25"]
+    },
+    {
+      "key": "HoserHiveBuildings",
+      "name": "Hoser's Hive Buildings",
+      "workshopId": "2390756295",
+      "modFile": "Hoser_Hive_Buildings.mod",
+      "category": "buildings",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "expectedHiveTechBuildingIds": [
+        "5007294-Hoser_Hive_Buildings.mod",
+        "5007304-Hoser_Hive_Buildings.mod",
+        "5007326-Hoser_Hive_Buildings.mod",
+        "5007330-Hoser_Hive_Buildings.mod",
+        "5007353-Hoser_Hive_Buildings.mod",
+        "5007804-Hoser_Hive_Buildings.mod",
+        "5007813-Hoser_Hive_Buildings.mod",
+        "5007815-Hoser_Hive_Buildings.mod",
+        "5007818-Hoser_Hive_Buildings.mod"
+      ],
+      "behaviors": ["B-25"]
+    },
+    {
+      "key": "QueenBirthingPort",
+      "name": "[Meitou Client] Queen Birthing Port",
+      "workshopId": "3844431111",
+      "modFile": "QueenBirthing.mod",
+      "category": "incompatible",
+      "loadOrderRule": "incompatible",
+      "prerequisites": [],
+      "behaviors": ["B-26"]
+    },
+    {
+      "key": "QueenBirthOriginal",
+      "name": "Queen Start with Birthing (RE_Kenshi)",
+      "workshopId": "3777203526",
+      "modFile": "QueenBirth.mod",
+      "category": "incompatible",
+      "loadOrderRule": "incompatible",
+      "prerequisites": [],
+      "behaviors": ["B-26"]
+    },
+    {
+      "key": "DarkHiveBirthing",
+      "name": "Dark Hive Queen Birthing (RE_Kenshi)",
+      "workshopId": "3786129514",
+      "modFile": "DarkHiveBirthing.mod",
+      "category": "incompatible",
+      "loadOrderRule": "incompatible",
+      "prerequisites": ["DarkHive"],
+      "behaviors": ["B-26"]
+    },
+    {
+      "key": "PlayablePraetorianUnlocker",
+      "name": "Playable Hive Praetorian Race for Hives Expanded",
+      "workshopId": "1850402269",
+      "modFile": "Playable Hive Praetorian Race for Hives Expanded.mod",
+      "category": "redundant",
+      "loadOrderRule": "redundant",
+      "prerequisites": ["HivesExpanded"],
+      "forbiddenCreationGroupIds": [
+        "1535100-Playable Hive Praetorian Race for Hives Expanded.mod"
+      ],
+      "behaviors": ["B-26"]
+    },
+    {
+      "key": "DarkHiveHeCompatPatch",
+      "name": "Dark Hive - Hives Expanded Compatibility Patch",
+      "workshopId": "1910886039",
+      "modFile": "Dark Hive_Hiver Expansion compatibility patch.mod",
+      "category": "redundant",
+      "loadOrderRule": "redundant",
+      "prerequisites": ["DarkHive", "HivesExpanded"],
+      "behaviors": ["B-26"]
+    }
+  ],
+  "stacks": [
+    {
+      "key": "AcpJuryriggedCore",
+      "name": "ACP + QueenRetexture + HiveProsthetics + HivesExpanded + JHM + Juryrigged",
+      "requiredMods": [
+        "AnimationCollectionPack",
+        "QueenRetexture",
+        "HiveProsthetics",
+        "HivesExpanded",
+        "JustAHiverMod",
+        "JuryriggedAllRaces"
+      ],
+      "behaviors": ["B-08", "B-18", "B-20", "B-21", "B-24", "B-29"]
+    },
+    {
+      "key": "UweUhmOverhaulPair",
+      "name": "HivesExpanded + UWE + UHM + JustAHiverMod + PraetorianFix",
+      "requiredMods": [
+        "HivesExpanded",
+        "UniversalWastelandExpansion",
+        "UltimateHiveMod",
+        "JustAHiverMod",
+        "PraetorianFix"
+      ],
+      "behaviors": ["B-23", "B-24", "B-28"]
+    },
+    {
+      "key": "NorthernThreeWay",
+      "name": "Standalone Northern + Praetorian + UWE + UHM",
+      "requiredMods": [
+        "NorthernHiveRace",
+        "NorthernHivePraetorian",
+        "UniversalWastelandExpansion",
+        "UltimateHiveMod"
+      ],
+      "behaviors": ["B-23", "B-28"]
+    },
+    {
+      "key": "PearlFullChain",
+      "name": "Pearl Hive + Queen + Praetorian + UHM",
+      "requiredMods": [
+        "PearlHive",
+        "PearlQueenPatch",
+        "PearlPraetorian",
+        "UltimateHiveMod"
+      ],
+      "behaviors": ["B-23", "B-28"]
+    },
+    {
+      "key": "AshenVisceralHiveLife",
+      "name": "Ashen_HIve + Ashen_Hive (Visceral) + HiveLife + HivesExpanded",
+      "requiredMods": [
+        "AshenHive",
+        "VisceralHive",
+        "HiveLife",
+        "HivesExpanded"
+      ],
+      "behaviors": ["B-23"]
+    },
+    {
+      "key": "HiveBuildingsPair",
+      "name": "HiveBuildings + HoserHiveBuildings + PearlHive",
+      "requiredMods": [
+        "HiveBuildings",
+        "HoserHiveBuildings",
+        "PearlHive"
+      ],
+      "behaviors": ["B-25"]
+    },
+    {
+      "key": "AllSupportedMegaStack",
+      "name": "All 26 supported Workshop mods together (early vs late PH)",
+      "requiredMods": [
+        "AnimationCollectionPack",
+        "QueenRetexture",
+        "HivesExpanded",
+        "PraetorianFix",
+        "HiveProsthetics",
+        "JustAHiverMod",
+        "PlayableRacesUnlocked",
+        "UnlockedSubraces",
+        "JuryriggedAllRaces",
+        "PearlHive",
+        "PearlQueenPatch",
+        "PearlPraetorian",
+        "RadiantPrimordialHive",
+        "RadiantPrimordialPraetorian",
+        "NorthernHiveRace",
+        "NorthernHivePraetorian",
+        "DarkHive",
+        "VeilHive",
+        "VeilHivePraetorian",
+        "HiveLife",
+        "AshenHive",
+        "VisceralHive",
+        "UniversalWastelandExpansion",
+        "UltimateHiveMod",
+        "HiveBuildings",
+        "HoserHiveBuildings"
+      ],
+      "behaviors": ["B-01", "B-08", "B-17", "B-18", "B-19", "B-20", "B-21", "B-23", "B-24", "B-25", "B-28", "B-29"]
+    }
+  ]
+}

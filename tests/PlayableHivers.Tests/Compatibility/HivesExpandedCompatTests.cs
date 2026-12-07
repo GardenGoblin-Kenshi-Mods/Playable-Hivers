@@ -8,7 +8,6 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
-using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
 using Xunit;
@@ -36,7 +35,7 @@ public sealed class HivesExpandedCompatTests
         Assert.Empty(run.Errors);
         Assert.True(HivesExpanded.IsPresent(db));
 
-        // Verify cloned playable Praetorians (68–70) & spawn characters (71–73).
+        // Verify unlocked direct Hives Expanded Praetorians & birth-spawn characters (71–73).
         var westernPrae = db.Find(HiverRaceRegistry.WesternPraetorianId);
         var southernPrae = db.Find(HiverRaceRegistry.SouthernPraetorianId);
         var deadhivePrae = db.Find(HiverRaceRegistry.DeadhivePraetorianId);
@@ -102,13 +101,13 @@ public sealed class HivesExpandedCompatTests
             PlayableHivesExpandedPraetorians = true,
             PlayableQueens = true,
         };
-        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(settings));
-        var harmony = new Harmony($"ph-he-test-{Guid.NewGuid():N}");
-        harmony.Patch(
-            PlayableQueensRaceFilterPatch.TargetMethod(),
-            postfix: new HarmonyMethod(typeof(PlayableQueensRaceFilterPatch), "Postfix"));
-        try
+        using (var patches = new HarmonyTestScope("ph-he-test"))
         {
+            HiveCreationAndStartsRuntime.Bind(new SettingsBridge(settings));
+            patches.Patch(
+                PlayableQueensRaceFilterPatch.TargetMethod(),
+                postfix: new HarmonyMethod(typeof(PlayableQueensRaceFilterPatch), "Postfix"));
+
             var racesOn = PlayableRaces.Of(db).SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
             Assert.Contains(HiverRaceRegistry.WesternPraetorianId, racesOn);
             Assert.Contains(HiverRaceRegistry.SouthernPraetorianId, racesOn);
@@ -119,10 +118,6 @@ public sealed class HivesExpandedCompatTests
             Assert.DoesNotContain(HiverRaceRegistry.WesternPraetorianId, racesOff);
             Assert.DoesNotContain(HiverRaceRegistry.SouthernPraetorianId, racesOff);
             Assert.DoesNotContain(HiverRaceRegistry.DeadhivePraetorianId, racesOff);
-        }
-        finally
-        {
-            harmony.UnpatchAll(harmony.Id);
         }
 
         // Idempotency: second run produces no errors and no duplicate group references.
@@ -226,7 +221,7 @@ public sealed class HivesExpandedCompatTests
     [Fact]
     public void DeadhivePraetorianIntegratesWithFogmenRacesAcidToggleAndNpcSwap()
     {
-        const string owner = "test-he-deadhive";
+        const string Owner = "test-he-deadhive";
         using var harness = new CompatTestHarness();
         var db = harness.Load(
             ("vanilla.mod", CompatTestHarness.BuildVanillaBase()),
@@ -237,19 +232,19 @@ public sealed class HivesExpandedCompatTests
 
         var settings = new HiveSettings { DeadhiveAcidImmunity = false };
         var bridge = new SettingsBridge(settings);
-        var harmony = new Harmony($"ph-he-deadhive-{Guid.NewGuid():N}");
+        using var patches = new HarmonyTestScope("ph-he-deadhive");
         try
         {
-            Assert.True(HivesExpanded.RegisterDeadhivePraetorian(db, owner));
+            Assert.True(HivesExpanded.RegisterDeadhivePraetorian(db, Owner));
             Assert.True(FogmenRaces.IsNpcFogman(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId));
             Assert.True(FogmenRaces.IsPlayableFogman(HiverRaceRegistry.DeadhivePraetorianId));
             Assert.False(FogmenRaces.IsFogPrinceOrQueen(HiverRaceRegistry.DeadhivePraetorianId));
             Assert.True(FogmenRaces.TryMapNpcToPlayable(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId, out string? mapped));
             Assert.Equal(HiverRaceRegistry.DeadhivePraetorianId, mapped);
 
-            // Acid immunity toggle applies live to Deadhive Praetorian (70), never to Western Praetorian (68).
+            // Acid immunity toggle applies live to Deadhive Praetorian, never to Western Praetorian.
             FogmenAcidImmunityPatch.Bind(bridge);
-            harmony.Patch(
+            patches.Patch(
                 FogmenAcidImmunityPatch.TargetMethod(),
                 postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
 
@@ -274,8 +269,7 @@ public sealed class HivesExpandedCompatTests
         }
         finally
         {
-            FogmenRaces.UnregisterOwner(owner);
-            harmony.UnpatchAll(harmony.Id);
+            FogmenRaces.UnregisterOwner(Owner);
         }
     }
 

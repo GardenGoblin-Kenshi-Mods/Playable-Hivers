@@ -1,3 +1,5 @@
+using Meitou.Data;
+using Meitou.Data.Fcs;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Factions;
@@ -15,46 +17,60 @@ namespace PlayableHivers.Compatibility;
 ///   <item>Converts already player-controlled Hivers from unlock mods or third-party starts onto Playable Hivers races without touching NPCs.</item>
 ///   <item>Synchronously race-swaps and sense-invalidates newly recruited player Hivers in <see cref="Inputs"/> (including paused <c>DialogueChoice</c> / <c>ConfirmCharacterTrade</c> steps via <see cref="IPausedCommandHandler"/>, before <c>RecruitEditor</c> opens) and in <see cref="SlowWorld"/> (for freed-slave or mod joins).</item>
 ///   <item>Tracks dismissals (<see cref="IRecruitObserver"/>) and removals (<see cref="ICharacterRemovedObserver"/>) so re-recruited characters re-normalize cleanly.</item>
+///   <item>Grants starter <c>Hive Buildings</c> research (<c>47-PlayableHivers.mod</c>) on fresh new games (after character creation finishes) whenever <see cref="HiveSettings.StarterHiveBuildingsResearch"/> is On and the finalized starting party contains at least one Hiver — supporting both Hive starts and non-Hiver starts such as <c>Nobodies</c> or <c>Wanderer</c>.</item>
 ///   <item>Posts one-time localized player warnings for detected hard-incompatible RE_Kenshi mods or mid-save recovered characters.</item>
 /// </list>
 /// </summary>
 public sealed class HiverCompatNormalizationSystem(
     PopulationData? data,
     Action<string> log,
-    PlayableHiversTranslator? translator = null) : IWorldReady, IPausedCommandHandler, IRecruitObserver, ICharacterRemovedObserver
+    PlayableHiversTranslator? translator = null,
+    SettingsBridge? settings = null) : IWorldReady, IPausedCommandHandler, IRecruitObserver, ICharacterRemovedObserver
 {
     readonly PopulationData? _data = data;
     readonly Action<string> _log = log;
     readonly PlayableHiversTranslator _translator = translator ?? PlayableHiversTranslator.English;
+    readonly SettingsBridge? _settings = settings;
     readonly HashSet<CharacterId> _knownPlayerCharacters = [];
     readonly List<(int Slot, CharacterId Id)> _newRecruitsBuffer = [];
+    bool _pendingStarterHiveResearch;
 
     /// <summary>Implements <see cref="IWorldReady.Ready"/>.</summary>
     public void Ready(World world, bool fromSave)
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        // Clear any pending birth-editor state from an earlier world before tick 0.
-        BirthEditorGate.Reset();
+        // Request a host-thread reset of any pending birth-editor state from an earlier world (never mutate host fields off-thread).
+        BirthEditorGate.RequestResetFromWorldReady();
         _knownPlayerCharacters.Clear();
         _newRecruitsBuffer.Clear();
+        _pendingStarterHiveResearch = false;
+
+        var populationData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
+        var lineages = populationData is not null
+            ? HiveLineageRegistry.ForDatabase(populationData.Db)
+            : HiveLineageRegistry.Active;
 
         // Post one-time warnings for any hard-incompatible RE_Kenshi mods detected at load.
-        foreach (string warning in HiveLineageRegistry.Active.GetIncompatibleWarnings())
+        var warnings = lineages.GetIncompatibleWarnings();
+        if (warnings.Count == 0 && !ReferenceEquals(lineages, HiveLineageRegistry.Active))
+            warnings = HiveLineageRegistry.Active.GetIncompatibleWarnings();
+        foreach (string warning in warnings)
             world.Post(_translator.Tr(warning));
 
-        // Post one-time warning if SavedHiverRecoveryPatch rescued characters whose source Hive mod was removed/disabled.
+        // Always drain any pending recovery counter (including mid-campaign background-streamed platoons from a prior world),
+        // and only post the save-recovery toast when actually loading a save.
         int recoveredCount = SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount();
-        if (recoveredCount > 0)
+        if (fromSave && recoveredCount > 0)
         {
             world.Post(_translator.TrFormat(
                 "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact.",
                 recoveredCount));
         }
 
-        if (_data is not null)
+        if (populationData is not null)
         {
-            int converted = NormalizePlayerCharacters(world, _data, _log);
+            int converted = NormalizePlayerCharacters(world, populationData, _log);
             if (converted > 0)
             {
                 _log(FormattableString.Invariant(
@@ -62,7 +78,13 @@ public sealed class HiverCompatNormalizationSystem(
             }
 
             if (!fromSave)
-                AllHiversTestStart.ApplyOnNewGame(world, _data, _log);
+            {
+                AllHiversTestStart.ApplyOnNewGame(world, populationData, _log);
+                if (world.Player.InCreation)
+                    _pendingStarterHiveResearch = true;
+                else
+                    TryGrantStarterHiveResearch(world, populationData);
+            }
         }
 
         SeedKnownPlayerCharacters(world);
@@ -72,17 +94,39 @@ public sealed class HiverCompatNormalizationSystem(
     /// Implements <see cref="ITickSystem.Inputs"/> (and runs on paused <c>DialogueChoice</c> /
     /// <c>ConfirmCharacterTrade</c> steps via <see cref="IPausedCommandHandler"/>). Runs immediately after
     /// <c>DialogueSystem.Inputs</c> so recruited Hivers swap races and clear stale sense tags before
-    /// <c>Publish</c> / <c>RecruitEditor</c>.
+    /// <c>Publish</c> / <c>RecruitEditor</c>, and grants starter <c>Hive Buildings</c> research once
+    /// character creation finishes when the starting party includes a Hiver.
     /// </summary>
-    public void Inputs(World world, IReadOnlyList<SimCommand> commands) =>
-        NormalizeNewPlayerMembers(world);
+    public void Inputs(World world, IReadOnlyList<SimCommand> commands)
+    {
+        if (commands.Count > 0)
+            NormalizeNewPlayerMembers(world);
+
+        if (_pendingStarterHiveResearch && !world.Player.InCreation)
+        {
+            _pendingStarterHiveResearch = false;
+            var populationData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
+            if (populationData is not null)
+                TryGrantStarterHiveResearch(world, populationData);
+        }
+    }
 
     /// <summary>
     /// Implements <see cref="ITickSystem.SlowWorld"/> — catches non-command player joins (e.g. freed slaves or
     /// third-party <c>PopulationSystem.JoinPlayerSquad</c> calls) on the same tick before <c>Publish</c>.
     /// </summary>
-    public void SlowWorld(World world) =>
+    public void SlowWorld(World world)
+    {
         NormalizeNewPlayerMembers(world);
+
+        if (_pendingStarterHiveResearch && !world.Player.InCreation)
+        {
+            _pendingStarterHiveResearch = false;
+            var populationData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
+            if (populationData is not null)
+                TryGrantStarterHiveResearch(world, populationData);
+        }
+    }
 
     /// <summary>Implements <see cref="IRecruitObserver.RecruitChanged"/> — clears dismissed characters so re-recruitment re-normalizes.</summary>
     public void RecruitChanged(World world, in RecruitChange change)
@@ -115,7 +159,8 @@ public sealed class HiverCompatNormalizationSystem(
 
     void NormalizeNewPlayerMembers(World world)
     {
-        if (_data is null)
+        var populationData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
+        if (populationData is null)
             return;
 
         int playerFaction = world.Player.Faction;
@@ -126,7 +171,7 @@ public sealed class HiverCompatNormalizationSystem(
         _newRecruitsBuffer.Clear();
         foreach (var squad in world.Squads.All)
         {
-            if (squad.Faction != playerFaction)
+            if (squad.Dead || squad.Faction != playerFaction)
                 continue;
 
             foreach (var memberId in squad.Members)
@@ -151,7 +196,7 @@ public sealed class HiverCompatNormalizationSystem(
             if (!_knownPlayerCharacters.Add(memberId))
                 continue;
 
-            HiverRaceSwap.TrySwapPlayerCharacter(world, _data, slot, _log);
+            HiverRaceSwap.TrySwapPlayerCharacter(world, populationData, slot, _log);
             FogmenTalkRuntime.InvalidateRecruitSenseTags(world, slot);
         }
 
@@ -180,5 +225,86 @@ public sealed class HiverCompatNormalizationSystem(
         }
 
         return converted;
+    }
+
+    void TryGrantStarterHiveResearch(World world, PopulationData populationData)
+    {
+        var bridge = _settings ?? HiveCreationAndStartsRuntime.Bridge;
+        if (bridge is not null && !bridge.LiveStarterHiveBuildingsResearch())
+            return;
+
+        var db = populationData.Db;
+        if (db.Find(HiveBlueprintIds.ResearchId) is not { Type: FcsRecordType.Research })
+            return;
+
+        if (world.Research.IsDone(HiveBlueprintIds.ResearchId))
+            return;
+
+        if (!HasHiverInPlayerParty(world, db))
+            return;
+
+        if (world.Research.Complete(db, HiveBlueprintIds.ResearchId))
+            _log("starter research: unlocked Hive Buildings (47-PlayableHivers.mod) because starting party includes a Hiver");
+    }
+
+    static bool HasHiverInPlayerParty(World world, GameDatabase db)
+    {
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        var activeLineages = HiveLineageRegistry.Active;
+        var characters = world.Characters;
+        int highWater = Math.Min(characters.HighWater, characters.Next.Length);
+        int playerFaction = world.Player.Faction;
+
+        for (int slot = 0; slot < highWater; slot++)
+        {
+            if (!characters.Next[slot].Alive)
+                continue;
+
+            var cold = characters.Cold(slot);
+            if (cold is null)
+                continue;
+
+            bool isPlayerMember = cold.IsPlayer || (playerFaction >= 0 && cold.Faction == playerFaction);
+            if (!isPlayerMember)
+                continue;
+
+            string? raceId = cold.Race?.StringId ?? cold.Appearance?.Race?.StringId;
+            if (IsAnyHiverRace(db, lineages, activeLineages, raceId))
+                return true;
+        }
+
+        return false;
+    }
+
+    static bool IsAnyHiverRace(GameDatabase db, HiveLineageData dbLineages, HiveLineageData activeLineages, string? raceId)
+    {
+        if (string.IsNullOrEmpty(raceId))
+            return false;
+
+        if (dbLineages.TryGetPlayableHive(raceId, out _)
+            || dbLineages.TryGetNpcHive(raceId, out _)
+            || activeLineages.TryGetPlayableHive(raceId, out _)
+            || activeLineages.TryGetNpcHive(raceId, out _))
+        {
+            return true;
+        }
+
+        // Also match bridge/child races (e.g. Kenshi Kids Hiver children) placed in a Hive RACE_GROUP.
+        foreach (var group in db.OfType(FcsRecordType.RaceGroup))
+        {
+            bool containsCandidate = false;
+            bool containsKnownHiver = false;
+            foreach (var r in group.GetReferences("races"))
+            {
+                if (string.Equals(r.TargetStringId, raceId, StringComparison.Ordinal))
+                    containsCandidate = true;
+                if (dbLineages.TryGetPlayableHive(r.TargetStringId, out _) || activeLineages.TryGetPlayableHive(r.TargetStringId, out _))
+                    containsKnownHiver = true;
+                if (containsCandidate && containsKnownHiver)
+                    return true;
+            }
+        }
+
+        return false;
     }
 }

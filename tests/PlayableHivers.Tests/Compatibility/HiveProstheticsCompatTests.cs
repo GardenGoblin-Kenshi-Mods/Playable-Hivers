@@ -1,9 +1,7 @@
 using System.Numerics;
-using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
-using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
@@ -12,6 +10,7 @@ using Xunit;
 
 namespace PlayableHivers.Tests.Compatibility;
 
+[Collection("HarmonyTests")]
 public sealed class HiveProstheticsCompatTests
 {
     const string HiveProstheticArmId = "50001-Hive Prosthetics.mod";
@@ -31,10 +30,10 @@ public sealed class HiveProstheticsCompatTests
 
         // Also test a Western-Hiver-restricted LimbReplacement (from vanilla/base) to ensure EquipmentCompat
         // actively propagates race-restricted prosthetics to Southern, Deadhive, and Queens when whitelisted.
-        const string restrictedLimbId = "50002-gamedata.base";
+        const string RestrictedLimbId = "50002-gamedata.base";
         var restrictedLimb = new FcsRecord
         {
-            StringId = restrictedLimbId,
+            StringId = RestrictedLimbId,
             RecordType = FcsRecordType.LimbReplacement,
             Name = "Hiver Specialist Arm",
         };
@@ -59,7 +58,7 @@ public sealed class HiveProstheticsCompatTests
         Assert.Empty(run.Errors);
 
         var limbRecord = db.Find(HiveProstheticArmId)!;
-        var restrictedRecord = db.Find(restrictedLimbId)!;
+        var restrictedRecord = db.Find(RestrictedLimbId)!;
         foreach (string raceId in new[]
         {
             CompatTestHarness.VanillaHiveWorkerId,
@@ -78,7 +77,7 @@ public sealed class HiveProstheticsCompatTests
         })
         {
             Assert.True(RaceLimiter.Allows(limbRecord, db.Find(raceId)!), $"Expected {raceId} to be allowed to equip {HiveProstheticArmId}.");
-            Assert.True(RaceLimiter.Allows(restrictedRecord, db.Find(raceId)!), $"Expected {raceId} to inherit restricted {restrictedLimbId} via EquipmentCompat.");
+            Assert.True(RaceLimiter.Allows(restrictedRecord, db.Find(raceId)!), $"Expected {raceId} to inherit restricted {RestrictedLimbId} via EquipmentCompat.");
         }
     }
 
@@ -144,7 +143,7 @@ public sealed class HiveProstheticsCompatTests
 
         var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingBloodspatter = true };
         var bridge = new SettingsBridge(settings);
-        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
 
         var feeder = testWorld.SpawnPlayer(

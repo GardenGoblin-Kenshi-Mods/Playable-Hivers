@@ -31,11 +31,11 @@ msgstr "設計図"
 msgid "Sell Hive Buildings blueprint"
 msgstr "「ハイブ建築」設計図の販売"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "オンの場合、希少な「ハイブ建築」設計図（すべてのハイブ住居と設備）が街の技術・冒険・建築ショップや一部ハイブキャラバンに並ぶことがあります。既定はオフ。変更は新規または更新後の店舗在庫にのみ影響します。"
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "オン（既定）の場合、希少な「ハイブ建築」設計図（すべてのハイブ住居と設備）が街の技術・冒険・建築ショップや一部ハイブキャラバンに並ぶことがあります。変更は新規または更新後の店舗在庫にのみ影響します。"
 
-msgid "Hive Buildings blueprint weight"
-msgstr "「ハイブ建築」設計図の出現重み"
+msgid "Hive Buildings blueprint rarity"
+msgstr "「ハイブ建築」設計図の希少度"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "街およびキャラバン商人の在庫抽選における「ハイブ建築」設計図の重み倍率（0.25〜5.0倍、既定1.0倍）。新規または更新後の在庫抽選に即時反映。"
@@ -301,8 +301,8 @@ msgstr "従者となるワーカー1体だけと共に巣から追放され、�
 msgid "Exiled Troupe"
 msgstr "追放された一団"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "ワーカー、ソルジャー、プリンスの3体の追放ハイブが荒野で新たな群れを築き上げる。西ハイブ・南ハイブ・デッドハイブの全形態を選択可能（Kenshi Kids とブリッジ導入時は子供も可）。"
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "ワーカー、ソルジャー、プリンスの3体の追放ハイブが荒野で新たな群れを築き上げる。"
 
 msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
 msgstr "デッドハイブ・クイーン1体、デッドハイブ・ソルジャー1体、デッドハイブ・ワーカー3体でフォグアイランドから開始します。"
@@ -465,14 +465,14 @@ msgstr "西ハイブがこのハイブと取引する"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "オフ（既定）のとき、西ハイブの雑貨・義肢商人はこのハイブを「ハイブレス」として取引を拒否します。オンにするとハイブとして認識したまま通常取引します。プレイ中に即時反映されます。"
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "オン（既定）のとき、ハイブ系スタートは「ハイブ建築」研究を解放済みで開始します。オフにすると未解放で開始し、通常の設計図進行になります。新規ゲームに即時反映されます。"
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "オン（既定）のとき、初期パーティにハイブが1人以上含まれる新規ゲーム（名もなき者や放浪者など非ハイブ系スタートを含む）は「ハイブ建築」研究を解放済みで開始します。オフにすると初期の「ハイブ建築」研究は付与されず、設計図から習得します。新規ゲームに即時反映されます。"
 
 msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
 msgstr "オン（既定）のとき、Playable Hivers がこの外部ハイブMODを直接統合し、クイーン出産・会話・装備・ハイブ別挙動を完全サポートします。オフにするとこのMODの種族は変更されません（セーブ済みキャラは安全に復元されます）。変更後は再起動が必要です。"
 
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
-msgstr "オン（既定）の場合、巨大プラエトリアン階級が読み込まれているハイブのクイーンは出産モーダルに「プラエトリアン」選択肢が追加されます。プレイ中に即時反映。"
+msgstr "オン（既定）の場合、巨大プレトリアン階級が読み込まれているハイブのクイーンは出産モーダルに「プレトリアン」選択肢が追加されます。プレイ中に即時反映。"
 
 msgid "When On (default), giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
 msgstr "オン（既定）のとき、Hives Expanded や外部パッチの巨大プレトリアンがキャラ作成とハイブ開始に登場します。オフにすると既存セーブのプレトリアンに影響せず非表示になります。即時反映されます。"
@@ -481,7 +481,7 @@ msgid "Standardize Hiver race names in character creation"
 msgstr "キャラ作成画面のハイブ種族名を統一する"
 
 msgid "When On (default), displays consistent Hiver race and race-group names on the New Game character creation screen (keeping Western Hive as 'Hive' and standardizing Southern, Deadhive, Praetorian, and external Hive labels). Does not alter in-game HUD names, plastic surgeon screens, dialogue, FCS records, or saves. Applies live."
-msgstr "オン（既定）のとき、ニューゲームのキャラクター作成画面でハイブ種族名と種族グループ名を統一表記します（西部ハイブは「Hive」のまま維持し、南部・デッドハイブ・プラエトリアン・外部ハイブを統一）。ゲーム内HUD・整形外科画面・会話・FCSレコード・セーブには影響しません。即時反映されます。"
+msgstr "オン（既定）のとき、ニューゲームのキャラクター作成画面でハイブ種族名と種族グループ名を統一表記します（西部ハイブは「Hive」のまま維持し、南部・デッドハイブ・プレトリアン・外部ハイブを統一）。ゲーム内HUD・整形外科画面・会話・FCSレコード・セーブには影響しません。即時反映されます。"
 
 msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
 msgstr "オン（既定）のとき、捕食中のハイブの頭・胸・腕に血シェーダーで犠牲者の血が付着し、時間経過で乾いて薄れるほか雨や水中で素早く洗い流されます。プレイ中に即時反映されます。"
@@ -492,11 +492,11 @@ msgstr "オン（既定）のとき、新生児は所属ハイブの設定回復
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "オン（既定）のとき、このハイブのプレイアブル・ハイブは酸性雨・酸性水・酸性地面への耐性を持ちます。オフにするとバニラ同様の酸ダメージを受けます。プレイ中に即時反映されます。"
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "生食を食べる（肉・歯・魚）"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "すべての生食を食べる（肉・歯・魚）"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "オン（既定）のとき、このハイブのプレイ可能ハイブは生食（生肉、腐った生肉、人間の歯、UWE／Mod の生魚である大魚・細魚、および他の Mod が追加する生食系スペシャル食料）を食べられます。オフのとき、このハイブのプレイ可能食性から生食を除外します。変更後はゲームの再起動が必要です。"
+msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
+msgstr "オン（既定）のとき、各種族の基本となる生肉／FCS の食性だけでなく、すべての生食系スペシャル食料（生肉、腐った生肉、人間の歯、UWE／Mod の生魚である大魚・細魚、および他の Mod が追加する生食系スペシャル食料）をこのハイブの食べられる食料として追加します。オフのとき、ロード順に応じた各種族の FCS スペシャル食料の既定値（Playable Hivers の標準化 FCS 編集や互換 Mod ハイブ種族の既定値を含む）を変更せずそのまま維持します。変更後はゲームの再起動が必要です。"
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "オン（既定）のとき、有効化された全ハイブのプレイアブル・クイーンがキャラ作成で選択でき、クイーン開始（追放されたクイーン、デッドハイブ・クイーン）が表示されます。オフにすると既存セーブに影響せず非表示になります。即時反映されます。"
@@ -560,46 +560,46 @@ msgid "Compatibility — Universal Wasteland Expansion"
 msgstr "互換性 — Universal Wasteland Expansion"
 
 msgid "Propagate Pearl traits to Queen & Praetorian"
-msgstr "パールハイブ特性を女王・プラエトリアンへ継承"
+msgstr "パールハイブ特性をクイーン・プレトリアンへ継承"
 
 msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
-msgstr "オン（既定）時、パールハイブ特有の砂嵐耐性・高速回復（4.0）・低出血率（0.15）をコンパニオンのパールハイブ女王とプラエトリアンの種族にも継承します。変更後は再起動が必要です。"
+msgstr "オン（既定）時、パールハイブ特有の砂嵐耐性・高速回復（4.0）・低出血率（0.15）をコンパニオンのパールハイブ・クイーンとプレトリアンの種族にも継承します。変更後は再起動が必要です。"
 
 msgid "Propagate Primordial swim speed to Praetorian"
-msgstr "原初ハイブの遊泳速度をプラエトリアンへ継承"
+msgstr "原初ハイブの遊泳速度をプレトリアンへ継承"
 
 msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
-msgstr "オン（既定）時、ラディアント原初ハイブ特有の両生類的な3.0倍の遊泳速度をコンパニオンの原初ハイブ・プラエトリアンの種族にも継承します。変更後は再起動が必要です。"
+msgstr "オン（既定）時、ラディアント原初ハイブ特有の両生類的な3.0倍の遊泳速度をコンパニオンの原初ハイブ・プレトリアンの種族にも継承します。変更後は再起動が必要です。"
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Queen Retextureのステータス・特性を使用"
 
 msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
-msgstr "オン（既定）時、QueenRetexture.modの有機的な女王ステータス（空腹率1.5、速度70〜140、出血0.1、最大血液75）、系統別の血色、切断肢をPlayable Hiversの南部・デッドハイブ女王へ適用します。変更後は再起動が必要です。"
+msgstr "オン（既定）時、QueenRetexture.modの有機的なクイーンステータス（空腹率1.5、速度70〜140、出血0.1、最大血液75）、系統別の血色、切断肢をPlayable Hiversの南部・デッドハイブクイーンへ適用します。変更後は再起動が必要です。"
 
 msgid "Apply Hive Queen natural armour"
-msgstr "ハイブ女王の自然装甲を適用"
+msgstr "ハイブクイーンの自然装甲を適用"
 
 msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), propagates Hiver Exoskeleton and Hiver Shell natural armour onto Playable Hivers' vanilla-derived Queens. Requires a game restart after changing."
-msgstr "Just a Hiver Mod / Ultimate Hive Modの追加機能：オン（既定）時、Hiver ExoskeletonとHiver Shellの自然装甲をPlayable Hiversのバニラ由来女王へ適用します。変更後は再起動が必要です。"
+msgstr "Just a Hiver Mod / Ultimate Hive Modの追加機能：オン（既定）時、Hiver ExoskeletonとHiver Shellの自然装甲をPlayable Hiversのバニラ由来クイーンへ適用します。変更後は再起動が必要です。"
 
 msgid "Apply Praetorian fix body morph"
 msgstr "Praetorian fixの体型モーフを適用"
 
 msgid "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing."
-msgstr "Praetorian fixの追加機能：オン（既定）時、Praetorian fix.modの屈強なfixed_prae.bod2体型をPlayable Hiversの女王出産プラエトリアンに適用します。変更後は再起動が必要です。"
+msgstr "Praetorian fixの追加機能：オン（既定）時、Praetorian fix.modの屈強なfixed_prae.bod2体型をPlayable Hiversのクイーン出産プレトリアンに適用します。変更後は再起動が必要です。"
 
 msgid "Apply UHM per-Hive weather immunities"
 msgstr "UHMのハイブ別天候耐性を適用"
 
 msgid "Ultimate Hive Mod feature: when On (default), applies UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) across all matching Hiver races. When Off, restores clean base-game and source-mod weather immunities. Requires a game restart after changing."
-msgstr "Ultimate Hive Mod機能：オン（既定）時、UHMのハイブ別天候耐性（西部ガス、南部燃焼、女王ガス・燃焼・砂嵐、ダーク砂嵐、原初ガス・燃焼）を該当する全ハイブ種族へ適用します。オフ時はバニラ基本データと元MODの天候耐性へ復元します。変更後は再起動が必要です。"
+msgstr "Ultimate Hive Mod機能：オン（既定）時、UHMのハイブ別天候耐性（西部ガス、南部燃焼、クイーンガス・燃焼・砂嵐、ダーク砂嵐、原初ガス・燃焼）を該当する全ハイブ種族へ適用します。オフ時はバニラ基本データと元MODの天候耐性へ復元します。変更後は再起動が必要です。"
 
 msgid "Apply UHM Hive & Queen stat rebalance"
-msgstr "UHMのハイブ・女王ステータス調整を適用"
+msgstr "UHMのハイブ・クイーンステータス調整を適用"
 
 msgid "Ultimate Hive Mod feature: when On (default), applies UHM's Hive Queen self-healing/physiology and Western/Southern/Deadhive/Praetorian/external stat rebalance across all matching Hiver races. When Off, restores vanilla base-game and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
-msgstr "Ultimate Hive Mod機能：オン（既定）時、UHMの女王自己回復・生理値および西部・南部・デッドハイブ・プラエトリアン・外部ハイブのステータス調整を該当する全ハイブ種族へ適用します。オフ時はバニラ基本データおよび元MODの基準値（ダーク・プラエトリアンの自己回復やパール回復速度を含む）へ復元します。変更後は再起動が必要です。"
+msgstr "Ultimate Hive Mod機能：オン（既定）時、UHMのクイーン自己回復・生理値および西部・南部・デッドハイブ・プレトリアン・外部ハイブのステータス調整を該当する全ハイブ種族へ適用します。オフ時はバニラ基本データおよび元MODの基準値（ダーク・プレトリアンの自己回復やパール回復速度を含む）へ復元します。変更後は再起動が必要です。"
 
 msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
 msgstr "UWEハイブ素手武器（FISTS- hiver）を適用"
@@ -620,10 +620,10 @@ msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's b
 msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWEの血液範囲・視界・部位HP/命中率・デッドハイブ空腹率/スキル補正を全バニラハイブ系統へ適用します。オフ時はバニラ基本データの属性へ復元します。変更後は再起動が必要です。"
 
 msgid "Apply UWE Praetorian extra attack slots"
-msgstr "UWEのプラエトリアン追加攻撃スロットを適用"
+msgstr "UWEのプレトリアン追加攻撃スロットを適用"
 
 msgid "Universal Wasteland Expansion feature: when On (default), preserves UWE's 2 extra attack slots across UWE-supported playable Praetorians. When Off, resets UWE Praetorian extra attack slots to 0. Requires a game restart after changing."
-msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWE対応のプレイ可能プラエトリアンでUWEの追加攻撃スロット2を保持します。オフ時は0にリセットします。変更後は再起動が必要です。"
+msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWE対応のプレイ可能プレトリアンでUWEの追加攻撃スロット2を保持します。オフ時は0にリセットします。変更後は再起動が必要です。"
 
 msgid "Apply UWE Hiver heads, Leisure anims & bed AI"
 msgstr "UWEの頭部・Leisureアニメ・ベッド回避AIを適用"
@@ -641,7 +641,7 @@ msgid "Extend UWE universal mechanics to external Hive mods"
 msgstr "UWE共通メカニクスを外部ハイブMODへ拡張"
 
 msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
-msgstr "任意のMOD間調和オプション（既定オフ）：オン時、有効なUWEの共通戦闘・アニメ・AIメカニクス（FISTS- hiver、Leisure Objectsアニメ、危険時離床AI、プラエトリアン追加攻撃スロット）を、各系統ステータスを変更せずに他の外部プレイ可能ハイブMODへも適用します。変更後は再起動が必要です。"
+msgstr "任意のMOD間調和オプション（既定オフ）：オン時、有効なUWEの共通戦闘・アニメ・AIメカニクス（FISTS- hiver、Leisure Objectsアニメ、危険時離床AI、プレトリアン追加攻撃スロット）を、各系統ステータスを変更せずに他の外部プレイ可能ハイブMODへも適用します。変更後は再起動が必要です。"
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "気絶中のクイーンは出産できません。"

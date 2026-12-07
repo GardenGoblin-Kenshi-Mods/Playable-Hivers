@@ -10,64 +10,53 @@ namespace PlayableHivers;
 /// </summary>
 sealed class FogmenSnapshotCache
 {
-    readonly Lock _sync = new();
     readonly Dictionary<CharacterId, HiveId> _availableHivers = [];
     readonly Dictionary<CharacterId, HiveId> _fullHivers = [];
     int _playerFaction = -1;
 
     /// <summary>Cached player faction index from the most recent snapshot (<c>-1</c> if unknown).</summary>
-    public int PlayerFaction
-    {
-        get
-        {
-            lock (_sync)
-                return _playerFaction;
-        }
-    }
+    public int PlayerFaction => _playerFaction;
 
     /// <summary>Refreshes the cache of available (hungry) and already-full player Hivers from <paramref name="snapshot"/>.</summary>
     public void Update(WorldSnapshot? snapshot)
     {
-        lock (_sync)
+        _availableHivers.Clear();
+        _fullHivers.Clear();
+        _playerFaction = -1;
+        if (snapshot is null)
+            return;
+
+        foreach (var character in snapshot.Characters)
         {
-            _availableHivers.Clear();
-            _fullHivers.Clear();
-            _playerFaction = -1;
-            if (snapshot is null)
-                return;
+            if (!character.IsPlayer)
+                continue;
 
-            foreach (var character in snapshot.Characters)
+            if (_playerFaction < 0 && character.Faction >= 0)
+                _playerFaction = character.Faction;
+
+            bool isRobot = character.Hud?.Robot == true || character.Appearance?.Race?.GetBool("is robot") == true;
+            if (isRobot)
+                continue;
+
+            string raceId = character.Appearance?.Race?.StringId ?? "";
+            if (!HiveLineageRegistry.TryGetPlayableHive(raceId, out var hive))
+                continue;
+
+            if (character.Body is not { Dead: false, Unconscious: false } body
+                || character.Down
+                || character.InCombat
+                || !character.CarriedBy.IsNone
+                || !character.Carrying.IsNone
+                || character.Prison is not null)
             {
-                if (!character.IsPlayer)
-                    continue;
-
-                if (_playerFaction < 0 && character.Faction >= 0)
-                    _playerFaction = character.Faction;
-
-                bool isRobot = character.Hud?.Robot == true || character.Appearance?.Race?.GetBool("is robot") == true;
-                if (isRobot)
-                    continue;
-
-                string raceId = character.Appearance?.Race?.StringId ?? "";
-                if (!HiveLineageRegistry.TryGetPlayableHive(raceId, out var hive))
-                    continue;
-
-                if (character.Body is not { Dead: false, Unconscious: false } body
-                    || character.Down
-                    || character.InCombat
-                    || !character.CarriedBy.IsNone
-                    || !character.Carrying.IsNone
-                    || character.Prison is not null)
-                {
-                    continue;
-                }
-
-                float stomachFed = character.Hud?.Fed ?? 0f;
-                if (FogmenFeedTypes.IsAlreadyFullToStart(body.Hunger, stomachFed))
-                    _fullHivers[character.Id] = hive;
-                else
-                    _availableHivers[character.Id] = hive;
+                continue;
             }
+
+            float stomachFed = character.Hud?.Fed ?? 0f;
+            if (FogmenFeedTypes.IsAlreadyFullToStart(body.Hunger, stomachFed))
+                _fullHivers[character.Id] = hive;
+            else
+                _availableHivers[character.Id] = hive;
         }
     }
 
@@ -95,7 +84,7 @@ sealed class FogmenSnapshotCache
         bool isDeadTarget) =>
         CollectFrom(_fullHivers, selected, targetId, settings, isDeadTarget);
 
-    List<CharacterId> CollectFrom(
+    static List<CharacterId> CollectFrom(
         Dictionary<CharacterId, HiveId> source,
         IReadOnlyList<CharacterId> selected,
         CharacterId targetId,
@@ -105,26 +94,23 @@ sealed class FogmenSnapshotCache
         List<CharacterId>? feeders = null;
         HashSet<CharacterId>? seen = null;
 
-        lock (_sync)
+        foreach (var candidateId in selected)
         {
-            foreach (var candidateId in selected)
-            {
-                if (candidateId == targetId || !source.TryGetValue(candidateId, out var hive))
-                    continue;
+            if (candidateId == targetId || !source.TryGetValue(candidateId, out var hive))
+                continue;
 
-                bool canFeed = isDeadTarget
-                    ? settings.LiveConsumeCorpses(hive)
-                    : settings.LiveFeedOnIncapacitated(hive);
-                if (!canFeed)
-                    continue;
+            bool canFeed = isDeadTarget
+                ? settings.LiveConsumeCorpses(hive)
+                : settings.LiveFeedOnIncapacitated(hive);
+            if (!canFeed)
+                continue;
 
-                seen ??= [];
-                if (!seen.Add(candidateId))
-                    continue;
+            seen ??= [];
+            if (!seen.Add(candidateId))
+                continue;
 
-                feeders ??= [];
-                feeders.Add(candidateId);
-            }
+            feeders ??= [];
+            feeders.Add(candidateId);
         }
 
         return feeders ?? [];
@@ -138,20 +124,17 @@ sealed class FogmenSnapshotCache
         List<CharacterId>? feeders = null;
         HashSet<CharacterId>? seen = null;
 
-        lock (_sync)
+        foreach (var candidateId in selected)
         {
-            foreach (var candidateId in selected)
-            {
-                if (candidateId == targetId || !_availableHivers.ContainsKey(candidateId))
-                    continue;
+            if (candidateId == targetId || !_availableHivers.ContainsKey(candidateId))
+                continue;
 
-                seen ??= [];
-                if (!seen.Add(candidateId))
-                    continue;
+            seen ??= [];
+            if (!seen.Add(candidateId))
+                continue;
 
-                feeders ??= [];
-                feeders.Add(candidateId);
-            }
+            feeders ??= [];
+            feeders.Add(candidateId);
         }
 
         return feeders ?? (IReadOnlyList<CharacterId>)[];
@@ -164,7 +147,6 @@ sealed class FogmenSnapshotCache
 /// </summary>
 public sealed class FogmenFeedUi : IUiExtension
 {
-    readonly SettingsBridge _settings;
     readonly Func<IReadOnlyList<CharacterId>, CharacterId, bool, IReadOnlyList<CharacterId>> _collectFeeders;
     readonly Func<IReadOnlyList<CharacterId>, CharacterId, bool, IReadOnlyList<CharacterId>>? _collectFullFeeders;
     readonly Func<int> _getPlayerFaction;
@@ -172,7 +154,6 @@ public sealed class FogmenFeedUi : IUiExtension
 
     internal FogmenFeedUi(SettingsBridge settings, FogmenSnapshotCache cache, Action<string> log)
         : this(
-            settings,
             (selected, targetId, isDeadTarget) => cache.CollectEligibleFeeders(selected, targetId, settings, isDeadTarget),
             log,
             (selected, targetId, isDeadTarget) => cache.CollectFullFeeders(selected, targetId, settings, isDeadTarget),
@@ -185,26 +166,23 @@ public sealed class FogmenFeedUi : IUiExtension
         Func<IReadOnlyList<CharacterId>, CharacterId, IReadOnlyList<CharacterId>> collectFeeders,
         Action<string> log)
         : this(
-            settings,
             (selected, targetId, isDeadTarget) =>
             {
-                bool allowed = isDeadTarget
+                bool isAllowed = isDeadTarget
                     ? settings.LiveDeadhiveConsumeCorpses()
                     : settings.LiveDeadhiveFeedOnIncapacitated();
-                return allowed ? collectFeeders(selected, targetId) : [];
+                return isAllowed ? collectFeeders(selected, targetId) : [];
             },
             log)
     {
     }
 
     internal FogmenFeedUi(
-        SettingsBridge settings,
         Func<IReadOnlyList<CharacterId>, CharacterId, bool, IReadOnlyList<CharacterId>> collectFeeders,
         Action<string> log,
         Func<IReadOnlyList<CharacterId>, CharacterId, bool, IReadOnlyList<CharacterId>>? collectFullFeeders = null,
         Func<int>? getPlayerFaction = null)
     {
-        _settings = settings;
         _collectFeeders = collectFeeders;
         _collectFullFeeders = collectFullFeeders;
         _getPlayerFaction = getPlayerFaction ?? (static () => -1);

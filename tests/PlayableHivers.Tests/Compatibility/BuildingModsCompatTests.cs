@@ -1,10 +1,9 @@
-using HarmonyLib;
-using Meitou.Content;
-using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Construction;
+using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
+using PlayableHivers.Tests.Harness;
 using Xunit;
 
 namespace PlayableHivers.Tests.Compatibility;
@@ -134,27 +133,38 @@ public sealed class BuildingModsCompatTests
         Assert.Contains(hoserTower.StringId, enabledBuildings);
         Assert.Contains(mergedTech.GetReferences("enable item"), r => r.TargetStringId == "50518-Newwworld.mod");
 
-        // Starter research grants 47-PlayableHivers.mod without leaking unrelated vanilla Medium Building Shells.
+        // Empty FCS research list on starts leaves ResearchGate.StartResearch at _Default Start only (no Small House or Medium Building Shells);
+        // HiverCompatNormalizationSystem unlocks 47-PlayableHivers.mod live on New Game when the starting party includes a Hiver.
+        var hiveExile = NewGameStart.LoadAll(db).Single(s => s.Id == CompatTestHarness.HiveExileStartId);
+        var fcsStartResearch = ResearchGate.StartResearch(db, hiveExile);
+        Assert.Equal([ResearchGate.DefaultStartId], fcsStartResearch);
+        Assert.DoesNotContain("1879-gamedata.base", fcsStartResearch);
+
+        var popData = PopulationData.Create(db, []);
         var bridge = new SettingsBridge(settings);
         HiveCreationAndStartsRuntime.Bind(bridge);
-        var harmony = new Harmony($"ph-building-test-{Guid.NewGuid():N}");
-        harmony.Patch(StarterHiveResearchPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(StarterHiveResearchPatch), "Postfix"));
-        try
-        {
-            var hiveExile = NewGameStart.LoadAll(db).Single(s => s.Id == CompatTestHarness.HiveExileStartId);
-            var researchOn = ResearchGate.StartResearch(db, hiveExile);
-            Assert.Contains(ResearchGate.DefaultStartId, researchOn);
-            Assert.Contains(HiveBlueprintIds.ResearchId, researchOn);
-            Assert.DoesNotContain("1879-gamedata.base", researchOn);
+        HiveLineageRegistry.BindRuntime(lineages);
 
-            settings.StarterHiveBuildingsResearch = false;
-            var researchOff = ResearchGate.StartResearch(db, hiveExile);
-            Assert.Contains(ResearchGate.DefaultStartId, researchOff);
-            Assert.DoesNotContain(HiveBlueprintIds.ResearchId, researchOff);
-        }
-        finally
+        var normalizerOn = new HiverCompatNormalizationSystem(popData, _ => { });
+        using (var testWorld = new MeitouTestWorld(modSystems: [normalizerOn]))
         {
-            harmony.UnpatchAll(harmony.Id);
+            testWorld.World.Research.Set(db, fcsStartResearch);
+            testWorld.SpawnPlayer("Exile", System.Numerics.Vector3.Zero, race: new Meitou.Data.Gameplay.Bodies.RaceData { StringId = CompatTestHarness.VanillaHiveWorkerId, Name = "Hive Worker Drone" });
+            normalizerOn.Ready(testWorld.World, fromSave: false);
+            Assert.True(testWorld.World.Research.IsDone(ResearchGate.DefaultStartId));
+            Assert.True(testWorld.World.Research.IsDone(HiveBlueprintIds.ResearchId));
+            Assert.False(testWorld.World.Research.IsDone("1879-gamedata.base"));
+        }
+
+        settings.StarterHiveBuildingsResearch = false;
+        var normalizerOff = new HiverCompatNormalizationSystem(popData, _ => { });
+        using (var testWorldOff = new MeitouTestWorld(modSystems: [normalizerOff]))
+        {
+            testWorldOff.World.Research.Set(db, fcsStartResearch);
+            testWorldOff.SpawnPlayer("Exile", System.Numerics.Vector3.Zero, race: new Meitou.Data.Gameplay.Bodies.RaceData { StringId = CompatTestHarness.VanillaHiveWorkerId, Name = "Hive Worker Drone" });
+            normalizerOff.Ready(testWorldOff.World, fromSave: false);
+            Assert.True(testWorldOff.World.Research.IsDone(ResearchGate.DefaultStartId));
+            Assert.False(testWorldOff.World.Research.IsDone(HiveBlueprintIds.ResearchId));
         }
     }
 
@@ -210,7 +220,7 @@ public sealed class BuildingModsCompatTests
         using var harness = new CompatTestHarness();
         var baseMod = CompatTestHarness.BuildVanillaBase();
         baseMod.Records.Add(new FcsRecord { StringId = ResearchGate.DefaultStartId, RecordType = FcsRecordType.Research, Name = "_Default Start" });
-        baseMod.Records.Add(new FcsRecord { StringId = AllHiversTestStart.SmallHouseResearchId, RecordType = FcsRecordType.Research, Name = "Small House" });
+        baseMod.Records.Add(new FcsRecord { StringId = "1892-gamedata.base", RecordType = FcsRecordType.Research, Name = "Small House" });
         var baseTech = new FcsRecord { StringId = HiveBlueprintIds.ResearchId, RecordType = FcsRecordType.Research, Name = "Hive Buildings" };
         baseMod.Records.Add(baseTech);
 
@@ -243,10 +253,7 @@ public sealed class BuildingModsCompatTests
 
         var testStartRecord = db.Find(AllHiversTestStart.StartId);
         Assert.NotNull(testStartRecord);
-        var startResearchRefs = testStartRecord.GetReferences("research").Select(r => r.TargetStringId).ToArray();
-        Assert.Contains(ResearchGate.DefaultStartId, startResearchRefs);
-        Assert.Contains(AllHiversTestStart.SmallHouseResearchId, startResearchRefs);
-        Assert.Contains(HiveBlueprintIds.ResearchId, startResearchRefs);
+        Assert.Empty(testStartRecord.GetReferences("research"));
 
         var mergedTech = db.Find(HiveBlueprintIds.ResearchId)!;
         var enabledBuildings = mergedTech.GetReferences("enable buildings").Select(r => r.TargetStringId).ToHashSet(StringComparer.Ordinal);
@@ -256,169 +263,35 @@ public sealed class BuildingModsCompatTests
         var lineages = HiveLineageRegistry.ForDatabase(db);
         var settings = new HiveSettings { EnableAllHiversTestStart = true };
         settings.ApplyAvailability(lineages, false, false, false);
-        var bridge = new SettingsBridge(settings);
-        HiveCreationAndStartsRuntime.Bind(bridge);
-        var harmony = new Harmony($"ph-all-hivers-building-test-{Guid.NewGuid():N}");
-        harmony.Patch(StarterHiveResearchPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(StarterHiveResearchPatch), "Postfix"));
-        try
-        {
-            var allHiversStart = NewGameStart.LoadAll(db).Single(s => s.Id == AllHiversTestStart.StartId);
-            var researchDefault = ResearchGate.StartResearch(db, allHiversStart);
-            Assert.Contains(ResearchGate.DefaultStartId, researchDefault);
-            Assert.Contains(AllHiversTestStart.SmallHouseResearchId, researchDefault);
-            Assert.Contains(HiveBlueprintIds.ResearchId, researchDefault);
+        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(settings));
+        HiveLineageRegistry.BindRuntime(lineages);
 
-            // Turn Off StarterHiveBuildingsResearch: strips Hive Buildings cleanly just like other Hive starts.
-            settings.StarterHiveBuildingsResearch = false;
-            var researchNoStarterBuildings = ResearchGate.StartResearch(db, allHiversStart);
-            Assert.Contains(ResearchGate.DefaultStartId, researchNoStarterBuildings);
-            Assert.Contains(AllHiversTestStart.SmallHouseResearchId, researchNoStarterBuildings);
-            Assert.DoesNotContain(HiveBlueprintIds.ResearchId, researchNoStarterBuildings);
-        }
-        finally
-        {
-            harmony.UnpatchAll(harmony.Id);
-        }
-    }
+        var allHiversStart = NewGameStart.LoadAll(db).Single(s => s.Id == AllHiversTestStart.StartId);
+        var fcsResearch = ResearchGate.StartResearch(db, allHiversStart);
+        Assert.Equal([ResearchGate.DefaultStartId], fcsResearch);
 
-    [Fact]
-    public void RealWorkshopHiveBuildingsAndHoserModsMergeAllExpectedBuildingsIntoHiveBuildingsTech()
-    {
-        string? workshopRoot = TryLocateSteamWorkshopRoot();
-        string? hiveBuildingsPath = workshopRoot is null ? null : Path.Combine(workshopRoot, "1828950009", "HiveBuildings.mod");
-        string? hoserPath = workshopRoot is null ? null : Path.Combine(workshopRoot, "2390756295", "Hoser_Hive_Buildings.mod");
-        if (hiveBuildingsPath is null || hoserPath is null || !File.Exists(hiveBuildingsPath) || !File.Exists(hoserPath))
+        var popData = PopulationData.Create(db, []);
+        var normalizerOn = new HiverCompatNormalizationSystem(popData, _ => { });
+        using (var testWorld = new MeitouTestWorld(modSystems: [normalizerOn]))
         {
-            Assert.Skip("Subscribed Steam Workshop items 1828950009 (HiveBuildings.mod) and 2390756295 (Hoser_Hive_Buildings.mod) not present on this machine.");
+            testWorld.World.Research.Set(db, fcsResearch);
+            testWorld.SpawnPlayer("TestHiver", System.Numerics.Vector3.Zero, race: new Meitou.Data.Gameplay.Bodies.RaceData { StringId = CompatTestHarness.VanillaHiveWorkerId, Name = "Hive Worker Drone" });
+            normalizerOn.Ready(testWorld.World, fromSave: false);
+            Assert.True(testWorld.World.Research.IsDone(ResearchGate.DefaultStartId));
+            Assert.True(testWorld.World.Research.IsDone(HiveBlueprintIds.ResearchId));
+            Assert.False(testWorld.World.Research.IsDone("1892-gamedata.base"));
         }
 
-        string tempRoot = Directory.CreateTempSubdirectory("ph-building-real-").FullName;
-        try
+        // Turn Off StarterHiveBuildingsResearch: keeps only _Default Start.
+        settings.StarterHiveBuildingsResearch = false;
+        var normalizerOff = new HiverCompatNormalizationSystem(popData, _ => { });
+        using (var testWorldOff = new MeitouTestWorld(modSystems: [normalizerOff]))
         {
-            var baseMod = CompatTestHarness.BuildVanillaBase();
-            foreach (string id in new[]
-            {
-                ResearchGate.DefaultStartId,
-                "46044-rebirth.mod",
-                "1878-gamedata.base",
-                "1879-gamedata.base",
-                "2910-gamedata.base",
-                "2915-gamedata.base",
-                "1533518-rebirth.mod",
-            })
-            {
-                baseMod.Records.Add(new FcsRecord { StringId = id, RecordType = FcsRecordType.Research, Name = id });
-            }
-
-            var phMod = CompatTestHarness.BuildPlayableHiversStub();
-            var phTech = new FcsRecord { StringId = HiveBlueprintIds.ResearchId, RecordType = FcsRecordType.Research, Name = "Hive Buildings" };
-            phTech.References["enable buildings"] = [new FcsReference("40599-Newwworld.mod", 0, 0, 0)];
-            phMod.Records.Add(phTech);
-
-            string basePath = Path.Combine(tempRoot, "gamedata.base");
-            string phPath = Path.Combine(tempRoot, "PlayableHivers.mod");
-            FcsWriter.WriteFile(baseMod, basePath);
-            FcsWriter.WriteFile(phMod, phPath);
-
-            var order = new LoadOrder();
-            order.Entries.Add(new LoadOrderEntry("gamedata.base", basePath));
-            order.Entries.Add(new LoadOrderEntry("PlayableHivers.mod", phPath));
-            order.Entries.Add(new LoadOrderEntry("HiveBuildings.mod", hiveBuildingsPath));
-            order.Entries.Add(new LoadOrderEntry("Hoser_Hive_Buildings.mod", hoserPath));
-
-            var db = GameDatabase.Load(order);
-            CompatTestHarness.RunDataPhase(db);
-
-            var mergedTech = db.Find(HiveBlueprintIds.ResearchId);
-            Assert.NotNull(mergedTech);
-            var enabledBuildings = mergedTech.GetReferences("enable buildings").Select(r => r.TargetStringId).ToHashSet(StringComparer.Ordinal);
-
-            // All 11 HiveBuildings.mod buildings from Hive Technology + Campfire Cooking (and NOT unfinished Science Dome).
-            foreach (string expectedId in new[]
-            {
-                "4999258-HiveBuildings.mod",
-                "4999261-HiveBuildings.mod",
-                "4999275-HiveBuildings.mod",
-                "4999292-HiveBuildings.mod",
-                "4999295-HiveBuildings.mod",
-                "4999297-HiveBuildings.mod",
-                "4999302-HiveBuildings.mod",
-                "4999304-HiveBuildings.mod",
-                "4999320-HiveBuildings.mod",
-                "4999341-HiveBuildings.mod",
-                "4999344-HiveBuildings.mod",
-            })
-            {
-                Assert.Contains(expectedId, enabledBuildings);
-            }
-
-            Assert.DoesNotContain("4999118-HiveBuildings.mod", enabledBuildings);
-
-            // All 9 Hoser_Hive_Buildings.mod research-enabled buildings (huts, towers, walls, gates).
-            foreach (string expectedId in new[]
-            {
-                "5007294-Hoser_Hive_Buildings.mod",
-                "5007304-Hoser_Hive_Buildings.mod",
-                "5007326-Hoser_Hive_Buildings.mod",
-                "5007330-Hoser_Hive_Buildings.mod",
-                "5007353-Hoser_Hive_Buildings.mod",
-                "5007804-Hoser_Hive_Buildings.mod",
-                "5007813-Hoser_Hive_Buildings.mod",
-                "5007815-Hoser_Hive_Buildings.mod",
-                "5007818-Hoser_Hive_Buildings.mod",
-            })
-            {
-                Assert.Contains(expectedId, enabledBuildings);
-            }
+            testWorldOff.World.Research.Set(db, fcsResearch);
+            testWorldOff.SpawnPlayer("TestHiver", System.Numerics.Vector3.Zero, race: new Meitou.Data.Gameplay.Bodies.RaceData { StringId = CompatTestHarness.VanillaHiveWorkerId, Name = "Hive Worker Drone" });
+            normalizerOff.Ready(testWorldOff.World, fromSave: false);
+            Assert.True(testWorldOff.World.Research.IsDone(ResearchGate.DefaultStartId));
+            Assert.False(testWorldOff.World.Research.IsDone(HiveBlueprintIds.ResearchId));
         }
-        finally
-        {
-            try
-            {
-                if (Directory.Exists(tempRoot))
-                    Directory.Delete(tempRoot, recursive: true);
-            }
-            catch (IOException)
-            {
-            }
-            catch (UnauthorizedAccessException)
-            {
-            }
-        }
-    }
-
-    static string? TryLocateSteamWorkshopRoot()
-    {
-        string? envDir = Environment.GetEnvironmentVariable("KENSHI_WORKSHOP_DIR");
-        if (!string.IsNullOrWhiteSpace(envDir) && Directory.Exists(envDir))
-            return envDir;
-
-        string? kenshiPath = Environment.GetEnvironmentVariable("KENSHI_PATH");
-        if (!string.IsNullOrWhiteSpace(kenshiPath))
-        {
-            string? steamapps = Directory.GetParent(kenshiPath)?.Parent?.FullName;
-            if (steamapps is not null)
-            {
-                string candidate = Path.Combine(steamapps, "workshop", "content", "233860");
-                if (Directory.Exists(candidate))
-                    return candidate;
-            }
-        }
-
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (!string.IsNullOrWhiteSpace(home))
-        {
-            foreach (string candidate in new[]
-            {
-                Path.Combine(home, ".local", "share", "Steam", "steamapps", "workshop", "content", "233860"),
-                Path.Combine(home, ".steam", "steam", "steamapps", "workshop", "content", "233860"),
-            })
-            {
-                if (Directory.Exists(candidate))
-                    return candidate;
-            }
-        }
-
-        return null;
     }
 }

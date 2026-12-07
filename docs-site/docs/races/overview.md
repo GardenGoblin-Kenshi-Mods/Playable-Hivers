@@ -23,13 +23,13 @@ This section covers **only** the three native Hives and four castes built into s
 | **[Southern Hive](./southern-hive.md)** | `Southern Hive` | Southern Hive Worker Drone, Soldier Drone, Prince, Queen | `100 / 180 / 230 / 230` | `600 s` | Off | Off / Off |
 | **[Deadhive](./deadhive-fogmen.md)** | `Deadhive` | Deadhive Worker, Soldier, Prince, Queen | **`50 / 90 / 115 / 115`** | **`300 s`** | **On** | **On / On** |
 
-All three native Hives default to **Acid immunity = On**, **Consume raw foods (meat, teeth, fish) = On**, and **Western Hivers trade with this Hive = Off**.
+All three native Hives default to **Acid immunity = On**, **Consume all raw foods (meat, teeth, fish) = On**, and **Western Hivers trade with this Hive = Off**.
 
 ## Shared native Hiver traits
 
 Playable Hivers unlocks vanilla Southern Hive and Deadhive races directly in-place (`playable = true`), ships complete explicit organic Queen records (`Hive Queen`, `Southern Hive Queen`, `Deadhive Queen`) without touching vanilla's robotic NPC Queen, and ensures consistent baseline Hiver traits across all playable castes:
 
-- **Raw foods diet:** Controlled per Hive by **Consume raw foods (meat, teeth, fish)** (default **On**, requires restart). When On, playable Hivers can eat `Raw Meat`, `Foul Raw Meat`, `Human Teeth`, and any loaded raw special food (`item function = 15`). Turning it Off for a Hive removes raw foods from that Hive's playable castes.
+- **Raw foods diet:** Controlled per Hive by **Consume all raw foods (meat, teeth, fish)** (default **On**, requires restart). When On, adds all raw special foods (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, UWE/modded raw fish, and any loaded `item function = 15` raw food) as edible sources for that Hive. Turning it Off leaves each race's FCS `special food` defaults untouched according to your load order (including Playable Hivers' standardized caste FCS baseline — `Foul Raw Meat` + `Raw Meat` + `Human Teeth` for Workers and Soldiers, `Raw Meat` only for Princes and Queens — and compatible modded Hive race defaults).
 - **Acid immunity:** Controlled live per Hive by **Acid immunity** (default **On**). Protects against acid rain, acid water, and acid ground without affecting non-acid weather immunities.
 - **Soldier helmet rule:** Playable Soldier castes (`Hive Soldier Drone`, `Southern Hive Soldier Drone`, `Deadhive Soldier`) follow vanilla's `no hats = true` head-slot restriction (automatically unlocking `Hiver Shell` only when a mod providing `Hiver Shell` is loaded, while keeping all other helmets excluded).
 - **Non-Queen Hiver shirts & vanilla Hive gear parity:** All non-Queen playable Hivers have `no shirts = false` for Hiver-whitelisted shirts (such as `Hive Vest`, `Leather Hive Vest`, `Hive Chain Shirt`, and Hives Expanded shirts), while vanilla human-restricted shirts and helmets remain properly excluded.

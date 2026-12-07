@@ -1,10 +1,8 @@
 using System.Numerics;
-using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
-using Meitou.Data.Gameplay.Construction;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Factions;
 using PlayableHivers.Packaging;
@@ -39,8 +37,7 @@ public sealed class FogmenQueenStartTests
         Assert.True(start.ForceStartPos);
         Assert.Equal(new Vector2(-71560f, -40153f), start.StartPosition);
         Assert.Equal(0, start.Money);
-        Assert.Contains(start.Research, r => r.Id == ResearchGate.DefaultStartId);
-        Assert.Contains(start.Research, r => r.Id == "47-PlayableHivers.mod");
+        Assert.Empty(start.Research);
         Assert.Equal(
             ["42027-rebirth.mod", "42031-rebirth.mod", "18915-small_changes_otto.mod", "41-PlayableHivers.mod"],
             start.ForceRace.Select(r => r.Id).ToArray());
@@ -104,8 +101,7 @@ public sealed class FogmenQueenStartTests
         Assert.True(start.ForceStartPos);
         Assert.Equal(new Vector2(-71560f, -40153f), start.StartPosition);
         Assert.Equal(0, start.Money);
-        Assert.Contains(start.Research, r => r.Id == ResearchGate.DefaultStartId);
-        Assert.Contains(start.Research, r => r.Id == "47-PlayableHivers.mod");
+        Assert.Empty(start.Research);
         Assert.Equal(
             ["42027-rebirth.mod", "42031-rebirth.mod", "18915-small_changes_otto.mod", "41-PlayableHivers.mod"],
             start.ForceRace.Select(r => r.Id).ToArray());

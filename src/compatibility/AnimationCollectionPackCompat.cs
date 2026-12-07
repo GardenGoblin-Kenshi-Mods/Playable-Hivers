@@ -1,4 +1,3 @@
-using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 
@@ -193,10 +192,17 @@ static class AnimationCollectionPackCompat
     {
         int appended = 0;
 
+        bool skipUweLeisureAnim = UniversalWastelandExpansionCompat.IsPresent(session.Data)
+            && !session.UserSettings.ReadBoolOrDefault(
+                nameof(HiveSettings.UseUweHiverCosmeticsAndAi),
+                defaultValue: true);
+
         if (session.Data.Find(HiverRaceRegistry.VanillaHiveQueenId) is { Type: FcsRecordType.Race } vanillaQueen)
         {
             var animRefs = vanillaQueen.GetReferences("animation files")
-                .Where(static r => !string.IsNullOrEmpty(r.TargetStringId))
+                .Where(r => !string.IsNullOrEmpty(r.TargetStringId)
+                    && !(skipUweLeisureAnim
+                        && string.Equals(r.TargetStringId, UniversalWastelandExpansionCompat.LeisureAnimationFileId, StringComparison.Ordinal)))
                 .OrderBy(static r => r.TargetStringId, StringComparer.Ordinal)
                 .ToList();
 
@@ -223,8 +229,8 @@ static class AnimationCollectionPackCompat
 
         if (QueenRetexture.IsPresent(session.Data))
         {
-            appended += CopyDonorAnimations(session, HiverRaceRegistry.QueenRetextureSouthernQueenId, HiverRaceRegistry.SouthernQueenId);
-            appended += CopyDonorAnimations(session, HiverRaceRegistry.QueenRetextureDeadhiveQueenId, HiverRaceRegistry.DeadhiveQueenId);
+            appended += CopyDonorAnimations(session, HiverRaceRegistry.QueenRetextureSouthernQueenId, HiverRaceRegistry.SouthernQueenId, skipUweLeisureAnim);
+            appended += CopyDonorAnimations(session, HiverRaceRegistry.QueenRetextureDeadhiveQueenId, HiverRaceRegistry.DeadhiveQueenId, skipUweLeisureAnim);
         }
 
         if (appended > 0)
@@ -236,7 +242,7 @@ static class AnimationCollectionPackCompat
         return appended;
     }
 
-    static int CopyDonorAnimations(CompatEditSession session, string donorId, string targetQueenId)
+    static int CopyDonorAnimations(CompatEditSession session, string donorId, string targetQueenId, bool skipUweLeisureAnim)
     {
         if (!session.HasRace(targetQueenId)
             || session.Data.Find(donorId) is not { Type: FcsRecordType.Race } donor
@@ -247,7 +253,9 @@ static class AnimationCollectionPackCompat
 
         int appended = 0;
         foreach (var animRef in donor.GetReferences("animation files")
-                     .Where(static r => !string.IsNullOrEmpty(r.TargetStringId))
+                     .Where(r => !string.IsNullOrEmpty(r.TargetStringId)
+                         && !(skipUweLeisureAnim
+                             && string.Equals(r.TargetStringId, UniversalWastelandExpansionCompat.LeisureAnimationFileId, StringComparison.Ordinal)))
                      .OrderBy(static r => r.TargetStringId, StringComparer.Ordinal))
         {
             if (session.TryAppendReference(

@@ -19,12 +19,14 @@ static class FogmenAcidImmunityPatch
 
     internal static void Bind(SettingsBridge bridge) => _bridge = bridge;
 
+    internal static void Reset() => _bridge = null;
+
     internal static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(typeof(RaceData), nameof(RaceData.ImmuneTo), [typeof(WeatherAffecting)]);
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(RaceData __instance, WeatherAffecting kind, ref bool __result)
+    internal static void Postfix(RaceData __instance, WeatherAffecting kind, ref bool __result)
     {
         if (kind != WeatherAffecting.Acid || _bridge is null)
             return;

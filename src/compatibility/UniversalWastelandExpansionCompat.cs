@@ -67,7 +67,9 @@ static class UniversalWastelandExpansionCompat
         CompatEditSession.HasModHeaderOrFallback(
             data,
             ModFileName,
-            static db => db.Find(FistsHiverWeaponId) is { Type: FcsRecordType.Weapon });
+            static db => db.Find(FistsHiverWeaponId) is { Type: FcsRecordType.Weapon }
+                || db.Find("5007824-Universal Wasteland Expansion.mod") is { Type: FcsRecordType.RaceGroup }
+                || db.Find(UweDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup });
 
     /// <summary>
     /// Data-phase (<c>EditData</c>): propagates enabled UWE Hiver mechanics onto PH vanilla-derived
@@ -90,7 +92,7 @@ static class UniversalWastelandExpansionCompat
         bool useTradeAndFactionHooks = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweTradeAndFactionHooks), defaultValue: true);
         bool extendToExternal = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.ExtendUweMechanicsToExternalHives), defaultValue: false);
 
-        // Register The Southern Hive Exile start when present so StarterHiveResearchPatch grants starter research.
+        // Register The Southern Hive Exile start when present for Hive start tracking.
         if (useTradeAndFactionHooks && session.Data.Find(UweSouthernExileStartId) is { Type: FcsRecordType.NewGameStartoff })
             session.Lineages.RegisterHiveStart(UweSouthernExileStartId);
 
@@ -255,11 +257,10 @@ static class UniversalWastelandExpansionCompat
                 if (!session.HasRace(praeId))
                     continue;
 
-                var edit = session.GetOrEdit(praeId);
                 int current = ReadEffectiveExtraAttackSlots(session, praeId);
                 if (current < 2)
                 {
-                    edit.Ints["extra attack slots"] = 2;
+                    session.GetOrEdit(praeId).Ints["extra attack slots"] = 2;
                     touched++;
                 }
             }
@@ -287,8 +288,11 @@ static class UniversalWastelandExpansionCompat
                 if (!session.HasRace(praeId) || IsNonUweNorthernRace(session, praeId))
                     continue;
 
-                session.GetOrEdit(praeId).Ints["extra attack slots"] = 0;
-                touched++;
+                if (ReadEffectiveExtraAttackSlots(session, praeId) != 0)
+                {
+                    session.GetOrEdit(praeId).Ints["extra attack slots"] = 0;
+                    touched++;
+                }
             }
         }
 
@@ -409,7 +413,7 @@ static class UniversalWastelandExpansionCompat
         }
     }
 
-    static HashSet<string> GetUwePraetorianIds(CompatEditSession session)
+    static List<string> GetUwePraetorianIds(CompatEditSession session)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -424,7 +428,7 @@ static class UniversalWastelandExpansionCompat
         }
         foreach (string id in GetUweExternalByCaste(session, HiveId.Midland, HiveCaste.Praetorian))
             ids.Add(id);
-        return ids;
+        return [.. ids.OrderBy(static id => id, StringComparer.Ordinal)];
     }
 
     static List<string> GetUweManagedRaceIds(CompatEditSession session)
@@ -469,20 +473,6 @@ static class UniversalWastelandExpansionCompat
         && session.Lineages.TryGetSourceModForClone(raceId, out string? srcMod)
         && !string.Equals(srcMod, ModFileName, StringComparison.OrdinalIgnoreCase);
 
-    static int ReadEffectiveExtraAttackSlots(CompatEditSession session, string raceId)
-    {
-        if (session.AddedRecords.TryGetValue(raceId, out var added)
-            && added.Ints.TryGetValue("extra attack slots", out int addedVal))
-        {
-            return addedVal;
-        }
-
-        if (session.PendingEdits.TryGetValue(raceId, out var pending)
-            && pending.Ints.TryGetValue("extra attack slots", out int pendingVal))
-        {
-            return pendingVal;
-        }
-
-        return session.Data.Find(raceId)?.GetInt("extra attack slots", 0) ?? 0;
-    }
+    static int ReadEffectiveExtraAttackSlots(CompatEditSession session, string raceId) =>
+        CompatRaceMechanics.ReadEffectiveInt(session, raceId, "extra attack slots", fallback: 0);
 }

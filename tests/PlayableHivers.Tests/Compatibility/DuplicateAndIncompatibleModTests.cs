@@ -3,11 +3,11 @@ using System.Reflection.Emit;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Meitou.Content;
-using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
 using PlayableHivers.Compatibility;
+using PlayableHivers.Tests.Harness;
 using Xunit;
 
 namespace PlayableHivers.Tests.Compatibility;
@@ -17,6 +17,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// redundant collection patch handling (<c>1910886039</c>), UHM Northern correlation + Titan fallback (<c>22</c>),
 /// and duplicate <c>333-Ultimate Hive Mod.mod</c> Dead Hive group suppression.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class DuplicateAndIncompatibleModTests
 {
     [Fact]
@@ -96,7 +97,7 @@ public sealed class DuplicateAndIncompatibleModTests
     [Fact]
     public void MeitouManifestDeclaresQueenBirthingPortIncompatibleAndLauncherCheckFlagsBothOrders()
     {
-        string modRoot = LocatePlayableHiversRoot();
+        string modRoot = TestFixtures.LocateModRoot();
         var playableHiversManifest = CodeModManifest.Read(Path.Combine(modRoot, ModList.CodeManifestFile));
 
         Assert.Contains(
@@ -168,91 +169,6 @@ public sealed class DuplicateAndIncompatibleModTests
                     n.Contains("QueenBirthing", StringComparison.Ordinal)
                     && n.Contains("playable-hivers", StringComparison.Ordinal));
                 Assert.False(host.Refused.ContainsKey("PlayableHivers"));
-            }
-        }
-        finally
-        {
-            TryDeleteDirectory(tempRoot);
-        }
-    }
-
-    [Fact]
-    public void RealSubscribedQueenBirthingWorkshopFilesRefusedByModHostAndDetectedInDataPhase()
-    {
-        string? workshopRoot = TryLocateSteamWorkshopRoot();
-        string? queenBirthingDir = workshopRoot is null ? null : Path.Combine(workshopRoot, "3844431111");
-        string? queenBirthingModPath = queenBirthingDir is null ? null : Path.Combine(queenBirthingDir, "QueenBirthing.mod");
-        string? queenBirthingManifestPath = queenBirthingDir is null ? null : Path.Combine(queenBirthingDir, ModList.CodeManifestFile);
-        if (queenBirthingModPath is null || queenBirthingManifestPath is null
-            || !File.Exists(queenBirthingModPath) || !File.Exists(queenBirthingManifestPath))
-        {
-            Assert.Skip("Subscribed Steam Workshop item 3844431111 ([Meitou Client] Queen Birthing Port) not present on this machine.");
-        }
-
-        // Verify the real Workshop manifest matches the incompatible ID declared in Playable Hivers' meitou.json.
-        var realPortManifest = CodeModManifest.Read(queenBirthingManifestPath);
-        Assert.Equal("dxseba.queenbirthing", realPortManifest.Id);
-
-        string tempRoot = Directory.CreateTempSubdirectory("ph-qb-real-").FullName;
-        try
-        {
-            var playableHiversMod = StageRealPlayableHiversMod(tempRoot);
-            var realQueenBirthingMod = new ModInfo("QueenBirthing", queenBirthingModPath, ModSource.Workshop);
-
-            // Real ModHost.Prepare order 1: PlayableHivers first -> real QueenBirthing.dll is refused before loading.
-            var hostPhFirst = ModHost.Prepare([playableHiversMod, realQueenBirthingMod]);
-            Assert.False(hostPhFirst.Refused.ContainsKey("PlayableHivers"));
-            Assert.True(hostPhFirst.Refused.TryGetValue("QueenBirthing", out string? qbRefusal));
-            Assert.Contains("incompatible", qbRefusal, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("playable-hivers", qbRefusal, StringComparison.Ordinal);
-            Assert.Contains(hostPhFirst.Notices, n =>
-                n.Contains("QueenBirthing", StringComparison.Ordinal)
-                && n.Contains("playable-hivers", StringComparison.Ordinal));
-
-            // Real ModHost.Prepare order 2: real 3844431111 QueenBirthing.dll first -> PlayableHivers is refused before loading.
-            var hostQbFirst = ModHost.Prepare([realQueenBirthingMod, playableHiversMod]);
-            Assert.False(hostQbFirst.Refused.ContainsKey("QueenBirthing"));
-            Assert.True(hostQbFirst.Refused.TryGetValue("PlayableHivers", out string? phRefusal));
-            Assert.Contains("incompatible", phRefusal, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("dxseba.queenbirthing", phRefusal, StringComparison.Ordinal);
-            Assert.Contains(hostQbFirst.Notices, n =>
-                n.Contains("PlayableHivers", StringComparison.Ordinal)
-                && n.Contains("dxseba.queenbirthing", StringComparison.Ordinal));
-
-            // Real binary FCS files: load actual 3844431111/QueenBirthing.mod (and 3777203526/QueenBirth.mod if subscribed)
-            // into GameDatabase and verify IncompatibleModDetector fires explicit errors + player callouts.
-            string vanillaPath = Path.Combine(tempRoot, "gamedata.base");
-            string phModPath = Path.Combine(tempRoot, "PlayableHivers.mod");
-            FcsWriter.WriteFile(CompatTestHarness.BuildVanillaBase(), vanillaPath);
-            FcsWriter.WriteFile(CompatTestHarness.BuildPlayableHiversStub(), phModPath);
-
-            var loadOrder = new LoadOrder();
-            loadOrder.Entries.Add(new LoadOrderEntry("gamedata.base", vanillaPath));
-            loadOrder.Entries.Add(new LoadOrderEntry("PlayableHivers.mod", phModPath));
-            loadOrder.Entries.Add(new LoadOrderEntry("QueenBirthing.mod", queenBirthingModPath));
-
-            string queenBirthModPath = Path.Combine(workshopRoot!, "3777203526", "QueenBirth.mod");
-            bool hasQueenBirth = File.Exists(queenBirthModPath);
-            if (hasQueenBirth)
-                loadOrder.Entries.Add(new LoadOrderEntry("QueenBirth.mod", queenBirthModPath));
-
-            var db = GameDatabase.Load(loadOrder);
-            var result = CompatTestHarness.RunDataPhase(db);
-            var lineages = HiveLineageRegistry.ForDatabase(db);
-
-            Assert.Contains(result.Errors, e =>
-                e.Contains("QueenBirthing.mod", StringComparison.Ordinal)
-                && e.Contains("3844431111", StringComparison.Ordinal));
-            Assert.Contains(lineages.GetIncompatibleWarnings(), w =>
-                string.Equals(w, IncompatibleModDetector.QueenBirthingPortWarningMessage, StringComparison.Ordinal));
-
-            if (hasQueenBirth)
-            {
-                Assert.Contains(result.Errors, e =>
-                    e.Contains("QueenBirth.mod", StringComparison.Ordinal)
-                    && e.Contains("3777203526", StringComparison.Ordinal));
-                Assert.Contains(lineages.GetIncompatibleWarnings(), w =>
-                    w.Contains("QueenBirth.mod", StringComparison.Ordinal));
             }
         }
         finally
@@ -352,23 +268,9 @@ public sealed class DuplicateAndIncompatibleModTests
         return r;
     }
 
-    static string LocatePlayableHiversRoot()
-    {
-        var current = new DirectoryInfo(AppContext.BaseDirectory);
-        while (current is not null)
-        {
-            if (File.Exists(Path.Combine(current.FullName, ModList.CodeManifestFile)))
-                return current.FullName;
-
-            current = current.Parent;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate Playable Hivers root containing meitou.json.");
-    }
-
     static ModInfo StageRealPlayableHiversMod(string root)
     {
-        string modRoot = LocatePlayableHiversRoot();
+        string modRoot = TestFixtures.LocateModRoot();
         string folder = Directory.CreateDirectory(Path.Combine(root, "PlayableHivers")).FullName;
 
         // PlayableHivers.dll sits in the test host's TRUSTED_PLATFORM_ASSEMBLIES because the test project
@@ -413,6 +315,369 @@ public sealed class DuplicateAndIncompatibleModTests
         return new ModInfo("QueenBirthing", modFilePath, ModSource.Workshop);
     }
 
+    [Fact]
+    public void EditLateDataDuplicateRaceCheckerDoesNotPoisonPlayableRacesCache()
+    {
+        using var harness = new CompatTestHarness();
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        // Simulate a late commit (either EditLateData's own RaceGroup edits committing or a downstream
+        // code mod's EditLateData adding a playable race) AFTER DuplicateRaceChecker ran.
+        // Because PlayableRaces.Of(db) caches permanently without db.Version invalidation,
+        // DuplicateRaceChecker must NEVER call PlayableRaces.Of(session.Data) during EditLateData.
+        const string LateRaceId = "99001-late-mod.mod";
+        var lateRace = MakeRace(LateRaceId, "Late Mod Race", playable: true, isRobot: false, hungerRate: 1.0f, speedMin: 70, speedMax: 110);
+        db.Change(lateRace, "late-mod.mod");
+
+        var westernGroupEdit = new FcsRecord
+        {
+            StringId = CompatTestHarness.WesternHiveGroupId,
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Hive",
+            Flags = 1,
+        };
+        westernGroupEdit.References["races"] = [new FcsReference(LateRaceId, 0, 0, 0)];
+        db.Change(westernGroupEdit, "late-mod.mod");
+
+        var postDataPhaseRaces = PlayableRaces.Of(db)
+            .SelectMany(g => g.Races)
+            .Select(r => r.StringId)
+            .ToHashSet(StringComparer.Ordinal);
+        Assert.Contains(LateRaceId, postDataPhaseRaces);
+    }
+
+    [Fact]
+    public void SimulateEditorReachableRaceIdsDetectsMidGroupSubRaceShadowingTrap()
+    {
+        using var harness = new CompatTestHarness();
+        var file = new FcsFile { Author = "Test", Description = "Shadowing trap", NextId = 10 };
+        file.Records.Add(MakeRace("1-trap.mod", "RaceA", playable: true, isRobot: false, hungerRate: 1f, speedMin: 70, speedMax: 110));
+        file.Records.Add(MakeRace("2-trap.mod", "RaceB", playable: true, isRobot: false, hungerRate: 1f, speedMin: 70, speedMax: 110));
+        file.Records.Add(MakeRace("3-trap.mod", "RaceC", playable: true, isRobot: false, hungerRate: 1f, speedMin: 70, speedMax: 110));
+        file.Records.Add(MakeRace("4-trap.mod", "RaceD", playable: true, isRobot: false, hungerRate: 1f, speedMin: 70, speedMax: 110));
+
+        var g0 = new FcsRecord { StringId = "10-trap.mod", RecordType = FcsRecordType.RaceGroup, Name = "Group0" };
+        g0.References["races"] = [new FcsReference("1-trap.mod", 0, 0, 0), new FcsReference("2-trap.mod", 0, 0, 0)];
+        file.Records.Add(g0);
+
+        var g1 = new FcsRecord { StringId = "11-trap.mod", RecordType = FcsRecordType.RaceGroup, Name = "Group1" };
+        g1.References["races"] =
+        [
+            new FcsReference("3-trap.mod", 0, 0, 0),
+            new FcsReference("1-trap.mod", 0, 0, 0),
+            new FcsReference("4-trap.mod", 0, 0, 0),
+        ];
+        file.Records.Add(g1);
+
+        var db = harness.Load(("trap.mod", file));
+        var groups = PlayableRaces.Of(db);
+        var reachable = WorkshopTestEnvironment.SimulateEditorReachableRaceIds(groups);
+
+        // In real CharacterEditorPanel, stepping SubRaceRight from RaceC lands on RaceA,
+        // and the next SubRaceRight recomputes IndexOf(groups, RaceA) == 0 -> jumps to RaceB,
+        // so RaceD is NEVER reachable via forward RaceRight/SubRaceRight!
+        Assert.DoesNotContain("4-trap.mod", reachable);
+    }
+
+    [Fact]
+    public void DuplicateRaceCheckerIgnoresNonHiverGroupsAndFlagsHiverGroupDuplicates()
+    {
+        using var harness = new CompatTestHarness();
+        var nonHiverMod = new FcsFile { Author = "Unlocker", Description = "Duplicate Fishman", NextId = 10 };
+        nonHiverMod.Records.Add(MakeRace("901-fish.mod", "Alpha Fishman", playable: true, isRobot: false, hungerRate: 1f, speedMin: 70, speedMax: 110));
+        nonHiverMod.Records.Add(MakeRace("902-fish.mod", "Alpha Fishman", playable: true, isRobot: false, hungerRate: 1f, speedMin: 70, speedMax: 110));
+        var fishGroup = new FcsRecord { StringId = "900-fish.mod", RecordType = FcsRecordType.RaceGroup, Name = "Fishman" };
+        fishGroup.References["races"] = [new FcsReference("901-fish.mod", 0, 0, 0), new FcsReference("902-fish.mod", 0, 0, 0)];
+        nonHiverMod.Records.Add(fishGroup);
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            ("fish.mod", nonHiverMod));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+        Assert.DoesNotContain(result.Logs, log => log.Contains("DuplicateRaceChecker", StringComparison.Ordinal));
+
+        // Positive half: a duplicate display name inside a Hiver creation group MUST be flagged.
+        var dupHiverMod = new FcsFile { Author = "BadMod", Description = "Duplicate Hiver name", NextId = 10 };
+        dupHiverMod.Records.Add(MakeRace("950-bad.mod", "Hive Worker Drone", playable: true, isRobot: false, hungerRate: 0.5f, speedMin: 70, speedMax: 120));
+        var westGroupEdit = new FcsRecord { StringId = CompatTestHarness.WesternHiveGroupId, RecordType = FcsRecordType.RaceGroup, Name = "Hive", Flags = 1 };
+        westGroupEdit.References["races"] = [new FcsReference("950-bad.mod", 0, 0, 0)];
+        dupHiverMod.Records.Add(westGroupEdit);
+
+        var dbDup = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            ("bad.mod", dupHiverMod));
+
+        var dupResult = CompatTestHarness.RunDataPhase(dbDup);
+        Assert.Empty(dupResult.Errors);
+        Assert.Contains(dupResult.Logs, log =>
+            log.Contains("DuplicateRaceChecker", StringComparison.Ordinal)
+            && log.Contains("950-bad.mod", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void PraetorianFixResolveFixedBodyPathFallsBackWhenSourceCharWasOverwrittenWithPraetorian4()
+    {
+        using var harness = new CompatTestHarness();
+        var he = new FcsFile { Author = "HE", Description = "HE overrides body", NextId = 10 };
+        var npc = new FcsRecord { StringId = "1535204-Hiver_Expansion.mod", RecordType = FcsRecordType.Character, Name = "Praetorian" };
+        npc.Filenames["body"] = @".\mods\Hiver_Expansion\Character\Bodies\Praetorian4.bod2";
+        he.Records.Add(npc);
+
+        var db = harness.Load(("Hiver_Expansion.mod", he));
+        string resolved = PraetorianFixCompat.ResolveFixedBodyPath(db);
+        Assert.Contains("fixed_prae.bod2", resolved, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void QueenAnimationsEditLateDataRespectsUseUweHiverCosmeticsAndAiOptOut()
+    {
+        using var harness = new CompatTestHarness();
+        var uwe = new FcsFile { Author = "UWE", Description = "UWE Leisure anim on vanilla Queen", NextId = 10 };
+        uwe.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
+        uwe.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.LeisureAnimationFileId, RecordType = FcsRecordType.AnimationFile, Name = "Leisure" });
+        var vanillaQueenEdit = new FcsRecord { StringId = HiverRaceRegistry.VanillaHiveQueenId, RecordType = FcsRecordType.Race, Name = "Hive Queen", Flags = 1 };
+        vanillaQueenEdit.References["animation files"] = [new FcsReference(UniversalWastelandExpansionCompat.LeisureAnimationFileId, 0, 0, 0)];
+        uwe.Records.Add(vanillaQueenEdit);
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("Universal Wasteland Expansion.mod", uwe),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var result = CompatTestHarness.RunDataPhase(
+            db,
+            userSettings: new Dictionary<string, bool>(StringComparer.Ordinal)
+            {
+                [nameof(HiveSettings.UseUweHiverCosmeticsAndAi)] = false,
+            });
+        Assert.Empty(result.Errors);
+
+        var westQueen = db.Find(HiverRaceRegistry.WesternQueenId)!;
+        Assert.DoesNotContain(
+            westQueen.GetReferences("animation files"),
+            r => string.Equals(r.TargetStringId, UniversalWastelandExpansionCompat.LeisureAnimationFileId, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ReconcileHiverHeadAndShirtRulesExcludesExternalQueensFromVanillaHumanShirts()
+    {
+        using var harness = new CompatTestHarness();
+        var darkHive = new FcsFile { Author = "Johnson", Description = "Dark Hive with Human shirt excluding only Worker/Soldier/Prince", NextId = 10 };
+        darkHive.Records.Add(MakeRace("5007275-Dark Hive.mod", "Dark Hive Worker Drone", playable: true, isRobot: false, hungerRate: 0.75f, speedMin: 80, speedMax: 140));
+        darkHive.Records.Add(MakeRace("5007287-Dark Hive.mod", "Dark Hive Queen", playable: false, isRobot: true, hungerRate: 0f, speedMin: 80, speedMax: 135));
+        var darkGroup = new FcsRecord { StringId = "5007277-Dark Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Dark Hive" };
+        darkGroup.References["races"] = [new FcsReference("5007275-Dark Hive.mod", 0, 0, 0)];
+        darkHive.Records.Add(darkGroup);
+
+        // Dark Hive explicitly excluded its Worker from vanilla Human Shirt, forgetting its originally unplayable NPC Queen.
+        var humanShirtEdit = new FcsRecord { StringId = CompatTestHarness.HumanShirtId, RecordType = FcsRecordType.Armour, Name = "Dark Leather Shirt", Flags = 1 };
+        humanShirtEdit.References["races exclude"] = [new FcsReference("5007275-Dark Hive.mod", 0, 0, 0)];
+        darkHive.Records.Add(humanShirtEdit);
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("Dark Hive.mod", darkHive),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        var humanShirt = db.Find(CompatTestHarness.HumanShirtId)!;
+        Assert.Contains(
+            humanShirt.GetReferences("races exclude"),
+            r => string.Equals(r.TargetStringId, "5007287-Dark Hive.mod", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void OrphanCompanionQueenPatchAloneDoesNotMarkParentHiveLoadedOrEnabled()
+    {
+        using var harness = new CompatTestHarness();
+        var orphanPearlQueen = new FcsFile { Author = "Companion", Description = "Orphan Pearl Queen patch", NextId = 10 };
+        orphanPearlQueen.Records.Add(MakeRace("10-Pearl queen patch.mod", "Pearl Hive Queen", playable: true, isRobot: false, hungerRate: 2f, speedMin: 70, speedMax: 120));
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("Pearl queen patch.mod", orphanPearlQueen),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        Assert.False(lineages.IsHiveLoaded(HiveId.Pearl));
+        Assert.False(lineages.IsHiveEnabled(HiveId.Pearl));
+    }
+
+    [Fact]
+    public void DialogueCompatRemovesWesternAndSouthernPraetoriansFromSuppressedPraetorianUnlockerGroup()
+    {
+        using var harness = new CompatTestHarness();
+        var he = CompatTestHarness.BuildHivesExpandedMod();
+        var praeUnlocker = new FcsFile { Author = "Redundant", Description = "Praetorian unlocker", NextId = 10 };
+        var praeGroup = new FcsRecord
+        {
+            StringId = HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId,
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Hive Praetorian",
+        };
+        praeGroup.References["races"] =
+        [
+            new FcsReference(HiverRaceRegistry.WesternPraetorianId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.SouthernPraetorianId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.DeadhivePraetorianId, 0, 0, 0),
+        ];
+        praeUnlocker.Records.Add(praeGroup);
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            ("Hiver_Expansion.mod", he),
+            ("Playable Hive Praetorian Race for Hives Expanded.mod", praeUnlocker));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        var dialogueDb = new Meitou.Data.Gameplay.Dialogue.DialogueDatabase(db);
+        Assert.Equal(
+            dialogueDb.RaceGroupOf(CompatTestHarness.VanillaHiveWorkerId)?.Group,
+            dialogueDb.RaceGroupOf(HiverRaceRegistry.WesternPraetorianId)?.Group);
+        Assert.Equal(
+            dialogueDb.RaceGroupOf(HiverRaceRegistry.SouthernWorkerId)?.Group,
+            dialogueDb.RaceGroupOf(HiverRaceRegistry.SouthernPraetorianId)?.Group);
+        Assert.Equal(
+            dialogueDb.RaceGroupOf(HiverRaceRegistry.DeadhiveWorkerId)?.Group,
+            dialogueDb.RaceGroupOf(HiverRaceRegistry.DeadhivePraetorianId)?.Group);
+    }
+
+    [Fact]
+    public void UweDeadhiveRaceGroupParityHoldsWhenUseUweTradeAndFactionHooksIsOffAndPhLoadsBeforeUwe()
+    {
+        using var harness = new CompatTestHarness();
+        var uwe = new FcsFile { Author = "UWE", Description = "UWE Deadhive group", NextId = 10 };
+        uwe.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
+        var uweDeadGroup = new FcsRecord { StringId = HiveLineageRegistry.UweDeadhiveGroupId, RecordType = FcsRecordType.RaceGroup, Name = "Deadhive" };
+        uweDeadGroup.References["races"] =
+        [
+            new FcsReference(HiverRaceRegistry.DeadhiveWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.DeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.DeadhivePrinceId, 0, 0, 0),
+        ];
+        uwe.Records.Add(uweDeadGroup);
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            ("Universal Wasteland Expansion.mod", uwe));
+
+        var result = CompatTestHarness.RunDataPhase(
+            db,
+            userSettings: new Dictionary<string, bool>(StringComparer.Ordinal)
+            {
+                [nameof(HiveSettings.UseUweTradeAndFactionHooks)] = false,
+            });
+        Assert.Empty(result.Errors);
+
+        var dialogueDb = new Meitou.Data.Gameplay.Dialogue.DialogueDatabase(db);
+        Assert.Equal(
+            dialogueDb.RaceGroupOf(HiverRaceRegistry.DeadhiveWorkerId)?.Group,
+            dialogueDb.RaceGroupOf(HiverRaceRegistry.DeadhiveQueenId)?.Group);
+    }
+
+    [Fact]
+    public void QueenAnimationsEditLateDataSkipsUweLeisureAnimOnQueenRetextureDonorsWhenOptedOut()
+    {
+        using var harness = new CompatTestHarness();
+        var uwe = new FcsFile { Author = "UWE", Description = "UWE Leisure anim", NextId = 10 };
+        uwe.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
+        uwe.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.LeisureAnimationFileId, RecordType = FcsRecordType.AnimationFile, Name = "Leisure" });
+
+        var qr = new FcsFile { Author = "QR", Description = "QR with Leisure anim", NextId = 10 };
+        var qrSouth = MakeRace(HiverRaceRegistry.QueenRetextureSouthernQueenId, "Southern Hive Queen", playable: true, isRobot: false, hungerRate: 1.5f, speedMin: 70, speedMax: 140);
+        qrSouth.References["animation files"] = [new FcsReference(UniversalWastelandExpansionCompat.LeisureAnimationFileId, 0, 0, 0)];
+        qr.Records.Add(qrSouth);
+        var qrDead = MakeRace(HiverRaceRegistry.QueenRetextureDeadhiveQueenId, "Deadhive Queen", playable: true, isRobot: false, hungerRate: 1.5f, speedMin: 70, speedMax: 140);
+        qrDead.References["animation files"] = [new FcsReference(UniversalWastelandExpansionCompat.LeisureAnimationFileId, 0, 0, 0)];
+        qr.Records.Add(qrDead);
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("QueenRetexture.mod", qr),
+            ("Universal Wasteland Expansion.mod", uwe),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var result = CompatTestHarness.RunDataPhase(
+            db,
+            userSettings: new Dictionary<string, bool>(StringComparer.Ordinal)
+            {
+                [nameof(HiveSettings.UseUweHiverCosmeticsAndAi)] = false,
+            });
+        Assert.Empty(result.Errors);
+
+        var southQueen = db.Find(HiverRaceRegistry.SouthernQueenId)!;
+        Assert.DoesNotContain(
+            southQueen.GetReferences("animation files"),
+            r => string.Equals(r.TargetStringId, UniversalWastelandExpansionCompat.LeisureAnimationFileId, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ReconcileHiverHeadAndShirtRulesPreservesOwnModQueenShirtAndPropagatesThirdPartyQueenWhitelist()
+    {
+        using var harness = new CompatTestHarness();
+        var darkHive = new FcsFile { Author = "Johnson", Description = "Dark Hive with own Queen shirt", NextId = 10 };
+        darkHive.Records.Add(MakeRace("5007275-Dark Hive.mod", "Dark Hive Worker Drone", playable: true, isRobot: false, hungerRate: 0.75f, speedMin: 80, speedMax: 140));
+        darkHive.Records.Add(MakeRace("5007287-Dark Hive.mod", "Dark Hive Queen", playable: false, isRobot: true, hungerRate: 0f, speedMin: 80, speedMax: 135));
+        var darkGroup = new FcsRecord { StringId = "5007277-Dark Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Dark Hive" };
+        darkGroup.References["races"] = [new FcsReference("5007275-Dark Hive.mod", 0, 0, 0)];
+        darkHive.Records.Add(darkGroup);
+
+        // 1. Dark Hive authors its OWN Queen-only shirt (slot 8) excluding vanilla Hivers + Dark Worker (leaving Dark Queen allowed).
+        var ownQueenShirt = new FcsRecord { StringId = "5099001-Dark Hive.mod", RecordType = FcsRecordType.Armour, Name = "Dark Queen Mantle" };
+        ownQueenShirt.Ints["slot"] = 8;
+        ownQueenShirt.References["races exclude"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+            new FcsReference("5007275-Dark Hive.mod", 0, 0, 0),
+        ];
+        darkHive.Records.Add(ownQueenShirt);
+
+        // 2. Third-party mod (outside EquipmentCompat.s_casteTemplateAllowedMods) defines a Hiver shirt whitelisting vanilla Hivers + vanilla Queen (57335).
+        var thirdParty = new FcsFile { Author = "Custom", Description = "Third-party Hiver shirt", NextId = 10 };
+        var customHiverShirt = new FcsRecord { StringId = "77001-CustomShirts.mod", RecordType = FcsRecordType.Armour, Name = "Universal Hiver Tunic" };
+        customHiverShirt.Ints["slot"] = 8;
+        customHiverShirt.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0),
+        ];
+        thirdParty.Records.Add(customHiverShirt);
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("Dark Hive.mod", darkHive),
+            ("CustomShirts.mod", thirdParty),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        var darkQueen = db.Find("5007287-Dark Hive.mod")!;
+        Assert.True(Meitou.Data.Gameplay.RaceLimiter.Allows(db.Find("5099001-Dark Hive.mod")!, darkQueen));
+        Assert.True(Meitou.Data.Gameplay.RaceLimiter.Allows(db.Find("77001-CustomShirts.mod")!, darkQueen));
+    }
+
     static void EmitEmptyIModAssembly(string destinationPath, string assemblyName, string typeName)
     {
         var assemblyBuilder = new PersistedAssemblyBuilder(new AssemblyName(assemblyName), typeof(object).Assembly);
@@ -434,42 +699,6 @@ public sealed class DuplicateAndIncompatibleModTests
 
         typeBuilder.CreateType();
         assemblyBuilder.Save(destinationPath);
-    }
-
-    static string? TryLocateSteamWorkshopRoot()
-    {
-        string? envDir = Environment.GetEnvironmentVariable("KENSHI_WORKSHOP_DIR");
-        if (!string.IsNullOrWhiteSpace(envDir) && Directory.Exists(envDir))
-            return envDir;
-
-        string? kenshiPath = Environment.GetEnvironmentVariable("KENSHI_PATH");
-        if (!string.IsNullOrWhiteSpace(kenshiPath))
-        {
-            string? steamapps = Directory.GetParent(kenshiPath)?.Parent?.FullName;
-            if (steamapps is not null)
-            {
-                string candidate = Path.Combine(steamapps, "workshop", "content", "233860");
-                if (Directory.Exists(candidate))
-                    return candidate;
-            }
-        }
-
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (!string.IsNullOrWhiteSpace(home))
-        {
-            string[] candidates =
-            [
-                Path.Combine(home, ".local", "share", "Steam", "steamapps", "workshop", "content", "233860"),
-                Path.Combine(home, ".steam", "steam", "steamapps", "workshop", "content", "233860"),
-            ];
-            foreach (string candidate in candidates)
-            {
-                if (Directory.Exists(candidate))
-                    return candidate;
-            }
-        }
-
-        return null;
     }
 
     static void TryDeleteDirectory(string path)

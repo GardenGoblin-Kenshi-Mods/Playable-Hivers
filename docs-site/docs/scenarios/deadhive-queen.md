@@ -15,7 +15,7 @@ description: Supported Fog Islands custom start featuring a Deadhive Queen, vete
 | **Starting Cats** | `0` |
 | **Starting squad (5 characters)** | 1 **Deadhive Queen** (combat/attribute stats around `14`), 1 **Deadhive Soldier** (stats around `33`), 3 **Deadhive Workers** (untouched base stats) |
 | **Selectable races** | All 4 native Deadhive castes (`Deadhive Worker`, `Deadhive Soldier`, `Deadhive Prince`, `Deadhive Queen`) |
-| **Starter research** | Default Start, Small House (Storm House), and **Hive Buildings** (when **Starter Hive Buildings research** is On) |
+| **Starter research** | **Hive Buildings** (when **Starter Hive Buildings research** is On and your starting party includes a Hiver; normal vanilla default start applies) |
 
 ## Default ruleset in play
 
@@ -25,7 +25,7 @@ Out of the box, Playable Hivers configures **Deadhive** with a distinct survival
 - **Consume corpses = On & Feed on incapacitated = On:** Your brood feeds on fallen enemies, downed wanderers, and restrained captives instead of relying on farms or bakeries. See [Predatory Feeding](../mechanics/predatory-feeding.md).
 - **50% Queen birth hunger costs & 300 s newborn KO:** Your Queen births Workers for `50` hunger, Soldiers for `90`, and Princes/Queens for `115`, letting you replace losses quickly if you keep your Queen fed. See [Hive Birth & Reproduction](../mechanics/hive-birth.md).
 - **NPC Hives recognize matching player Hivers = On & Allow NPC Hive recruitment = On:** Unprovoked wild Fogmen patrols treat your Deadhive brood as kin (sparing your Deadhive characters without sparing non-Deadhive squadmates), and your Queen (or any Deadhive Prince) can recruit roaming Fogmen with `/WREE/! (recruit)`.
-- **Acid immunity = On & Consume raw foods = On:** Protects you in acid zones and lets you eat raw meat and teeth.
+- **Acid immunity = On & Consume all raw foods = On:** Protects you in acid zones and lets you eat raw meat and teeth.
 
 ## Recommended optional settings for different flavors
 
@@ -55,6 +55,6 @@ All tweaks below apply **live midgame** via [Settings Reference](../settings/ref
 | **Starting Cats** | `0` |
 | **Starting squad (4 characters)** | 1 **Deadhive Prince** (leader) + 3 **Deadhive Workers** |
 | **Selectable races** | All 4 native Deadhive castes (`Deadhive Worker`, `Deadhive Soldier`, `Deadhive Prince`, `Deadhive Queen`) |
-| **Starter research** | Default Start, Small House (Storm House), and **Hive Buildings** (when **Starter Hive Buildings research** is On) |
+| **Starter research** | **Hive Buildings** (when **Starter Hive Buildings research** is On and your starting party includes a Hiver; normal vanilla default start applies) |
 
 Because **Fog Prince** is not a Queen start, it remains available even when **Races → Playable Queens** is **Off**, while your Prince can still recruit roaming wild Fogmen directly via `/WREE/! (recruit)` whenever **Hive Factions → Allow NPC Hive recruitment** is **On**.

@@ -15,29 +15,45 @@ namespace PlayableHivers;
 static class FogmenCaptiveSpareRuntime
 {
     static SettingsBridge? _bridge;
+    static PopulationData? _populationData;
 
     internal static SettingsBridge? Bridge => _bridge;
 
-    internal static void Bind(SettingsBridge bridge) => _bridge = bridge;
-
-    static readonly Dictionary<Type, FieldInfo?> s_populationFields = [];
-    static readonly Lock s_fieldSync = new();
-
-    internal static FactionRelations? RelationsOf(object system)
+    internal static void Bind(SettingsBridge bridge, PopulationData? populationData = null)
     {
-        var type = system.GetType();
-        FieldInfo? field;
-        lock (s_fieldSync)
-        {
-            if (!s_populationFields.TryGetValue(type, out field))
-            {
-                const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-                field = type.GetFields(flags).FirstOrDefault(candidate => candidate.FieldType == typeof(PopulationData));
-                s_populationFields[type] = field;
-            }
-        }
+        _bridge = bridge;
+        _populationData = populationData;
+    }
 
-        return field?.GetValue(system) is PopulationData data ? data.Relations : null;
+    internal static void Reset()
+    {
+        _bridge = null;
+        _populationData = null;
+    }
+
+    internal static FactionRelations? ResolveRelations(World world) =>
+        (world.SystemOf<PopulationSystem>()?.Data ?? _populationData)?.Relations;
+
+    internal static bool ShouldSpareBody(World world, CharacterCold eaterCold, int bodySlot)
+    {
+        if (bodySlot < 0)
+            return false;
+
+        var bridge = _bridge;
+        if (bridge is null || !bridge.LiveNpcDeadhiveRecognizePlayerDeadhive())
+            return false;
+
+        var characters = world.Characters;
+        if (bodySlot >= characters.Next.Length)
+            return false;
+
+        var relations = ResolveRelations(world);
+        if (!FogmenAggroPolicy.TryGetNpcHive(relations, eaterCold, out var eaterHive))
+            return false;
+
+        CharacterCold? bodyCold = characters.Cold(bodySlot);
+        return FogmenAggroPolicy.TryGetPlayerFactionHive(world, bodyCold, out var bodyHive)
+            && bodyHive == eaterHive;
     }
 }
 
@@ -48,9 +64,9 @@ static class FogmenKidnapSparePatch
     internal static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(typeof(KidnapSystem), nameof(KidnapSystem.IsVictim), [typeof(World), typeof(int), typeof(int)]);
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(KidnapSystem __instance, World world, int slot, int faction, ref bool __result)
+    internal static void Postfix(World world, int slot, int faction, ref bool __result)
     {
         if (!__result)
             return;
@@ -67,7 +83,7 @@ static class FogmenKidnapSparePatch
         if (!FogmenAggroPolicy.TryGetPlayerFactionHive(world, victimCold, out var victimHive))
             return;
 
-        var relations = FogmenCaptiveSpareRuntime.RelationsOf(__instance);
+        var relations = FogmenCaptiveSpareRuntime.ResolveRelations(world);
         if (HiveLineageRegistry.TryGetNpcHive(relations, faction, raceId: null, out var kidnapperHive)
             && kidnapperHive == victimHive)
         {
@@ -83,30 +99,11 @@ static class FogmenBodyEatSparePatch
     internal static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(typeof(CaptiveSystem), "BodyToEat", [typeof(World), typeof(int), typeof(CharacterCold), typeof(bool)]);
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(CaptiveSystem __instance, World world, CharacterCold cold, ref int __result)
+    internal static void Postfix(World world, CharacterCold cold, ref int __result)
     {
-        if (__result < 0)
-            return;
-
-        var bridge = FogmenCaptiveSpareRuntime.Bridge;
-        if (bridge is null || !bridge.LiveNpcDeadhiveRecognizePlayerDeadhive())
-            return;
-
-        var characters = world.Characters;
-        if (__result >= characters.Next.Length)
-            return;
-
-        var relations = FogmenCaptiveSpareRuntime.RelationsOf(__instance);
-        if (!FogmenAggroPolicy.TryGetNpcHive(relations, cold, out var eaterHive))
-            return;
-
-        CharacterCold? bodyCold = characters.Cold(__result);
-        if (FogmenAggroPolicy.TryGetPlayerFactionHive(world, bodyCold, out var bodyHive)
-            && bodyHive == eaterHive)
-        {
+        if (FogmenCaptiveSpareRuntime.ShouldSpareBody(world, cold, __result))
             __result = -1;
-        }
     }
 }

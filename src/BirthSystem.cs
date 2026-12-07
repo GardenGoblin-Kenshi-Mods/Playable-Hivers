@@ -9,8 +9,46 @@ using Meitou.Simulation.Population;
 namespace PlayableHivers;
 
 /// <summary>
-/// Thread-safe bridge publishing per-Queen birth cooldown timestamps from <see cref="BirthSystem"/> (simulation thread)
-/// to <see cref="QueenBirthUi"/> (host UI thread) without touching <see cref="World"/> off-thread.
+/// Immutable per-tick snapshot extra published via <see cref="ISnapshotSource"/> carrying per-Queen birth
+/// cooldown timestamps from <see cref="BirthSystem"/> to <see cref="QueenBirthUi"/> lock-free.
+/// </summary>
+public sealed class BirthCooldownSnapshot
+{
+    readonly double _currentGameHours;
+    readonly IReadOnlyDictionary<CharacterId, double> _lastBirthGameHoursByCharacter;
+
+    internal BirthCooldownSnapshot(double currentGameHours, IReadOnlyDictionary<CharacterId, double> lastBirthGameHoursByCharacter)
+    {
+        _currentGameHours = currentGameHours;
+        _lastBirthGameHoursByCharacter = lastBirthGameHoursByCharacter;
+    }
+
+    /// <summary>
+    /// Computes remaining cooldown hours for <paramref name="queenId"/> under live <paramref name="cooldownHours"/>.
+    /// Returns <c>true</c> only when the Queen must still wait before giving birth again.
+    /// </summary>
+    public bool TryGetRemainingHours(CharacterId queenId, int cooldownHours, out double remainingHours)
+    {
+        remainingHours = 0d;
+        if (cooldownHours <= 0 || queenId.IsNone)
+            return false;
+
+        if (!_lastBirthGameHoursByCharacter.TryGetValue(queenId, out double lastBirthHours))
+            return false;
+
+        double elapsedHours = _currentGameHours - lastBirthHours;
+        if (elapsedHours < 0d || elapsedHours >= cooldownHours)
+            return false;
+
+        remainingHours = cooldownHours - elapsedHours;
+        return remainingHours > 0d;
+    }
+}
+
+/// <summary>
+/// Optional thread-safe cooldown tracker kept for direct unit tests that instantiate <see cref="QueenBirthUi"/>
+/// without a published <see cref="WorldSnapshot"/>. Production uses <see cref="BirthCooldownSnapshot"/> via
+/// <see cref="ISnapshotSource"/>.
 /// </summary>
 public sealed class BirthCooldownTracker
 {
@@ -69,7 +107,7 @@ public sealed class BirthCooldownTracker
     }
 }
 
-public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSaveData
+public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSaveData, IPausedCommandHandler, ISnapshotSource
 {
     const uint SaveMagic = 0x50484231; // "PHB1"
     const int SaveFormatVersion = 1;
@@ -160,6 +198,29 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
 
         PruneExpiredCooldowns(world);
         _cooldowns?.Sync(world, _lastBirthGameHours);
+    }
+
+    /// <summary>
+    /// Implements <see cref="ISnapshotSource.Publish"/>: publishes an immutable <see cref="BirthCooldownSnapshot"/>
+    /// into <see cref="WorldSnapshot.Extras"/> whenever at least one Queen has an active birth timestamp.
+    /// </summary>
+    public object? Publish(World world)
+    {
+        if (_lastBirthGameHours.Count == 0 || _settings.LiveBirthCooldownHours() <= 0)
+            return null;
+
+        Dictionary<CharacterId, double>? byCharacter = null;
+        foreach (var (lastingId, lastHours) in _lastBirthGameHours)
+        {
+            var characterId = world.LastingIds.Find(lastingId);
+            if (characterId.IsNone)
+                continue;
+
+            byCharacter ??= [];
+            byCharacter[characterId] = lastHours;
+        }
+
+        return byCharacter is null ? null : new BirthCooldownSnapshot(world.GameHours, byCharacter);
     }
 
     public void Hash(ref StateHasher hasher)

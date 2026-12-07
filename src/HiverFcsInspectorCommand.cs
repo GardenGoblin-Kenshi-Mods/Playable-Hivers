@@ -504,7 +504,7 @@ internal static class HiverFcsInspectorCommand
 
         writer.WriteStartObject("floats");
         foreach (var pair in record.Floats.OrderBy(static item => item.Key, StringComparer.Ordinal))
-            writer.WriteNumber(pair.Key, pair.Value);
+            WriteFiniteNumber(writer, pair.Key, pair.Value);
         writer.WriteEndObject();
 
         writer.WriteStartObject("ints");
@@ -547,17 +547,17 @@ internal static class HiverFcsInspectorCommand
         {
             var raceData = RaceData.From(record, database);
             writer.WriteStartObject("raceData");
-            writer.WriteNumber("healRate", raceData.HealRate);
-            writer.WriteNumber("bleedRate", raceData.BleedRate);
-            writer.WriteNumber("hungerRate", raceData.HungerRate);
-            writer.WriteNumber("minBlood", raceData.MinBlood);
-            writer.WriteNumber("maxBlood", raceData.MaxBlood);
+            WriteFiniteNumber(writer, "healRate", raceData.HealRate);
+            WriteFiniteNumber(writer, "bleedRate", raceData.BleedRate);
+            WriteFiniteNumber(writer, "hungerRate", raceData.HungerRate);
+            WriteFiniteNumber(writer, "minBlood", raceData.MinBlood);
+            WriteFiniteNumber(writer, "maxBlood", raceData.MaxBlood);
             writer.WriteNumber("speedMinSkill", raceData.SpeedMinSkill);
             writer.WriteNumber("speedMaxSkill", raceData.SpeedMaxSkill);
-            writer.WriteNumber("walkSpeed", raceData.WalkSpeed);
-            writer.WriteNumber("swimSpeedMult", raceData.SwimSpeedMult);
-            writer.WriteNumber("visionRangeMult", raceData.VisionRangeMult);
-            writer.WriteNumber("combatMoveSpeedMult", raceData.CombatMoveSpeedMult);
+            WriteFiniteNumber(writer, "walkSpeed", raceData.WalkSpeed);
+            WriteFiniteNumber(writer, "swimSpeedMult", raceData.SwimSpeedMult);
+            WriteFiniteNumber(writer, "visionRangeMult", raceData.VisionRangeMult);
+            WriteFiniteNumber(writer, "combatMoveSpeedMult", raceData.CombatMoveSpeedMult);
             writer.WriteBoolean("isRobot", raceData.IsRobot);
             writer.WriteBoolean("noHats", raceData.NoHats);
             writer.WriteBoolean("noShirts", raceData.NoShirts);
@@ -630,6 +630,14 @@ internal static class HiverFcsInspectorCommand
     {
         int percent = (int)MathF.Round((multiplier - 1f) * 100f);
         return percent == 0 ? "0%" : FormattableString.Invariant($"{percent:+0;-0}%");
+    }
+
+    static void WriteFiniteNumber(Utf8JsonWriter writer, string propertyName, float value)
+    {
+        if (float.IsFinite(value))
+            writer.WriteNumber(propertyName, value);
+        else
+            writer.WriteNull(propertyName);
     }
 
     static ParsedArguments ParseArguments(IReadOnlyList<string> arguments)

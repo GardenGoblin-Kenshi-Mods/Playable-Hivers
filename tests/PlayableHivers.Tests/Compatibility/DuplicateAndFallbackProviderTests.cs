@@ -14,6 +14,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// natural armour JHM &lt;-&gt; UHM, Deadhive/Praetorian shirt unlocks, Human Teeth diet Unlocked Subraces &lt;-&gt; UWE,
 /// 5-way race unlockers, and Dark Hive Hives Expanded armor compatibility).
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class DuplicateAndFallbackProviderTests
 {
     const string NorthernStandaloneGroupId = "10-Northern Hive Race.mod";
@@ -99,7 +100,7 @@ public sealed class DuplicateAndFallbackProviderTests
         Assert.True(HivesExpanded.IsPresent(db));
         Assert.DoesNotContain(result.Logs, l => l.Contains("duplicate creation race name", StringComparison.Ordinal));
 
-        // All 3 Praetorian clones (68-70) and birth-spawn characters (71-73) exist in every configuration.
+        // All 3 direct Hives Expanded Praetorians and birth-spawn characters (71-73) exist in every configuration.
         foreach (string praeId in new[]
         {
             HiverRaceRegistry.WesternPraetorianId,
@@ -517,21 +518,38 @@ public sealed class DuplicateAndFallbackProviderTests
         var result = CompatTestHarness.RunDataPhase(db, userSettings: settings, cleanBase: cleanBase);
         Assert.Empty(result.Errors);
 
-        int expectedSouth = southernRawFoods ? 1 : 0;
-        int expectedDead = deadhiveRawFoods ? 1 : 0;
+        // When ConsumeRawFoods is On, Playable Hivers adds Human Teeth + Grand Fish onto all castes (including Queens).
+        // When Off, Playable Hivers leaves pure FCS special food untouched (Queens have no Human Teeth / Grand Fish in FCS,
+        // while UWE/UnlockedSubraces FCS edits on Workers/Soldiers/Princes remain respected according to load order).
+        int expectedSouthQueen = southernRawFoods ? 1 : 0;
+        int expectedDeadQueen = deadhiveRawFoods ? 1 : 0;
 
-        foreach (string southId in new[] { HiverRaceRegistry.SouthernWorkerId, HiverRaceRegistry.SouthernSoldierId, HiverRaceRegistry.SouthernPrinceId })
+        Assert.Equal(expectedSouthQueen, CountReferences(db.Find(HiverRaceRegistry.SouthernQueenId)!, "special food", CompatTestHarness.HumanTeethId));
+        if (includeUwe)
+            Assert.Equal(expectedSouthQueen, CountReferences(db.Find(HiverRaceRegistry.SouthernQueenId)!, "special food", CompatRaceMechanics.GrandFishId));
+
+        Assert.Equal(expectedDeadQueen, CountReferences(db.Find(HiverRaceRegistry.DeadhiveQueenId)!, "special food", CompatTestHarness.HumanTeethId));
+        if (includeUwe)
+            Assert.Equal(expectedDeadQueen, CountReferences(db.Find(HiverRaceRegistry.DeadhiveQueenId)!, "special food", CompatRaceMechanics.GrandFishId));
+
+        if (southernRawFoods)
         {
-            Assert.Equal(expectedSouth, CountReferences(db.Find(southId)!, "special food", CompatTestHarness.HumanTeethId));
-            if (includeUwe)
-                Assert.Equal(expectedSouth, CountReferences(db.Find(southId)!, "special food", CompatRaceMechanics.GrandFishId));
+            foreach (string southId in new[] { HiverRaceRegistry.SouthernWorkerId, HiverRaceRegistry.SouthernSoldierId, HiverRaceRegistry.SouthernPrinceId })
+            {
+                Assert.Equal(1, CountReferences(db.Find(southId)!, "special food", CompatTestHarness.HumanTeethId));
+                if (includeUwe)
+                    Assert.Equal(1, CountReferences(db.Find(southId)!, "special food", CompatRaceMechanics.GrandFishId));
+            }
         }
 
-        foreach (string deadId in new[] { HiverRaceRegistry.DeadhiveWorkerId, HiverRaceRegistry.DeadhiveSoldierId, HiverRaceRegistry.DeadhivePrinceId })
+        if (deadhiveRawFoods)
         {
-            Assert.Equal(expectedDead, CountReferences(db.Find(deadId)!, "special food", CompatTestHarness.HumanTeethId));
-            if (includeUwe)
-                Assert.Equal(expectedDead, CountReferences(db.Find(deadId)!, "special food", CompatRaceMechanics.GrandFishId));
+            foreach (string deadId in new[] { HiverRaceRegistry.DeadhiveWorkerId, HiverRaceRegistry.DeadhiveSoldierId, HiverRaceRegistry.DeadhivePrinceId })
+            {
+                Assert.Equal(1, CountReferences(db.Find(deadId)!, "special food", CompatTestHarness.HumanTeethId));
+                if (includeUwe)
+                    Assert.Equal(1, CountReferences(db.Find(deadId)!, "special food", CompatRaceMechanics.GrandFishId));
+            }
         }
     }
 

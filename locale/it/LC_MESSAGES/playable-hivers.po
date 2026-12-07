@@ -31,11 +31,11 @@ msgstr "Progetti"
 msgid "Sell Hive Buildings blueprint"
 msgstr "Vendi progetto Edifici dell'Alveare"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "Se attivo, un raro progetto Edifici dell'Alveare (tutte le abitazioni e gli arredi dell'alveare) può comparire nei negozi cittadini di tecnologia, avventura o costruzione e in alcune carovane dell'Alveare. Disattivo per impostazione predefinita. Influisce solo sugli inventari nuovi o aggiornati."
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Se attivo (predefinito), un raro progetto Edifici dell'Alveare (tutte le abitazioni e gli arredi dell'alveare) può comparire nei negozi cittadini di tecnologia, avventura o costruzione e in alcune carovane dell'Alveare. Influisce solo sugli inventari nuovi o aggiornati."
 
-msgid "Hive Buildings blueprint weight"
-msgstr "Peso del progetto Edifici dell'Alveare"
+msgid "Hive Buildings blueprint rarity"
+msgstr "Rarità del progetto Edifici dell'Alveare"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "Moltiplicatore del peso di comparsa del progetto Edifici dell'Alveare presso mercanti cittadini e carovane (0,25–5,0×, predefinito 1,0×). Influisce subito sugli inventari nuovi o aggiornati."
@@ -301,8 +301,8 @@ msgstr "Scacciata dalla tua covata con un solo drone al seguito e abbandonata ne
 msgid "Exiled Troupe"
 msgstr "Compagnia esiliata"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "Tre reietti dell'Alveare — Operaio, Drone soldato e Principe — abbandonati a mettere insieme una nuova covata nelle terre desolate. È selezionabile qualsiasi forma di Alveare, Alveare Meridionale o Alveare Morto (anche bambini con Kenshi Kids e il ponte caricati)."
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "Tre reietti dell'Alveare — Operaio, Drone soldato e Principe — abbandonati a mettere insieme una nuova covata nelle terre desolate."
 
 msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
 msgstr "Regina dell'Alveare Morto, Soldato dell'Alveare Morto e tre Operai dell'Alveare Morto con partenza nelle Isole della Nebbia."
@@ -465,8 +465,8 @@ msgstr "L'Alveare Occidentale commercia con questo Alveare"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "Se disattivato (predefinito), i mercanti e i negozi di robotica dell'Alveare Occidentale respingono questo Alveare come Senza-Alveare. Se attivo, commerciano normalmente riconoscendolo come Alveare. Si applica subito."
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "Se attivo (predefinito), gli inizi dell'Alveare partono con la ricerca Edifici dell'Alveare sbloccata. Se disattivato, iniziano senza di essa per la normale progressione tramite progetti. Si applica subito alle nuove partite."
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "Se attivo (predefinito), ogni nuova partita il cui gruppo iniziale include almeno un Alveariano inizia con la ricerca Edifici dell'Alveare sbloccata (inclusi gli inizi non Alveariani come Nessuno o Vagabondo). Se disattivato, non viene concessa alcuna ricerca iniziale Edifici dell'Alveare per progredire tramite progetti. Si applica subito alle nuove partite."
 
 msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
 msgstr "Se attivo (predefinito), Playable Hivers integra direttamente questa mod Alveare esterna con pieno supporto a parti della Regina, dialoghi, equipaggiamento e comportamenti per Alveare. Se disattivato, le razze di questa mod restano intatte (i personaggi salvati vengono ripristinati correttamente). Richiede il riavvio."
@@ -492,11 +492,11 @@ msgstr "Se attivo (predefinito), i neonati iniziano incoscienti per la durata di
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "Se attivo (predefinito), gli Alveari giocabili di questo Alveare sono immuni a pioggia acida, acqua acida e terreno acido. Se disattivato, subiscono il normale danno da acido. Si applica subito."
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "Consuma cibi crudi (carne, denti, pesce)"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "Consuma tutti i cibi crudi (carne, denti, pesce)"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "Quando attiva (predefinito), gli Alveariani giocabili di questo Alveare possono mangiare cibi crudi (Carne cruda, Carne cruda marcia, Denti umani, pesce crudo di UWE/mod come Pesce grande e Pesce sottile e qualsiasi altro cibo speciale crudo aggiunto da mod). Quando disattiva, i cibi crudi vengono rimossi dalla dieta giocabile di questo Alveare. Richiede il riavvio del gioco."
+msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
+msgstr "Quando attiva (predefinito), aggiunge tutti i cibi speciali crudi come fonti commestibili per questo Alveare (Carne cruda, Carne cruda marcia, Denti umani, pesce crudo di UWE/mod come Pesce grande e Pesce sottile e qualsiasi altro cibo speciale crudo aggiunto da mod) invece della sola dieta base di Carne cruda/FCS di ciascuna razza. Quando disattiva, lascia invariati i cibi speciali FCS predefiniti di ciascuna razza in base al tuo ordine di caricamento (incluse le modifiche FCS standardizzate di Playable Hivers e i valori predefiniti delle razze Alveare compatibili delle mod). Richiede il riavvio del gioco."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Se attivo (predefinito), le Regine giocabili di tutti gli Alveari abilitati sono selezionabili nella creazione del personaggio e compaiono gli inizi Regina (Regina Esiliata, Regina dell'Alveare Morto). Se disattivato, vengono nascoste senza influenzare Regine o parti nei salvataggi. Si applica subito."

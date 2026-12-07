@@ -17,9 +17,9 @@ using Xunit;
 namespace PlayableHivers.Tests;
 
 /// <summary>
-/// Verifies Issue #3 configurable settings: Playable Queens live race/start filtering, custom start toggle,
-/// starter Hive Buildings research toggle, vendor blueprint weight scaling, raw-meat diet toggle, and
-/// Birth toggles/durations/hunger/cooldowns with save/load persistence and determinism.
+/// Verifies configurable Hive settings: Playable Queens live race/start filtering, custom start toggle,
+/// starter Hive Buildings research toggle, vendor blueprint weight scaling, and Birth toggles/durations/
+/// hunger/cooldowns with save/load persistence and determinism.
 /// </summary>
 [Collection("HarmonyTests")]
 public sealed class HiveSettingsAndCreationTests
@@ -31,8 +31,6 @@ public sealed class HiveSettingsAndCreationTests
     const string SouthernWorkerId = "57772-Newwworld.mod";
     const string FogWorkerId = "42027-rebirth.mod";
     const string HiveExileStartId = "1533657-rebirth.mod";
-    const string RawMeatId = "42243-rebirth.mod";
-    const string FoulRawMeatId = "50567-rebirth.mod";
 
     [Fact]
     public void MeitouModSettingsGroupRegistersAllHiveSettingsIncludingFeedingSpeed()
@@ -86,6 +84,9 @@ public sealed class HiveSettingsAndCreationTests
         Assert.True(settings.PlayableHivesExpandedPraetorians);
         Assert.True(settings.AllowHivesExpandedPraetorianBirths);
         Assert.Equal(230, settings.HivesExpandedPraetorianBirthHungerCost);
+        Assert.True(settings.SellHiveBuildingBlueprints);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.SellHiveBuildingBlueprints) && s.SubGroup == "Blueprints" && s.Visible);
+        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.HiveBlueprintWeightMultiplier) && s.Label == "Hive Buildings blueprint rarity" && s.SubGroup == "Blueprints" && s.Visible);
     }
 
     [Fact]
@@ -94,14 +95,11 @@ public sealed class HiveSettingsAndCreationTests
         var db = BuildCreationDatabase();
         var settings = new HiveSettings();
         var bridge = new SettingsBridge(settings);
+        using var patches = new HarmonyTestScope("ph-creation-test");
         HiveCreationAndStartsRuntime.Bind(bridge);
+        patches.Patch(PlayableQueensRaceFilterPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(PlayableQueensRaceFilterPatch), "Postfix"));
+        patches.Patch(HiveStartsFilterPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(HiveStartsFilterPatch), "Postfix"));
 
-        var harmony = new Harmony($"ph-creation-test-{Guid.NewGuid():N}");
-        harmony.Patch(PlayableQueensRaceFilterPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(PlayableQueensRaceFilterPatch), "Postfix"));
-        harmony.Patch(HiveStartsFilterPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(HiveStartsFilterPatch), "Postfix"));
-        harmony.Patch(StarterHiveResearchPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(StarterHiveResearchPatch), "Postfix"));
-
-        try
         {
             // Defaults (all On): all 3 Queens selectable, all starts present, Hive Buildings unlocked.
             var allRacesOn = PlayableRaces.Of(db).SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
@@ -109,12 +107,34 @@ public sealed class HiveSettingsAndCreationTests
             Assert.Contains(SouthernQueenId, allRacesOn);
             Assert.Contains(FogQueenId, allRacesOn);
 
-            var startsAllOn = NewGameStart.LoadAll(db).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+            var startsAllOn = NewGameStart.LoadAll(db).Select(s => s.Id).ToList();
             Assert.Contains(HiveCreationAndStartsRuntime.ExiledQueenStartId, startsAllOn);
             Assert.Contains(HiveCreationAndStartsRuntime.ExiledTroupeStartId, startsAllOn);
             Assert.Contains(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, startsAllOn);
             Assert.Contains(HiveCreationAndStartsRuntime.FogPrinceStartId, startsAllOn);
             Assert.Contains(HiveExileStartId, startsAllOn);
+            Assert.True(
+                startsAllOn.IndexOf(HiveCreationAndStartsRuntime.ExiledTroupeStartId)
+                < startsAllOn.IndexOf(HiveCreationAndStartsRuntime.ExiledQueenStartId),
+                "Exiled Troupe should appear before Exiled Queen in NewGameStart.LoadAll.");
+            Assert.True(
+                startsAllOn.IndexOf(HiveCreationAndStartsRuntime.FogPrinceStartId)
+                < startsAllOn.IndexOf(HiveCreationAndStartsRuntime.DeadhiveQueenStartId),
+                "Fog Prince should appear before Deadhive Queen in NewGameStart.LoadAll.");
+
+            // Static PlayableHivers.mod record emission also places Troupe before Queen and Fog Prince before Deadhive Queen.
+            var builtStartIds = PlayableHivers.Packaging.PlayableHiversModBuilder.Build().Records
+                .Where(static r => r.RecordType == FcsRecordType.NewGameStartoff)
+                .Select(static r => r.StringId)
+                .ToList();
+            Assert.True(
+                builtStartIds.IndexOf(HiveCreationAndStartsRuntime.ExiledTroupeStartId)
+                < builtStartIds.IndexOf(HiveCreationAndStartsRuntime.ExiledQueenStartId),
+                "PlayableHivers.mod should emit Exiled Troupe before Exiled Queen.");
+            Assert.True(
+                builtStartIds.IndexOf(HiveCreationAndStartsRuntime.FogPrinceStartId)
+                < builtStartIds.IndexOf(HiveCreationAndStartsRuntime.DeadhiveQueenStartId),
+                "PlayableHivers.mod should emit Fog Prince before Deadhive Queen.");
 
             // Playable Queens Off (live): all 3 Queens removed from PlayableRaces.Of and Of(db, forceRace),
             // and Queen starts (Exiled Queen & Fogmen Queen) hidden while Exiled Troupe & The Hive Exile stay.
@@ -151,19 +171,84 @@ public sealed class HiveSettingsAndCreationTests
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, startsNoCustom);
             Assert.DoesNotContain(HiveCreationAndStartsRuntime.FogPrinceStartId, startsNoCustom);
             Assert.Contains(HiveExileStartId, startsNoCustom);
-
-            // Starter Hive Buildings research toggle -> removes 47-PlayableHivers.mod while keeping _Default Start.
-            var hiveExile = NewGameStart.LoadAll(db).Single(s => s.Id == HiveExileStartId);
-            Assert.Contains(HiveBlueprintIds.ResearchId, ResearchGate.StartResearch(db, hiveExile));
-
-            settings.StarterHiveBuildingsResearch = false;
-            var researchOff = ResearchGate.StartResearch(db, hiveExile);
-            Assert.DoesNotContain(HiveBlueprintIds.ResearchId, researchOff);
-            Assert.Contains(ResearchGate.DefaultStartId, researchOff);
         }
-        finally
+    }
+
+    [Fact]
+    public void StarterHiveBuildingsResearchGrantsOnlyWhenStartingPartyIncludesAHiver()
+    {
+        using var scope = new HarmonyTestScope("ph-starter-research-test");
+        var db = BuildCreationDatabase();
+        var popData = PopulationData.Create(db, []);
+
+        // 1. Non-Hiver start (e.g. Nobodies) where the player edits one party member into a Hiver before FinishCreation:
+        //    starts with _Default Start only, then unlocks Hive Buildings once creation finishes!
+        var settingsOn = new HiveSettings { StarterHiveBuildingsResearch = true };
+        var bridgeOn = new SettingsBridge(settingsOn);
+        HiveCreationAndStartsRuntime.Bind(bridgeOn);
+
+        var normalizerWithHiver = new PlayableHivers.Compatibility.HiverCompatNormalizationSystem(popData, _ => { });
+        using (var worldWithHiver = new MeitouTestWorld(modSystems: [normalizerWithHiver]))
         {
-            harmony.UnpatchAll(harmony.Id);
+            worldWithHiver.World.Research.Set(db, [ResearchGate.DefaultStartId]);
+            worldWithHiver.World.Player.InCreation = true;
+            var recruit = worldWithHiver.SpawnPlayer("Nobody", Vector3.Zero, race: new RaceData { StringId = "17-gamedata.quack", Name = "Greenlander" });
+
+            normalizerWithHiver.Ready(worldWithHiver.World, fromSave: false);
+            Assert.False(worldWithHiver.World.Research.IsDone(HiveBlueprintIds.ResearchId));
+
+            // Player switches the character to a Hiver during character creation and confirms.
+            recruit.Cold.Race = new RaceData { StringId = BaseHiveWorkerId, Name = "Hive Worker Drone" };
+            worldWithHiver.World.Player.InCreation = false;
+            normalizerWithHiver.Inputs(worldWithHiver.World, [new Meitou.Simulation.Editing.FinishCreation { Tick = 1 }]);
+
+            Assert.True(worldWithHiver.World.Research.IsDone(ResearchGate.DefaultStartId));
+            Assert.True(worldWithHiver.World.Research.IsDone(HiveBlueprintIds.ResearchId));
+            Assert.False(worldWithHiver.World.Research.IsDone("1892-gamedata.base"));
+        }
+
+        // 2. Non-Hiver start with zero Hivers in the finalized party: does NOT unlock Hive Buildings.
+        var normalizerHumanOnly = new PlayableHivers.Compatibility.HiverCompatNormalizationSystem(popData, _ => { });
+        using (var worldHumanOnly = new MeitouTestWorld(modSystems: [normalizerHumanOnly]))
+        {
+            worldHumanOnly.World.Research.Set(db, [ResearchGate.DefaultStartId]);
+            worldHumanOnly.World.Player.InCreation = true;
+            worldHumanOnly.SpawnPlayer("Wanderer", Vector3.Zero, race: new RaceData { StringId = "17-gamedata.quack", Name = "Greenlander" });
+
+            normalizerHumanOnly.Ready(worldHumanOnly.World, fromSave: false);
+            worldHumanOnly.World.Player.InCreation = false;
+            normalizerHumanOnly.Inputs(worldHumanOnly.World, [new Meitou.Simulation.Editing.FinishCreation { Tick = 1 }]);
+
+            Assert.True(worldHumanOnly.World.Research.IsDone(ResearchGate.DefaultStartId));
+            Assert.False(worldHumanOnly.World.Research.IsDone(HiveBlueprintIds.ResearchId));
+        }
+
+        // 3. Party with a Hiver when StarterHiveBuildingsResearch is Off: does NOT unlock Hive Buildings.
+        var settingsOff = new HiveSettings { StarterHiveBuildingsResearch = false };
+        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(settingsOff));
+        var normalizerOff = new PlayableHivers.Compatibility.HiverCompatNormalizationSystem(popData, _ => { });
+        using (var worldOff = new MeitouTestWorld(modSystems: [normalizerOff]))
+        {
+            worldOff.World.Research.Set(db, [ResearchGate.DefaultStartId]);
+            worldOff.World.Player.InCreation = false;
+            worldOff.SpawnPlayer("Exile", Vector3.Zero, race: new RaceData { StringId = BaseHiveWorkerId, Name = "Hive Worker Drone" });
+
+            normalizerOff.Ready(worldOff.World, fromSave: false);
+            Assert.True(worldOff.World.Research.IsDone(ResearchGate.DefaultStartId));
+            Assert.False(worldOff.World.Research.IsDone(HiveBlueprintIds.ResearchId));
+        }
+
+        // 4. Loaded save (fromSave: true) with a Hiver party: never retroactively grants starter Hive Buildings research.
+        HiveCreationAndStartsRuntime.Bind(bridgeOn);
+        var normalizerSave = new PlayableHivers.Compatibility.HiverCompatNormalizationSystem(popData, _ => { });
+        using (var worldSave = new MeitouTestWorld(modSystems: [normalizerSave]))
+        {
+            worldSave.World.Research.Set(db, [ResearchGate.DefaultStartId]);
+            worldSave.World.Player.InCreation = false;
+            worldSave.SpawnPlayer("LoadedHiver", Vector3.Zero, race: new RaceData { StringId = BaseHiveWorkerId, Name = "Hive Worker Drone" });
+
+            normalizerSave.Ready(worldSave.World, fromSave: true);
+            Assert.False(worldSave.World.Research.IsDone(HiveBlueprintIds.ResearchId));
         }
     }
 
@@ -181,33 +266,26 @@ public sealed class HiveSettingsAndCreationTests
             SellHiveBuildingBlueprints = false,
             HiveBlueprintWeightMultiplier = 2.5f,
         };
+        using var patches = new HarmonyTestScope("ph-vendor-test");
         VendorBlueprintPatch.Bind(new SettingsBridge(settings));
+        patches.Patch(VendorBlueprintPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(VendorBlueprintPatch), "Postfix"));
 
-        var harmony = new Harmony($"ph-vendor-test-{Guid.NewGuid():N}");
-        harmony.Patch(VendorBlueprintPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(VendorBlueprintPatch), "Postfix"));
-        try
-        {
-            var tables = new VendorTables();
-            var popData = PopulationData.Create(db, []);
-            var list = VendorList.From(db, db.Find("1502-gamedata.base")!);
+        var tables = new VendorTables();
+        var popData = PopulationData.Create(db, []);
+        var list = VendorList.From(db, db.Find("1502-gamedata.base")!);
 
-            // Sell Off -> stripped.
-            Assert.DoesNotContain(tables.Fetch(popData, list, 0).Entries, e => e.Id == HiveBlueprintIds.ResearchId);
+        // Sell Off -> stripped.
+        Assert.DoesNotContain(tables.Fetch(popData, list, 0).Entries, e => e.Id == HiveBlueprintIds.ResearchId);
 
-            // Sell On @ 2.5x -> base weight 5 * 2.5 = 12.5 -> rounds to 12/13 (MathF.Round).
-            settings.SellHiveBuildingBlueprints = true;
-            var entry = Assert.Single(tables.Fetch(popData, list, 0).Entries, e => e.Id == HiveBlueprintIds.ResearchId);
-            Assert.Equal((int)MathF.Round(5 * 2.5f), entry.Weight);
+        // Sell On @ 2.5x -> base weight 5 * 2.5 = 12.5 -> rounds to 12/13 (MathF.Round).
+        settings.SellHiveBuildingBlueprints = true;
+        var entry = Assert.Single(tables.Fetch(popData, list, 0).Entries, e => e.Id == HiveBlueprintIds.ResearchId);
+        Assert.Equal((int)MathF.Round(5 * 2.5f), entry.Weight);
 
-            // Sell On @ 0.25x -> base weight 5 * 0.25 = 1.25 -> 1.
-            settings.HiveBlueprintWeightMultiplier = 0.25f;
-            var entryLow = Assert.Single(tables.Fetch(popData, list, 0).Entries, e => e.Id == HiveBlueprintIds.ResearchId);
-            Assert.Equal(Math.Max(1, (int)MathF.Round(5 * 0.25f)), entryLow.Weight);
-        }
-        finally
-        {
-            harmony.UnpatchAll(harmony.Id);
-        }
+        // Sell On @ 0.25x -> base weight 5 * 0.25 = 1.25 -> 1.
+        settings.HiveBlueprintWeightMultiplier = 0.25f;
+        var entryLow = Assert.Single(tables.Fetch(popData, list, 0).Entries, e => e.Id == HiveBlueprintIds.ResearchId);
+        Assert.Equal(Math.Max(1, (int)MathF.Round(5 * 0.25f)), entryLow.Weight);
     }
 
     [Fact]

@@ -3,7 +3,6 @@ using System.Reflection;
 using HarmonyLib;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Dialogue;
-using Meitou.Game.Host;
 using Meitou.Simulation;
 using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Dialogue;
@@ -30,7 +29,11 @@ static class FogmenTalkRuntime
     static SettingsBridge? _bridge;
     static Action<string>? _log;
     static PlayableHiversTranslator _translator = PlayableHiversTranslator.English;
-    static FactionRelations? _relations;
+    static volatile FactionRelations? _relations;
+
+    // Host-thread-only frame state populated from ModContext.AddFrame before PointerView runs.
+    static WorldSnapshot? _latestSnapshot;
+    static IReadOnlyList<CharacterId> _latestSelected = [];
 
     internal static SettingsBridge? Bridge => _bridge;
     internal static Action<string>? Log => _log;
@@ -41,9 +44,28 @@ static class FogmenTalkRuntime
         _log = log;
         _translator = translator ?? PlayableHiversTranslator.English;
         _relations = null;
+        _latestSnapshot = null;
+        _latestSelected = [];
     }
 
     internal static void BindRelations(FactionRelations? relations) => _relations = relations;
+
+    internal static void Reset()
+    {
+        _bridge = null;
+        _log = null;
+        _translator = PlayableHiversTranslator.English;
+        _relations = null;
+        _latestSnapshot = null;
+        _latestSelected = [];
+    }
+
+    /// <summary>Updates host-thread frame snapshot and selection cache from <see cref="Meitou.Modding.ModContext.AddFrame"/>.</summary>
+    internal static void UpdateFrame(WorldSnapshot? snapshot, IReadOnlyList<CharacterId> selected)
+    {
+        _latestSnapshot = snapshot;
+        _latestSelected = selected;
+    }
 
     /// <summary>Formats the mirrored recruitment reply (<c>&lt;scream&gt; (recruit)</c>) through the active mod translator.</summary>
     internal static string TranslateRecruitChoice(string npcScream) =>
@@ -56,100 +78,89 @@ static class FogmenTalkRuntime
         s_conversationType is null ? null : AccessTools.Field(s_conversationType, "Choices");
 
     internal static readonly Type? s_pointerViewType = AccessTools.TypeByName("Meitou.Game.Ui.PointerView");
-    static readonly FieldInfo? s_pointerPlayerField = ResolvePlayerField(s_pointerViewType);
-    static readonly MethodInfo? s_playerSelectedMethod = ResolveSelectedMethod();
-    static readonly FieldInfo? s_playerSessionField = ResolvePlayerSessionField();
     static readonly FieldInfo? s_senseEntryListField = AccessTools.Field(typeof(SenseBlock), "EntryList");
     static readonly FieldInfo? s_senseEntryBaseField = AccessTools.Field(typeof(SenseEntry), "Base");
 
     internal static bool IsConversationAccessorReady =>
         s_conversationTextField is not null && s_conversationChoicesField is not null;
 
-    internal static bool IsPointerAccessorReady =>
-        s_pointerPlayerField is not null
-        && s_playerSelectedMethod is not null
-        && s_playerSessionField is not null;
-
     internal static bool IsSenseAccessorReady =>
         s_senseEntryListField is not null && s_senseEntryBaseField is not null;
 
     const SenseTag RelationSenseTags = SenseTag.Enemy | SenseTag.Neutral | SenseTag.Ally;
 
-    static FieldInfo? ResolvePlayerField(Type? pointerViewType)
-    {
-        if (pointerViewType is null)
-            return null;
-
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        return AccessTools.Field(pointerViewType, "player")
-            ?? pointerViewType.GetFields(flags).FirstOrDefault(field => field.FieldType.Name == "PlayerInterface");
-    }
-
-    static MethodInfo? ResolveSelectedMethod()
-    {
-        var playerType = AccessTools.TypeByName("Meitou.Game.PlayerInterface");
-        return playerType is null ? null : AccessTools.DeclaredMethod(playerType, "Selected", Type.EmptyTypes);
-    }
-
-    static FieldInfo? ResolvePlayerSessionField()
-    {
-        var playerType = AccessTools.TypeByName("Meitou.Game.PlayerInterface");
-        if (playerType is null)
-            return null;
-
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        return AccessTools.Field(playerType, "Session")
-            ?? playerType.GetFields(flags).FirstOrDefault(field => field.FieldType == typeof(WorldSession));
-    }
-
     /// <summary>
     /// Resolves the lead player character matching <c>PlayerInterface.QuickOrderFor</c>: the selected
-    /// character nearest to <paramref name="target"/>, or when nothing is selected, the nearest player character.
+    /// character nearest to <paramref name="target"/>, or when nothing is selected, the nearest player character,
+    /// using only the immutable <see cref="WorldSnapshot"/> cached on the host thread.
     /// </summary>
-    internal static CharacterSnapshot? ResolveNearestLead(object pointerView, CharacterSnapshot target)
+    internal static CharacterSnapshot? ResolveNearestLead(
+        WorldSnapshot snapshot,
+        IReadOnlyList<CharacterId> selected,
+        CharacterSnapshot target)
     {
-        if (s_pointerPlayerField?.GetValue(pointerView) is not { } player)
-            return null;
-
-        if (s_playerSelectedMethod?.Invoke(player, null) is IEnumerable<CharacterSnapshot> selected)
+        if (selected.Count > 0)
         {
-            var nearestSelected = FindNearest(selected, target.Position, onlyPlayer: false);
+            CharacterSnapshot? nearestSelected = null;
+            float bestSelectedDistanceSquared = float.PositiveInfinity;
+            var characters = snapshot.Characters;
+            for (int i = 0; i < characters.Count; i++)
+            {
+                var candidate = characters[i];
+                if (!ContainsId(selected, candidate.Id))
+                    continue;
+
+                float distanceSquared = Vector3.DistanceSquared(candidate.Position, target.Position);
+                if (distanceSquared < bestSelectedDistanceSquared)
+                {
+                    bestSelectedDistanceSquared = distanceSquared;
+                    nearestSelected = candidate;
+                }
+            }
+
             if (nearestSelected is not null)
                 return nearestSelected;
         }
 
-        if (s_playerSessionField?.GetValue(player) is not WorldSession session)
-            return null;
-
-        return FindNearest(session.CurrentSnapshot.Characters, target.Position, onlyPlayer: true);
-    }
-
-    static CharacterSnapshot? FindNearest(IEnumerable<CharacterSnapshot> candidates, Vector3 targetPosition, bool onlyPlayer)
-    {
-        CharacterSnapshot? nearest = null;
-        float bestDistanceSquared = float.PositiveInfinity;
-        foreach (var candidate in candidates)
+        CharacterSnapshot? nearestPlayer = null;
+        float bestPlayerDistanceSquared = float.PositiveInfinity;
+        var allCharacters = snapshot.Characters;
+        for (int i = 0; i < allCharacters.Count; i++)
         {
-            if (onlyPlayer && !candidate.IsPlayer)
+            var candidate = allCharacters[i];
+            if (!candidate.IsPlayer)
                 continue;
 
-            float distanceSquared = Vector3.DistanceSquared(candidate.Position, targetPosition);
-            if (distanceSquared < bestDistanceSquared)
+            float distanceSquared = Vector3.DistanceSquared(candidate.Position, target.Position);
+            if (distanceSquared < bestPlayerDistanceSquared)
             {
-                bestDistanceSquared = distanceSquared;
-                nearest = candidate;
+                bestPlayerDistanceSquared = distanceSquared;
+                nearestPlayer = candidate;
             }
         }
 
-        return nearest;
+        return nearestPlayer;
+    }
+
+    static bool ContainsId(IReadOnlyList<CharacterId> ids, CharacterId target)
+    {
+        for (int i = 0; i < ids.Count; i++)
+        {
+            if (ids[i] == target)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
     /// Returns whether hover/standing pointer hostility should be suppressed on <paramref name="target"/>
     /// because <see cref="HiveSettings.NpcDeadhiveRecognizePlayerDeadhive"/> is On, <paramref name="target"/>
     /// is an unprovoked wild NPC Hiver, and the nearest lead character belongs to the same <see cref="HiveId"/>.
+    /// Reads exclusively from the host-thread <see cref="WorldSnapshot"/> and its
+    /// <see cref="SameHiveProvocationSnapshot"/> extra (lock-free, safe under <c>TickAhead</c>).
     /// </summary>
-    internal static bool ShouldSuppressPointerHostility(object pointerView, CharacterSnapshot target)
+    internal static bool ShouldSuppressPointerHostility(CharacterSnapshot target)
     {
         if (target.IsPlayer || target.InCombat || target.FightsPlayer)
             return false;
@@ -157,11 +168,15 @@ static class FogmenTalkRuntime
         if (_bridge is null || !_bridge.LiveNpcDeadhiveRecognizePlayerDeadhive())
             return false;
 
+        var snapshot = _latestSnapshot;
+        if (snapshot is null)
+            return false;
+
         string targetRaceId = target.Appearance?.Race?.StringId ?? "";
         if (!HiveLineageRegistry.TryGetNpcHive(_relations, target.Faction, targetRaceId, out var targetHive))
             return false;
 
-        var nearestLead = ResolveNearestLead(pointerView, target);
+        var nearestLead = ResolveNearestLead(snapshot, _latestSelected, target);
         if (nearestLead is null)
             return false;
 
@@ -169,37 +184,13 @@ static class FogmenTalkRuntime
         if (!HiveLineageRegistry.TryGetPlayableHive(leadRaceId, out var leadHive) || leadHive != targetHive)
             return false;
 
-        if (ResolveWorld(pointerView) is { } world && IsTargetSquadTempEnemy(world, target.Id, nearestLead.Id))
+        if (snapshot.Extra<SameHiveProvocationSnapshot>() is { } provocations
+            && provocations.Contains(target.Id, nearestLead.Id))
+        {
             return false;
+        }
 
         return true;
-    }
-
-    static World? ResolveWorld(object pointerView)
-    {
-        if (s_pointerPlayerField?.GetValue(pointerView) is not { } player)
-            return null;
-
-        return s_playerSessionField?.GetValue(player) is WorldSession session ? session.World : null;
-    }
-
-    /// <summary>
-    /// Returns whether <paramref name="targetId"/>'s squad currently holds <see cref="MemoryTag.TempEnemy"/>
-    /// against <paramref name="leadId"/> (read between ticks only, matching <c>World.RegardsFriendly</c>).
-    /// </summary>
-    internal static bool IsTargetSquadTempEnemy(World world, CharacterId targetId, CharacterId leadId)
-    {
-        if (world.Characters.Phase != TablePhase.Outside)
-            return false;
-
-        if (!world.Characters.TryResolveNext(targetId, out int targetSlot))
-            return false;
-
-        if (world.Characters.Cold(targetSlot) is not { SquadId: >= 0 } npcCold)
-            return false;
-
-        return world.SystemOf<DialogueSystem>() is { } dialogue
-            && dialogue.Memory.HasShort(world, npcCold.SquadId, leadId, MemoryTag.TempEnemy);
     }
 
     /// <summary>
@@ -271,12 +262,12 @@ static class FogmenOfferScreamMirrorPatch
     internal static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(typeof(DialogueSystem), "Offer");
 
-    static bool Prepare() =>
+    internal static bool Prepare() =>
         TargetMethod() is not null
         && FogmenTalkRuntime.s_conversationTextField is not null
         && FogmenTalkRuntime.s_conversationChoicesField is not null;
 
-    static void Postfix(object c, DialogueNode line)
+    internal static void Postfix(object c, DialogueNode line)
     {
         if (!string.Equals(line.StringId, FogmenTalkRuntime.RecruitRootLineId, StringComparison.Ordinal))
             return;
@@ -316,11 +307,11 @@ static class FogmenPointerHostilePatch
             ? null
             : AccessTools.DeclaredMethod(FogmenTalkRuntime.s_pointerViewType, "Hostile", [typeof(CharacterSnapshot)]);
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(object __instance, CharacterSnapshot c, ref bool __result)
+    internal static void Postfix(CharacterSnapshot c, ref bool __result)
     {
-        if (__result && FogmenTalkRuntime.ShouldSuppressPointerHostility(__instance, c))
+        if (__result && FogmenTalkRuntime.ShouldSuppressPointerHostility(c))
             __result = false;
     }
 }
@@ -337,11 +328,11 @@ static class FogmenPointerStandingHostilePatch
             ? null
             : AccessTools.DeclaredMethod(FogmenTalkRuntime.s_pointerViewType, "StandingHostile", [typeof(CharacterSnapshot)]);
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(object __instance, CharacterSnapshot c, ref bool __result)
+    internal static void Postfix(CharacterSnapshot c, ref bool __result)
     {
-        if (__result && FogmenTalkRuntime.ShouldSuppressPointerHostility(__instance, c))
+        if (__result && FogmenTalkRuntime.ShouldSuppressPointerHostility(c))
             __result = false;
     }
 }

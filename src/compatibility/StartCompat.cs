@@ -8,7 +8,7 @@ namespace PlayableHivers.Compatibility;
 /// so <see cref="Meitou.Data.Characters.PlayableRaces.Of(Meitou.Data.GameDatabase, IReadOnlyCollection{string})"/>
 /// preserves the scenario's intended Hiver restrictions after visibility filtering suppresses duplicates.
 /// Never mutates empty <c>research</c> lists on external starts (preserving <c>_Default Start</c>; starter
-/// research is handled exclusively in <see cref="StarterHiveResearchPatch"/> postfix).
+/// Hive Buildings research is granted in <see cref="HiverCompatNormalizationSystem"/> when the starting party includes a Hiver).
 /// </summary>
 static class StartCompat
 {

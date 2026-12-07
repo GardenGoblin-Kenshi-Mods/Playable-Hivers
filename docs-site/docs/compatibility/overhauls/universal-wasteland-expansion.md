@@ -60,7 +60,7 @@ Both mega-overhauls can run side-by-side in any load order:
 ### Redundant UWE overlaps handled automatically
 
 - **Duplicate `Dead Hive` group (`5022194`) and vanilla Southern/Deadhive playable unlocks:** Auto-suppressed in character creation so you see one clean entry per caste.
-- **UWE raw fish & Human Teeth diets (`Grand Fish`, `Thinfish`, `Human Teeth`):** Handled natively and expansively per Hive via Playable Hivers' built-in `<Hive> → Consume raw foods (meat, teeth, fish)` (**On** by default, restart).
+- **UWE raw fish & Human Teeth diets (`Grand Fish`, `Thinfish`, `Human Teeth`):** Handled natively and expansively per Hive via Playable Hivers' built-in `<Hive> → Consume all raw foods (meat, teeth, fish)` (**On** by default, restart).
 
 ## Related guides
 

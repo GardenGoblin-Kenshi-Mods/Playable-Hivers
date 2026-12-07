@@ -12,6 +12,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// Human Teeth, UWE Grand Fish/Thinfish, and arbitrary third-party raw foods), per-Hive opt-out isolation even
 /// alongside <c>Unlocked Subraces</c> and <c>UWE</c>, and removal of superseded redundant diet toggles.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class RawFoodsDietTests
 {
     const string CustomRawCrabMeatId = "99001-CustomFishing.mod";
@@ -127,7 +128,7 @@ public sealed class RawFoodsDietTests
     }
 
     [Fact]
-    public void PerHiveConsumeRawFoodsOffStripsAllRawFoodsForThatHiveOnlyEvenWithUnlockedSubracesAndUwe()
+    public void PerHiveConsumeRawFoodsOffPreservesPureFcsSpecialFoodDefaultsAccordingToLoadOrder()
     {
         using var harness = new CompatTestHarness();
         var baseMod = BuildBaseWithRawFoods();
@@ -153,52 +154,61 @@ public sealed class RawFoodsDietTests
             ("gamedata.base", baseMod),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
             (HivesExpanded.ModFileName, CompatTestHarness.BuildHivesExpandedMod()),
-            ("UnlockedSubraces.mod", CompatTestHarness.BuildUnlockedSubracesMod()),
             (UniversalWastelandExpansionCompat.ModFileName, uweMod));
 
         var userSettings = new Dictionary<string, bool>
         {
+            [nameof(HiveSettings.WesternConsumeRawFoods)] = false,
             [nameof(HiveSettings.SouthernConsumeRawFoods)] = false,
+            [nameof(HiveSettings.DeadhiveConsumeRawFoods)] = false,
         };
 
         var result = CompatTestHarness.RunDataPhase(db, userSettings: userSettings);
         Assert.Empty(result.Errors);
 
-        // Southern Hive (34-37 + Praetorian 69) has ALL raw foods stripped cleanly.
-        foreach (string southId in new[]
+        // Off respects the pure FCS caste pattern across Western, Southern, and Deadhive:
+        // Princes & Queens = Raw Meat only; Workers & Soldiers = Raw Meat + Foul Raw Meat + Human Teeth
+        // (and UWE's FCS fish edits on Southern Soldier stay untouched according to load order).
+        foreach (string royalId in new[]
         {
-            HiverRaceRegistry.SouthernWorkerId,
-            HiverRaceRegistry.SouthernSoldierId,
+            CompatTestHarness.VanillaHivePrinceId,
+            HiverRaceRegistry.WesternQueenId,
             HiverRaceRegistry.SouthernPrinceId,
             HiverRaceRegistry.SouthernQueenId,
-            HiverRaceRegistry.SouthernPraetorianId,
+            HiverRaceRegistry.DeadhivePrinceId,
+            HiverRaceRegistry.DeadhiveQueenId,
         })
         {
-            var race = db.Find(southId)!;
-            AssertSpecialFoodCount(race, CompatTestHarness.RawMeatId, 0);
-            AssertSpecialFoodCount(race, CompatTestHarness.FoulRawMeatId, 0);
-            AssertSpecialFoodCount(race, CompatTestHarness.HumanTeethId, 0);
-            AssertSpecialFoodCount(race, CompatRaceMechanics.GrandFishId, 0);
-            AssertSpecialFoodCount(race, CompatRaceMechanics.ThinfishId, 0);
+            var royal = db.Find(royalId)!;
+            AssertSpecialFoodCount(royal, CompatTestHarness.RawMeatId, 1);
+            AssertSpecialFoodCount(royal, CompatTestHarness.FoulRawMeatId, 0);
+            AssertSpecialFoodCount(royal, CompatTestHarness.HumanTeethId, 0);
+            AssertSpecialFoodCount(royal, CompatRaceMechanics.GrandFishId, 0);
         }
 
-        // Western Hive & Deadhive stay default On and keep all raw foods!
-        foreach (string otherId in new[]
+        foreach (string workerOrSoldierId in new[]
         {
             CompatTestHarness.VanillaHiveWorkerId,
-            HiverRaceRegistry.WesternQueenId,
-            HiverRaceRegistry.WesternPraetorianId,
+            CompatTestHarness.VanillaHiveSoldierId,
+            HiverRaceRegistry.SouthernWorkerId,
             HiverRaceRegistry.DeadhiveWorkerId,
-            HiverRaceRegistry.DeadhivePraetorianId,
+            HiverRaceRegistry.DeadhiveSoldierId,
         })
         {
-            var race = db.Find(otherId)!;
+            var race = db.Find(workerOrSoldierId)!;
             AssertSpecialFoodCount(race, CompatTestHarness.RawMeatId, 1);
             AssertSpecialFoodCount(race, CompatTestHarness.FoulRawMeatId, 1);
             AssertSpecialFoodCount(race, CompatTestHarness.HumanTeethId, 1);
-            AssertSpecialFoodCount(race, CompatRaceMechanics.GrandFishId, 1);
-            AssertSpecialFoodCount(race, CompatRaceMechanics.ThinfishId, 1);
+            AssertSpecialFoodCount(race, CompatRaceMechanics.GrandFishId, 0);
         }
+
+        // Southern Soldier preserves UWE's FCS load-order additions without stripping them!
+        var southSoldier = db.Find(HiverRaceRegistry.SouthernSoldierId)!;
+        AssertSpecialFoodCount(southSoldier, CompatTestHarness.RawMeatId, 1);
+        AssertSpecialFoodCount(southSoldier, CompatTestHarness.FoulRawMeatId, 1);
+        AssertSpecialFoodCount(southSoldier, CompatTestHarness.HumanTeethId, 1);
+        AssertSpecialFoodCount(southSoldier, CompatRaceMechanics.GrandFishId, 1);
+        AssertSpecialFoodCount(southSoldier, CompatRaceMechanics.ThinfishId, 1);
     }
 
     [Fact]
@@ -217,7 +227,10 @@ public sealed class RawFoodsDietTests
             var prop = typeof(HiveSettings).GetProperty(propName);
             Assert.NotNull(prop);
             Assert.True((bool)prop.GetValue(settings)!, $"Expected {propName} to default to true");
-            Assert.Contains(group.Settings, s => s.Key == propName);
+            var setting = Assert.Single(group.Settings, s => s.Key == propName);
+            Assert.Equal("Consume all raw foods (meat, teeth, fish)", setting.Label);
+            Assert.Contains("adds all raw special foods", setting.Hint, StringComparison.Ordinal);
+            Assert.Contains("FCS special food defaults untouched", setting.Hint, StringComparison.Ordinal);
         }
 
         // Superseded redundant diet settings are gone.

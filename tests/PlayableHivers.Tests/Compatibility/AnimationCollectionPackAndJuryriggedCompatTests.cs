@@ -1,7 +1,5 @@
-using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
-using Meitou.Data.Gameplay;
 using Meitou.Data.World;
 using PlayableHivers.Compatibility;
 using Xunit;
@@ -16,6 +14,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// for equipment/shirts, animation inheritance onto explicit Playable Hivers Queens, Deadhive Gas/Acid immunity,
 /// misordered ACP load-order warnings, Juryrigged deduplication &amp; non-Hiver preservation, and idempotency.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class AnimationCollectionPackAndJuryriggedCompatTests
 {
     const string AcpModFile = "Animation - Collection Pack.mod";
@@ -779,5 +778,84 @@ public sealed class AnimationCollectionPackAndJuryriggedCompatTests
         mod.Records.Add(deadGroup);
 
         return mod;
+    }
+
+    [Fact]
+    public void AcpFirstProvenancePreservesOwnModExternalQueenShirtAndRemovesAcpPredeclaredUweHeads()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = CompatTestHarness.BuildPlayableHiversStub();
+
+        const string darkWorkerId = "5007275-Dark Hive.mod";
+        const string darkQueenId = "5007287-Dark Hive.mod";
+        const string darkGroupId = "5007277-Dark Hive.mod";
+        const string darkQueenShirtId = "5007999-Dark Hive.mod";
+        const string uweHeadId = "5099001-Universal Wasteland Expansion.mod";
+
+        // ACP loads FIRST and pre-declares stubs for Dark Hive's Queen shirt and a UWE head record.
+        var acp = BuildAnimationCollectionPackMod();
+        var acpShirtStub = new FcsRecord { StringId = darkQueenShirtId, RecordType = FcsRecordType.Armour, Name = "Dark Queen Tunic", Flags = 0x0000BD00 };
+        acpShirtStub.Ints["slot"] = CompatRaceMechanics.ShirtArmourSlot;
+        acpShirtStub.References["races exclude"] = [new FcsReference(darkWorkerId, 0, 0, 0)];
+        acp.Records.Add(acpShirtStub);
+
+        var acpUweHeadStub = new FcsRecord { StringId = uweHeadId, RecordType = FcsRecordType.Head, Name = "UWE Hiver Head", Flags = 0x0000C040 };
+        acp.Records.Add(acpUweHeadStub);
+
+        // Real Dark Hive loads AFTER ACP: defines its real Queen shirt (excluding Dark Worker, allowing Dark Queen).
+        var darkHive = new FcsFile { Author = "Johnson", Description = "Dark Hive", NextId = 5008000 };
+        var darkWorker = new FcsRecord { StringId = darkWorkerId, RecordType = FcsRecordType.Race, Name = "Dark Hive Worker Drone" };
+        darkWorker.Bools["playable"] = true;
+        darkWorker.Filenames["male mesh"] = "data/character/meshes/dark_worker.mesh";
+        darkWorker.Filenames["editor limits"] = "data/character/hive.limits";
+        darkHive.Records.Add(darkWorker);
+
+        var darkQueen = new FcsRecord { StringId = darkQueenId, RecordType = FcsRecordType.Race, Name = "Dark Hive Queen" };
+        darkQueen.Bools["playable"] = false;
+        darkQueen.Filenames["male mesh"] = "data/character/meshes/dark_queen.mesh";
+        darkQueen.Filenames["editor limits"] = "data/character/queen.limits";
+        darkHive.Records.Add(darkQueen);
+
+        var darkGroup = new FcsRecord { StringId = darkGroupId, RecordType = FcsRecordType.RaceGroup, Name = "Dark Hive" };
+        darkGroup.References["races"] = [new FcsReference(darkWorkerId, 0, 0, 0)];
+        darkHive.Records.Add(darkGroup);
+
+        var darkShirtReal = new FcsRecord { StringId = darkQueenShirtId, RecordType = FcsRecordType.Armour, Name = "Dark Queen Tunic", Flags = 1 };
+        darkShirtReal.Ints["slot"] = CompatRaceMechanics.ShirtArmourSlot;
+        darkShirtReal.References["races exclude"] = [new FcsReference(darkWorkerId, 0, 0, 0)];
+        darkHive.Records.Add(darkShirtReal);
+
+        // Real UWE loads AFTER ACP and adds the predeclared head onto Hive Worker Drone.
+        var uwe = new FcsFile { Author = "UWE", Description = "Universal Wasteland Expansion", NextId = 5099500 };
+        uwe.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
+        uwe.Records.Add(new FcsRecord { StringId = uweHeadId, RecordType = FcsRecordType.Head, Name = "UWE Hiver Head", Flags = 1 });
+        var uweWorkerEdit = new FcsRecord { StringId = HiveLineageRegistry.VanillaHiveWorkerId, RecordType = FcsRecordType.Race, Name = "Hive Worker Drone", Flags = 1 };
+        uweWorkerEdit.References["heads male"] = [new FcsReference(uweHeadId, 100, 0, 0)];
+        uwe.Records.Add(uweWorkerEdit);
+
+        var db = harness.Load(
+            ("gamedata.base", vanilla),
+            (AnimationCollectionPackCompat.ModFileName, acp),
+            ("Dark Hive.mod", darkHive),
+            (UniversalWastelandExpansionCompat.ModFileName, uwe),
+            ("PlayableHivers.mod", ph));
+        var baseDb = harness.Load(("gamedata.base", vanilla));
+
+        CompatTestHarness.RunDataPhase(
+            db,
+            cleanBase: baseDb,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.UseUweHiverCosmeticsAndAi)] = false,
+            });
+
+        // 1. Dark Hive Queen must NOT be excluded from her own mod's Queen-only shirt even when ACP loaded first.
+        var shirt = db.Find(darkQueenShirtId)!;
+        Assert.DoesNotContain(shirt.GetReferences("races exclude"), r => r.TargetStringId == darkQueenId);
+
+        // 2. UWE head pre-declared by ACP must still be stripped when UseUweHiverCosmeticsAndAi = false.
+        var worker = db.Find(HiveLineageRegistry.VanillaHiveWorkerId)!;
+        Assert.DoesNotContain(worker.GetReferences("heads male"), r => r.TargetStringId == uweHeadId);
     }
 }

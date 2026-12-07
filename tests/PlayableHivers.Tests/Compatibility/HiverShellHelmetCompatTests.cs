@@ -1,4 +1,3 @@
-using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using PlayableHivers.Compatibility;
@@ -12,6 +11,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// Hivers/Soldiers/Praetorians when any mod provides <c>Hiver Shell</c> (excluding normal helmets), and
 /// non-Queen Hiver shirt / <c>Hiver Exoskeleton</c> access while preserving vanilla Human shirt exclusions.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class HiverShellHelmetCompatTests
 {
     const string SamuraiHelmetId = "2145-gamedata.base";
@@ -156,8 +156,8 @@ public sealed class HiverShellHelmetCompatTests
         var baseMod = BuildBaseWithHelmets();
 
         // Vanilla Hiver Chain Shirt (slot=8, whitelists vanilla non-Queen Hivers only — NOT Queens, NOT Praetorians, NOT external)
-        const string hiverChainShirtId = "1534053-Newwworld Plus.mod";
-        var hiverChainShirt = new FcsRecord { StringId = hiverChainShirtId, RecordType = FcsRecordType.Armour, Name = "Hiver Chain Shirt" };
+        const string HiverChainShirtId = "1534053-Newwworld Plus.mod";
+        var hiverChainShirt = new FcsRecord { StringId = HiverChainShirtId, RecordType = FcsRecordType.Armour, Name = "Hiver Chain Shirt" };
         hiverChainShirt.Ints["slot"] = 8;
         hiverChainShirt.References["races"] =
         [
@@ -174,8 +174,8 @@ public sealed class HiverShellHelmetCompatTests
         baseMod.Records.Add(hiverChainShirt);
 
         // Vanilla Human Dark Leather Shirt (slot=8, excludes vanilla Hivers — does NOT list HE Praetorians or external Hives!)
-        const string darkLeatherShirtId = "2214-gamedata.base";
-        var darkLeatherShirt = new FcsRecord { StringId = darkLeatherShirtId, RecordType = FcsRecordType.Armour, Name = "Dark Leather Shirt" };
+        const string DarkLeatherShirtId = "2214-gamedata.base";
+        var darkLeatherShirt = new FcsRecord { StringId = DarkLeatherShirtId, RecordType = FcsRecordType.Armour, Name = "Dark Leather Shirt" };
         darkLeatherShirt.Ints["slot"] = 8;
         darkLeatherShirt.References["races exclude"] =
         [
@@ -193,8 +193,8 @@ public sealed class HiverShellHelmetCompatTests
         baseMod.Records.Add(darkLeatherShirt);
 
         // Mod-author Skeleton-only shirt (slot=8, whitelists Skeleton only — must NEVER allow Hivers!)
-        const string skeletonShirtId = "90099-custom.mod";
-        var skeletonShirt = new FcsRecord { StringId = skeletonShirtId, RecordType = FcsRecordType.Armour, Name = "Skeleton Frame Liner" };
+        const string SkeletonShirtId = "90099-custom.mod";
+        var skeletonShirt = new FcsRecord { StringId = SkeletonShirtId, RecordType = FcsRecordType.Armour, Name = "Skeleton Frame Liner" };
         skeletonShirt.Ints["slot"] = 8;
         skeletonShirt.References["races"] = [new FcsReference("30-gamedata.base", 0, 0, 0)];
         baseMod.Records.Add(skeletonShirt);
@@ -207,8 +207,8 @@ public sealed class HiverShellHelmetCompatTests
 
         var heMod = BuildHivesExpandedWithHelmet();
         // HE Hiver undershirt (slot=8, whitelists vanilla Western Hivers)
-        const string heShirtId = "1535999-Hiver_Expansion.mod";
-        var heShirt = new FcsRecord { StringId = heShirtId, RecordType = FcsRecordType.Armour, Name = "Hive Carapace Undershirt" };
+        const string HeShirtId = "1535999-Hiver_Expansion.mod";
+        var heShirt = new FcsRecord { StringId = HeShirtId, RecordType = FcsRecordType.Armour, Name = "Hive Carapace Undershirt" };
         heShirt.Ints["slot"] = 8;
         heShirt.References["races"] =
         [
@@ -236,11 +236,11 @@ public sealed class HiverShellHelmetCompatTests
         var result = CompatTestHarness.RunDataPhase(db);
         Assert.Empty(result.Errors);
 
-        var chainShirtRec = db.Find(hiverChainShirtId)!;
-        var heShirtRec = db.Find(heShirtId)!;
+        var chainShirtRec = db.Find(HiverChainShirtId)!;
+        var heShirtRec = db.Find(HeShirtId)!;
         var exoRec = db.Find(CompatRaceMechanics.HiverExoskeletonId)!;
-        var humanShirtRec = db.Find(darkLeatherShirtId)!;
-        var skelShirtRec = db.Find(skeletonShirtId)!;
+        var humanShirtRec = db.Find(DarkLeatherShirtId)!;
+        var skelShirtRec = db.Find(SkeletonShirtId)!;
 
         // 1. All non-Queen Hivers (Western, Southern, Deadhive, Praetorians, Veil) have no shirts = false,
         //    CAN wear Hiver shirts / HE shirts / Hiver Exoskeleton, and CANNOT wear Human shirts or Skeleton-only shirts!

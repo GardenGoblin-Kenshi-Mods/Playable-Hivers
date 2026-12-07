@@ -39,7 +39,7 @@ Playable Hivers activates only the castes actually provided by your installed mo
 - **Companion trait parity (`Pearl Hive → Propagate Pearl traits to Queen & Praetorian`, default `On`, Restart):** Propagates Pearl Hive's signature `DustStorm` immunity, rapid healing (`4.0`), and low bleed (`0.15`) onto the companion Pearl Hive Queen and Pearl Hive Praetorian races so your entire lineage feels consistent.
 - **Organic Queen birthing:** When `Pearl queen patch.mod` is loaded, Pearl Queens gain full hold-right-click **Give birth** support (including birthing Pearl Praetorians when `Pearl Hive Praetorian.mod` is also loaded).
 - **Cross-mod gear, dialogue & Hiver baseline:** Automatic compatibility with vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE` armor, `/RACENAME/` recognition, Exile start selection, per-Hive Acid immunity, and raw foods diet.
-- **Standardized Pearl Hive settings:** Collapsible **Pearl Hive** SubGroup with **`Enable Pearl Hive compatibility`** (`On`, Restart) and standard external Hive defaults (`100 / 180 / 230 / 230 / 230` birth costs, `600 s` newborn KO, **Attacked on sight = Off**, **Feeding = Off**, **Acid immunity = On**, **Consume raw foods = On**). See [Per-Hive Settings](../../settings/reference.md#per-hive-settings).
+- **Standardized Pearl Hive settings:** Collapsible **Pearl Hive** SubGroup with **`Enable Pearl Hive compatibility`** (`On`, Restart) and standard external Hive defaults (`100 / 180 / 230 / 230 / 230` birth costs, `600 s` newborn KO, **Attacked on sight = Off**, **Feeding = Off**, **Acid immunity = On**, **Consume all raw foods = On**). See [Per-Hive Settings](../../settings/reference.md#per-hive-settings).
 
 ## Cross-mod notes & playstyle tips
 

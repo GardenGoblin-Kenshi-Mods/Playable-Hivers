@@ -1,6 +1,5 @@
 using System.Numerics;
 using Meitou.Data.Characters;
-using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;

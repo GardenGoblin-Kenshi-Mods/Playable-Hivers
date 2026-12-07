@@ -1,6 +1,5 @@
 using System.Numerics;
 using HarmonyLib;
-using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
@@ -17,6 +16,7 @@ using Meitou.Simulation.Movement;
 using Meitou.Simulation.Perception;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
+using PlayableHivers.Packaging;
 using PlayableHivers.Tests.Harness;
 using Xunit;
 
@@ -454,18 +454,38 @@ public sealed class FogmenRecruitmentDialogueTests
     }
 
     [Fact]
-    public void PointerTempEnemyHelperDetectsProvokedNpcSquadForLead()
+    public void PointerProvocationSnapshotSuppressesAndRestoresHostilityWithoutWorldReflection()
     {
-        using var env = new RecruitmentEnvironment(withAggroAndRecognition: true);
+        using var env = new RecruitmentEnvironment(withAggroAndRecognition: true, publishSnapshots: true);
         env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+
+        Assert.IsAssignableFrom<ISnapshotSource>(env.Recognition);
 
         var fogQueen = env.SpawnPlayer("Deadhive Queen", FogmenRaces.PlayableQueenId);
         var fogPrince = env.SpawnNpc("Fog Prince", FogPrinceCharId, FogmenRaces.NpcPrinceId, new Vector3(10f, 0f, 0f));
 
-        Assert.False(FogmenTalkRuntime.IsTargetSquadTempEnemy(env.World, fogPrince.Id, fogQueen.Id));
+        env.World.RunTicks(1);
+        var unprovokedSnapshot = env.World.Snapshot!;
+        Assert.Null(unprovokedSnapshot.Extra<SameHiveProvocationSnapshot>());
 
+        FogmenTalkRuntime.UpdateFrame(unprovokedSnapshot, [fogQueen.Id]);
+        var targetUnprovoked = unprovokedSnapshot.Characters.Single(character => character.Id == fogPrince.Id);
+        Assert.True(FogmenTalkRuntime.ShouldSuppressPointerHostility(targetUnprovoked));
+
+        // Provoke the NPC squad against the Queen -> next snapshot publishes SameHiveProvocationSnapshot
+        // and pointer hostility suppression drops immediately on the host thread with zero World access.
         env.Dialogue.Memory.Flag(env.World, fogPrince.Cold.SquadId, fogQueen.Id, MemoryTag.TempEnemy);
-        Assert.True(FogmenTalkRuntime.IsTargetSquadTempEnemy(env.World, fogPrince.Id, fogQueen.Id));
+        env.World.RunTicks(1);
+        var provokedSnapshot = env.World.Snapshot!;
+        var provocation = provokedSnapshot.Extra<SameHiveProvocationSnapshot>();
+        Assert.NotNull(provocation);
+        Assert.True(provocation.Contains(fogPrince.Id, fogQueen.Id));
+
+        FogmenTalkRuntime.UpdateFrame(provokedSnapshot, [fogQueen.Id]);
+        var targetProvoked = provokedSnapshot.Characters.Single(character => character.Id == fogPrince.Id);
+        Assert.False(FogmenTalkRuntime.ShouldSuppressPointerHostility(targetProvoked));
+
+        FogmenTalkRuntime.UpdateFrame(null, []);
     }
 
     sealed class RecruitmentEnvironment : IDisposable
@@ -473,7 +493,7 @@ public sealed class FogmenRecruitmentDialogueTests
         readonly string _tempDir;
         readonly PathService _paths;
         readonly MovementSystem _movement;
-        readonly Harmony _harmony;
+        readonly HarmonyTestScope _patches;
         readonly int _playerSquadId;
 
         public HiveSettings Settings { get; } = new();
@@ -489,7 +509,8 @@ public sealed class FogmenRecruitmentDialogueTests
         public RecruitmentEnvironment(
             bool withAggroAndRecognition = false,
             bool withUweFogmanLeaderDialogue = false,
-            bool withUweSightEnemyEvent = false)
+            bool withUweSightEnemyEvent = false,
+            bool publishSnapshots = false)
         {
             _tempDir = Path.Combine(Path.GetTempPath(), $"ph-recruit-{Guid.NewGuid():N}");
             Directory.CreateDirectory(_tempDir);
@@ -518,9 +539,10 @@ public sealed class FogmenRecruitmentDialogueTests
             Dialogue = new DialogueSystem(Data) { Extensions = extensions };
 
             FogmenTalkRuntime.Bind(Bridge);
-            FogmenAggroRuntime.Bind(Bridge);
-            FogmenCaptiveSpareRuntime.Bind(Bridge);
-            _harmony = new Harmony($"ph-recruit-test-{Guid.NewGuid():N}");
+            FogmenTalkRuntime.BindRelations(Data.Relations);
+            FogmenAggroRuntime.Bind(Bridge, Data);
+            FogmenCaptiveSpareRuntime.Bind(Bridge, Data);
+            _patches = new HarmonyTestScope("ph-recruit-test");
             var talkOrderTaker = new HiveTalkOrderTaker(Data, Dialogue, Bridge);
             Normalizer = new HiverCompatNormalizationSystem(Data, _ => { });
             if (withAggroAndRecognition)
@@ -532,11 +554,11 @@ public sealed class FogmenRecruitmentDialogueTests
                 };
                 Sight = new SightSystem(Data);
                 Recognition = new FogmenRecognitionSystem(Data.Relations, Dialogue, Bridge);
-                _harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
+                _patches.PatchAllPlayableHivers();
             }
             else
             {
-                _harmony.Patch(FogmenOfferScreamMirrorPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenOfferScreamMirrorPatch), "Postfix"));
+                _patches.Patch(FogmenOfferScreamMirrorPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenOfferScreamMirrorPatch), "Postfix"));
             }
 
             ITickSystem[] systems = withAggroAndRecognition
@@ -544,7 +566,7 @@ public sealed class FogmenRecruitmentDialogueTests
                 : [_movement, talkOrderTaker, Dialogue, Normalizer];
 
             World = new World(
-                new WorldSettings { Seed = 19, Threads = 1, PublishSnapshots = false },
+                new WorldSettings { Seed = 19, Threads = 1, PublishSnapshots = publishSnapshots },
                 walkability,
                 systems,
                 new CharacterTable(16));
@@ -586,6 +608,12 @@ public sealed class FogmenRecruitmentDialogueTests
         SpawnedCharacter SpawnCharacter(string name, Vector3 position, int faction, int squadId, bool isPlayer, string recordId, string raceId)
         {
             var chest = new HealthPart(new BodyPartTemplate { StringId = "chest", Name = "Chest" }, 100, 100f);
+            var raceRecord = Data.Db.Find(raceId);
+            if (raceRecord is null)
+            {
+                Data.Db.Change(new FcsRecord { RecordType = FcsRecordType.Race, StringId = raceId, Name = raceId }, "test.mod");
+                raceRecord = Data.Db.Find(raceId)!;
+            }
             var cold = new CharacterCold
             {
                 Name = name,
@@ -594,6 +622,7 @@ public sealed class FogmenRecruitmentDialogueTests
                 SquadId = squadId,
                 RecordId = recordId,
                 Race = new RaceData { StringId = raceId, Name = raceId },
+                Appearance = new Meitou.Data.Characters.CharacterAppearance { Race = raceRecord },
                 Medical = new MedicalState([chest]),
                 Fighter = new Fighter(null),
                 Inventory = new Inventory(),
@@ -618,7 +647,7 @@ public sealed class FogmenRecruitmentDialogueTests
 
         public void Dispose()
         {
-            _harmony.UnpatchAll(_harmony.Id);
+            _patches.Dispose();
             World.Dispose();
             _movement.Dispose();
             _paths.Dispose();
@@ -628,18 +657,9 @@ public sealed class FogmenRecruitmentDialogueTests
 
     static string ResolveOrBuildPlayableHiversMod(string tempDir)
     {
-        string? dir = AppContext.BaseDirectory;
-        while (dir is not null)
-        {
-            string packaged = Path.Combine(dir, "out", "PlayableHivers", "PlayableHivers.mod");
-            if (File.Exists(packaged))
-                return packaged;
-            dir = Directory.GetParent(dir)?.FullName;
-        }
-
-        string syntheticPath = Path.Combine(tempDir, "ph-recruit.mod");
-        FcsWriter.WriteFile(BuildPlayableHiversRecruitDelta(), syntheticPath);
-        return syntheticPath;
+        string modPath = Path.Combine(tempDir, "PlayableHivers.mod");
+        FcsWriter.WriteFile(PlayableHiversModBuilder.Build(), modPath);
+        return modPath;
     }
 
     static FcsFile BuildVanillaSubset(bool withUweFogmanLeaderDialogue = false, bool withUweSightEnemyEvent = false)
@@ -808,69 +828,6 @@ public sealed class FogmenRecruitmentDialogueTests
             ch.References["dialogue package"] = [new FcsReference("42043-rebirth.mod", 0, 0, 0)];
             mod.Records.Add(ch);
         }
-
-        return mod;
-    }
-
-    static FcsFile BuildPlayableHiversRecruitDelta()
-    {
-        var mod = new FcsFile { Author = "Garden Goblin", Description = "Recruit delta", NextId = 62 };
-
-        var cond = new FcsRecord { StringId = "55-PlayableHivers.mod", RecordType = FcsRecordType.DialogAction, Name = "Fogman speaker can recruit" };
-        cond.Ints["condition name"] = HiveDialogueConditions.FogmanSpeakerRecruitmentCode;
-        cond.Ints["who"] = 1;
-        mod.Records.Add(cond);
-
-        var effect = new FcsRecord { StringId = "56-PlayableHivers.mod", RecordType = FcsRecordType.DialogAction, Name = "Join squad with edit" };
-        effect.Ints["action name"] = DialogueActions.JoinSquadWithEdit;
-        mod.Records.Add(effect);
-
-        var accept = new FcsRecord { StringId = "59-PlayableHivers.mod", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
-        accept.Ints["speaker"] = 0;
-        accept.Floats["chance permanent"] = 100;
-        accept.Floats["chance temporary"] = 100;
-        accept.Strings["text0"] = "/WREE/!";
-        accept.References["effects"] = [new FcsReference("56-PlayableHivers.mod", 0, 0, 0)];
-        mod.Records.Add(accept);
-
-        var reply = new FcsRecord { StringId = "58-PlayableHivers.mod", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
-        reply.Ints["speaker"] = 1;
-        reply.Floats["chance permanent"] = 100;
-        reply.Floats["chance temporary"] = 100;
-        reply.Strings["text0"] = "/WREE/! (recruit)";
-        reply.References["lines"] = [new FcsReference("59-PlayableHivers.mod", 0, 0, 0)];
-        mod.Records.Add(reply);
-
-        var leave = new FcsRecord { StringId = "60-PlayableHivers.mod", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
-        leave.Ints["speaker"] = 1;
-        leave.Floats["chance permanent"] = 100;
-        leave.Floats["chance temporary"] = 100;
-        leave.Strings["text0"] = "...";
-        mod.Records.Add(leave);
-
-        var root = new FcsRecord { StringId = "57-PlayableHivers.mod", RecordType = FcsRecordType.DialogueLine, Name = "DIALOGUE_LINE" };
-        root.Ints["speaker"] = 0;
-        root.Floats["chance permanent"] = 100;
-        root.Floats["chance temporary"] = 100;
-        root.Strings["text0"] = "/WREE/!";
-        root.References["conditions"] = [new FcsReference("55-PlayableHivers.mod", 1, 0, 0)];
-        root.References["lines"] =
-        [
-            new FcsReference("58-PlayableHivers.mod", 0, 0, 0),
-            new FcsReference("60-PlayableHivers.mod", 0, 0, 0),
-        ];
-        mod.Records.Add(root);
-
-        var dialogue = new FcsRecord { StringId = "61-PlayableHivers.mod", RecordType = FcsRecordType.Dialogue, Name = "Fogman recruit talk" };
-        dialogue.Bools["for enemies"] = true;
-        dialogue.Floats["chance permanent"] = 100;
-        dialogue.Floats["chance temporary"] = 100;
-        dialogue.References["lines"] = [new FcsReference("57-PlayableHivers.mod", 0, 0, 0)];
-        mod.Records.Add(dialogue);
-
-        var pkgMerge = new FcsRecord { StringId = "42043-rebirth.mod", RecordType = FcsRecordType.DialoguePackage, Name = "fogman", Flags = 1 };
-        pkgMerge.References["dialogs"] = [new FcsReference("61-PlayableHivers.mod", 1, 0, 0)];
-        mod.Records.Add(pkgMerge);
 
         return mod;
     }

@@ -265,6 +265,7 @@ internal sealed class CompatEditSession
             edit.References[category] = list;
         }
 
+        list.RemoveAll(entry => string.Equals(entry.TargetStringId, targetId, StringComparison.Ordinal) && entry.IsRemoved);
         list.Add(new FcsReference(targetId, value0, value1, value2));
         return true;
     }

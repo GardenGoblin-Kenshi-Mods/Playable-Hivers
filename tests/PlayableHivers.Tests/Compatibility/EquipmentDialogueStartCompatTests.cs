@@ -2,7 +2,6 @@ using System.Numerics;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
-using Meitou.Simulation;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
@@ -10,6 +9,7 @@ using Xunit;
 
 namespace PlayableHivers.Tests.Compatibility;
 
+[Collection("HarmonyTests")]
 public sealed class EquipmentDialogueStartCompatTests
 {
     [Fact]
@@ -20,8 +20,8 @@ public sealed class EquipmentDialogueStartCompatTests
 
         // Add Western-only shirt/human-shirt/helmet fixtures so propagation onto Southern, Deadhive, and Queens
         // genuinely exercises EquipmentCompat + ReconcileHiverHeadAndShirtRules (not pre-seeded fixture refs).
-        const string westernOnlyHiveShirtId = "93001-gamedata.base";
-        var westernOnlyShirt = new FcsRecord { StringId = westernOnlyHiveShirtId, RecordType = FcsRecordType.Armour, Name = "Western Only Hive Vest" };
+        const string WesternOnlyHiveShirtId = "93001-gamedata.base";
+        var westernOnlyShirt = new FcsRecord { StringId = WesternOnlyHiveShirtId, RecordType = FcsRecordType.Armour, Name = "Western Only Hive Vest" };
         westernOnlyShirt.Ints["slot"] = 8;
         westernOnlyShirt.References["races"] =
         [
@@ -31,8 +31,8 @@ public sealed class EquipmentDialogueStartCompatTests
         ];
         vanilla.Records.Add(westernOnlyShirt);
 
-        const string westernOnlyHumanShirtId = "93002-gamedata.base";
-        var westernOnlyHumanShirt = new FcsRecord { StringId = westernOnlyHumanShirtId, RecordType = FcsRecordType.Armour, Name = "Western Excluded Tunic" };
+        const string WesternOnlyHumanShirtId = "93002-gamedata.base";
+        var westernOnlyHumanShirt = new FcsRecord { StringId = WesternOnlyHumanShirtId, RecordType = FcsRecordType.Armour, Name = "Western Excluded Tunic" };
         westernOnlyHumanShirt.Ints["slot"] = 8;
         westernOnlyHumanShirt.References["races exclude"] =
         [
@@ -43,8 +43,8 @@ public sealed class EquipmentDialogueStartCompatTests
         ];
         vanilla.Records.Add(westernOnlyHumanShirt);
 
-        const string westernOnlyHelmetId = "93003-gamedata.base";
-        var westernOnlyHelmet = new FcsRecord { StringId = westernOnlyHelmetId, RecordType = FcsRecordType.Armour, Name = "Western Soldier Excluded Hood" };
+        const string WesternOnlyHelmetId = "93003-gamedata.base";
+        var westernOnlyHelmet = new FcsRecord { StringId = WesternOnlyHelmetId, RecordType = FcsRecordType.Armour, Name = "Western Soldier Excluded Hood" };
         westernOnlyHelmet.Ints["slot"] = 3;
         westernOnlyHelmet.References["races exclude"] = [new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0)];
         vanilla.Records.Add(westernOnlyHelmet);
@@ -57,7 +57,7 @@ public sealed class EquipmentDialogueStartCompatTests
         Assert.Empty(run.Errors);
 
         // Western-only Hive shirt propagates to Southern & Deadhive non-Queens, while keeping Queens excluded.
-        var shirt = db.Find(westernOnlyHiveShirtId)!;
+        var shirt = db.Find(WesternOnlyHiveShirtId)!;
         Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernWorkerId)!));
         Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernSoldierId)!));
         Assert.True(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.SouthernPrinceId)!));
@@ -69,7 +69,7 @@ public sealed class EquipmentDialogueStartCompatTests
         Assert.False(RaceLimiter.Allows(shirt, db.Find(HiverRaceRegistry.DeadhiveQueenId)!));
 
         // Western-only Human shirt propagates exclusion onto Southern, Deadhive, and explicit Queens.
-        var humanShirt = db.Find(westernOnlyHumanShirtId)!;
+        var humanShirt = db.Find(WesternOnlyHumanShirtId)!;
         Assert.True(RaceLimiter.Allows(humanShirt, db.Find(CompatTestHarness.VanillaGreenlanderId)!));
         Assert.False(RaceLimiter.Allows(humanShirt, db.Find(HiverRaceRegistry.WesternQueenId)!));
         Assert.False(RaceLimiter.Allows(humanShirt, db.Find(HiverRaceRegistry.SouthernQueenId)!));
@@ -78,7 +78,7 @@ public sealed class EquipmentDialogueStartCompatTests
         Assert.False(RaceLimiter.Allows(humanShirt, db.Find(HiverRaceRegistry.DeadhiveWorkerId)!));
 
         // Western-only Soldier helmet propagates exclusion onto Southern & Deadhive Soldiers while allowing Workers/Princes.
-        var humanHelmet = db.Find(westernOnlyHelmetId)!;
+        var humanHelmet = db.Find(WesternOnlyHelmetId)!;
         Assert.False(RaceLimiter.Allows(humanHelmet, db.Find(HiverRaceRegistry.SouthernSoldierId)!));
         Assert.False(RaceLimiter.Allows(humanHelmet, db.Find(HiverRaceRegistry.DeadhiveSoldierId)!));
         Assert.True(RaceLimiter.Allows(humanHelmet, db.Find(HiverRaceRegistry.SouthernWorkerId)!));
@@ -90,8 +90,8 @@ public sealed class EquipmentDialogueStartCompatTests
     {
         using var harness = new CompatTestHarness();
         var vanilla = CompatTestHarness.BuildVanillaBase();
-        const string queenDialogueLineId = "93010-Dialogue.mod";
-        var queenLine = new FcsRecord { StringId = queenDialogueLineId, RecordType = FcsRecordType.DialogueLine, Name = "Queen recognition" };
+        const string QueenDialogueLineId = "93010-Dialogue.mod";
+        var queenLine = new FcsRecord { StringId = QueenDialogueLineId, RecordType = FcsRecordType.DialogueLine, Name = "Queen recognition" };
         queenLine.References["target race"] = [new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0)];
         vanilla.Records.Add(queenLine);
 
@@ -103,7 +103,7 @@ public sealed class EquipmentDialogueStartCompatTests
         Assert.Empty(run.Errors);
 
         // Vanilla Hive Queen predicate (57335) propagates to all three explicit Queens (33, 37, 41).
-        var queenTargets = db.Find(queenDialogueLineId)!
+        var queenTargets = db.Find(QueenDialogueLineId)!
             .GetReferences("target race")
             .Select(r => r.TargetStringId)
             .ToHashSet(StringComparer.Ordinal);

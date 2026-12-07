@@ -30,7 +30,7 @@ All Playable Hivers options live in-game under **Settings → Mods → Playable 
 | Setting Label | Type / Range | Default | Visibility | Scope & Gameplay Effect |
 | --- | --- | --- | --- | --- |
 | **Enable custom Hive starts** | Toggle (`On` / `Off`) | `On` | Always visible | **Live.** Shows or hides **Exiled Queen**, **Exiled Troupe**, **Deadhive Queen**, and **Fog Prince** in New Game. Vanilla **The Hive Exile** remains available. |
-| **Starter Hive Buildings research** | Toggle (`On` / `Off`) | `On` | Always visible | **Live (New Game).** Unlocks **Hive Buildings** research (including any enabled Hive building mod integrations) at start for Hive starts. Turn Off for blueprint progression. |
+| **Starter Hive Buildings research** | Toggle (`On` / `Off`) | `On` | Always visible | **Live (New Game).** Unlocks **Hive Buildings** research (including any enabled Hive building mod integrations) at start for any new game whose starting party includes at least one Hiver (including non-Hiver starts such as Nobodies or Wanderer). Turn Off for blueprint-only progression. |
 | **All-Hivers test start** | Toggle (`On` / `Off`) | `Off` | Always visible | **Live.** Adds the **All Hivers (Test)** start (one character of every loaded Playable Hivers race/subrace grouped one squad per Hive at The Hub). Also enabled when `MEITOU_PLAYABLE_HIVERS_DEBUG=1`. |
 
 ---
@@ -39,8 +39,8 @@ All Playable Hivers options live in-game under **Settings → Mods → Playable 
 
 | Setting Label | Type / Range | Default | Visibility | Scope & Gameplay Effect |
 | --- | --- | --- | --- | --- |
-| **Sell Hive Buildings blueprint** | Toggle (`On` / `Off`) | `Off` | Always visible | **Live.** Enables the **Hive Buildings** blueprint in town construction/adventure/rare/Hive shops and Hive caravans on new or refreshed vendor rolls (does not alter stock already generated). |
-| **Hive Buildings blueprint weight** | Slider (`0.25–5.0×`, step `0.25`) | `1.0×` | Visible when **Sell Hive Buildings blueprint** is On | **Live.** Multiplies the blueprint's roll weight across all 7 vendor lists on new/refreshed vendor rolls (minimum weight `1`). |
+| **Sell Hive Buildings blueprint** | Toggle (`On` / `Off`) | `On` | Always visible | **Live.** Enables the **Hive Buildings** blueprint in town construction/adventure/rare/Hive shops and Hive caravans on new or refreshed vendor rolls (does not alter stock already generated). |
+| **Hive Buildings blueprint rarity** | Slider (`0.25–5.0×`, step `0.25`) | `1.0×` | Visible when **Sell Hive Buildings blueprint** is On | **Live.** Multiplies the blueprint's roll weight across all 7 vendor lists on new/refreshed vendor rolls (minimum weight `1`). |
 
 ---
 
@@ -106,7 +106,7 @@ See [Faction Relations & Hostility](../mechanics/faction-relations.md) and [Same
 | **Consume corpses** | Toggle (`On` / `Off`) | `Off` | **`On`** | Hive enabled | **Live** |
 | **Feed on incapacitated** | Toggle (`On` / `Off`) | `Off` | **`On`** | Hive enabled | **Live** |
 | **Acid immunity** | Toggle (`On` / `Off`) | `On` | `On` | Hive enabled | **Live** |
-| **Consume raw foods (meat, teeth, fish)** | Toggle (`On` / `Off`) | `On` | `On` | Hive enabled | **Restart** |
+| **Consume all raw foods (meat, teeth, fish)** | Toggle (`On` / `Off`) | `On` | `On` | Hive enabled | **Restart** (On adds all raw special foods; Off keeps pure FCS defaults) |
 
 ### Lineage-specific compatibility toggles inside Hive SubGroups
 
@@ -127,7 +127,7 @@ All settings below are **Restart**-scoped data-phase controls and stay completel
 | **Compatibility — Queen Retexture** | **Use Queen Retexture stats & traits** | `On` | `QueenRetexture.mod` loaded | Propagates `QueenRetexture.mod`'s organic Queen stats (`hunger 1.5`, speed `70–140`, bleed `0.1`, max blood `75`), lineage blood colours, and severed limbs onto Southern and Deadhive Queens. |
 | **Compatibility — Unlocked Subraces** | **Use Unlocked Subraces robotic Queen** | `Off` | `UnlockedSubraces.mod` loaded | Opt-in conflicting physiology: applies `is robot = true`, `hunger rate = 0`, speed `50–100` to Playable Hivers' vanilla-derived Queens. *(Robotic Queens cannot eat to replenish non-zero birth hunger costs.)* |
 | **Compatibility — Just a Hiver Mod** | **Apply Hive Queen natural armour** | `On` | `Just a Hiver Mod.mod` or `Ultimate Hive Mod.mod` loaded | Propagates `Hiver Exoskeleton` and `Hiver Shell` natural armour onto Playable Hivers' explicit Queens (`33`, `37`, `41`). *(Note: `Hiver Shell` helmet compatibility on all playable Hivers & Soldiers/Praetorians and non-Queen Hiver shirt rules apply automatically whenever a mod provides `Hiver Shell` or Hiver shirts.)* |
-| **Compatibility — Praetorian Fix** | **Apply Praetorian fix body morph** | `On` | `Praetorian fix.mod` loaded | Applies `fixed_prae.bod2` body morph to Queen-born Praetorian spawn characters. |
+| **Compatibility — Praetorian Fix** | **Apply Praetorian fix body morph** | `On` | `Praetorian fix.mod` & any Praetorian loaded | Applies `fixed_prae.bod2` body morph to Queen-born Praetorian spawn characters. |
 | **Compatibility — Ultimate Hive Mod** | **Apply UHM per-Hive weather immunities** | `On` | `Ultimate Hive Mod.mod` loaded | Propagates UHM's per-Hive weather immunities (`Gas` Western, `Burning` Southern, `Gas/Burning/DustStorm` Queens, `DustStorm` Dark, `Gas/Burning` Primordial). Off strips UHM-added non-Acid immunities while keeping source-mod immunities. |
 | **Compatibility — Ultimate Hive Mod** | **Apply UHM Hive & Queen stat rebalance** | `On` | `Ultimate Hive Mod.mod` loaded | Propagates UHM's Queen self-healing/physiology and Western/Southern/Deadhive/Praetorian/external stat rebalance. Off restores vanilla (`BaseGameData`), Hives Expanded Praetorian, and external Hive source-mod baselines (including Dark Praetorian `self healing = true` and Pearl healing rate) without clobbering enabled UWE overrides. |
 | **Compatibility — Ultimate Hive Mod** | **Normalize Praetorian HP (UHM half-HP balance)** | `On` | `Ultimate Hive Mod.mod` & any Praetorian loaded | Normalizes all registered playable Praetorians to UHM's ~half-HP scale (`300/250` standard, `250/200` Deadhive, `350/300` Dark) regardless of load order. Off restores full Hives Expanded Praetorian HP (`600/400/350`, `400/300/250`, `500/400/350`). |

@@ -42,39 +42,23 @@ static class ExternalHiveCompat
     /// <summary>Returns whether any race belonging to <paramref name="spec"/> is loaded in <paramref name="data"/>.</summary>
     public static bool IsHiveModPresent(GameDatabase data, ExternalHiveSpec spec)
     {
-        if (HasRace(data, spec.SourceWorkerId)
+        bool hasBaseCaste = HasRace(data, spec.SourceWorkerId)
             || HasRace(data, spec.SourceSoldierId)
             || HasRace(data, spec.SourcePrinceId)
-            || HasRace(data, spec.SourceQueenId))
-        {
+            || spec.AlternateWorkerIds.Any(id => HasRace(data, id))
+            || spec.AlternateSoldierIds.Any(id => HasRace(data, id))
+            || spec.AlternatePrinceIds.Any(id => HasRace(data, id));
+
+        if (hasBaseCaste)
             return true;
-        }
 
-        foreach (string altId in spec.AlternateWorkerIds)
-        {
-            if (HasRace(data, altId))
-                return true;
-        }
+        // Orphan companion Queen/Praetorian patches loaded without their base Hive mod must NOT
+        // mark the parent Hive loaded/enabled or register orphaned factions/starts.
+        if (spec.QueenPatchModFile is not null || spec.PraetorianPatchModFile is not null)
+            return false;
 
-        foreach (string altId in spec.AlternateSoldierIds)
-        {
-            if (HasRace(data, altId))
-                return true;
-        }
-
-        foreach (string altId in spec.AlternatePrinceIds)
-        {
-            if (HasRace(data, altId))
-                return true;
-        }
-
-        foreach (string altId in spec.AlternateQueenIds)
-        {
-            if (HasRace(data, altId))
-                return true;
-        }
-
-        return false;
+        return HasRace(data, spec.SourceQueenId)
+            || spec.AlternateQueenIds.Any(id => HasRace(data, id));
     }
 
     /// <summary>
@@ -91,20 +75,12 @@ static class ExternalHiveCompat
             "PlayableHiversRawMeatDiet",
             defaultValue: true);
 
-        session.Lineages.HasUltimateHiveMod = CompatEditSession.HasModHeaderOrFallback(
-            session.Data,
-            "Ultimate Hive Mod.mod",
-            db => db.Find("27-Ultimate Hive Mod.mod") is { Type: FcsRecordType.RaceGroup }
-                || db.Find(HiveLineageRegistry.UhmDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup });
+        session.Lineages.HasUltimateHiveMod = UltimateHiveModCompat.IsPresent(session.Data);
 
         if (session.Lineages.HasUltimateHiveMod)
             session.Lineages.SuppressRaceGroupInCreation(HiveLineageRegistry.UhmDeadhiveGroupId);
 
-        session.Lineages.HasUniversalWastelandExpansion = CompatEditSession.HasModHeaderOrFallback(
-            session.Data,
-            HivesExpanded.UniversalWastelandExpansionModFileName,
-            db => db.Find("5007824-Universal Wasteland Expansion.mod") is { Type: FcsRecordType.RaceGroup }
-                || db.Find(HiveLineageRegistry.UweDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup });
+        session.Lineages.HasUniversalWastelandExpansion = UniversalWastelandExpansionCompat.IsPresent(session.Data);
 
         if (session.Lineages.HasUniversalWastelandExpansion)
         {
@@ -158,16 +134,6 @@ static class ExternalHiveCompat
         string? queenSource = ResolveFirstPresentRace(session.Data, spec.SourceQueenId, spec.AlternateQueenIds);
         string? praetorianSource = ResolveFirstPresentRace(session.Data, spec.SourcePraetorianId, spec.AlternatePraetorianIds);
 
-        // Guard against orphan companion patches loaded without their base Hive mod (e.g., Pearl queen patch.mod
-        // without Pearl Hive.mod): skip activation so the Queen never falls back to Western birth templates.
-        if (workerSource is null && soldierSource is null && princeSource is null
-            && (spec.QueenPatchModFile is not null || spec.PraetorianPatchModFile is not null))
-        {
-            session.Log(FormattableString.Invariant(
-                $"compat ExternalHive ({spec.DisplayName}): base Hive castes absent (companion patch loaded alone) — skipping registration"));
-            return false;
-        }
-
         string? targetGroupId = ResolveTargetRaceGroupId(session.Data, spec);
         int clonedCastes = 0;
 
@@ -219,7 +185,8 @@ static class ExternalHiveCompat
         foreach (string altGroupId in spec.AlternateRaceGroupIds)
         {
             if (!string.Equals(targetGroupId, altGroupId, StringComparison.Ordinal)
-                && session.Data.Find(altGroupId) is { Type: FcsRecordType.RaceGroup })
+                && session.Data.Find(altGroupId) is { Type: FcsRecordType.RaceGroup } altGroup
+                && CompatEditSession.IsRealRecord(altGroup))
             {
                 session.Lineages.SuppressRaceGroupInCreation(altGroupId);
                 foreach (string? activeRaceId in activeLineageRaces)
@@ -441,13 +408,19 @@ static class ExternalHiveCompat
 
     static string? ResolveTargetRaceGroupId(GameDatabase data, ExternalHiveSpec spec)
     {
-        if (data.Find(spec.PrimaryRaceGroupId) is { Type: FcsRecordType.RaceGroup })
+        if (data.Find(spec.PrimaryRaceGroupId) is { Type: FcsRecordType.RaceGroup } primaryGroup
+            && CompatEditSession.IsRealRecord(primaryGroup))
+        {
             return spec.PrimaryRaceGroupId;
+        }
 
         foreach (string altGroupId in spec.AlternateRaceGroupIds)
         {
-            if (data.Find(altGroupId) is { Type: FcsRecordType.RaceGroup })
+            if (data.Find(altGroupId) is { Type: FcsRecordType.RaceGroup } altGroup
+                && CompatEditSession.IsRealRecord(altGroup))
+            {
                 return altGroupId;
+            }
         }
 
         return null;

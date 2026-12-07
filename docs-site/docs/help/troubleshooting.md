@@ -71,7 +71,7 @@ If you see **`Load order warning: Animation - Collection Pack.mod is loaded afte
 ### Settings changes did not take effect
 
 - Settings marked **Live** in the [Settings Reference](../settings/reference.md) apply immediately (or on next New Game for `Starts`, or next vendor restock for `Blueprints`).
-- Settings marked **Restart** (such as **Consume raw foods (meat, teeth, fish)** and all **Compatibility — ...** toggles) are data-phase settings read from `meitou.user.json` on startup — **restart Meitou Client** after changing them.
+- Settings marked **Restart** (such as **Consume all raw foods (meat, teeth, fish)** and all **Compatibility — ...** toggles) are data-phase settings read from `meitou.user.json` on startup — **restart Meitou Client** after changing them.
 
 ### Duplicate Hiver races or missing compatibility features
 
