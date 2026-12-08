@@ -19,6 +19,10 @@ static class BuildingModsCompat
     public const string CampfireCookingResearchId = "4999301-HiveBuildings.mod";
     public const string HoserHiveHutBuildingId = "5007294-Hoser_Hive_Buildings.mod";
 
+    const string HiveCommuneHutBuildingId = "40599-Newwworld.mod";
+    const int CommuneHutBuildMaterials = 16;
+    const int VanillaCommuneHutBuildMaterials = 50;
+
     /// <summary>Returns whether <c>HiveBuildings.mod</c> is actually loaded (header-gated).</summary>
     public static bool IsHiveBuildingsPresent(GameDatabase data) =>
         CompatEditSession.HasModHeaderOrFallback(
@@ -45,6 +49,17 @@ static class BuildingModsCompat
 
         session.Lineages.HasHiveBuildingsMod = hasHiveBuildings;
         session.Lineages.HasHoserHiveBuildingsMod = hasHoser;
+
+        if (session.Data.Find(HiveCommuneHutBuildingId) is { Type: FcsRecordType.Building } communeHut
+            && !HasThirdPartyBuildingCostOverride(session, communeHut))
+        {
+            if (communeHut.GetInt("build materials", 0) != CommuneHutBuildMaterials)
+            {
+                session.GetOrEdit(HiveCommuneHutBuildingId).Ints["build materials"] = CommuneHutBuildMaterials;
+                session.Log(FormattableString.Invariant(
+                    $"compat BuildingMods: set Hive Commune Hut ({HiveCommuneHutBuildingId}) build materials to {CommuneHutBuildMaterials}"));
+            }
+        }
 
         if (hasHiveBuildings)
         {
@@ -85,6 +100,22 @@ static class BuildingModsCompat
                     "compat BuildingMods: detected Hoser_Hive_Buildings.mod (2390756295) — compatibility option Off; leaving buildings on vanilla research");
             }
         }
+    }
+
+    static bool HasThirdPartyBuildingCostOverride(CompatEditSession session, GameRecord building)
+    {
+        if (building.GetReferences("materials").Count > 0)
+            return true;
+
+        int currentMaterials = building.GetInt("build materials", 0);
+        if (currentMaterials == CommuneHutBuildMaterials)
+            return false;
+
+        int vanillaMaterials = session.BaseGameData?.Find(building.StringId) is { Type: FcsRecordType.Building } baseBuilding
+            ? baseBuilding.GetInt("build materials", VanillaCommuneHutBuildMaterials)
+            : VanillaCommuneHutBuildMaterials;
+
+        return currentMaterials > 0 && currentMaterials != vanillaMaterials;
     }
 
     static (int Buildings, int Items) MergeModOwnedResearchUnlocksIntoHiveBuildingsTech(

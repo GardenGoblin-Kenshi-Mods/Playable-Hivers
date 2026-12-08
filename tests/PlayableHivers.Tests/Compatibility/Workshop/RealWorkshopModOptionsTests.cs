@@ -72,7 +72,20 @@ public sealed class RealWorkshopModOptionsTests
             var dbOff = env.LoadWithBaseGame(usEntries);
             var runOff = CompatTestHarness.RunDataPhase(dbOff, cleanBase: env.CleanBaseDatabase);
             WorkshopParityAssertions.AssertCleanDataPhaseRun(runOff, "US-Off");
-            var organicQueen = RaceData.From(dbOff.Find(HiverRaceRegistry.WesternQueenId)!, dbOff);
+            var defaultQueen = RaceData.From(dbOff.Find(HiverRaceRegistry.WesternQueenId)!, dbOff);
+            Assert.True(defaultQueen.IsRobot);
+            Assert.True(defaultQueen.HungerRate > 0f);
+
+            var dbOrganic = env.LoadWithBaseGame(usEntries);
+            var runOrganic = CompatTestHarness.RunDataPhase(
+                dbOrganic,
+                userSettings: new Dictionary<string, bool>(StringComparer.Ordinal)
+                {
+                    [nameof(HiveSettings.OrganicQueens)] = true,
+                },
+                cleanBase: env.CleanBaseDatabase);
+            WorkshopParityAssertions.AssertCleanDataPhaseRun(runOrganic, "US-OrganicQueensOn");
+            var organicQueen = RaceData.From(dbOrganic.Find(HiverRaceRegistry.WesternQueenId)!, dbOrganic);
             Assert.False(organicQueen.IsRobot);
             Assert.True(organicQueen.HungerRate > 0f);
 
@@ -919,8 +932,9 @@ public sealed class RealWorkshopModOptionsTests
             Assert.False(RaceLimiter.Allows(dbOff.Find("1535110-Hiver_Expansion.mod")!, westQueen));
             Assert.False(RaceLimiter.Allows(dbOff.Find("1535110-Hiver_Expansion.mod")!, viscQueen));
             Assert.False(RaceLimiter.Allows(dbOff.Find("1535112-Hiver_Expansion.mod")!, westQueen));
-            Assert.True(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, westQueen));
-            Assert.True(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, viscQueen));
+            // Queens unlock head slot only for explicit Queen/AllHiver headgear (Hiver Shell here), staying excluded from human Zukin.
+            Assert.False(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, westQueen));
+            Assert.False(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, viscQueen));
 
             // QueenRetexture QUEENIE! gated to Queen caste + trade allowed
             var queenie = dbOff.Find("4999116-QueenRetexture.mod")!;

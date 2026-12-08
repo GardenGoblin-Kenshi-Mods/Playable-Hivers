@@ -133,7 +133,8 @@ public sealed class PlayableRacesUnlockedCompatTests
         normalizer.Ready(testWorld.World, fromSave: true);
 
         Assert.Equal(HiverRaceRegistry.WesternQueenId, savedQueen.Cold.Race?.StringId);
-        Assert.False(savedQueen.Cold.Race!.IsRobot);
+        Assert.True(savedQueen.Cold.Race!.IsRobot);
+        Assert.Equal(3.0f, savedQueen.Cold.Race.HungerRate, precision: 2);
         Assert.Equal(2.5f, savedQueen.Cold.Medical.Hunger, precision: 2);
         Assert.Equal(42f, savedQueen.Cold.Stats[StatsEnumerated.Strength]);
         Assert.True(savedQueen.Cold.LookEdited);

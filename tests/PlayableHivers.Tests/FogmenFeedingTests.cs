@@ -515,7 +515,7 @@ public sealed class FogmenFeedingTests
         Assert.Empty(feedUi.Verbs(crawlingContext));
     }
 
-    static GameRecord CreateRaceRecord(string stringId, string name, bool isRobot = false)
+    static GameRecord CreateRaceRecord(string stringId, string name, bool isRobot = false, float? hungerRate = null)
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"ph-race-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
@@ -526,6 +526,8 @@ public sealed class FogmenFeedingTests
             var rec = new FcsRecord { StringId = stringId, RecordType = FcsRecordType.Race, Name = name };
             if (isRobot)
                 rec.Bools["is robot"] = true;
+            if (hungerRate.HasValue)
+                rec.Floats["hunger rate"] = hungerRate.Value;
             mod.Records.Add(rec);
             FcsWriter.WriteFile(mod, modPath);
             var order = new LoadOrder();
@@ -890,7 +892,7 @@ public sealed class FogmenFeedingTests
         testWorld.World.Player.Faction = 0;
 
         var fogRaceRecord = CreateRaceRecord(FogmenRaces.PlayableWorkerId, "Deadhive Worker");
-        var robotQueenRecord = CreateRaceRecord(HiverRaceRegistry.DeadhiveQueenId, "Deadhive Queen", isRobot: true);
+        var robotQueenRecord = CreateRaceRecord(HiverRaceRegistry.DeadhiveQueenId, "Deadhive Queen", isRobot: true, hungerRate: 0f);
 
         var hungry = testWorld.SpawnPlayer("Hungry Fogman", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
         hungry.Cold.Faction = 0;
@@ -898,7 +900,7 @@ public sealed class FogmenFeedingTests
         hungry.Cold.Medical!.Hunger = 1.0f;
 
         var roboticQueen = testWorld.SpawnPlayer("Robotic Queen", new Vector3(3f, 0f, 0f),
-            race: new RaceData { StringId = HiverRaceRegistry.DeadhiveQueenId, Name = "Deadhive Queen", IsRobot = true });
+            race: new RaceData { StringId = HiverRaceRegistry.DeadhiveQueenId, Name = "Deadhive Queen", IsRobot = true, HungerRate = 0f });
         roboticQueen.Cold.Faction = 0;
         roboticQueen.Cold.Appearance = new CharacterAppearance { Race = robotQueenRecord };
         roboticQueen.Cold.Medical!.Hunger = 1.0f;

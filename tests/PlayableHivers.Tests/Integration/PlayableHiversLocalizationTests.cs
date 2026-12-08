@@ -68,6 +68,7 @@ public sealed class PlayableHiversLocalizationTests
         "Incompatible mod detected: DarkHiveBirthing.mod (RE_Kenshi). Disable it — Playable Hivers handles Dark Hive Queen birthing natively.",
         "Load order warning: Animation - Collection Pack.mod is loaded after Hiver race/equipment mods. Move it above race and armor mods.",
         "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact.",
+        "Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races.",
     ];
 
     static readonly string[] s_expectedRecordMsgIds =

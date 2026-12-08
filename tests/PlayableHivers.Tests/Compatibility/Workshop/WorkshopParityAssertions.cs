@@ -88,7 +88,7 @@ internal static class WorkshopParityAssertions
         GameDatabase db,
         HiveLineageData lineages,
         string contextLabel,
-        bool expectOrganicQueens = true,
+        bool expectOrganicQueens = false,
         bool expectRawFoodsDefaultOn = true)
     {
         // 1. No RaceGroup anywhere in the merged database has duplicate race references.
@@ -141,9 +141,9 @@ internal static class WorkshopParityAssertions
             bool isSoldierOrPraetorian = hasCaste && caste is HiveCaste.Soldier or HiveCaste.Praetorian;
 
             // Standardized head-slot invariant:
-            // - Soldiers & Praetorians: no hats = !hasHiverShell.
-            // - Workers, Princes, and Queens: no hats = false (matching vanilla & all other Queens).
-            bool expectedNoHats = isSoldierOrPraetorian && !hasHiverShell;
+            // - Soldiers, Praetorians, AND Queens: no hats = !hasHiverShell (unless explicit Queen/Soldier headgear is loaded).
+            // - Workers and Princes: no hats = false.
+            bool expectedNoHats = (isSoldierOrPraetorian || isQueen) && !hasHiverShell;
             Assert.True(
                 decoded.NoHats == expectedNoHats,
                 $"Active playable race '{raceId}' ({caste}) expected NoHats={expectedNoHats} (hasHiverShell={hasHiverShell}) in {contextLabel}, got {decoded.NoHats}.");
@@ -195,10 +195,21 @@ internal static class WorkshopParityAssertions
                 }
             }
 
-            // Organic birthing Queen contract (unless UnlockedSubraces robotic Queen opt-in is active).
-            if (expectOrganicQueens && isQueen)
+            // Playable birthing Queen contract:
+            // - Always hunger-enabled (hunger rate > 0) with playable speed floor (>= 60..90).
+            // - OrganicQueens = Off (default): native PH Queens (33/37/41) are robotic; external Queens preserve their mod-authored physiology.
+            // - OrganicQueens = On: every playable Queen (native and external) is organic (is robot = false).
+            if (isQueen)
             {
-                Assert.False(decoded.IsRobot, $"Playable Queen '{raceId}' must be organic (is robot=false) in {contextLabel}.");
+                if (expectOrganicQueens)
+                {
+                    Assert.False(decoded.IsRobot, $"Playable Queen '{raceId}' must be organic (is robot=false) when OrganicQueens=On in {contextLabel}.");
+                }
+                else if (raceId is HiverRaceRegistry.WesternQueenId or HiverRaceRegistry.SouthernQueenId or HiverRaceRegistry.DeadhiveQueenId)
+                {
+                    Assert.True(decoded.IsRobot, $"Native playable Queen '{raceId}' must default robotic (is robot=true) when OrganicQueens=Off in {contextLabel}.");
+                }
+
                 Assert.True(decoded.HungerRate > 0f, $"Playable Queen '{raceId}' must have hunger rate > 0 in {contextLabel}.");
                 Assert.True(decoded.SpeedMinSkill >= 60f, $"Playable Queen '{raceId}' speed min ({decoded.SpeedMinSkill}) below floor in {contextLabel}.");
                 Assert.True(decoded.SpeedMaxSkill >= 90f, $"Playable Queen '{raceId}' speed max ({decoded.SpeedMaxSkill}) below floor in {contextLabel}.");

@@ -293,7 +293,7 @@ public sealed class PreReleaseAuditRegressionTests
         })
         {
             var queen = db.Find(queenId)!;
-            Assert.False(queen.GetBool("is robot", true));
+            Assert.True(queen.GetBool("is robot", false));
             Assert.Equal(3.0f, queen.GetFloat("hunger rate", 0f), precision: 2);
         }
     }

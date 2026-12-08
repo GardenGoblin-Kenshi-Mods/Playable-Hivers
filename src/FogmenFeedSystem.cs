@@ -564,8 +564,12 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (feederCold.Medical is not { Dead: false, Incapacitated: false } foundMedical)
             return false;
 
-        if (!feederCold.IsPlayer || feederCold.Race is not { IsRobot: false } feederRace)
+        if (!feederCold.IsPlayer
+            || feederCold.Race is not { } feederRace
+            || (feederRace.IsRobot && feederRace.HungerRate <= 0f))
+        {
             return false;
+        }
 
         if (!HiveLineageRegistry.TryGetPlayableHive(feederRace.StringId, out feederHive))
             return false;

@@ -49,7 +49,7 @@ public sealed class UnlockedSubracesCompatTests
             Assert.Contains(CompatTestHarness.FoulRawMeatId, food);
         }
 
-        // Conflicting robotic Queen defaults to PH organic Queen.
+        // Default PH Queens are robotic hunger-enabled (is robot = true, hunger rate = 3.0), ignoring US's zero-hunger robotic Queen override.
         foreach (string queenId in new[]
         {
             HiverRaceRegistry.WesternQueenId,
@@ -58,7 +58,7 @@ public sealed class UnlockedSubracesCompatTests
         })
         {
             var queen = db.Find(queenId)!;
-            Assert.False(queen.GetBool("is robot", false));
+            Assert.True(queen.GetBool("is robot", false));
             Assert.Equal(3.0f, queen.GetFloat("hunger rate", 0f), precision: 2);
         }
 
@@ -176,7 +176,8 @@ public sealed class UnlockedSubracesCompatTests
         normalizer.Ready(testWorld.World, fromSave: true);
 
         Assert.Equal(HiverRaceRegistry.WesternQueenId, savedUsQueen.Cold.Race?.StringId);
-        Assert.False(savedUsQueen.Cold.Race!.IsRobot);
+        Assert.True(savedUsQueen.Cold.Race!.IsRobot);
+        Assert.Equal(3.0f, savedUsQueen.Cold.Race.HungerRate, precision: 2);
         Assert.Equal(2.5f, savedUsQueen.Cold.Medical.Hunger, precision: 2);
         Assert.True(savedUsQueen.Cold.LookEdited);
     }

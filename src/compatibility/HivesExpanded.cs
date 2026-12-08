@@ -158,7 +158,6 @@ static class HivesExpanded
             }
 
             edit.Bools["playable"] = true;
-            edit.Bools["no hats"] = true;
             if (spec.Hive == HiveId.Western)
                 RepairHiveLifeHijackedWesternHead(session, source, edit);
             CompatRaceMechanics.AppendWeatherImmunity(session, spec.SourceRaceId, WeatherAffecting.Acid);

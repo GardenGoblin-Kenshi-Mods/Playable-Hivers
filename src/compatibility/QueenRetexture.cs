@@ -75,11 +75,13 @@ static class QueenRetexture
         int copied = 0;
         foreach (var (oursId, theirsId) in Pairs)
         {
-            if (session.Data.Find(oursId) is not { Type: FcsRecordType.Race } ours)
+            if (!session.HasRace(oursId))
             {
                 session.LogError($"compat QueenRetexture: missing our race {oursId}");
                 continue;
             }
+
+            var existingOurs = session.Data.Find(oursId);
 
             if (session.Data.Find(theirsId) is not { Type: FcsRecordType.Race } theirs)
             {
@@ -100,7 +102,7 @@ static class QueenRetexture
                     edit.Filenames[field] = path;
                 }
 
-                ReplaceHeadLists(edit, ours, theirs);
+                ReplaceHeadLists(edit, existingOurs, theirs);
             }
 
             if (useStats)
@@ -127,7 +129,7 @@ static class QueenRetexture
                 if (theirs.Ints.TryGetValue("blood colour", out int bloodColour) && bloodColour != 0)
                     edit.Ints["blood colour"] = bloodColour;
 
-                ReplaceReferenceList(edit, ours, theirs, "severed limbs");
+                ReplaceReferenceList(edit, existingOurs, theirs, "severed limbs");
             }
 
             copied++;
@@ -140,15 +142,18 @@ static class QueenRetexture
         return copied;
     }
 
-    static void ReplaceReferenceList(FcsRecord edit, GameRecord existingTarget, GameRecord donor, string category)
+    static void ReplaceReferenceList(FcsRecord edit, GameRecord? existingTarget, GameRecord donor, string category)
     {
         var donorRefs = donor.GetReferences(category);
         if (donorRefs.Count == 0)
             return;
 
         var toRemove = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var r in existingTarget.GetReferences(category))
-            toRemove.Add(r.TargetStringId);
+        if (existingTarget is not null)
+        {
+            foreach (var r in existingTarget.GetReferences(category))
+                toRemove.Add(r.TargetStringId);
+        }
 
         if (edit.References.TryGetValue(category, out var pending))
         {
@@ -164,10 +169,13 @@ static class QueenRetexture
             .ToHashSet(StringComparer.Ordinal);
 
         var refs = new List<FcsReference>(toRemove.Count + donorRefs.Count);
-        foreach (string removeId in toRemove.OrderBy(static id => id, StringComparer.Ordinal))
+        if (existingTarget is not null)
         {
-            if (!donorIds.Contains(removeId))
-                refs.Add(FcsReference.Removed(removeId));
+            foreach (string removeId in toRemove.OrderBy(static id => id, StringComparer.Ordinal))
+            {
+                if (!donorIds.Contains(removeId))
+                    refs.Add(FcsReference.Removed(removeId));
+            }
         }
 
         foreach (var r in donorRefs)
@@ -176,7 +184,7 @@ static class QueenRetexture
         edit.References[category] = refs;
     }
 
-    static void ReplaceHeadLists(FcsRecord edit, GameRecord existingTarget, GameRecord donor)
+    static void ReplaceHeadLists(FcsRecord edit, GameRecord? existingTarget, GameRecord donor)
     {
         foreach (string list in HeadLists)
             ReplaceReferenceList(edit, existingTarget, donor, list);

@@ -74,7 +74,6 @@ internal static class PlayableHiversModBuilder
     const string HiveCommuneHut = "40599-Newwworld.mod";
     const string HiveQueenThrone = "62859-Newwworld.mod";
     const string HiveExileStart = "1533657-rebirth.mod";
-    const int StormHouseBuildMaterials = 16;
     const int DefaultQueenBloodColour = 8388608;
     const int DeadhivePrinceBloodColour = 14990386;
     // Vendor lists that sell building / tech blueprints in towns and on hiver caravans.
@@ -134,8 +133,8 @@ internal static class PlayableHiversModBuilder
         mod.Records.Add(DeadhiveQueenStart());
         mod.Records.Add(HiveExileStartUnlock());
         mod.Records.Add(HiveBuildingsResearch());
-        mod.Records.Add(BuildingCost(HiveCommuneHut, "Hive Commune Hut", StormHouseBuildMaterials));
-        mod.Records.Add(BuildingCost(HiveQueenThrone, "Hive Queen Throne", StormHouseBuildMaterials));
+        // Fallback build materials = 16 for Hive Commune Hut (40599) and Hive Queen Throne (62859) runs in
+        // BuildingModsCompat.EditLateData only when unset so third-party building mods always keep their own costs.
         // Rare weights: common building BPs sit at 25; adventure tents at 6–8; rare BPs at 100.
         mod.Records.Add(VendorListAddBlueprint(VendorConstructionGoods, "construction goods", Id(HiveBuildings), 5));
         mod.Records.Add(VendorListAddBlueprint(VendorAdventureShop, "adventure shop", Id(HiveBuildings), 4));
@@ -191,8 +190,8 @@ internal static class PlayableHiversModBuilder
         record.Bools.Add("cant enter buildings", false);
         record.Bools.Add("carriable", true);
         record.Bools.Add("gigantic", false);
-        record.Bools.Add("is robot", false);
-        record.Bools.Add("no hats", false);
+        record.Bools.Add("is robot", true);
+        record.Bools.Add("no hats", true);
         record.Bools.Add("no shirts", true);
         record.Bools.Add("no shoes", true);
         record.Bools.Add("playable", true);
@@ -617,19 +616,6 @@ internal static class PlayableHiversModBuilder
             new FcsReference(HiveCommuneHut, 0, 0, 0),
             new FcsReference(HiveQueenThrone, 0, 0, 0),
         ]);
-        return record;
-    }
-
-    static FcsRecord BuildingCost(string stringId, string name, int buildMaterials)
-    {
-        var record = new FcsRecord
-        {
-            RecordType = FcsRecordType.Building,
-            StringId = stringId,
-            Name = name,
-            Flags = 1,
-        };
-        record.Ints.Add("build materials", buildMaterials);
         return record;
     }
 

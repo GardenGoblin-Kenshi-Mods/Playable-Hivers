@@ -109,14 +109,15 @@ public sealed class HarmonyAndPackageAuditTests
         var mod = PlayableHiversModBuilder.Build();
         var byId = mod.Records.ToDictionary(r => r.StringId, StringComparer.Ordinal);
 
-        // 1. All 3 explicit Queens (33, 37, 41) are complete records with meshes, heads, anatomy, and organic physiology.
+        // 1. All 3 explicit Queens (33, 37, 41) are complete records with meshes, heads, anatomy, and robotic hunger-enabled default physiology.
         foreach (string queenId in new[] { "33-PlayableHivers.mod", "37-PlayableHivers.mod", "41-PlayableHivers.mod" })
         {
             var q = byId[queenId];
             Assert.Equal(FcsRecordType.Race, q.RecordType);
             Assert.Equal(0u, q.Flags);
             Assert.True(q.Bools["playable"]);
-            Assert.False(q.Bools["is robot"]);
+            Assert.True(q.Bools["is robot"]);
+            Assert.True(q.Bools["no hats"]);
             Assert.True(q.Bools["no shirts"]);
             Assert.Equal(3f, q.Floats["hunger rate"]);
             Assert.Equal(60, q.Ints["speed min skill"]);

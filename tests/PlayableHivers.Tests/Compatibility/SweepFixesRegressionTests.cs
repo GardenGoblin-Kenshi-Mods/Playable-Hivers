@@ -248,8 +248,9 @@ public sealed class SweepFixesRegressionTests
         Assert.False(RaceLimiter.Allows(dbOff.Find("88-Ultimate Hive Mod.mod")!, dbOff.Find(HiveLineageRegistry.VanillaHivePrinceId)!));
         Assert.False(RaceLimiter.Allows(dbOff.Find("88-Ultimate Hive Mod.mod")!, dbOff.Find(HiverRaceRegistry.WesternQueenId)!));
         Assert.True(RaceLimiter.Allows(dbOff.Find("88-Ultimate Hive Mod.mod")!, dbOff.Find("11-Ashen_Hive.mod")!));
-        Assert.True(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, dbOff.Find(HiverRaceRegistry.WesternQueenId)!));
-        Assert.True(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, dbOff.Find("99-Ashen_Hive.mod")!));
+        // Queens only wear explicit Queen/AllHiver headgear (Hiver Shell unlocks Queens here) and stay excluded from human Zukin.
+        Assert.False(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, dbOff.Find(HiverRaceRegistry.WesternQueenId)!));
+        Assert.False(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, dbOff.Find("99-Ashen_Hive.mod")!));
 
         // Explicit On: ACP overrides preserved and propagated uniformly to Visceral Queen (99) too
         var dbOn = harness.Load(
@@ -349,9 +350,9 @@ public sealed class SweepFixesRegressionTests
         Assert.True(db.Find(HiveLineageRegistry.PearlExecutorRaceId)!.GetBool("no hats", false));
         Assert.False(db.Find(HiveLineageRegistry.PearlExecutorRaceId)!.GetBool("no shirts", true));
 
-        // Dark Hive Queen must be organic AND use HiveMedic (14)
+        // Dark Hive Queen preserves its authored robotic physiology by default (OrganicQueens = Off) AND uses HiveMedic (14)
         var mergedDarkQueen = db.Find("5007287-Dark Hive.mod")!;
-        Assert.False(mergedDarkQueen.GetBool("is robot", true));
+        Assert.True(mergedDarkQueen.GetBool("is robot", false));
         Assert.Equal((int)StatsEnumerated.HiveMedic, mergedDarkQueen.GetInt("heal stat", -1));
     }
 

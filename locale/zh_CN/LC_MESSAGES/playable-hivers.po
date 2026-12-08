@@ -13,6 +13,12 @@ msgstr "种族"
 msgid "Playable Queens"
 msgstr "可选蜂后"
 
+msgid "Organic Queens"
+msgstr "有机蜂后"
+
+msgid "When Off (default), native playable Queens keep robotic physiology (healing with Skeleton Repair Kits and Skeleton Repair Beds, bleeding Oil) while keeping their 3.0 hunger rate for births, and external Queens preserve their mod-authored physiology. When On, converts all playable Queens (native and external) to organic physiology (First Aid Kits, normal beds, and organic blood). Requires a game restart after changing."
+msgstr "关闭时（默认），原生可选蜂后保持机械生理特性（使用骨骼维修工具和骨骼修理床治疗，流油），同时保留用于繁殖的 3.0 饥饿率；外部模组蜂后保留其模组原设生理特性。开启时，将所有可选蜂后（原生和外部）转为有机生理特性（急救包、普通床和有机血液）。更改后需重启游戏。"
+
 msgid "Starts"
 msgstr "开局"
 
@@ -350,8 +356,8 @@ msgstr "见即攻击"
 msgid "Compatibility — Just a Hiver Mod"
 msgstr "兼容性 — Just a Hiver Mod"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
-msgstr "Unlocked Subraces 冲突机制（默认关闭以保留 Playable Hivers 的有机繁殖蜂后）：开启时，将 Unlocked Subraces 的机械零饥饿蜂后生理特性（机械 = 是，饥饿率 = 0，速度 50–100）应用到 Playable Hivers 原版衍生蜂后。机械蜂后无法通过进食恢复繁殖饥饿消耗。更改后需重启游戏。"
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen): when On, applies Unlocked Subraces' zero-hunger robotic Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
+msgstr "Unlocked Subraces 冲突机制（默认关闭以保留 Playable Hivers 的可饥饿繁殖蜂后）：开启时，将 Unlocked Subraces 的机械零饥饿蜂后生理特性（机械 = 是，饥饿率 = 0，速度 50–100）应用到 Playable Hivers 原版衍生蜂后。零饥饿蜂后无法正常补充非零繁殖饥饿消耗。更改后需重启游戏。"
 
 msgid "Dark Hive"
 msgstr "暗黑蜂巢"
@@ -442,6 +448,9 @@ msgstr "珍珠蜂巢"
 
 msgid "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact."
 msgstr "Playable Hivers 已从移除或禁用的蜂巢模组中安全恢复 {1} 名角色，属性、肢体与装备均保持完整。"
+
+msgid "Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races."
+msgstr "Playable Hivers 已将 {1} 名角色从旧版克隆蜂巢种族迁移至基础游戏种族。"
 
 msgid "Praetorian births are disabled in Playable Hivers settings."
 msgstr "Playable Hivers 设置中已禁用禁卫繁殖。"

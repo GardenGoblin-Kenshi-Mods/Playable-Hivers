@@ -360,8 +360,12 @@ public sealed class UltimateHiveModCompatTests
     static FcsFile BuildUhmMod()
     {
         var mod = new FcsFile { Author = "UHM", Description = "Ultimate Hive Mod", NextId = 800 };
-        mod.Records.Add(new FcsRecord { StringId = HiverExoskeletonId, RecordType = FcsRecordType.Armour, Name = "Hiver Exoskeleton" });
-        mod.Records.Add(new FcsRecord { StringId = HiverShellId, RecordType = FcsRecordType.Armour, Name = "Hiver Shell" });
+        var exo = new FcsRecord { StringId = HiverExoskeletonId, RecordType = FcsRecordType.Armour, Name = "Hiver Exoskeleton" };
+        exo.Ints["slot"] = 8;
+        mod.Records.Add(exo);
+        var shell = new FcsRecord { StringId = HiverShellId, RecordType = FcsRecordType.Armour, Name = "Hiver Shell" };
+        shell.Ints["slot"] = 3;
+        mod.Records.Add(shell);
 
         // UHM Hive Queen
         var q = new FcsRecord { StringId = HiverRaceRegistry.VanillaHiveQueenId, RecordType = FcsRecordType.Race, Name = "Hive Queen", Flags = 1 };

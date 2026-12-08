@@ -1,5 +1,6 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Factions;
@@ -18,14 +19,14 @@ namespace PlayableHivers.Compatibility;
 ///   <item>Synchronously race-swaps and sense-invalidates newly recruited player Hivers in <see cref="Inputs"/> (including paused <c>DialogueChoice</c> / <c>ConfirmCharacterTrade</c> steps via <see cref="IPausedCommandHandler"/>, before <c>RecruitEditor</c> opens) and in <see cref="SlowWorld"/> (for freed-slave or mod joins).</item>
 ///   <item>Tracks dismissals (<see cref="IRecruitObserver"/>) and removals (<see cref="ICharacterRemovedObserver"/>) so re-recruited characters re-normalize cleanly.</item>
 ///   <item>Grants starter <c>Hive Buildings</c> research (<c>47-PlayableHivers.mod</c>) on fresh new games (after character creation finishes) whenever <see cref="HiveSettings.StarterHiveBuildingsResearch"/> is On and the finalized starting party contains at least one Hiver — supporting both Hive starts and non-Hiver starts such as <c>Nobodies</c> or <c>Wanderer</c>.</item>
-///   <item>Posts one-time localized player warnings for detected hard-incompatible RE_Kenshi mods or mid-save recovered characters.</item>
+///   <item>Persists the <c>PHM1</c> save migration schema checkpoint (<see cref="IModSaveData"/>, registered under immutable system name <c>"compat-normalize"</c>), runs Stage 2 sparse version-jump migrations on <see cref="Ready"/>, and posts automatic one-time localized player notices for migrated legacy characters, detected hard-incompatible RE_Kenshi mods, or mid-save recovered characters.</item>
 /// </list>
 /// </summary>
 public sealed class HiverCompatNormalizationSystem(
     PopulationData? data,
     Action<string> log,
     PlayableHiversTranslator? translator = null,
-    SettingsBridge? settings = null) : IWorldReady, IPausedCommandHandler, IRecruitObserver, ICharacterRemovedObserver
+    SettingsBridge? settings = null) : IWorldReady, IPausedCommandHandler, IRecruitObserver, ICharacterRemovedObserver, IModSaveData
 {
     readonly PopulationData? _data = data;
     readonly Action<string> _log = log;
@@ -34,6 +35,18 @@ public sealed class HiverCompatNormalizationSystem(
     readonly HashSet<CharacterId> _knownPlayerCharacters = [];
     readonly List<(int Slot, CharacterId Id)> _newRecruitsBuffer = [];
     bool _pendingStarterHiveResearch;
+    int _loadedSchemaVersion;
+
+    /// <summary>Current per-world migration schema checkpoint (exposed for tests).</summary>
+    internal int SchemaVersion => _loadedSchemaVersion;
+
+    /// <summary>Implements <see cref="IModSaveData.Write"/>: persists the <c>PHM1</c> save migration schema checkpoint.</summary>
+    public void Write(Stream stream) =>
+        SaveMigrationPipeline.WriteSchemaCheckpoint(stream, Math.Max(_loadedSchemaVersion, SaveMigrationPipeline.CurrentSchemaVersion));
+
+    /// <summary>Implements <see cref="IModSaveData.Read"/>: restores the save's <c>PHM1</c> schema checkpoint (0 for pre-header saves).</summary>
+    public void Read(Stream stream) =>
+        _loadedSchemaVersion = SaveMigrationPipeline.ReadSchemaCheckpoint(stream);
 
     /// <summary>Implements <see cref="IWorldReady.Ready"/>.</summary>
     public void Ready(World world, bool fromSave)
@@ -58,9 +71,29 @@ public sealed class HiverCompatNormalizationSystem(
         foreach (string warning in warnings)
             world.Post(_translator.Tr(warning));
 
-        // Always drain any pending recovery counter (including mid-campaign background-streamed platoons from a prior world),
-        // and only post the save-recovery toast when actually loading a save.
+        // Always drain any pending migration & recovery counters (including mid-campaign background-streamed platoons
+        // from a prior world), and only post the save notices when actually loading a save.
+        int migratedCount = SavedHiverRecoveryRuntime.ConsumePendingMigratedCount();
         int recoveredCount = SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount();
+
+        if (!fromSave)
+        {
+            _loadedSchemaVersion = SaveMigrationPipeline.CurrentSchemaVersion;
+        }
+        else if (populationData is not null)
+        {
+            var worldMigration = SaveMigrationPipeline.RunWorldMigrations(_loadedSchemaVersion, world, populationData, _log);
+            _loadedSchemaVersion = worldMigration.NextSchemaVersion;
+            migratedCount += worldMigration.AffectedCount;
+        }
+
+        if (fromSave && migratedCount > 0)
+        {
+            world.Post(_translator.TrFormat(
+                "Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races.",
+                migratedCount));
+        }
+
         if (fromSave && recoveredCount > 0)
         {
             world.Post(_translator.TrFormat(

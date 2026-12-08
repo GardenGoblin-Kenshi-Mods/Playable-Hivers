@@ -291,6 +291,11 @@ public sealed class HiveSettings
         SubGroup = "Races")]
     public bool PlayableQueens { get; set; } = true;
 
+    [Setting("Organic Queens",
+        Hint = "When Off (default), native playable Queens keep robotic physiology (healing with Skeleton Repair Kits and Skeleton Repair Beds, bleeding Oil) while keeping their 3.0 hunger rate for births, and external Queens preserve their mod-authored physiology. When On, converts all playable Queens (native and external) to organic physiology (First Aid Kits, normal beds, and organic blood). Requires a game restart after changing.",
+        SubGroup = "Races")]
+    public bool OrganicQueens { get; set; }
+
     [Setting("Playable Praetorians",
         Hint = "When On (default), giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live.",
         SubGroup = "Races",
@@ -1099,7 +1104,7 @@ public sealed class HiveSettings
     public bool UseQueenRetextureStatsAndTraits { get; set; } = true;
 
     [Setting("Use Unlocked Subraces robotic Queen",
-        Hint = "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing.",
+        Hint = "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen): when On, applies Unlocked Subraces' zero-hunger robotic Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing.",
         SubGroup = "Compatibility — Unlocked Subraces",
         VisibleWhen = nameof(UnlockedSubracesAvailable))]
     public bool UseUnlockedSubracesRoboticQueen { get; set; }

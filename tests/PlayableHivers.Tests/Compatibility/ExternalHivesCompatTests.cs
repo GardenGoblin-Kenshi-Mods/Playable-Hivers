@@ -83,7 +83,8 @@ public sealed class ExternalHivesCompatTests
 
         var queen = db.Find(PearlQueenPatchSourceId);
         Assert.NotNull(queen);
-        Assert.False(queen.GetBool("is robot"));
+        // Robotic-authored external Queen preserves its authored is robot=true by default (OrganicQueens = Off).
+        Assert.True(queen.GetBool("is robot"));
         Assert.Equal(60, queen.GetInt("speed min skill"));
         Assert.Equal(90, queen.GetInt("speed max skill"));
         Assert.Equal(3.0f, queen.GetFloat("hunger rate"), precision: 2);
@@ -133,7 +134,7 @@ public sealed class ExternalHivesCompatTests
         var sandstormQueen = db.Find("5007289-only races.mod");
         Assert.NotNull(sandstormQueen);
         Assert.Equal("Sandstorm Hive Queen", sandstormQueen.Name);
-        Assert.False(sandstormQueen.GetBool("is robot"));
+        Assert.True(sandstormQueen.GetBool("is robot"));
         Assert.Equal("Sandstorm Hive Worker Drone", db.Find("5007284-only races.mod")!.Name);
     }
 

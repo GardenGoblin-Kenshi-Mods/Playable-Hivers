@@ -64,8 +64,8 @@ public static class HiverRaceSwap
         cold.FootprintRadius = targetRaceData.PathfindFootprintRadius;
         characters.Next[slot].WalkSpeed = targetRaceData.WalkSpeed;
 
-        bool isRobotToOrganic = previousRace?.IsRobot == true && !targetRaceData.IsRobot;
-        if (isRobotToOrganic && cold.Medical is { } medical && medical.Hunger <= 0f)
+        bool isHungerEnabledUpgrade = targetRaceData.HungerRate > 0f && (!targetRaceData.IsRobot || previousRace?.HungerRate <= 0f || previousRace?.IsRobot == true);
+        if (isHungerEnabledUpgrade && cold.Medical is { } medical && medical.Hunger <= 0f)
             medical.Hunger = RobotToOrganicDefaultHunger;
 
         bool isAppearanceUpdated = TryRebuildAppearance(data, cold, targetRaceRecord);
@@ -75,7 +75,7 @@ public static class HiverRaceSwap
             CharacterRefresh.Refresh(data, cold, CharacterRefreshKind.Equipment);
 
         log?.Invoke(FormattableString.Invariant(
-            $"compat race swap: {cold.Name} {currentRaceId} -> {targetRaceId} (appearanceUpdated={isAppearanceUpdated}, robotToOrganic={isRobotToOrganic})"));
+            $"compat race swap: {cold.Name} {currentRaceId} -> {targetRaceId} (appearanceUpdated={isAppearanceUpdated}, hungerUpgrade={isHungerEnabledUpgrade})"));
         return true;
     }
 

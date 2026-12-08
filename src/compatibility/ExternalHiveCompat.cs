@@ -348,14 +348,12 @@ static class ExternalHiveCompat
         }
 
         edit.Bools["playable"] = true;
-        if (caste is HiveCaste.Soldier or HiveCaste.Praetorian)
-            edit.Bools["no hats"] = true;
 
         if (string.IsNullOrWhiteSpace(source.GetPath("editor limits")))
             edit.Filenames["editor limits"] = FallbackLimitsForCaste(caste);
 
         if (caste == HiveCaste.Queen)
-            NormalizeExternalQueen(edit, source);
+            NormalizeExternalQueen(session, edit, source);
 
         // Non-destructive Acid immunity append (preserves DustStorm, Burning, Gas, etc.).
         // Raw foods diet is reconciled authoritatively per Hive in CompatRaceMechanics.ApplyRawFoodsDiet.
@@ -384,13 +382,18 @@ static class ExternalHiveCompat
         return true;
     }
 
-    static void NormalizeExternalQueen(FcsRecord edit, GameRecord source)
+    static void NormalizeExternalQueen(CompatEditSession session, FcsRecord edit, GameRecord source)
     {
-        edit.Bools["is robot"] = false;
+        bool isOrganicQueens = session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.OrganicQueens),
+            defaultValue: false);
+        if (isOrganicQueens)
+            edit.Bools["is robot"] = false;
+
         edit.Ints["heal stat"] = (int)StatsEnumerated.HiveMedic;
 
         // Fix zero-hunger Queens (e.g. Dark Hive Queen 5007287 has hunger rate = 0.0) while preserving
-        // authored positive organic rates (e.g. Primordial Hive Queen 5011714's 2.0 or Pearl Queen's 3.0).
+        // authored positive rates (e.g. Primordial Hive Queen 5011714's 2.0 or Pearl Queen's 3.0).
         if (!source.Floats.TryGetValue("hunger rate", out float hungerRate) || hungerRate <= 0f)
             edit.Floats["hunger rate"] = 3.0f;
 

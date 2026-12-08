@@ -53,7 +53,7 @@ public sealed class DirectBaseRacesTests
             liveSouthPrince.Ints.Where(static pair => pair.Key.StartsWith("weather immunity", StringComparison.Ordinal))
                 .Select(static pair => pair.Value));
 
-        // Vanilla NPC boss Queen (57335) stays robotic & unplayable while explicit playable Queens (33/37/41) are organic.
+        // Vanilla NPC boss Queen (57335) stays robotic & unplayable while explicit playable Queens (33/37/41) default to robotic hunger-enabled (OrganicQueens = Off).
         var bossQueen = db.Find(HiverRaceRegistry.VanillaHiveQueenId);
         Assert.NotNull(bossQueen);
         Assert.False(bossQueen.GetBool("playable", true));
@@ -64,7 +64,8 @@ public sealed class DirectBaseRacesTests
             var queen = db.Find(queenId);
             Assert.NotNull(queen);
             Assert.True(queen.GetBool("playable", false));
-            Assert.False(queen.GetBool("is robot", true));
+            Assert.True(queen.GetBool("is robot", false));
+            Assert.Equal(3.0f, queen.GetFloat("hunger rate", 0f), precision: 2);
         }
 
         // Character creation offers vanilla Southern & Deadhive non-Queens directly alongside explicit Queens, without duplicates.

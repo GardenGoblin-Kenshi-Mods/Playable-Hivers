@@ -13,6 +13,12 @@ msgstr "종족"
 msgid "Playable Queens"
 msgstr "플레이 가능한 여왕"
 
+msgid "Organic Queens"
+msgstr "유기체 여왕"
+
+msgid "When Off (default), native playable Queens keep robotic physiology (healing with Skeleton Repair Kits and Skeleton Repair Beds, bleeding Oil) while keeping their 3.0 hunger rate for births, and external Queens preserve their mod-authored physiology. When On, converts all playable Queens (native and external) to organic physiology (First Aid Kits, normal beds, and organic blood). Requires a game restart after changing."
+msgstr "끄기(기본값)일 때 기본 플레이 가능한 여왕은 출산용 허기율 3.0을 유지하면서 기계 생리(스켈레톤 수리 키트 및 수리 침대로 치료, 기름 출혈)를 유지하고, 외부 여왕은 각 모드에서 정의한 생리를 유지합니다. 켜면 모든 플레이 가능한 여왕(기본 및 외부)을 유기체 생리(구급 키트, 일반 침대, 일반 혈액)로 전환합니다. 변경 후 재시작이 필요합니다."
+
 msgid "Starts"
 msgstr "시작 시나리오"
 
@@ -350,8 +356,8 @@ msgstr "발견 시 즉시 공격"
 msgid "Compatibility — Just a Hiver Mod"
 msgstr "호환성 — Just a Hiver Mod"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
-msgstr "Unlocked Subraces 충돌 동작(Playable Hivers의 유기체 출산 여왕을 유지하기 위해 기본 꺼짐): 켜면 Unlocked Subraces의 기계식 무허기 여왕 생리(로봇 = 참, 허기율 = 0, 속도 50–100)를 Playable Hivers 바닐라 기반 여왕에 적용합니다. 기계 여왕은 음식을 먹어 출산 허기 비용을 채울 수 없습니다. 변경 후 재시작이 필요합니다."
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen): when On, applies Unlocked Subraces' zero-hunger robotic Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
+msgstr "Unlocked Subraces 충돌 동작(Playable Hivers의 허기 기반 출산 여왕을 유지하기 위해 기본 꺼짐): 켜면 Unlocked Subraces의 기계식 무허기 여왕 생리(로봇 = 참, 허기율 = 0, 속도 50–100)를 Playable Hivers 바닐라 기반 여왕에 적용합니다. 무허기 여왕은 출산 허기 비용을 정상적으로 채울 수 없습니다. 변경 후 재시작이 필요합니다."
 
 msgid "Dark Hive"
 msgstr "다크 하이브"
@@ -442,6 +448,9 @@ msgstr "진주 하이브"
 
 msgid "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact."
 msgstr "Playable Hivers가 제거되거나 비활성화된 하이브 모드에서 캐릭터 {1}명의 능력치, 사지, 장비를 온전히 복구했습니다."
+
+msgid "Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races."
+msgstr "Playable Hivers가 기존 복제 하이브 종족의 캐릭터 {1}명을 기본 게임 종족으로 마이그레이션했습니다."
 
 msgid "Praetorian births are disabled in Playable Hivers settings."
 msgstr "Playable Hivers 설정에서 프레토리안 출산이 비활성화되어 있습니다."

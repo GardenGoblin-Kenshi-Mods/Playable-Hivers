@@ -182,6 +182,20 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
                 cooldowns: null,
                 birthUi.RequestCloseFromWorldReady),
             SystemAnchor.AfterPart(StandardParts.Player));
+        if (!settings.OrganicQueens)
+        {
+            try
+            {
+                var hungerMeter = context.AddMedicalMeter("Hunger");
+                context.AddSystem("robotic-queen-hunger-meter",
+                    _ => new RoboticQueenHungerMeterSystem(hungerMeter),
+                    SystemAnchor.AfterPart(StandardParts.Player));
+            }
+            catch (ArgumentException ex)
+            {
+                context.LogError($"Robotic Queen Hunger medical meter skipped ({ex.Message})");
+            }
+        }
         context.AddSystem("fogmen-feed",
             build => new FogmenFeedSystem(
                 build.Data,
@@ -248,8 +262,8 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("TradeSystem.Parties", typeof(FogmenTradePartiesPatch), FogmenTradePartiesPatch.TargetMethod()),
             ("PointerView.Hostile", typeof(FogmenPointerHostilePatch), FogmenPointerHostilePatch.TargetMethod()),
             ("PointerView.StandingHostile", typeof(FogmenPointerStandingHostilePatch), FogmenPointerStandingHostilePatch.TargetMethod()),
-            ("GameHost.Drawn", typeof(FogmenFeedBloodDrawnPatch), FogmenFeedBloodDrawnPatch.TargetMethod()),
-            ("GameHost.Drawn (editor pose)", typeof(BirthEditorDrawnPatch), BirthEditorDrawnPatch.TargetMethod()),
+            ("CharacterFeed/GameHost.Drawn", typeof(FogmenFeedBloodDrawnPatch), FogmenFeedBloodDrawnPatch.TargetMethod()),
+            ("CharacterFeed/GameHost.Drawn (editor pose)", typeof(BirthEditorDrawnPatch), BirthEditorDrawnPatch.TargetMethod()),
             ("CharacterRenderer.WriteMaterials", typeof(FogmenFeedBloodMaterialsPatch), FogmenFeedBloodMaterialsPatch.TargetMethod()),
             ("SavedCharacters.Read", typeof(SavedHiverRecoveryPatch), SavedHiverRecoveryPatch.TargetMethod()),
         ];

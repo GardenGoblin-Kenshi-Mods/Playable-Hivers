@@ -1,0 +1,169 @@
+using Meitou.Data;
+using Meitou.Data.Fcs;
+
+namespace PlayableHivers.Compatibility;
+
+/// <summary>
+/// Target Hiver castes supported by an explicit Hiver headgear record registered with
+/// <see cref="HiverHeadgearRegistry"/> or auto-discovered from FCS <c>slot == 3</c> <c>Armour</c> whitelists.
+/// </summary>
+[Flags]
+public enum HiverHeadgearScope
+{
+    None = 0,
+    WorkersAndPrinces = 1 << 0,
+    SoldiersAndPraetorians = 1 << 1,
+    Queens = 1 << 2,
+    AllHivers = WorkersAndPrinces | SoldiersAndPraetorians | Queens,
+}
+
+/// <summary>
+/// Generalized data-phase Hiver headgear registration and post-ACP FCS auto-discovery registry.
+/// Third-party code mods may call <see cref="Register"/> during <c>IModDataPhase.EditData</c> (regardless of
+/// <c>mods.cfg</c> order), or pure-FCS mods may author explicit Hiver-only <c>races</c> whitelists on
+/// <c>slot == 3</c> <c>Armour</c> records. Consumed authoritatively in <c>IModDataPhase.EditLateData</c> by
+/// <see cref="CompatRaceMechanics.ReconcileHiverHeadAndShirtRules"/> after ACP Queen-pollution cleanup.
+/// </summary>
+public static class HiverHeadgearRegistry
+{
+    static readonly Lock s_sync = new();
+
+    static readonly Dictionary<string, HiverHeadgearScope> s_builtInRegistrations = new(StringComparer.Ordinal)
+    {
+        // Hiver Shell (Hiver Shell Experiment / Just a Hiver Mod / Ultimate Hive Mod): explicitly designed for all Hiver heads.
+        [CompatRaceMechanics.HiverShellId] = HiverHeadgearScope.AllHivers,
+    };
+
+    static readonly Dictionary<string, HiverHeadgearScope> s_customRegistrations = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Registers an explicit Hiver headgear <c>Armour</c> StringId and target caste scope for
+    /// <c>EditLateData</c> reconciliation. Call during <c>IModDataPhase.EditData</c>.
+    /// </summary>
+    public static void Register(string armourStringId, HiverHeadgearScope scope)
+    {
+        if (string.IsNullOrWhiteSpace(armourStringId) || scope == HiverHeadgearScope.None)
+            return;
+
+        lock (s_sync)
+        {
+            if (s_customRegistrations.TryGetValue(armourStringId, out var existing))
+                s_customRegistrations[armourStringId] = existing | scope;
+            else
+                s_customRegistrations[armourStringId] = scope;
+        }
+    }
+
+    /// <summary>Removes a previously added custom headgear registration (primarily for tests).</summary>
+    public static bool Unregister(string armourStringId)
+    {
+        if (string.IsNullOrWhiteSpace(armourStringId))
+            return false;
+
+        lock (s_sync)
+            return s_customRegistrations.Remove(armourStringId);
+    }
+
+    /// <summary>Clears all custom headgear registrations while preserving built-in defaults (tests).</summary>
+    internal static void ResetCustomRegistrationsForTests()
+    {
+        lock (s_sync)
+            s_customRegistrations.Clear();
+    }
+
+    /// <summary>Snapshot of all built-in + custom registered headgear items and their scopes.</summary>
+    internal static Dictionary<string, HiverHeadgearScope> SnapshotRegistrations()
+    {
+        lock (s_sync)
+        {
+            var merged = new Dictionary<string, HiverHeadgearScope>(s_builtInRegistrations, StringComparer.Ordinal);
+            foreach (var (id, scope) in s_customRegistrations)
+            {
+                if (merged.TryGetValue(id, out var existing))
+                    merged[id] = existing | scope;
+                else
+                    merged[id] = scope;
+            }
+
+            return merged;
+        }
+    }
+
+    internal readonly record struct ActiveHiverHeadgear(
+        HashSet<string> SoldierAllowedIds,
+        HashSet<string> QueenAllowedIds,
+        Dictionary<string, HiverHeadgearScope> ScopedItems)
+    {
+        public bool HasSoldierHeadgear => SoldierAllowedIds.Count > 0;
+        public bool HasQueenHeadgear => QueenAllowedIds.Count > 0;
+    }
+
+    /// <summary>
+    /// Discovers all real (non-phantom-stub) loaded Hiver headgear items from both explicit registrations
+    /// and post-ACP FCS <c>slot == 3</c> <c>Armour</c> records whose non-empty <c>races</c> whitelist
+    /// consists strictly of known Hiver race IDs.
+    /// <list type="bullet">
+    ///   <item>Soldiers &amp; Praetorians unlock only when a registered or FCS-discovered item explicitly targets Soldiers/Praetorians.</item>
+    ///   <item>Queens unlock only when a registered item carries <see cref="HiverHeadgearScope.Queens"/> or an FCS-discovered Hiver-only helmet explicitly includes a Queen race ID (never Worker/Prince-only or Soldier-only helmets).</item>
+    /// </list>
+    /// </summary>
+    internal static ActiveHiverHeadgear DiscoverActiveHeadgear(
+        CompatEditSession session,
+        HashSet<string> allKnownHiverRaceIds,
+        HashSet<string> allSoldierAndPraetorianIds,
+        HashSet<string> allQueenIds,
+        Func<GameRecord, HashSet<string>> getEffectiveAllow)
+    {
+        var registrations = SnapshotRegistrations();
+        var soldierAllowed = new HashSet<string>(StringComparer.Ordinal);
+        var queenAllowed = new HashSet<string>(StringComparer.Ordinal);
+        var scopedItems = new Dictionary<string, HiverHeadgearScope>(StringComparer.Ordinal);
+
+        foreach (var armour in session.Data
+                     .OfType(FcsRecordType.Armour)
+                     .OrderBy(static r => r.StringId, StringComparer.Ordinal))
+        {
+            if (CompatEditSession.IsPhantomStub(armour))
+                continue;
+
+            int slot = armour.GetInt("slot", -1);
+            if (slot != CompatRaceMechanics.HeadArmourSlot)
+                continue;
+
+            var scope = HiverHeadgearScope.None;
+            if (registrations.TryGetValue(armour.StringId, out var registeredScope))
+            {
+                scope |= registeredScope;
+            }
+            else
+            {
+                var effectiveAllow = getEffectiveAllow(armour);
+                if (effectiveAllow.Count > 0 && effectiveAllow.All(allKnownHiverRaceIds.Contains))
+                {
+                    bool includesWorkerOrPrince = effectiveAllow.Any(id =>
+                        !allSoldierAndPraetorianIds.Contains(id) && !allQueenIds.Contains(id));
+
+                    // Only treat an unregistered FCS helmet as Soldier/Praetorian headgear when it targets
+                    // Soldiers/Praetorians explicitly (without mixing in Workers/Princes like UWE's colored
+                    // Hive Helmets that list all Hivers while relying on vanilla Soldier `no hats = true`).
+                    if (!includesWorkerOrPrince && effectiveAllow.Any(allSoldierAndPraetorianIds.Contains))
+                        scope |= HiverHeadgearScope.SoldiersAndPraetorians;
+
+                    if (effectiveAllow.Any(allQueenIds.Contains))
+                        scope |= HiverHeadgearScope.Queens;
+                }
+            }
+
+            if (scope == HiverHeadgearScope.None)
+                continue;
+
+            scopedItems[armour.StringId] = scope;
+            if ((scope & HiverHeadgearScope.SoldiersAndPraetorians) != 0)
+                soldierAllowed.Add(armour.StringId);
+            if ((scope & HiverHeadgearScope.Queens) != 0)
+                queenAllowed.Add(armour.StringId);
+        }
+
+        return new ActiveHiverHeadgear(soldierAllowed, queenAllowed, scopedItems);
+    }
+}

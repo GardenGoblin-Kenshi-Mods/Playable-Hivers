@@ -100,6 +100,9 @@ static class HiverRaceData
         var populated = new Dictionary<string, FcsRecord>(QueenSpecs.Length + DirectVanillaRaceIds.Length, StringComparer.Ordinal);
         var mergedQueenSource = session.Data.Find(BaseQueenSource);
         var cleanQueenBaseline = ReferenceEquals(sourceDb, session.Data) ? null : queenSource;
+        bool isOrganicQueens = session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.OrganicQueens),
+            defaultValue: false);
 
         // 1. Explicit Queen definitions (33, 37, 41-PlayableHivers.mod): complete in PlayableHivers.mod;
         //    backfill only if a synthetic fixture lacks meshes, forward non-conflicting upstream 57335 deltas
@@ -127,7 +130,7 @@ static class HiverRaceData
                 ForwardVanillaQueenDeltas(session, queenId, existingQueen, edit, cleanQueenBaseline, mergedQueenSource);
 
             edit.Bools["playable"] = true;
-            edit.Bools["is robot"] = false;
+            edit.Bools["is robot"] = !isOrganicQueens;
             float effectiveHunger = edit.Floats.TryGetValue("hunger rate", out float pendingHunger)
                 ? pendingHunger
                 : existingQueen?.GetFloat("hunger rate", 0f) ?? 0f;

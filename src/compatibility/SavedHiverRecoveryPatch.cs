@@ -22,6 +22,7 @@ static class SavedHiverRecoveryRuntime
     static volatile Action<string>? s_logError;
     static volatile Action<string>? s_logInfo;
     static int s_pendingRecoveredCount;
+    static int s_pendingMigratedCount;
 
     internal static void Bind(Action<string>? logError, Action<string>? logInfo = null)
     {
@@ -39,10 +40,23 @@ static class SavedHiverRecoveryRuntime
         }
     }
 
+    internal static int ConsumePendingMigratedCount()
+    {
+        lock (s_sync)
+        {
+            int count = s_pendingMigratedCount;
+            s_pendingMigratedCount = 0;
+            return count;
+        }
+    }
+
     internal static void ResetPendingCountForTests()
     {
         lock (s_sync)
+        {
             s_pendingRecoveredCount = 0;
+            s_pendingMigratedCount = 0;
+        }
     }
 
     /// <summary>
@@ -58,6 +72,7 @@ static class SavedHiverRecoveryRuntime
 
         bool isChanged = false;
         bool isFallbackRecovery = false;
+        bool isMigratedLegacy = false;
         HiveCaste? resolvedCaste = null;
 
         // 1. Recover missing dynamic birth CHARACTER record (71-73, 105-229) before SavedCharacters.RecordOf turns it into 136-gamedata.quack.
@@ -78,51 +93,50 @@ static class SavedHiverRecoveryRuntime
 
         string? savedRaceIdForFallback = null;
 
-        // 2. Recover/migrate missing or invalid (e.g., broken meshless stub) retired clone RACE (34-40, 68-70, 100-224)
-        //    or removed external RACE in Appearance.References["race"].
+        // 2. Stage 1 stateless version-jump migration (e.g. 0.1.x -> 0.2.0 retired cloned races onto active direct races),
+        //    falling back to removed/disabled external mod recovery when the source mod is absent or toggled Off.
         if (savedCharacter.Appearance is { } appearance
             && appearance.References.TryGetValue("race", out var raceRefs)
             && raceRefs.Count > 0)
         {
             string savedRaceId = raceRefs[0].TargetStringId;
             savedRaceIdForFallback = savedRaceId;
-            if (!string.IsNullOrEmpty(savedRaceId)
-                && !IsValidSurvivingRace(database, savedRaceId)
-                && HiveLineageRegistry.TryResolveDynamicRaceRecovery(
+            if (!string.IsNullOrEmpty(savedRaceId) && !IsValidSurvivingRace(database, savedRaceId))
+            {
+                if (SaveMigrationPipeline.TryMigrateSavedCharacter(
+                    savedCharacter,
+                    database,
+                    msg =>
+                    {
+                        s_logInfo?.Invoke(msg);
+                        note?.Invoke(msg);
+                    }))
+                {
+                    isChanged = true;
+                    isMigratedLegacy = true;
+                    if (HiveLineageRegistry.TryResolveDynamicRaceRecovery(savedRaceId, out var migratedCaste, out _, out _))
+                        resolvedCaste = migratedCaste;
+                }
+                else if (HiveLineageRegistry.TryResolveDynamicRaceRecovery(
                     savedRaceId,
                     out var caste,
                     out string[] preferredSourceIds,
                     out string builtInFallbackRaceId))
-            {
-                resolvedCaste = caste;
-                string? replacementRaceId = ResolveBestSurvivingRace(
-                    database,
-                    preferredSourceIds,
-                    builtInFallbackRaceId,
-                    out bool usedPreferredSource);
-                if (replacementRaceId is not null)
                 {
-                    raceRefs[0] = new FcsReference(
-                        replacementRaceId,
-                        raceRefs[0].Value0,
-                        raceRefs[0].Value1,
-                        raceRefs[0].Value2);
-                    isChanged = true;
-
-                    bool isSeamlessLegacyMigration = usedPreferredSource
-                        && savedRaceId.EndsWith("-PlayableHivers.mod", StringComparison.Ordinal)
-                        && HiveLineageRegistry.ForDatabase(database).TryGetPlayableHive(replacementRaceId, out var migratedHive)
-                        && HiveLineageRegistry.ForDatabase(database).IsHiveEnabled(migratedHive);
-
-                    if (isSeamlessLegacyMigration)
+                    resolvedCaste = caste;
+                    string? replacementRaceId = ResolveBestSurvivingRace(
+                        database,
+                        preferredSourceIds,
+                        builtInFallbackRaceId,
+                        out _);
+                    if (replacementRaceId is not null)
                     {
-                        string msg = FormattableString.Invariant(
-                            $"save migration: migrated legacy character '{savedCharacter.Name}' race '{savedRaceId}' -> '{replacementRaceId}' with stats/medical/prosthetics/inventory intact");
-                        s_logInfo?.Invoke(msg);
-                        note?.Invoke(msg);
-                    }
-                    else
-                    {
+                        raceRefs[0] = new FcsReference(
+                            replacementRaceId,
+                            raceRefs[0].Value0,
+                            raceRefs[0].Value1,
+                            raceRefs[0].Value2);
+                        isChanged = true;
                         isFallbackRecovery = true;
                         string msg = FormattableString.Invariant(
                             $"save recovery: character '{savedCharacter.Name}' race '{savedRaceId}' is missing (mod removed or compatibility toggle Off); recovered onto '{replacementRaceId}' with stats/medical/prosthetics/inventory intact");
@@ -178,6 +192,12 @@ static class SavedHiverRecoveryRuntime
                 s_pendingRecoveredCount++;
         }
 
+        if (isMigratedLegacy)
+        {
+            lock (s_sync)
+                s_pendingMigratedCount++;
+        }
+
         return isChanged;
     }
 
@@ -209,7 +229,7 @@ static class SavedHiverRecoveryRuntime
         return null;
     }
 
-    static bool IsValidSurvivingRace(GameDatabase database, string raceId)
+    internal static bool IsValidSurvivingRace(GameDatabase database, string raceId)
     {
         if (database.Find(raceId) is not { Type: FcsRecordType.Race } candidate)
             return false;

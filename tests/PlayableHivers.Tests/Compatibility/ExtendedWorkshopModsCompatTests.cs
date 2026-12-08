@@ -122,7 +122,8 @@ public sealed class ExtendedWorkshopModsCompatTests
 
         var directQueen = db.Find("32-Ashen_HIve.mod");
         Assert.NotNull(directQueen);
-        Assert.False(directQueen.GetBool("is robot"));
+        // External robotic-authored Queen keeps its authored is robot=true by default (OrganicQueens = Off).
+        Assert.True(directQueen.GetBool("is robot"));
         Assert.Equal(70, directQueen.GetInt("speed min skill"));
         Assert.Equal(130, directQueen.GetInt("speed max skill"));
     }
@@ -232,14 +233,14 @@ public sealed class ExtendedWorkshopModsCompatTests
         Assert.True(db.Find(HiverRaceRegistry.SouthernPraetorianId)!.GetBool("playable"));
         Assert.True(db.Find(HiverRaceRegistry.DeadhivePraetorianId)!.GetBool("playable"));
 
-        // 2. Midland Hive activated directly, organic normalized Queen + playable Praetorian
+        // 2. Midland Hive activated directly, robotic-authored Queen preserved by default (OrganicQueens = Off) + playable Praetorian
         Assert.True(db.Find("1533845-Midland Hivers.mod")!.GetBool("playable"));
-        Assert.False(db.Find("1533847-Midland Hivers.mod")!.GetBool("is robot"));
+        Assert.True(db.Find("1533847-Midland Hivers.mod")!.GetBool("is robot"));
         Assert.True(db.Find("5032400-Universal Wasteland Expansion.mod")!.GetBool("playable"));
 
-        // 3. UWE Northern Hive activated directly, organic normalized Queen + playable Praetorian
+        // 3. UWE Northern Hive activated directly, robotic-authored Queen preserved by default (OrganicQueens = Off) + playable Praetorian
         Assert.True(db.Find("1531909-Northern Hivers.mod")!.GetBool("playable"));
-        Assert.False(db.Find("2759081-Hiver Expansion.mod")!.GetBool("is robot"));
+        Assert.True(db.Find("2759081-Hiver Expansion.mod")!.GetBool("is robot"));
         Assert.True(db.Find("5032401-Universal Wasteland Expansion.mod")!.GetBool("playable"));
 
         // 4. Duplicate UWE Dead Hive group suppressed; Mechanical Hive untouched!

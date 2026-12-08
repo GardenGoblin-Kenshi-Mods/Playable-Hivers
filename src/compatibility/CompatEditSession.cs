@@ -57,9 +57,17 @@ internal sealed class CompatEditSession
         _add = add;
         Log = log;
         LogError = logError;
-        _pendingEdits = initialEdits is null
-            ? new Dictionary<string, FcsRecord>(StringComparer.Ordinal)
-            : new Dictionary<string, FcsRecord>(initialEdits, StringComparer.Ordinal);
+        _pendingEdits = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        if (initialEdits is not null)
+        {
+            foreach (var (id, record) in initialEdits)
+            {
+                if (data.Find(id) is null)
+                    _addedRecords[id] = record;
+                else
+                    _pendingEdits[id] = record;
+            }
+        }
     }
 
     /// <summary>Owning mod manifest ID.</summary>

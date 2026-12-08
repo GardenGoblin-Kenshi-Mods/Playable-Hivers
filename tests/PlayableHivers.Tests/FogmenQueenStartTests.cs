@@ -148,8 +148,10 @@ public sealed class FogmenQueenStartTests
         Assert.Null(db.Find("40615-Newwworld.mod"));
         Assert.Null(db.Find("40618-Newwworld.mod"));
         Assert.Null(db.Find("40619-Newwworld.mod"));
-        Assert.Equal(16, db.Find("40599-Newwworld.mod")!.GetInt("build materials"));
-        Assert.Equal(16, db.Find("62859-Newwworld.mod")!.GetInt("build materials"));
+        // 40599 & 62859 are no longer statically overridden in PlayableHivers.mod so third-party
+        // building mods keep their own costs/materials; BuildingModsCompat prices unpriced bases in EditLateData.
+        Assert.Null(db.Find("40599-Newwworld.mod"));
+        Assert.Null(db.Find("62859-Newwworld.mod"));
     }
 
     static GameDatabase LoadGeneratedModDatabase()

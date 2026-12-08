@@ -13,6 +13,12 @@ msgstr "Völker"
 msgid "Playable Queens"
 msgstr "Spielbare Königinnen"
 
+msgid "Organic Queens"
+msgstr "Organische Königinnen"
+
+msgid "When Off (default), native playable Queens keep robotic physiology (healing with Skeleton Repair Kits and Skeleton Repair Beds, bleeding Oil) while keeping their 3.0 hunger rate for births, and external Queens preserve their mod-authored physiology. When On, converts all playable Queens (native and external) to organic physiology (First Aid Kits, normal beds, and organic blood). Requires a game restart after changing."
+msgstr "Wenn Aus (Standard), behalten eigene spielbare Königinnen ihre robotische Physiologie (Heilung mit Skelett-Reparaturkits und Skelett-Reparaturbetten, bluten Öl) samt 3,0 Hungerrate für Geburten, und externe Königinnen behalten ihre Mod-definierte Physiologie. Wenn Ein, werden alle spielbaren Königinnen (eigene und externe) auf organische Physiologie umgestellt (Erste-Hilfe-Kits, normale Betten, organisches Blut). Erfordert nach Änderung einen Neustart."
+
 msgid "Starts"
 msgstr "Spielstarts"
 
@@ -350,8 +356,8 @@ msgstr "Bei Sichtkontakt angegriffen"
 msgid "Compatibility — Just a Hiver Mod"
 msgstr "Kompatibilität — Just a Hiver Mod"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
-msgstr "Konfliktverhalten aus Unlocked Subraces (standardmäßig Aus, um die organische gebärende Königin von Playable Hivers zu bewahren): Wenn Ein, erhalten Vanilla-abgeleitete Königinnen von Playable Hivers die robotische Null-Hunger-Physiologie aus Unlocked Subraces (Roboter = ja, Hungerrate = 0, Tempo 50–100). Robotische Königinnen können nicht essen, um Geburts-Hungerkosten auszugleichen. Erfordert nach Änderung einen Neustart."
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen): when On, applies Unlocked Subraces' zero-hunger robotic Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
+msgstr "Konfliktverhalten aus Unlocked Subraces (standardmäßig Aus, um die gebärende Königin mit Hunger aus Playable Hivers zu bewahren): Wenn Ein, erhalten Vanilla-abgeleitete Königinnen von Playable Hivers die robotische Null-Hunger-Physiologie aus Unlocked Subraces (Roboter = ja, Hungerrate = 0, Tempo 50–100). Königinnen ohne Hunger können Geburts-Hungerkosten nicht normal ausgleichen. Erfordert nach Änderung einen Neustart."
 
 msgid "Dark Hive"
 msgstr "Dunkler Schwarm"
@@ -442,6 +448,9 @@ msgstr "Perlenschwarm"
 
 msgid "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact."
 msgstr "Playable Hivers hat {1} Charakter(e) aus einer entfernten oder deaktivierten Schwarm-Mod mit intakten Werten, Gliedmaßen und Ausrüstung wiederhergestellt."
+
+msgid "Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races."
+msgstr "Playable Hivers hat {1} Charakter(e) von veralteten geklonten Schwarm-Rassen auf Basisspiel-Rassen migriert."
 
 msgid "Praetorian births are disabled in Playable Hivers settings."
 msgstr "Prätorianer-Geburten sind in den Einstellungen von Playable Hivers deaktiviert."

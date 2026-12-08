@@ -5,11 +5,13 @@ description: How Playable Hivers recovers characters if you remove or disable an
 
 Kenshi normally turns characters into broken empty Greenlander ghosts if a race mod they depend on disappears from `mods.cfg`. Playable Hivers includes an automatic save-recovery layer (`SavedHiverRecoveryPatch`) to protect your campaign when changing optional external Hive mods.
 
-## Upgrading from an earlier Playable Hivers version (seamless migration)
+## Upgrading from an earlier Playable Hivers version (sparse version-jump migration)
 
-Saves created on older versions of Playable Hivers that stored retired clone race IDs (`34`–`40`, `68`–`70`, or `100`–`224-PlayableHivers.mod`) are upgraded **automatically and silently** by `SavedHiverRecoveryPatch` during save load onto their canonical direct base/external race IDs (`57770`–`57772`, `42027`/`42031`/`18915`, `1535109`/`1535117`/`1535116`, or the active external mod race ID).
+Playable Hivers uses a **two-stage sparse explicit version-jump migration pipeline** (`SaveMigrationPipeline`, schema checkpoint `PHM1` persisted via `IModSaveData`): non-breaking releases share the same schema checkpoint with full assumed interoperability, and explicit conversion steps execute only when a save crosses a breaking schema version jump.
 
-- **Zero scary warnings:** Seamless upgrades log an informational message and do **not** show a missing-mod alert.
+Saves created on older versions (`v0.1.0`–`v0.1.1`) that stored retired clone race IDs (`34`–`40`, `68`–`70`, or `100`–`224-PlayableHivers.mod`) are upgraded **automatically** during save load onto their canonical direct base/external race IDs (`57770`–`57772`, `42027`/`42031`/`18915`, `1535109`/`1535117`/`1535116`, or the active external mod race ID):
+
+- **Automatic one-time migration notice:** When characters are migrated while loading a save, Playable Hivers logs the upgrade in `log.txt` and posts a localized one-time in-game summary notice (`"Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races."`) — distinct from missing-mod recovery alerts.
 - **100% character preservation:** Stats, medical injuries, fitted prosthetics, inventory, and appearance sliders remain completely intact.
 
 ## Removing or disabling an optional compatible Hive mod mid-campaign

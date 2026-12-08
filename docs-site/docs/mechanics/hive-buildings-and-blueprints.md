@@ -9,10 +9,10 @@ Playable Hivers lets player-run Hives build vanilla Kenshi's organic Hive villag
 
 The **Hive Buildings** research (`level 1`, `Core` category, `6` research time, cost `2` Books, blueprint value `1200` Cats) unlocks **two** vanilla Hive structures:
 
-1. **Hive Commune Hut** (`16` Building Materials)
-2. **Hive Queen Throne** (`16` Building Materials)
+1. **Hive Commune Hut** (`16` Building Materials — lowered from vanilla `50` to match vanilla Storm House cost unless a third-party building mod overrides its cost/materials)
+2. **Hive Queen Throne** (`4` Building Materials — vanilla cost, or any third-party building mod override)
 
-Both structures are standardized to **`16` Building Materials** (matching vanilla Storm House build costs) so an exiled Hive can construct its first village early in a campaign.
+This lets an exiled Hive construct its first village early in a campaign while letting third-party building mods keep their own costs and material recipes intact.
 
 ## How to unlock Hive Buildings
 

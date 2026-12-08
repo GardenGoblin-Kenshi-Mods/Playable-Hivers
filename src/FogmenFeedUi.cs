@@ -35,7 +35,9 @@ sealed class FogmenSnapshotCache
                 _playerFaction = character.Faction;
 
             bool isRobot = character.Hud?.Robot == true || character.Appearance?.Race?.GetBool("is robot") == true;
-            if (isRobot)
+            bool isNonEatingRobot = isRobot
+                && (character.Appearance?.Race?.GetFloat("hunger rate", 1f) ?? 1f) <= 0f;
+            if (isNonEatingRobot)
                 continue;
 
             string raceId = character.Appearance?.Race?.StringId ?? "";

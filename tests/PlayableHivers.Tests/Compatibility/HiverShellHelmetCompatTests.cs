@@ -45,8 +45,8 @@ public sealed class HiverShellHelmetCompatTests
         var result = CompatTestHarness.RunDataPhase(db);
         Assert.Empty(result.Errors);
 
-        // Every built-in and external playable Soldier & Praetorian is standardized to no hats = true
-        // (including Primordial Praetorian whose patch shipped with no hats = false).
+        // Every built-in and external playable Soldier, Praetorian, AND Queen is standardized to no hats = true
+        // when no explicit Soldier/Queen Hiver headgear is loaded.
         foreach (string raceId in new[]
         {
             CompatTestHarness.VanillaHiveSoldierId,
@@ -55,8 +55,10 @@ public sealed class HiverShellHelmetCompatTests
             HiverRaceRegistry.WesternPraetorianId,
             HiverRaceRegistry.SouthernPraetorianId,
             HiverRaceRegistry.DeadhivePraetorianId,
+            HiverRaceRegistry.WesternQueenId,
             "5007301-Radiant Ancient Hive.mod", // Primordial Soldier
             "10-Radiant Primordial Hive - Praetorian Patch.mod", // Primordial Praetorian (normalized from no hats = false)
+            "5011714-Radiant Ancient Hive.mod", // Primordial Queen
             "13-Veil_Hive.mod", // Veil Soldier
             "10-Veil_Hive_Praetorian.mod", // Veil Praetorian
         })
@@ -66,20 +68,18 @@ public sealed class HiverShellHelmetCompatTests
             Assert.True(race.GetBool("no hats", false), $"Expected {raceId} to have no hats = true");
         }
 
-        // Workers, Princes, and Queens keep normal helmet slots (no hats = false).
+        // Workers and Princes keep normal helmet slots (no hats = false).
         foreach (string raceId in new[]
         {
             CompatTestHarness.VanillaHiveWorkerId,
             HiverRaceRegistry.SouthernWorkerId,
             HiverRaceRegistry.SouthernPrinceId,
-            HiverRaceRegistry.WesternQueenId,
             "5007304-Radiant Ancient Hive.mod",
             "5007305-Radiant Ancient Hive.mod",
-            "5011714-Radiant Ancient Hive.mod",
             "14-Veil_Hive.mod",
         })
         {
-            Assert.False(db.Find(raceId)!.GetBool("no hats", false), $"Expected non-soldier {raceId} to keep no hats = false");
+            Assert.False(db.Find(raceId)!.GetBool("no hats", false), $"Expected Worker/Prince {raceId} to keep no hats = false");
         }
     }
 
@@ -131,18 +131,15 @@ public sealed class HiverShellHelmetCompatTests
             Assert.False(RaceLimiter.Allows(uweColoredHelmet, race), $"Expected UWE colored Hive Helmet to exclude {soldierOrPraeId}");
         }
 
-        // 2. ALL non-Soldier Hivers (Workers, Princes, Queens) can ALSO wear Hiver Shell AND normal/Hive helmets!
+        // 2. Workers and Princes can wear BOTH Hiver Shell AND normal helmets!
         foreach (string hiverId in new[]
         {
             CompatTestHarness.VanillaHiveWorkerId,
             CompatTestHarness.VanillaHivePrinceId,
-            HiverRaceRegistry.WesternQueenId,
             HiverRaceRegistry.SouthernWorkerId,
             HiverRaceRegistry.SouthernPrinceId,
-            HiverRaceRegistry.SouthernQueenId,
             HiverRaceRegistry.DeadhiveWorkerId,
             HiverRaceRegistry.DeadhivePrinceId,
-            HiverRaceRegistry.DeadhiveQueenId,
             "5007275-Dark Hive.mod",
             "14-Veil_Hive.mod",
         })
@@ -150,6 +147,20 @@ public sealed class HiverShellHelmetCompatTests
             var race = db.Find(hiverId)!;
             Assert.True(RaceLimiter.Allows(hiverShell, race), $"Expected Hiver Shell to allow {hiverId}");
             Assert.True(RaceLimiter.Allows(samuraiHelmet, race), $"Expected Samurai Helmet to allow {hiverId}");
+        }
+
+        // 3. Queens unlock no hats = false for Hiver Shell while staying excluded from non-Queen helmets (Samurai Helmet).
+        foreach (string queenId in new[]
+        {
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveQueenId,
+        })
+        {
+            var queen = db.Find(queenId)!;
+            Assert.False(queen.GetBool("no hats", false), $"Expected {queenId} to have no hats = false when Hiver Shell is loaded");
+            Assert.True(RaceLimiter.Allows(hiverShell, queen), $"Expected Hiver Shell to allow {queenId}");
+            Assert.False(RaceLimiter.Allows(samuraiHelmet, queen), $"Expected Samurai Helmet to exclude {queenId}");
         }
     }
 
@@ -653,13 +664,17 @@ public sealed class HiverShellHelmetCompatTests
         Assert.Empty(run.Errors);
 
         var visceralQueen = db.Find("99-Ashen_Hive.mod")!;
-        Assert.False(visceralQueen.GetBool("no hats", true), "Visceral Hive Queen must be standardized to no hats = false");
-        Assert.False(RaceData.From(visceralQueen, db).NoHats);
-
         if (includeHiverShell)
         {
+            Assert.False(visceralQueen.GetBool("no hats", false), "Visceral Hive Queen must unlock no hats = false when Hiver Shell is loaded");
+            Assert.False(RaceData.From(visceralQueen, db).NoHats);
             var hiverShell = db.Find(CompatRaceMechanics.HiverShellId)!;
             Assert.True(RaceLimiter.Allows(hiverShell, visceralQueen), "Visceral Hive Queen must be allowed to wear Hiver Shell");
+        }
+        else
+        {
+            Assert.True(visceralQueen.GetBool("no hats", false), "Visceral Hive Queen must stay no hats = true when no Queen/AllHiver headgear is loaded");
+            Assert.True(RaceData.From(visceralQueen, db).NoHats);
         }
     }
 

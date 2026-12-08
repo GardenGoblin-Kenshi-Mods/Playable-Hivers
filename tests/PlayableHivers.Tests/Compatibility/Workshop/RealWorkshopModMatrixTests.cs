@@ -142,7 +142,7 @@ public sealed class RealWorkshopModMatrixTests
                 Assert.All(db.CodeEdits, fp => Assert.StartsWith("data phase playable-hivers ", fp, StringComparison.Ordinal));
 
                 var southQueen = RaceData.From(db.Find(HiverRaceRegistry.SouthernQueenId)!, db);
-                Assert.False(southQueen.IsRobot);
+                Assert.True(southQueen.IsRobot);
                 Assert.True(southQueen.HungerRate > 0f);
                 Assert.True(southQueen.ImmuneTo(WeatherAffecting.Acid));
 
@@ -521,7 +521,7 @@ public sealed class RealWorkshopModMatrixTests
 
             case "UnlockedSubraces":
             {
-                // Default preserves organic birthing Queens (UseUnlockedSubracesRoboticQueen = false).
+                // Default preserves Playable Hivers' hunger-enabled robotic birthing Queens (UseUnlockedSubracesRoboticQueen = false, OrganicQueens = false).
                 foreach (string queenId in new[]
                 {
                     HiverRaceRegistry.WesternQueenId,
@@ -530,8 +530,8 @@ public sealed class RealWorkshopModMatrixTests
                 })
                 {
                     var q = RaceData.From(db.Find(queenId)!, db);
-                    Assert.False(q.IsRobot);
-                    Assert.True(q.HungerRate > 0f);
+                    Assert.True(q.IsRobot);
+                    Assert.Equal(3.0f, q.HungerRate, precision: 2);
                 }
 
                 break;
