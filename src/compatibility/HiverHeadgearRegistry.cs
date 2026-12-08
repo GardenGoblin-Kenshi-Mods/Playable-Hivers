@@ -28,6 +28,14 @@ public static class HiverHeadgearRegistry
 {
     static readonly Lock s_sync = new();
 
+    static readonly HashSet<string> s_workerIntendedMultiCasteHelmetMods = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // UWE colored Hive Helmets and Hives Expanded Hive Helmets list Workers/Soldiers/Princes together
+        // while relying on vanilla Soldier `no hats = true` to keep Soldiers out of them.
+        UniversalWastelandExpansionCompat.ModFileName,
+        HivesExpanded.ModFileName,
+    };
+
     static readonly Dictionary<string, HiverHeadgearScope> s_builtInRegistrations = new(StringComparer.Ordinal)
     {
         // Hiver Shell (Hiver Shell Experiment / Just a Hiver Mod / Ultimate Hive Mod): explicitly designed for all Hiver heads.
@@ -197,10 +205,14 @@ public static class HiverHeadgearRegistry
                     bool includesWorkerOrPrince = effectiveAllow.Any(id =>
                         !allSoldierAndPraetorianIds.Contains(id) && !allQueenIds.Contains(id));
 
-                    // Only treat an unregistered FCS helmet as Soldier/Praetorian headgear when it targets
-                    // Soldiers/Praetorians explicitly (without mixing in Workers/Princes like UWE's colored
-                    // Hive Helmets that list all Hivers while relying on vanilla Soldier `no hats = true`).
-                    if (!includesWorkerOrPrince && effectiveAllow.Any(allSoldierAndPraetorianIds.Contains))
+                    // Allow third-party multi-caste Hiver-only FCS helmets (e.g. [Worker, Soldier, Prince]) to
+                    // unlock Soldiers/Praetorians automatically, while keeping known UWE / Hives Expanded
+                    // Worker-intended helmets (which list all Hivers while relying on vanilla Soldier `no hats = true`)
+                    // from falsely unlocking Soldiers/Praetorians.
+                    string sourceMod = CompatEditSession.ResolveRealSourceModFile(armour, "");
+                    bool isKnownWorkerIntendedOverhaulHelmet = includesWorkerOrPrince
+                        && s_workerIntendedMultiCasteHelmetMods.Contains(sourceMod);
+                    if (!isKnownWorkerIntendedOverhaulHelmet && effectiveAllow.Any(allSoldierAndPraetorianIds.Contains))
                         scope |= HiverHeadgearScope.SoldiersAndPraetorians;
 
                     if (effectiveAllow.Any(allQueenIds.Contains))

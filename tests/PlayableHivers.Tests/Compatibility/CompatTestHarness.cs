@@ -335,6 +335,7 @@ internal sealed class CompatTestHarness : IDisposable
         mod.Records.Add(westWorker);
 
         var westSoldier = MakeRace(VanillaHiveSoldierId, "Hive Soldier Drone", playable: true, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false);
+        westSoldier.Bools["no hats"] = true;
         westSoldier.References["special food"] = [new FcsReference(FoulRawMeatId, 0, 0, 0), new FcsReference(RawMeatId, 0, 0, 0), new FcsReference(HumanTeethId, 0, 0, 0)];
         mod.Records.Add(westSoldier);
 
@@ -343,13 +344,16 @@ internal sealed class CompatTestHarness : IDisposable
         mod.Records.Add(westPrince);
 
         // Vanilla NPC Hivers (non-playable)
-        mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaHiveQueenId, "Hive Queen", playable: false, weatherImmunity: 2, hungerRate: 0f, isRobot: true));
+        var vanillaQueen = MakeRace(HiverRaceRegistry.VanillaHiveQueenId, "Hive Queen", playable: false, weatherImmunity: 2, hungerRate: 0f, isRobot: true);
+        vanillaQueen.Bools["no hats"] = true;
+        mod.Records.Add(vanillaQueen);
 
         var southWorker = MakeRace(HiverRaceRegistry.VanillaSouthernWorkerId, "Hive Worker Drone South", playable: false, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false);
         southWorker.References["special food"] = [new FcsReference(FoulRawMeatId, 0, 0, 0), new FcsReference(RawMeatId, 0, 0, 0)];
         mod.Records.Add(southWorker);
 
         var southSoldier = MakeRace(HiverRaceRegistry.VanillaSouthernSoldierId, "Hive Soldier Drone South", playable: false, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false);
+        southSoldier.Bools["no hats"] = true;
         southSoldier.References["special food"] = [new FcsReference(FoulRawMeatId, 0, 0, 0), new FcsReference(RawMeatId, 0, 0, 0)];
         mod.Records.Add(southSoldier);
 
@@ -357,7 +361,9 @@ internal sealed class CompatTestHarness : IDisposable
         southPrince.References["special food"] = [new FcsReference(RawMeatId, 0, 0, 0)];
         mod.Records.Add(southPrince);
         mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaDeadhiveWorkerId, "Hive Worker Drone", playable: false, weatherImmunity: 0, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaDeadhiveSoldierId, "Hive Soldier Drone", playable: false, weatherImmunity: 0, hungerRate: 0.6f, isRobot: false));
+        var deadSoldier = MakeRace(HiverRaceRegistry.VanillaDeadhiveSoldierId, "Hive Soldier Drone", playable: false, weatherImmunity: 0, hungerRate: 0.6f, isRobot: false);
+        deadSoldier.Bools["no hats"] = true;
+        mod.Records.Add(deadSoldier);
         var deadhivePrince = MakeRace(HiverRaceRegistry.VanillaDeadhivePrinceId, "Hive Prince", playable: false, weatherImmunity: 0, hungerRate: 0.5f, isRobot: false);
         deadhivePrince.Ints["blood colour"] = 14990386;
         deadhivePrince.Ints["blood horizontal"] = 1;
@@ -492,6 +498,7 @@ internal sealed class CompatTestHarness : IDisposable
         })
         {
             var queen = MakeRace(queenId, queenName, playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false);
+            queen.Bools["no hats"] = true;
             queen.Bools["no shirts"] = true;
             queen.Ints["blood colour"] = queenId == HiverRaceRegistry.DeadhiveQueenId ? 14990386 : 8388608;
             queen.Ints["blood horizontal"] = 1;

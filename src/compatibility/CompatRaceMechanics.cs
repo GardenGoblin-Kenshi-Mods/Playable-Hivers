@@ -366,9 +366,10 @@ internal static class CompatRaceMechanics
     ///   <item><b>Pass 2 (Generalized headgear discovery):</b> collects registered headgear from
     ///   <see cref="HiverHeadgearRegistry"/> (including built-in <c>Hiver Shell</c> and dependent code-mod registrations)
     ///   and post-ACP Hiver-only FCS <c>slot == 3</c> headgear whitelists.</item>
-    ///   <item><b>Pass 3 (<c>no hats</c> reconciliation):</b> authoritatively keeps <c>no hats = true</c> on Soldiers,
-    ///   Praetorians, and Queens until active headgear explicitly targets their caste, while keeping Workers/Princes
-    ///   at <c>no hats = false</c>.</item>
+    ///   <item><b>Pass 3 (<c>no hats</c> reconciliation):</b> unlocks <c>no hats = false</c> on Soldiers/Praetorians
+    ///   and Queens whenever active headgear explicitly targets their caste, while preserving each race's merged FCS
+    ///   <c>no hats</c> value when no targeted headgear is loaded (keeping vanilla <c>no hats = true</c> defaults while
+    ///   respecting external pure-FCS hat-unlocking mods).</item>
     ///   <item><b>Pass 4 (Headgear allowlist &amp; exclusion pass):</b> propagates active Hiver headgear allowlists
     ///   across matching castes and excludes unlocked Soldiers/Praetorians and Queens from all non-matching helmets.</item>
     /// </list>
@@ -703,25 +704,31 @@ internal static class CompatRaceMechanics
         if (acpOptedInQueenHeadgear is not null)
             headgear.QueenAllowedIds.UnionWith(acpOptedInQueenHeadgear);
 
-        // Pass 3: Reconcile no hats authoritatively on all active playable Hivers in EditLateData.
-        bool soldierNoHats = !headgear.HasSoldierHeadgear;
-        bool queenNoHats = !headgear.HasQueenHeadgear;
-
-        foreach (string soldierId in soldierIds)
+        // Pass 3: Reconcile no hats on active playable Hivers in EditLateData.
+        // Unlock no hats = false whenever active Hiver headgear targets Soldiers/Praetorians or Queens;
+        // when no targeted Hiver headgear is loaded, preserve each race's merged FCS no hats value so vanilla
+        // no hats = true defaults hold while external pure-FCS hat-unlocking mods are respected.
+        if (headgear.HasSoldierHeadgear)
         {
-            if (ReadEffectiveBool(session, soldierId, "no hats", false) != soldierNoHats)
+            foreach (string soldierId in soldierIds)
             {
-                session.GetOrEdit(soldierId).Bools["no hats"] = soldierNoHats;
-                hatSlotEdits++;
+                if (ReadEffectiveBool(session, soldierId, "no hats", false))
+                {
+                    session.GetOrEdit(soldierId).Bools["no hats"] = false;
+                    hatSlotEdits++;
+                }
             }
         }
 
-        foreach (string queenId in activeQueenIds)
+        if (headgear.HasQueenHeadgear)
         {
-            if (ReadEffectiveBool(session, queenId, "no hats", false) != queenNoHats)
+            foreach (string queenId in activeQueenIds)
             {
-                session.GetOrEdit(queenId).Bools["no hats"] = queenNoHats;
-                hatSlotEdits++;
+                if (ReadEffectiveBool(session, queenId, "no hats", false))
+                {
+                    session.GetOrEdit(queenId).Bools["no hats"] = false;
+                    hatSlotEdits++;
+                }
             }
         }
 

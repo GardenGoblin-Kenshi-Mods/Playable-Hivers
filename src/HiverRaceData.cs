@@ -230,6 +230,15 @@ static class HiverRaceData
             }
         }
 
+        // 2b. External pure-FCS hat-unlocking delta on vanilla Hive Queen (57335-Newwworld.mod):
+        //     vanilla Hive Queen authors no hats = true; if a third-party mod explicitly unlocks hats
+        //     (no hats = false) on 57335, forward that unlock onto 33/37/41.
+        bool baselineNoHats = cleanQueenBaseline is not null
+            ? cleanQueenBaseline.GetBool("no hats", true)
+            : true;
+        if (baselineNoHats && !mergedQueenSource.GetBool("no hats", true))
+            edit.Bools["no hats"] = false;
+
         // 3. Added head & limb-replacement references.
         foreach (string category in QueenDeltaAppendRefCategories)
         {

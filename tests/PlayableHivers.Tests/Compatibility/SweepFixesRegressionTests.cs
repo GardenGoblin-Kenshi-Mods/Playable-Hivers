@@ -129,11 +129,12 @@ public sealed class SweepFixesRegressionTests
         Assert.NotNull(db.Find(HivesExpanded.SouthernPraetorianSpawnCharId));
         Assert.NotNull(db.Find(HivesExpanded.DeadhivePraetorianSpawnCharId));
 
-        // Deadhive Praetorian added to canonical 44-PlayableHivers.mod and trailing space trimmed (L-1).
+        // Deadhive Praetorian added to canonical 44-PlayableHivers.mod, trailing space trimmed (L-1),
+        // and external FCS no hats = false preserved when no Hiver headgear override is active.
         var deadGroup = db.Find(HiveLineageRegistry.DeadhiveGroupId)!;
         Assert.Contains(deadGroup.GetReferences("races"), r => r.TargetStringId == HiverRaceRegistry.HivesExpandedDeadhivePraetorianId);
         Assert.Equal("Dead Hive Praetorian", db.Find(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId)!.Name);
-        Assert.True(db.Find(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId)!.GetBool("no hats", false));
+        Assert.False(db.Find(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId)!.GetBool("no hats", true));
 
         // SavedHiverRecoveryRuntime must NOT demote saved Praetorians when standalone UHM is loaded.
         var saved = TestFixtures.CreateSavedCharacter("Big Guy", "71-PlayableHivers.mod", HiverRaceRegistry.HivesExpandedWesternPraetorianId);
@@ -347,13 +348,14 @@ public sealed class SweepFixesRegressionTests
         var lineages = HiveLineageRegistry.ForDatabase(db);
         Assert.Contains(HiveLineageRegistry.PearlExecutorRaceId, lineages.GetAllActivePlayableRaceIds());
         Assert.Contains(HiveLineageRegistry.PearlExecutorRaceId, lineages.GetAllPlayableSoldierAndPraetorianIds());
-        Assert.True(db.Find(HiveLineageRegistry.PearlExecutorRaceId)!.GetBool("no hats", false));
+        Assert.False(db.Find(HiveLineageRegistry.PearlExecutorRaceId)!.GetBool("no hats", true));
         Assert.False(db.Find(HiveLineageRegistry.PearlExecutorRaceId)!.GetBool("no shirts", true));
 
-        // Dark Hive Queen preserves its authored robotic physiology by default (OrganicQueens = Off) AND uses HiveMedic (14)
+        // Dark Hive Queen preserves its authored robotic physiology by default (OrganicQueens = Off) and repairs
+        // its invalid SmithingWeapon (7) heal stat typo to Robotics (6).
         var mergedDarkQueen = db.Find("5007287-Dark Hive.mod")!;
         Assert.True(mergedDarkQueen.GetBool("is robot", false));
-        Assert.Equal((int)StatsEnumerated.HiveMedic, mergedDarkQueen.GetInt("heal stat", -1));
+        Assert.Equal((int)StatsEnumerated.Robotics, mergedDarkQueen.GetInt("heal stat", -1));
     }
 
     [Fact]

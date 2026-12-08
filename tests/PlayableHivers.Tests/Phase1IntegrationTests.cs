@@ -785,6 +785,199 @@ public sealed class Phase1IntegrationTests
         Assert.Equal(0, SaveMigrationPipeline.ReadSchemaCheckpoint(ms));
     }
 
+    [Fact]
+    public void ExternalRoboticQueenPreservesAuthoredHealStatWhenOrganicQueensIsOff()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = CompatTestHarness.BuildVanillaBase();
+        var phMod = PlayableHiversModBuilder.Build();
+
+        var darkMod = new FcsFile { Author = "Dark", Description = "Dark Hive", NextId = 5007300 };
+        var darkWorker = MakeRace("5007275-Dark Hive.mod", "Dark Hive Worker", isRobot: false, hungerRate: 0.5f);
+        var darkQueen = MakeRace("5007287-Dark Hive.mod", "Dark Hive Queen", isRobot: true, hungerRate: 0f);
+        darkQueen.Ints["heal stat"] = (int)StatsEnumerated.Robotics;
+        var darkGroup = new FcsRecord { StringId = "5007276-Dark Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Dark Hive" };
+        darkGroup.References["races"] =
+        [
+            new FcsReference(darkWorker.StringId, 0, 0, 0),
+            new FcsReference(darkQueen.StringId, 0, 0, 0),
+        ];
+        darkMod.Records.AddRange([darkWorker, darkQueen, darkGroup]);
+
+        // Default (OrganicQueens = false): robotic external Queen keeps its authored Robotics heal stat (6).
+        var dbRobotic = harness.Load(("gamedata.base", baseMod), ("PlayableHivers.mod", phMod), ("Dark Hive.mod", darkMod));
+        CompatTestHarness.RunDataPhase(dbRobotic);
+        var roboticQueen = dbRobotic.Find("5007287-Dark Hive.mod")!;
+        Assert.True(roboticQueen.GetBool("is robot", false));
+        Assert.Equal((int)StatsEnumerated.Robotics, roboticQueen.GetInt("heal stat", -1));
+
+        // OrganicQueens = true: converted organic external Queen gets HiveMedic heal stat (14).
+        var dbOrganic = harness.Load(("gamedata.base", baseMod), ("PlayableHivers.mod", phMod), ("Dark Hive.mod", darkMod));
+        CompatTestHarness.RunDataPhase(
+            dbOrganic,
+            userSettings: new Dictionary<string, bool> { [nameof(HiveSettings.OrganicQueens)] = true });
+        var organicQueen = dbOrganic.Find("5007287-Dark Hive.mod")!;
+        Assert.False(organicQueen.GetBool("is robot", true));
+        Assert.Equal((int)StatsEnumerated.HiveMedic, organicQueen.GetInt("heal stat", -1));
+    }
+
+    [Fact]
+    public void SavedHiverRecoverySkipsToastCountersForBackgroundSavedPopulationPrepare()
+    {
+        using var harness = new CompatTestHarness();
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", PlayableHiversModBuilder.Build()));
+        CompatTestHarness.RunDataPhase(db);
+
+        _ = SavedHiverRecoveryRuntime.ConsumePendingMigratedCount();
+        _ = SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount();
+        try
+        {
+            var savedPopType = typeof(Meitou.Simulation.Saving.SavedPopulation);
+            var savedPop = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(savedPopType);
+            var logField = savedPopType.GetField(
+                "_log",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.NotNull(logField);
+            logField!.SetValue(savedPop, new List<string>());
+            var logMethod = savedPopType.GetMethod(
+                "Log",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            Assert.NotNull(logMethod);
+            var roamingNote = (Action<string>)Delegate.CreateDelegate(typeof(Action<string>), savedPop, logMethod!);
+
+            var roamingLegacy = TestFixtures.CreateSavedCharacter(
+                "Roaming Legacy South Worker",
+                recordId: "12-PlayableHivers.mod",
+                raceId: "34-PlayableHivers.mod");
+
+            // Race still migrates cleanly so background roaming platoons never corrupt to Greenlander...
+            Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(roamingLegacy, db, roamingNote));
+            Assert.Equal(HiverRaceRegistry.SouthernWorkerId, roamingLegacy.Appearance!.References["race"][0].TargetStringId);
+
+            // ...but background SavedPopulation.Prepare must NEVER queue a player save toast!
+            Assert.Equal(0, SavedHiverRecoveryRuntime.ConsumePendingMigratedCount());
+            Assert.Equal(0, SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount());
+        }
+        finally
+        {
+            _ = SavedHiverRecoveryRuntime.ConsumePendingMigratedCount();
+            _ = SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount();
+        }
+    }
+
+    [Fact]
+    public void PureFcsHatUnlockingModIsRespectedForSoldiersPraetoriansAndQueens()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = CompatTestHarness.BuildVanillaBase();
+        baseMod.Records.First(r => r.StringId == CompatTestHarness.VanillaHiveSoldierId).Bools["no hats"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaSouthernSoldierId).Bools["no hats"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhiveSoldierId).Bools["no hats"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaHiveQueenId).Bools["no hats"] = true;
+
+        var samuraiHelm = new FcsRecord { StringId = "2145-gamedata.base", RecordType = FcsRecordType.Armour, Name = "Samurai Helmet" };
+        samuraiHelm.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
+        baseMod.Records.Add(samuraiHelm);
+
+        var cleanBase = harness.Load(("gamedata.base", baseMod));
+
+        // Third-party pure-FCS hat-unlocking mod: flips no hats = false on vanilla Soldiers & Queen without adding any Hiver-only helmet.
+        var hatMod = new FcsFile { Author = "HatAuthor", Description = "Hivers Can Wear Hats", NextId = 100 };
+        foreach (string id in new[]
+                 {
+                     CompatTestHarness.VanillaHiveSoldierId,
+                     HiverRaceRegistry.VanillaSouthernSoldierId,
+                     HiverRaceRegistry.VanillaDeadhiveSoldierId,
+                     HiverRaceRegistry.VanillaHiveQueenId,
+                 })
+        {
+            var edit = new FcsRecord { StringId = id, RecordType = FcsRecordType.Race, Flags = 1 };
+            edit.Bools["no hats"] = false;
+            hatMod.Records.Add(edit);
+        }
+
+        var db = harness.Load(
+            ("gamedata.base", baseMod),
+            ("HiversCanWearHats.mod", hatMod),
+            ("PlayableHivers.mod", PlayableHiversModBuilder.Build()));
+
+        CompatTestHarness.RunDataPhase(db, cleanBase: cleanBase);
+
+        // Soldiers keep the external mod's no hats = false and can wear normal helmets.
+        foreach (string soldierId in new[]
+                 {
+                     CompatTestHarness.VanillaHiveSoldierId,
+                     HiverRaceRegistry.SouthernSoldierId,
+                     HiverRaceRegistry.DeadhiveSoldierId,
+                 })
+        {
+            var soldier = db.Find(soldierId)!;
+            Assert.False(soldier.GetBool("no hats", true), $"Expected {soldierId} to keep external mod's no hats = false");
+            Assert.True(RaceLimiter.Allows(db.Find("2145-gamedata.base")!, soldier));
+        }
+
+        // Vanilla Queen 57335's no hats = false delta forwards onto 33/37/41 and stays unlocked.
+        foreach (string queenId in new[]
+                 {
+                     HiverRaceRegistry.WesternQueenId,
+                     HiverRaceRegistry.SouthernQueenId,
+                     HiverRaceRegistry.DeadhiveQueenId,
+                 })
+        {
+            var queen = db.Find(queenId)!;
+            Assert.False(queen.GetBool("no hats", true), $"Expected {queenId} to inherit external mod's no hats = false");
+            Assert.True(RaceLimiter.Allows(db.Find("2145-gamedata.base")!, queen));
+        }
+    }
+
+    [Fact]
+    public void ThirdPartyMultiCasteHiverHelmetUnlocksSoldiersWhileUweColoredHelmetDoesNot()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = CompatTestHarness.BuildVanillaBase();
+        baseMod.Records.First(r => r.StringId == CompatTestHarness.VanillaHiveSoldierId).Bools["no hats"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaSouthernSoldierId).Bools["no hats"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhiveSoldierId).Bools["no hats"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaHiveQueenId).Bools["no hats"] = true;
+
+        var samuraiHelm = new FcsRecord { StringId = "2145-gamedata.base", RecordType = FcsRecordType.Armour, Name = "Samurai Helmet" };
+        samuraiHelm.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
+        baseMod.Records.Add(samuraiHelm);
+
+        // Standalone third-party Hiver helmet mod whitelisting Workers + Soldiers + Princes together.
+        const string customMultiCasteHelmId = "990001-CustomHiverHelmets.mod";
+        var customMod = new FcsFile { Author = "HelmAuthor", Description = "Custom Hiver Helmets", NextId = 990100 };
+        var customHelm = new FcsRecord { StringId = customMultiCasteHelmId, RecordType = FcsRecordType.Armour, Name = "Custom All-Drone Hive Helmet" };
+        customHelm.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
+        customHelm.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+        ];
+        customMod.Records.Add(customHelm);
+
+        var dbCustom = harness.Load(
+            ("gamedata.base", baseMod),
+            ("CustomHiverHelmets.mod", customMod),
+            ("PlayableHivers.mod", PlayableHiversModBuilder.Build()));
+
+        CompatTestHarness.RunDataPhase(dbCustom);
+
+        // Soldiers unlock no hats = false for the custom multi-caste Hiver helmet, stay excluded from Samurai Helmet,
+        // and Queens stay no hats = true (helmet did not include Queens).
+        var westSoldier = dbCustom.Find(CompatTestHarness.VanillaHiveSoldierId)!;
+        var southSoldier = dbCustom.Find(HiverRaceRegistry.SouthernSoldierId)!;
+        Assert.False(westSoldier.GetBool("no hats", true));
+        Assert.False(southSoldier.GetBool("no hats", true));
+        Assert.True(RaceLimiter.Allows(dbCustom.Find(customMultiCasteHelmId)!, westSoldier));
+        Assert.True(RaceLimiter.Allows(dbCustom.Find(customMultiCasteHelmId)!, southSoldier));
+        Assert.False(RaceLimiter.Allows(dbCustom.Find("2145-gamedata.base")!, westSoldier));
+        Assert.True(dbCustom.Find(HiverRaceRegistry.WesternQueenId)!.GetBool("no hats", false));
+    }
+
     static FcsRecord MakeRace(string id, string name, bool isRobot, float hungerRate)
     {
         var rec = new FcsRecord { StringId = id, RecordType = FcsRecordType.Race, Name = name };

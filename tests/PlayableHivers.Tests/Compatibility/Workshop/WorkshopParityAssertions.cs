@@ -140,13 +140,25 @@ internal static class WorkshopParityAssertions
             bool isQueen = hasCaste && caste == HiveCaste.Queen;
             bool isSoldierOrPraetorian = hasCaste && caste is HiveCaste.Soldier or HiveCaste.Praetorian;
 
-            // Standardized head-slot invariant:
-            // - Soldiers, Praetorians, AND Queens: no hats = !hasHiverShell (unless explicit Queen/Soldier headgear is loaded).
-            // - Workers and Princes: no hats = false.
-            bool expectedNoHats = (isSoldierOrPraetorian || isQueen) && !hasHiverShell;
-            Assert.True(
-                decoded.NoHats == expectedNoHats,
-                $"Active playable race '{raceId}' ({caste}) expected NoHats={expectedNoHats} (hasHiverShell={hasHiverShell}) in {contextLabel}, got {decoded.NoHats}.");
+            // Head-slot invariant:
+            // - When Hiver Shell is loaded, ALL Soldiers, Praetorians, and Queens unlock no hats = false.
+            // - When Hiver Shell is absent, built-in vanilla Soldiers, HE Praetorians, and PH native Queens stay
+            //   no hats = true, while external FCS mods that explicitly author no hats = false are respected.
+            // - Workers and Princes always have no hats = false.
+            if (hasHiverShell || (!isSoldierOrPraetorian && !isQueen))
+            {
+                Assert.False(
+                    decoded.NoHats,
+                    $"Active playable race '{raceId}' ({caste}) expected NoHats=false (hasHiverShell={hasHiverShell}) in {contextLabel}, got {decoded.NoHats}.");
+            }
+            else if (raceId is HiverRaceRegistry.WesternQueenId or HiverRaceRegistry.SouthernQueenId or HiverRaceRegistry.DeadhiveQueenId
+                     or HiveLineageRegistry.VanillaHiveSoldierId or HiverRaceRegistry.SouthernSoldierId or HiverRaceRegistry.DeadhiveSoldierId
+                     or HiverRaceRegistry.WesternPraetorianId or HiverRaceRegistry.SouthernPraetorianId or HiverRaceRegistry.DeadhivePraetorianId)
+            {
+                Assert.True(
+                    decoded.NoHats,
+                    $"Built-in/HE playable race '{raceId}' ({caste}) expected NoHats=true without Hiver Shell in {contextLabel}, got {decoded.NoHats}.");
+            }
 
             // Standardized shirt-slot & vanilla Hive/Human shirt invariants:
             // - All non-Queen Hivers have no shirts = false and can wear vanilla Leather Hive Vest.

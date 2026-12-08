@@ -387,10 +387,22 @@ static class ExternalHiveCompat
         bool isOrganicQueens = session.UserSettings.ReadBoolOrDefault(
             nameof(HiveSettings.OrganicQueens),
             defaultValue: false);
+        bool staysRobotic = !isOrganicQueens && source.GetBool("is robot", false);
         if (isOrganicQueens)
             edit.Bools["is robot"] = false;
 
-        edit.Ints["heal stat"] = (int)StatsEnumerated.HiveMedic;
+        if (!staysRobotic)
+        {
+            edit.Ints["heal stat"] = (int)StatsEnumerated.HiveMedic;
+        }
+        else
+        {
+            // Preserve valid mod-authored heal stats (Robotics/HiveMedic/Medic) on robotic external Queens,
+            // while repairing upstream typos (e.g. Dark Hive Queen's SmithingWeapon = 7) to Robotics (6).
+            int authoredHealStat = source.Ints.GetValueOrDefault("heal stat", 0);
+            if (authoredHealStat is not ((int)StatsEnumerated.Robotics or (int)StatsEnumerated.HiveMedic or (int)StatsEnumerated.Medic))
+                edit.Ints["heal stat"] = (int)StatsEnumerated.Robotics;
+        }
 
         // Fix zero-hunger Queens (e.g. Dark Hive Queen 5007287 has hunger rate = 0.0) while preserving
         // authored positive rates (e.g. Primordial Hive Queen 5011714's 2.0 or Pearl Queen's 3.0).

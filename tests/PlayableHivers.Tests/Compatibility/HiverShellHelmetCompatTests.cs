@@ -45,8 +45,9 @@ public sealed class HiverShellHelmetCompatTests
         var result = CompatTestHarness.RunDataPhase(db);
         Assert.Empty(result.Errors);
 
-        // Every built-in and external playable Soldier, Praetorian, AND Queen is standardized to no hats = true
-        // when no explicit Soldier/Queen Hiver headgear is loaded.
+        // Every built-in and external playable Soldier, Praetorian, AND Queen that authors no hats = true
+        // preserves no hats = true when no explicit Soldier/Queen Hiver headgear is loaded,
+        // while external mods authoring no hats = false (e.g. Primordial Praetorian patch) are respected.
         foreach (string raceId in new[]
         {
             CompatTestHarness.VanillaHiveSoldierId,
@@ -57,8 +58,6 @@ public sealed class HiverShellHelmetCompatTests
             HiverRaceRegistry.DeadhivePraetorianId,
             HiverRaceRegistry.WesternQueenId,
             "5007301-Radiant Ancient Hive.mod", // Primordial Soldier
-            "10-Radiant Primordial Hive - Praetorian Patch.mod", // Primordial Praetorian (normalized from no hats = false)
-            "5011714-Radiant Ancient Hive.mod", // Primordial Queen
             "13-Veil_Hive.mod", // Veil Soldier
             "10-Veil_Hive_Praetorian.mod", // Veil Praetorian
         })
@@ -67,6 +66,14 @@ public sealed class HiverShellHelmetCompatTests
             Assert.NotNull(race);
             Assert.True(race.GetBool("no hats", false), $"Expected {raceId} to have no hats = true");
         }
+
+        // External FCS races authoring no hats = false are preserved when no Hiver headgear override is active.
+        Assert.False(
+            db.Find("10-Radiant Primordial Hive - Praetorian Patch.mod")!.GetBool("no hats", true),
+            "Expected Primordial Praetorian's mod-authored no hats = false to be respected");
+        Assert.False(
+            db.Find("5011714-Radiant Ancient Hive.mod")!.GetBool("no hats", true),
+            "Expected Primordial Queen's mod-authored no hats = false to be respected");
 
         // Workers and Princes keep normal helmet slots (no hats = false).
         foreach (string raceId in new[]

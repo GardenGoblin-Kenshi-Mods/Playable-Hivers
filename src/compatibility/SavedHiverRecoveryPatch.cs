@@ -187,15 +187,21 @@ static class SavedHiverRecoveryRuntime
             }
         }
 
-        if (isFallbackRecovery)
+        // Only queue player save toasts for initial save loads (SaveLoader.LoadPlayerPlatoon),
+        // never for mid-campaign background SavedCharacters.Prepare roaming platoon streaming.
+        bool isBackgroundRoamingPrepare = note?.Target is Meitou.Simulation.Saving.SavedPopulation;
+        if (!isBackgroundRoamingPrepare)
         {
-            lock (s_sync)
-                s_pendingRecoveredCount++;
-        }
-        else if (isMigratedLegacy)
-        {
-            lock (s_sync)
-                s_pendingMigratedCount++;
+            if (isFallbackRecovery)
+            {
+                lock (s_sync)
+                    s_pendingRecoveredCount++;
+            }
+            else if (isMigratedLegacy)
+            {
+                lock (s_sync)
+                    s_pendingMigratedCount++;
+            }
         }
 
         return isChanged;

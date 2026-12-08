@@ -53,10 +53,13 @@ public sealed class ExtendedWorkshopModsCompatTests
         using var harness = new CompatTestHarness();
         var he = new FcsFile { Author = "HE", Description = "Hiver_Expansion.mod", NextId = 1535300 };
         var westPrae = MakeRace(HiverRaceRegistry.HivesExpandedWesternPraetorianId, "Hive Praetorian", false, false, 3f, 70, 110);
+        westPrae.Bools["no hats"] = true;
         westPrae.Bools["no shirts"] = true;
         var southPrae = MakeRace(HiverRaceRegistry.HivesExpandedSouthernPraetorianId, "Hive Praetorian South Hive", false, false, 3f, 70, 110);
+        southPrae.Bools["no hats"] = true;
         southPrae.Bools["no shirts"] = true;
         var deadPrae = MakeRace(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId, "Deadhive Praetorian ", false, false, 3f, 70, 110);
+        deadPrae.Bools["no hats"] = true;
         deadPrae.Bools["no shirts"] = true;
         he.Records.AddRange([westPrae, southPrae, deadPrae]);
 

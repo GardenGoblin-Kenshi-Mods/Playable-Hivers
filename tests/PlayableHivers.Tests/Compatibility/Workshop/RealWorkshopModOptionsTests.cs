@@ -935,7 +935,7 @@ public sealed class RealWorkshopModOptionsTests
             Assert.True(lineages.HasPraetorian(HiveId.Deadhive));
             Assert.Equal("Dead Hive Praetorian", dbUhm.Find(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId)!.Name);
             Assert.Contains(HiveLineageRegistry.PearlExecutorRaceId, lineages.GetAllActivePlayableRaceIds());
-            Assert.Equal((int)StatsEnumerated.HiveMedic, dbUhm.Find("5007287-Dark Hive.mod")!.GetInt("heal stat", -1));
+            Assert.Equal((int)StatsEnumerated.Robotics, dbUhm.Find("5007287-Dark Hive.mod")!.GetInt("heal stat", -1));
 
             var titanAnatomy = dbUhm.Find("22-Ultimate Hive Mod.mod")!.GetReferences("combat anatomy").ToDictionary(r => r.TargetStringId, r => r.Values.Value1);
             Assert.All(titanAnatomy.Values, hp => Assert.Equal(275, hp));
