@@ -1524,10 +1524,11 @@ def generate_workshop_vdf(
         shutil.copyfile(preview_file, staged_preview)
 
     cleaned_description = description.strip()
-    if len(cleaned_description) > MAX_DESCRIPTION_CHARS:
+    description_bytes = len(cleaned_description.encode("utf-8"))
+    if description_bytes > MAX_DESCRIPTION_CHARS:
         raise ValueError(
-            f"Steam Workshop description length ({len(cleaned_description)} chars) exceeds "
-            f"Steam's {MAX_DESCRIPTION_CHARS}-character limit."
+            f"Steam Workshop description length ({description_bytes} UTF-8 bytes / {len(cleaned_description)} chars) "
+            f"exceeds Steam's {MAX_DESCRIPTION_CHARS}-byte limit."
         )
 
     effective_game_version = game_version.strip()

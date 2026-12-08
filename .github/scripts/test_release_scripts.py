@@ -393,7 +393,11 @@ class ReleaseArtifactTests(unittest.TestCase):
         self.assertNotIn("{%", bbcode)
         self.assertNotIn("## ", bbcode)
         self.assertNotIn("](https://", bbcode)
-        self.assertLessEqual(len(bbcode), release_artifact.MAX_DESCRIPTION_CHARS)
+        self.assertLessEqual(
+            len(bbcode.encode("utf-8")),
+            release_artifact.MAX_DESCRIPTION_CHARS,
+            "Steam ISteamUGC::SetItemDescription enforces an 8,000 UTF-8 byte cap",
+        )
 
         # Also verify Nexus store template omits pinned gameVersion and directs to archive files / GitHub Releases.
         nexus_answers = release_artifact.parse_simple_yaml((mod_root / ".copier-answers.yml").read_text(encoding="utf-8"))
