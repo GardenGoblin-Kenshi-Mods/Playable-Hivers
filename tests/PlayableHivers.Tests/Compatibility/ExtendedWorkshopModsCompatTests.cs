@@ -13,6 +13,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// <c>Visceral_hive.mod</c> (3338584075), and
 /// <c>Universal Wasteland Expansion.mod</c> (2142406806).
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class ExtendedWorkshopModsCompatTests
 {
     [Fact]
@@ -47,15 +48,18 @@ public sealed class ExtendedWorkshopModsCompatTests
     }
 
     [Fact]
-    public void PraetorianFixPropagatesNoShirtsFalseOntoDeadhiveAndHivesExpandedPraetorians()
+    public void PraetorianFixPreservesAuthoredNoShirtsAndEnforcesSoldierNoHats()
     {
         using var harness = new CompatTestHarness();
         var he = new FcsFile { Author = "HE", Description = "Hiver_Expansion.mod", NextId = 1535300 };
         var westPrae = MakeRace(HiverRaceRegistry.HivesExpandedWesternPraetorianId, "Hive Praetorian", false, false, 3f, 70, 110);
+        westPrae.Bools["no hats"] = true;
         westPrae.Bools["no shirts"] = true;
         var southPrae = MakeRace(HiverRaceRegistry.HivesExpandedSouthernPraetorianId, "Hive Praetorian South Hive", false, false, 3f, 70, 110);
+        southPrae.Bools["no hats"] = true;
         southPrae.Bools["no shirts"] = true;
         var deadPrae = MakeRace(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId, "Deadhive Praetorian ", false, false, 3f, 70, 110);
+        deadPrae.Bools["no hats"] = true;
         deadPrae.Bools["no shirts"] = true;
         he.Records.AddRange([westPrae, southPrae, deadPrae]);
 
@@ -76,16 +80,16 @@ public sealed class ExtendedWorkshopModsCompatTests
 
         CompatTestHarness.RunDataPhase(db);
 
+        // Authored no shirts = false on direct records stays intact; Praetorians enforce no hats = true.
         Assert.False(db.Find(HiverRaceRegistry.DeadhiveWorkerId)!.GetBool("no shirts", true));
-        Assert.False(db.Find(HiverRaceRegistry.DeadhiveSoldierId)!.GetBool("no shirts", true));
-        Assert.False(db.Find(HiverRaceRegistry.DeadhivePrinceId)!.GetBool("no shirts", true));
         Assert.False(db.Find(HiverRaceRegistry.WesternPraetorianId)!.GetBool("no shirts", true));
-        Assert.False(db.Find(HiverRaceRegistry.SouthernPraetorianId)!.GetBool("no shirts", true));
-        Assert.False(db.Find(HiverRaceRegistry.DeadhivePraetorianId)!.GetBool("no shirts", true));
+        Assert.True(db.Find(HiverRaceRegistry.WesternPraetorianId)!.GetBool("no hats", false));
+        Assert.True(db.Find(HiverRaceRegistry.SouthernPraetorianId)!.GetBool("no hats", false));
+        Assert.True(db.Find(HiverRaceRegistry.DeadhivePraetorianId)!.GetBool("no hats", false));
     }
 
     [Fact]
-    public void AshenHiveClonesFourCastesNormalizesQueenAndGrantsPrinceAcidImmunity()
+    public void AshenHiveActivatesFourCastesDirectlyNormalizesQueenAndGrantsPrinceAcidImmunity()
     {
         using var harness = new CompatTestHarness();
         var ashen = new FcsFile { Author = "dfgrews", Description = "Ashen Hive", NextId = 100 };
@@ -111,22 +115,24 @@ public sealed class ExtendedWorkshopModsCompatTests
 
         CompatTestHarness.RunDataPhase(db);
 
-        Assert.NotNull(db.Find("200-PlayableHivers.mod"));
-        Assert.NotNull(db.Find("201-PlayableHivers.mod"));
-        var clonedPrince = db.Find("202-PlayableHivers.mod");
-        Assert.NotNull(clonedPrince);
-        Assert.Equal(2, clonedPrince.GetInt("weather immunity0"));
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        Assert.True(lineages.IsHiveLoaded(HiveId.Ashen));
+        Assert.False(lineages.HasPraetorian(HiveId.Ashen));
 
-        var clonedQueen = db.Find("203-PlayableHivers.mod");
-        Assert.NotNull(clonedQueen);
-        Assert.False(clonedQueen.GetBool("is robot"));
-        Assert.Equal(70, clonedQueen.GetInt("speed min skill"));
-        Assert.Equal(130, clonedQueen.GetInt("speed max skill"));
-        Assert.Null(db.Find("204-PlayableHivers.mod"));
+        var directPrince = db.Find("10-Ashen_HIve.mod");
+        Assert.NotNull(directPrince);
+        Assert.Equal(2, directPrince.GetInt("weather immunity0"));
+
+        var directQueen = db.Find("32-Ashen_HIve.mod");
+        Assert.NotNull(directQueen);
+        // External robotic-authored Queen keeps its authored is robot=true by default (OrganicQueens = Off).
+        Assert.True(directQueen.GetBool("is robot"));
+        Assert.Equal(70, directQueen.GetInt("speed min skill"));
+        Assert.Equal(130, directQueen.GetInt("speed max skill"));
     }
 
     [Fact]
-    public void VisceralHiveClonesAllFiveCastesIncludingGiantApexSoldierAsPraetorian()
+    public void VisceralHiveActivatesAllFiveCastesDirectlyIncludingGiantApexSoldierAsPraetorian()
     {
         using var harness = new CompatTestHarness();
         var visceral = new FcsFile { Author = "BitesSmiley", Description = "Visceral Hive", NextId = 200 };
@@ -153,11 +159,13 @@ public sealed class ExtendedWorkshopModsCompatTests
 
         CompatTestHarness.RunDataPhase(db);
 
-        Assert.NotNull(db.Find("210-PlayableHivers.mod"));
-        Assert.NotNull(db.Find("211-PlayableHivers.mod"));
-        Assert.NotNull(db.Find("212-PlayableHivers.mod"));
-        Assert.NotNull(db.Find("213-PlayableHivers.mod"));
-        Assert.NotNull(db.Find("214-PlayableHivers.mod"));
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        Assert.True(lineages.TryGetPlayableHive("12-Ashen_Hive.mod", out var h1) && h1 == HiveId.Visceral);
+        Assert.True(lineages.TryGetPlayableHive("11-Ashen_Hive.mod", out var h2) && h2 == HiveId.Visceral);
+        Assert.True(lineages.TryGetPlayableHive("10-Ashen_Hive.mod", out var h3) && h3 == HiveId.Visceral);
+        Assert.True(lineages.TryGetPlayableHive("99-Ashen_Hive.mod", out var h4) && h4 == HiveId.Visceral);
+        Assert.True(lineages.TryGetPlayableHive("13-Ashen_Hive.mod", out var h5) && h5 == HiveId.Visceral);
+        Assert.True(lineages.TryGetPlayableCaste("13-Ashen_Hive.mod", out var c5) && c5 == HiveCaste.Praetorian);
         Assert.NotNull(db.Find("219-PlayableHivers.mod")); // Birthable Apex Praetorian template!
     }
 
@@ -222,55 +230,27 @@ public sealed class ExtendedWorkshopModsCompatTests
 
         CompatTestHarness.RunDataPhase(db);
 
-        // 1. Bundled Western/Southern/Deadhive Praetorians cloned even without standalone Hiver_Expansion.mod
+        // 1. Bundled Western/Southern/Deadhive Praetorians activated directly even without standalone Hiver_Expansion.mod
         Assert.True(HivesExpanded.IsPresent(db));
-        Assert.NotNull(db.Find(HiverRaceRegistry.WesternPraetorianId));
-        Assert.NotNull(db.Find(HiverRaceRegistry.SouthernPraetorianId));
-        Assert.NotNull(db.Find(HiverRaceRegistry.DeadhivePraetorianId));
+        Assert.True(db.Find(HiverRaceRegistry.WesternPraetorianId)!.GetBool("playable"));
+        Assert.True(db.Find(HiverRaceRegistry.SouthernPraetorianId)!.GetBool("playable"));
+        Assert.True(db.Find(HiverRaceRegistry.DeadhivePraetorianId)!.GetBool("playable"));
 
-        // 2. Midland Hive cloned (220-224), organic normalized Queen + playable Praetorian
-        Assert.NotNull(db.Find("220-PlayableHivers.mod"));
-        Assert.NotNull(db.Find("223-PlayableHivers.mod"));
-        Assert.False(db.Find("223-PlayableHivers.mod")!.GetBool("is robot"));
-        Assert.NotNull(db.Find("224-PlayableHivers.mod"));
+        // 2. Midland Hive activated directly, robotic-authored Queen preserved by default (OrganicQueens = Off) + playable Praetorian
+        Assert.True(db.Find("1533845-Midland Hivers.mod")!.GetBool("playable"));
+        Assert.True(db.Find("1533847-Midland Hivers.mod")!.GetBool("is robot"));
+        Assert.True(db.Find("5032400-Universal Wasteland Expansion.mod")!.GetBool("playable"));
 
-        // 3. UWE Northern Hive cloned onto Northern (120-124), organic normalized Queen + playable Praetorian
-        Assert.NotNull(db.Find("120-PlayableHivers.mod"));
-        Assert.NotNull(db.Find("123-PlayableHivers.mod"));
-        Assert.False(db.Find("123-PlayableHivers.mod")!.GetBool("is robot"));
-        Assert.NotNull(db.Find("124-PlayableHivers.mod"));
+        // 3. UWE Northern Hive activated directly, robotic-authored Queen preserved by default (OrganicQueens = Off) + playable Praetorian
+        Assert.True(db.Find("1531909-Northern Hivers.mod")!.GetBool("playable"));
+        Assert.True(db.Find("2759081-Hiver Expansion.mod")!.GetBool("is robot"));
+        Assert.True(db.Find("5032401-Universal Wasteland Expansion.mod")!.GetBool("playable"));
 
         // 4. Duplicate UWE Dead Hive group suppressed; Mechanical Hive untouched!
         var creationGroups = HiveCreationAndStartsRuntime.FilterCreationGroups(db, PlayableRaces.Of(db), bridge: null);
         Assert.DoesNotContain(creationGroups, g => g.Group.StringId == "5022194-Universal Wasteland Expansion.mod");
         var mech = Assert.Single(creationGroups, g => g.Group.StringId == "5007297-Mechanical_Hive.mod");
         Assert.Contains(mech.Races, r => r.StringId == "5022224-Universal Wasteland Expansion.mod");
-    }
-
-    [Fact]
-    public void PraetorianFixDisabledRestoresNoShirtsTrueOnDeadhiveAndPraetorians()
-    {
-        using var harness = new CompatTestHarness();
-        var he = new FcsFile { Author = "HE", Description = "Hiver_Expansion.mod", NextId = 1535300 };
-        var westPrae = MakeRace(HiverRaceRegistry.HivesExpandedWesternPraetorianId, "Hive Praetorian", false, false, 3f, 70, 110);
-        westPrae.Bools["no shirts"] = true;
-        he.Records.Add(westPrae);
-
-        var pfix = new FcsFile { Author = "Marrawder", Description = "Praetorian fix", NextId = 100 };
-        var pfixWestPrae = new FcsRecord { StringId = HiverRaceRegistry.HivesExpandedWesternPraetorianId, RecordType = FcsRecordType.Race, Name = "Hive Praetorian", Flags = 1 };
-        pfixWestPrae.Bools["no shirts"] = false;
-        pfix.Records.Add(pfixWestPrae);
-
-        var db = harness.Load(
-            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
-            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
-            ("Hiver_Expansion.mod", he),
-            ("Praetorian fix.mod", pfix));
-
-        CompatTestHarness.RunDataPhase(db, applyPraetorianFixShirtUnlocks: false);
-
-        Assert.True(db.Find(HiverRaceRegistry.DeadhiveWorkerId)!.GetBool("no shirts", false));
-        Assert.True(db.Find(HiverRaceRegistry.WesternPraetorianId)!.GetBool("no shirts", false));
     }
 
     [Fact]
@@ -305,8 +285,11 @@ public sealed class ExtendedWorkshopModsCompatTests
         var creationGroups = HiveCreationAndStartsRuntime.FilterCreationGroups(db, PlayableRaces.Of(db), bridge: null);
         Assert.Contains(creationGroups, g => g.Group.StringId == "10-Northern Hive Race.mod");
         Assert.DoesNotContain(creationGroups, g => g.Group.StringId == "5007825-Universal Wasteland Expansion.mod");
-        // UWE Northern Praetorian cleanly fills Northern's Praetorian slot (124) when standalone Praetorian patch is absent!
-        Assert.NotNull(db.Find("124-PlayableHivers.mod"));
+        // UWE Northern Praetorian cleanly fills Northern's Praetorian slot directly when standalone Praetorian patch is absent!
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        Assert.True(lineages.TryGetPlayableHive("5032401-Universal Wasteland Expansion.mod", out var nh) && nh == HiveId.Northern);
+        Assert.True(lineages.TryGetPlayableCaste("5032401-Universal Wasteland Expansion.mod", out var nc) && nc == HiveCaste.Praetorian);
+        Assert.True(db.Find("5032401-Universal Wasteland Expansion.mod")!.GetBool("playable"));
     }
 
     [Fact]
@@ -372,9 +355,9 @@ public sealed class ExtendedWorkshopModsCompatTests
         Assert.Contains(clonedWestPrae.GetReferences("heads female"), r => r.TargetStringId == "5007398-hivelife.mod");
 
         // Ashland Hive Soldier Drone MUST still keep 18920 (its intended albinoheavyfixed.dds head)!
-        var clonedAshSoldier = db.Find("161-PlayableHivers.mod");
-        Assert.NotNull(clonedAshSoldier);
-        Assert.Contains(clonedAshSoldier.GetReferences("heads male"), r => r.TargetStringId == "18920-small_changes_otto.mod");
+        var ashSoldierDirect = db.Find("5007311-only races.mod");
+        Assert.NotNull(ashSoldierDirect);
+        Assert.Contains(ashSoldierDirect.GetReferences("heads male"), r => r.TargetStringId == "18920-small_changes_otto.mod");
     }
 
     [Fact]
@@ -426,7 +409,7 @@ public sealed class ExtendedWorkshopModsCompatTests
 
         Assert.Equal(19, spawnedRaceIds.Count);
         Assert.Contains(HiverRaceRegistry.WesternPraetorianId, spawnedRaceIds);
-        Assert.Contains("203-PlayableHivers.mod", spawnedRaceIds);
+        Assert.Contains("32-Ashen_HIve.mod", spawnedRaceIds);
     }
 
     [Fact]
@@ -473,8 +456,8 @@ public sealed class ExtendedWorkshopModsCompatTests
         AssertAnatomy(db.Find(HiverRaceRegistry.WesternPraetorianId)!, 300, 250, 250, 250, 250);
         AssertAnatomy(db.Find(HiverRaceRegistry.SouthernPraetorianId)!, 300, 250, 250, 250, 250);
         AssertAnatomy(db.Find(HiverRaceRegistry.DeadhivePraetorianId)!, 250, 200, 200, 200, 200);
-        AssertAnatomy(db.Find("104-PlayableHivers.mod")!, 300, 250, 250, 250, 250);
-        AssertAnatomy(db.Find("134-PlayableHivers.mod")!, 350, 300, 300, 300, 300);
+        AssertAnatomy(db.Find("10-Pearl Hive Praetorian.mod")!, 300, 250, 250, 250, 250);
+        AssertAnatomy(db.Find("5007285-Dark Hive.mod")!, 350, 300, 300, 300, 300);
     }
 
     [Fact]

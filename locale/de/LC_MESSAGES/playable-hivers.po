@@ -13,14 +13,20 @@ msgstr "Völker"
 msgid "Playable Queens"
 msgstr "Spielbare Königinnen"
 
+msgid "Organic Queens"
+msgstr "Organische Königinnen"
+
+msgid "When Off (default), native playable Queens keep robotic physiology (healing with Skeleton Repair Kits and Skeleton Repair Beds, bleeding Oil) while keeping their 3.0 hunger rate for births, and external Queens preserve their mod-authored physiology. When On, converts all playable Queens (native and external) to organic physiology (First Aid Kits, normal beds, and organic blood). Requires a game restart after changing."
+msgstr "Wenn Aus (Standard), behalten eigene spielbare Königinnen ihre robotische Physiologie (Heilung mit Skelett-Reparaturkits und Skelett-Reparaturbetten, bluten Öl) samt 3,0 Hungerrate für Geburten, und externe Königinnen behalten ihre Mod-definierte Physiologie. Wenn Ein, werden alle spielbaren Königinnen (eigene und externe) auf organische Physiologie umgestellt (Erste-Hilfe-Kits, normale Betten, organisches Blut). Erfordert nach Änderung einen Neustart."
+
 msgid "Starts"
 msgstr "Spielstarts"
 
 msgid "Enable custom Hive starts"
 msgstr "Eigene Schwarm-Spielstarts aktivieren"
 
-msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, and Deadhive Queen) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
-msgstr "Wenn Ein (Standard), erscheinen die eigenen Spielstarts von Playable Hivers (Verbannte Königin, Verbannte Truppe und Königin des Toten Schwarms) unter Neues Spiel. Wenn Aus, werden diese ausgeblendet, während der Vanilla-Start Der Schwarm-Verbannte verfügbar bleibt. Wirkt sofort."
+msgid "When On (default), Playable Hivers' custom starts (Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince) appear in New Game. When Off, those custom starts are hidden while vanilla The Hive Exile remains available. Applies live."
+msgstr "Wenn Ein (Standard), erscheinen die eigenen Spielstarts von Playable Hivers (Verbannte Königin, Verbannte Truppe, Königin des Toten Schwarms und Nebelprinz) unter Neues Spiel. Wenn Aus, werden diese ausgeblendet, während der Vanilla-Start Der Schwarm-Verbannte verfügbar bleibt. Wirkt sofort."
 
 msgid "Starter Hive Buildings research"
 msgstr "Startforschung Schwarmgebäude"
@@ -31,11 +37,11 @@ msgstr "Baupläne"
 msgid "Sell Hive Buildings blueprint"
 msgstr "Bauplan „Schwarmgebäude“ verkaufen"
 
-msgid "When On, a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Off by default. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
-msgstr "Wenn Ein, kann ein seltener Bauplan für Schwarmgebäude (alle Schwarmbehausungen und Einrichtungen) in Technik-, Abenteuer- und Bauläden in Städten sowie bei einigen Schwarm-Karawanen erscheinen. Standardmäßig Aus. Änderungen wirken sich nur auf neue oder aufgefrischte Händlerbestände aus, nicht auf bereits vorhandene Ware."
+msgid "When On (default), a rare Hive Buildings blueprint (all hive dwellings and fittings) can appear in town tech / adventure / construction shops and on some Hiver caravans. Changing it only affects new or refreshed vendor inventory rolls, not stock already for sale."
+msgstr "Wenn Ein (Standard), kann ein seltener Bauplan für Schwarmgebäude (alle Schwarmbehausungen und Einrichtungen) in Technik-, Abenteuer- und Bauläden in Städten sowie bei einigen Schwarm-Karawanen erscheinen. Änderungen wirken sich nur auf neue oder aufgefrischte Händlerbestände aus, nicht auf bereits vorhandene Ware."
 
-msgid "Hive Buildings blueprint weight"
-msgstr "Häufigkeitsfaktor für Bauplan „Schwarmgebäude“"
+msgid "Hive Buildings blueprint rarity"
+msgstr "Seltenheit des Bauplans „Schwarmgebäude“"
 
 msgid "Multiplier for the Hive Buildings blueprint vendor roll weight across town and caravan vendors (0.25–5.0×, default 1.0×). Affects new or refreshed vendor rolls live."
 msgstr "Multiplikator für das Händler-Wurfgewicht des Bauplans „Schwarmgebäude“ bei Stadt- und Karawanenhändlern (0,25–5,0×, Standard 1,0×). Wirkt sofort auf neue oder aufgefrischte Händlerbestände."
@@ -58,8 +64,8 @@ msgstr "Wenn Ein (Standard), können Königinnen zusätzlich zu Drohnen, Soldate
 msgid "Queen unconscious after birth"
 msgstr "Königin nach Geburt bewusstlos"
 
-msgid "When On (default), a successful birth knocks the Queen out for the configured Queen recovery duration. When Off, the Queen stays conscious. Toggle midgame; applies to the next birth."
-msgstr "Wenn Ein (Standard), wird die Königin nach einer erfolgreichen Geburt für die eingestellte Erholungsdauer bewusstlos. Wenn Aus, bleibt sie bei Bewusstsein. Im laufenden Spiel umschaltbar; gilt ab der nächsten Geburt."
+msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth. Does not prevent Queens from going unconscious due to malnutrition after giving birth."
+msgstr "Wenn Aus (Standard), bleibt die Königin nach einer Geburt bei Bewusstsein. Wenn Ein, wird sie für die eingestellte Erholungsdauer bewusstlos. Im laufenden Spiel umschaltbar; gilt ab der nächsten Geburt. Verhindert nicht, dass Königinnen nach der Geburt durch Unterernährung bewusstlos werden."
 
 msgid "Queen recovery duration (s)"
 msgstr "Erholungsdauer der Königin (s)"
@@ -126,6 +132,15 @@ msgstr "Blutspritzer-Abklingen beim Fressen"
 
 msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
 msgstr "Multiplikator dafür, wie schnell Blutspritzer trocknen, verblassen und sich in Regen oder Wasser abwaschen (0,25–5,0×, Standard 1,0×). Niedrigere Werte lassen Spuren länger bleiben; höhere entfernen sie schneller. Wirkt sofort im laufenden Spiel."
+
+msgid "Compatibility — Animation Collection Pack"
+msgstr "Kompatibilität — Animation Collection Pack"
+
+msgid "Apply ACP Hiver armor overrides"
+msgstr "ACP-Rüstungsüberschreibungen für Hiver anwenden"
+
+msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
+msgstr "Optionale Rüstungskompatibilitäts-Überschreibung für Animation - Collection Pack.mod (ACP) (standardmäßig Aus): Wenn Aus, macht Playable Hivers die Königinnen-/Prinzen-Ergänzungen von ACP bei Plattenrüstungen und Helmen aus Hives Expanded, Pearl Hive und UHM (einschließlich Northern Hive Berserker Plate Armor) entsprechend dem Grundspiel und den Quellmods rückgängig. Wenn Ein, bleiben ACPs Hiver-Rüstungsüberschreibungen aktiv und werden einheitlich auf alle aktiven Königinnen übertragen. Erfordert nach Änderung einen Neustart des Spiels."
 
 msgid "Compatibility — Queen Retexture"
 msgstr "Kompatibilität — Queen Retexture"
@@ -295,17 +310,17 @@ msgstr "Schwarmprinz"
 msgid "Exiled Queen"
 msgstr "Verbannte Königin"
 
-msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
-msgstr "Mit einer einzelnen begleitenden Drohne aus deiner Brut verstoßen und in der Ödnis zurückgelassen. Errichte ein neues Reich oder geh zugrunde."
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish."
+msgstr "Mit einer einzelnen begleitenden Drohne aus deiner Brut verstoßen und in der Ödnis zurückgelassen. Errichte einen neuen Schwarm oder geh zugrunde."
 
 msgid "Exiled Troupe"
 msgstr "Verbannte Truppe"
 
-msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded)."
-msgstr "Drei Verstoßene des Schwarms — Arbeiter, Soldatendrohne und Prinz — auf sich allein gestellt, um in der Ödnis eine neue Brut aufzubauen. Jede Form von Schwarm, Südschwarm oder Totem Schwarm ist wählbar (auch Kinder, wenn Kenshi Kids und die Brücke geladen sind)."
+msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
+msgstr "Drei Verstoßene des Schwarms — Arbeiter, Soldatendrohne und Prinz — auf sich allein gestellt, um in der Ödnis eine neue Brut aufzubauen."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
-msgstr "Königin des Toten Schwarms, Soldat des Toten Schwarms und drei Arbeiter des Toten Schwarms mit Start in den Nebelinseln."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "Königin des Toten Schwarms, Soldat des Toten Schwarms und drei Arbeiter des Toten Schwarms mit Start in den Nebelinseln. Ist es lore-freundlich? Überhaupt nicht, aber es macht Spaß. Mit den Standard-Modeinstellungen startest du feindlich gegenüber dem zivilisierten Kenshi, jedoch freundlich gegenüber anderen Nebelmenschen und kannst sie rekrutieren. Ebenso kannst du die Bewohner Kenshis an deine Königin verfüttern, während sie einen neuen Schwarm gebiert, der den gesamten Kontinent überzieht."
 
 msgctxt "start difficulty"
 msgid "Default"
@@ -318,31 +333,19 @@ msgstr "Rollenspiel"
 msgid "Hive Buildings"
 msgstr "Schwarmgebäude"
 
-msgid "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne."
-msgstr "Organische Schwarmbehausungen und Einrichtungen: Gemeinschaftshütte, Königinnenhütte, Türen und Thron."
+msgid "Organic hive dwellings and fittings: commune hut and queen throne."
+msgstr "Organische Schwarmbehausungen und Einrichtungen: Gemeinschaftshütte und Königinnenthron."
 
 # Per-Hive settings, external compatibility & runtime notices
 
 msgid "Acid immunity"
 msgstr "Säureimmunität"
 
-msgid "Additive Just a Hiver Mod feature: when On (default), propagates Just a Hiver Mod's shirt slot unlocks (no shirts = false on Deadhive and Queens) onto Playable Hivers' vanilla-derived Hivers. Soldier and Praetorian Hiver Shell helmet slots are controlled separately below. Requires a game restart after changing."
-msgstr "Zusätzliche Funktion aus Just a Hiver Mod: Wenn Ein (Standard), werden die freigeschalteten Hemd-Slots aus Just a Hiver Mod (keine Hemden = falsch bei Totem Schwarm und Königinnen) auf die Vanilla-abgeleiteten Schwarmwesen von Playable Hivers übertragen. Hiver-Shell-Helm-Slots für Soldaten und Prätorianer werden separat unten gesteuert. Erfordert nach Änderung einen Neustart."
-
-msgid "Allow Hiver Shell helmets on Soldiers & Praetorians"
-msgstr "Hiver-Shell-Helme für Soldaten & Prätorianer erlauben"
-
-msgid "Additive Just a Hiver Mod / Ultimate Hive Mod feature: when On (default), unlocks the helmet slot (no hats = false) and extends Hiver Shell compatibility across all playable Hive Soldiers and Praetorians while keeping normal helmets excluded. When Off, normalizes all Soldiers and Praetorians back to vanilla no hats = true. Requires a game restart after changing."
-msgstr "Zusätzliche Funktion aus Just a Hiver Mod / Ultimate Hive Mod: Wenn Ein (Standard), wird der Helm-Slot (no hats = false) freigeschaltet und die Hiver-Shell-Kompatibilität auf alle spielbaren Schwarm-Soldaten und Prätorianer ausgeweitet, während normale Helme ausgeschlossen bleiben. Wenn Aus, werden alle Soldaten und Prätorianer wieder auf Vanilla no hats = true normalisiert. Erfordert nach Änderung einen Neustart."
-
 msgid "Allow NPC Hive recruitment"
 msgstr "NSC-Schwarm-Rekrutierung erlauben"
 
 msgid "Any Hive caste can recruit"
 msgstr "Jede Schwarmkaste kann rekrutieren"
-
-msgid "Apply Just a Hiver Mod equipment slot unlocks"
-msgstr "Ausrüstungsslot-Freischaltungen aus Just a Hiver Mod anwenden"
 
 msgid "Ashland Hive"
 msgstr "Aschland-Schwarm"
@@ -353,8 +356,8 @@ msgstr "Bei Sichtkontakt angegriffen"
 msgid "Compatibility — Just a Hiver Mod"
 msgstr "Kompatibilität — Just a Hiver Mod"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' organic birthing Queen): when On, applies Unlocked Subraces' robotic zero-hunger Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Robotic Queens cannot eat to replenish non-zero birth hunger costs. Requires a game restart after changing."
-msgstr "Konfliktverhalten aus Unlocked Subraces (standardmäßig Aus, um die organische gebärende Königin von Playable Hivers zu bewahren): Wenn Ein, erhalten Vanilla-abgeleitete Königinnen von Playable Hivers die robotische Null-Hunger-Physiologie aus Unlocked Subraces (Roboter = ja, Hungerrate = 0, Tempo 50–100). Robotische Königinnen können nicht essen, um Geburts-Hungerkosten auszugleichen. Erfordert nach Änderung einen Neustart."
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen; hidden and ignored when Races → Organic Queens is On): when On, applies Unlocked Subraces' zero-hunger robotic Queen stats (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
+msgstr "Konfliktverhalten aus Unlocked Subraces (standardmäßig Aus, um die gebärende Königin mit Hunger aus Playable Hivers zu bewahren; ausgeblendet und ignoriert, wenn Rassen → Organische Königinnen Ein ist): Wenn Ein, erhalten Vanilla-abgeleitete Königinnen von Playable Hivers die robotischen Null-Hunger-Königinnenwerte aus Unlocked Subraces (Roboter = ja, Hungerrate = 0, Tempo 50–100). Königinnen ohne Hunger können Geburts-Hungerkosten nicht normal ausgleichen. Erfordert nach Änderung einen Neustart."
 
 msgid "Dark Hive"
 msgstr "Dunkler Schwarm"
@@ -419,6 +422,12 @@ msgstr "Inkompatible Mod erkannt: DarkHiveBirthing.mod (RE_Kenshi). Bitte deakti
 msgid "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively."
 msgstr "Inkompatible Mod erkannt: QueenBirth.mod (RE_Kenshi). Bitte deaktivieren — Playable Hivers ersetzt sie vollständig nativ."
 
+msgid "Incompatible mod detected: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Disable it — Playable Hivers replaces it natively."
+msgstr "Inkompatible Mod erkannt: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Bitte deaktivieren — Playable Hivers ersetzt sie vollständig nativ."
+
+msgid "Load order warning: Animation - Collection Pack.mod is loaded after Hiver race/equipment mods. Move it above race and armor mods."
+msgstr "Ladereihenfolge-Warnung: Animation - Collection Pack.mod wird nach Schwarmvolk-/Ausrüstungs-Mods geladen. Bitte über Volks- und Rüstungs-Mods verschieben."
+
 msgid "Join the Hive (recruit)"
 msgstr "Dem Schwarm beitreten (rekrutieren)"
 
@@ -440,6 +449,9 @@ msgstr "Perlenschwarm"
 msgid "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact."
 msgstr "Playable Hivers hat {1} Charakter(e) aus einer entfernten oder deaktivierten Schwarm-Mod mit intakten Werten, Gliedmaßen und Ausrüstung wiederhergestellt."
 
+msgid "Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races."
+msgstr "Playable Hivers hat {1} Charakter(e) von veralteten geklonten Schwarm-Rassen auf Basisspiel-Rassen migriert."
+
 msgid "Praetorian births are disabled in Playable Hivers settings."
 msgstr "Prätorianer-Geburten sind in den Einstellungen von Playable Hivers deaktiviert."
 
@@ -455,8 +467,6 @@ msgstr "Sekunden, die Neugeborene dieses Schwarms nach der Geburt bewusstlos ble
 msgid "Southern Hive"
 msgstr "Südschwarm"
 
-msgid "Starter Hive Technology research"
-msgstr "Startforschung Schwarmtechnologie"
 
 msgid "Swampland Hive"
 msgstr "Sumpfland-Schwarm"
@@ -473,17 +483,23 @@ msgstr "Westschwarm handelt mit diesem Schwarm"
 msgid "When Off (default), Western Hive general and robotics shopkeepers reject this Hive as Hiveless. When On, they trade normally while recognizing them as Hive. Applies live midgame."
 msgstr "Wenn Aus (Standard), lehnen Händler und Robotikläden des Westschwarms diesen Schwarm als Schwarmlose ab. Wenn Ein, handeln sie normal und erkennen ihn als Schwarm. Wirkt sofort im laufenden Spiel."
 
-msgid "When On (default), Hive starts begin with Hive Buildings research unlocked. When Off, those starts begin without Hive Buildings unlocked for vanilla blueprint progression. Applies live to new games."
-msgstr "Wenn Ein (Standard), beginnen Schwarm-Starts mit freigeschalteter Forschung „Schwarmgebäude“. Wenn Aus, starten sie ohne diese Forschung für den regulären Bauplan-Fortschritt. Wirkt sofort für neue Spiele."
+msgid "When On (default), any new game whose starting party includes at least one Hiver begins with Hive Buildings research unlocked (including non-Hiver starts such as Nobodies or Wanderer). When Off, no starting Hive Buildings research is granted so you progress via blueprints. Applies live to new games."
+msgstr "Wenn Ein (Standard), beginnt jedes neue Spiel, dessen Startgruppe mindestens ein Schwarmwesen enthält, mit freigeschalteter Forschung „Schwarmgebäude“ (einschließlich Nicht-Schwarm-Starts wie Niemande oder Wanderer). Wenn Aus, wird keine Startforschung „Schwarmgebäude“ gewährt, sodass du über Baupläne voranschreitest. Wirkt sofort für neue Spiele."
 
-msgid "When On (default), Playable Hivers clones and integrates this external Hive mod with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's original races are left uncloned (saved characters recover cleanly to their source race). Requires a game restart after changing."
-msgstr "Wenn Ein (Standard), klont und integriert Playable Hivers diese externe Schwarm-Mod vollständig mit Königinnen-Geburten, Dialogen, Ausrüstung und schwarmbezogenem Verhalten. Wenn Aus, bleiben die Originalvölker ungeklont (gespeicherte Charaktere werden sauber auf ihr Quellvolk wiederhergestellt). Erfordert nach Änderung einen Neustart."
+msgid "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), integriert Playable Hivers diese externe Schwarm-Mod direkt mit voller Unterstützung für Königinnen-Geburten, Dialoge, Ausrüstung und schwarmbezogenes Verhalten. Wenn Aus, bleiben die Völker dieser Mod unangetastet (gespeicherte Charaktere werden sauber wiederhergestellt). Erfordert nach Änderung einen Neustart."
 
 msgid "When On (default), Queens whose Hive has a loaded giant Praetorian caste gain a Praetorian option in the birth modal. Applies live midgame."
 msgstr "Wenn Ein (Standard), erhalten Königinnen eines Schwarmvolks mit geladener Prätorianer-Kaste die Option „Prätorianer“ im Geburtsfenster. Gilt sofort im Spiel."
 
-msgid "When On (default), cloned giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
-msgstr "Wenn Ein (Standard), erscheinen geklonte Riesen-Prätorianer aus Hives Expanded oder externen Prätorianer-Patches in der Charaktererstellung und in Schwarm-Starts. Wenn Aus, werden sie dort ausgeblendet, ohne bestehende Prätorianer in laufenden Spielständen zu beeinflussen. Wirkt sofort."
+msgid "When On (default), giant Praetorians from Hives Expanded or external Praetorian patches appear in character creation and Hive starts. When Off, they are hidden from character creation without affecting existing Praetorians in active saves. Applies live."
+msgstr "Wenn Ein (Standard), erscheinen Riesen-Prätorianer aus Hives Expanded oder externen Prätorianer-Patches in der Charaktererstellung und in Schwarm-Starts. Wenn Aus, werden sie dort ausgeblendet, ohne bestehende Prätorianer in laufenden Spielständen zu beeinflussen. Wirkt sofort."
+
+msgid "Standardize Hiver race names in character creation"
+msgstr "Schwarm-Volksnamen in der Charaktererstellung vereinheitlichen"
+
+msgid "When On (default), displays consistent Hiver race and race-group names on the New Game character creation screen (keeping Western Hive as 'Hive' and standardizing Southern, Deadhive, Praetorian, and external Hive labels). Does not alter in-game HUD names, plastic surgeon screens, dialogue, FCS records, or saves. Applies live."
+msgstr "Wenn Ein (Standard), werden einheitliche Schwarm-Volks- und Gruppennamen im Charaktererstellungs-Bildschirm für neue Spiele angezeigt (West-Schwarm bleibt 'Hive'; Süd-, Toten-, Prätorianer- und externe Schwarmnamen werden vereinheitlicht). Ändert weder HUD-Namen im Spiel noch Chirurg-Menüs, Dialoge, FCS-Einträge oder Spielstände. Wirkt sofort."
 
 msgid "When On (default), feeding Hivers accumulate the victim's blood on their head, chest, and arms via the character blood shader while feeding, drying and fading over time or washing off faster in rain and water. Applies live midgame."
 msgstr "Wenn Ein (Standard), sammeln fressende Schwarmwesen beim Fressen das Blut des Opfers über den Blut-Shader an Kopf, Brust und Armen an; es trocknet und verblasst mit der Zeit oder wäscht sich in Regen und Wasser schneller ab. Wirkt sofort im laufenden Spiel."
@@ -494,17 +510,15 @@ msgstr "Wenn Ein (Standard), starten Neugeborene für die eingestellte Erholungs
 msgid "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame."
 msgstr "Wenn Ein (Standard), sind spielbare Schwarmwesen dieses Schwarms gegen Säureregen, Säurewasser und Säureboden immun. Wenn Aus, erleiden sie Vanilla-Säureschaden. Wirkt sofort im laufenden Spiel."
 
-msgid "Consume raw foods (meat, teeth, fish)"
-msgstr "Rohe Nahrung verzehren (Fleisch, Zähne, Fisch)"
+msgid "Consume all raw foods (meat, teeth, fish)"
+msgstr "Alle rohe Nahrung verzehren (Fleisch, Zähne, Fisch)"
 
-msgid "When On (default), playable Hivers of this Hive can eat raw foods (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods). When Off, raw foods are removed from this Hive's playable diet. Requires a game restart after changing."
-msgstr "Wenn Ein (Standard), können spielbare Schwarmwesen dieses Schwarms rohe Nahrung essen (Rohes Fleisch, Verdorbenes rohes Fleisch, Menschenzähne, UWE-/Mod-Rohfisch wie Großer Fisch und Dünnfisch sowie jede andere durch Mods hinzugefügte rohe Spezialnahrung). Wenn Aus, wird rohe Nahrung aus der spielbaren Ernährung dieses Schwarms entfernt. Erfordert nach Änderung einen Neustart."
+msgid "When On (default), adds all raw special foods as edible sources for player Hivers of this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Applies live midgame."
+msgstr "Wenn Ein (Standard), werden alle rohen Spezialnahrungsmittel als essbare Quellen für Spieler-Schwarmbewohner dieses Schwarms hinzugefügt (Rohes Fleisch, Verdorbenes rohes Fleisch, Menschenzähne, UWE-/Mod-Rohfisch wie Großer Fisch und Dünnfisch sowie jede andere durch Mods hinzugefügte rohe Spezialnahrung) statt nur der Basis-Ernährung aus Rohem Fleisch/FCS jeder Rasse. Wenn Aus, bleiben die FCS-Spezialnahrungs-Standardwerte jeder Rasse entsprechend deiner Ladereihenfolge unverändert (einschließlich der standardisierten FCS-Änderungen von Playable Hivers und der Standardwerte kompatibler Mod-Schwarmrassen). Gilt sofort im laufenden Spiel."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Wenn Ein (Standard), sind spielbare Königinnen aller aktivierten Schwärme in der Charaktererstellung wählbar und Königinnen-Starts (Verbannte Königin, Königin des Toten Schwarms) werden angezeigt. Wenn Aus, werden sie ausgeblendet, ohne bestehende Königinnen oder Geburtsaktionen in laufenden Spielständen zu beeinflussen. Wirkt sofort."
 
-msgid "When On, Hive starts also unlock HiveBuildings.mod's Hive Technology and Campfire Cooking research automatically on New Game. Off by default for natural research progression. Requires HiveBuildings.mod in the load order; applies live to new games."
-msgstr "Wenn Ein, schalten Schwarm-Starts bei einem neuen Spiel automatisch die Forschungen „Hive Technology“ und „Campfire Cooking“ aus HiveBuildings.mod frei. Standardmäßig Aus für natürlichen Forschungsfortschritt. Erfordert HiveBuildings.mod in der Ladereihenfolge; wirkt sofort für neue Spiele."
 
 msgid "When On, NPC Hives (Deadhive, Southern Hive, Western Hive, and loaded external Hive factions) do not attack, kidnap, or eat matching-Hive player Hivers unless provoked, without altering faction standing or sparing non-matching squadmates. On by default. Applies live midgame."
 msgstr "Wenn Ein, greifen NSC-Schwärme (Toter Schwarm, Südschwarm, Westschwarm und geladene externe Schwarmfraktionen) passende Spieler-Schwarmwesen ohne Provokation nicht an, entführen oder fressen sie nicht, ohne das Fraktionsverhältnis zu ändern oder andere Truppmitglieder zu verschonen. Standardmäßig Ein. Wirkt sofort im laufenden Spiel."
@@ -545,12 +559,6 @@ msgstr "Kompatibilität für Mittelland-Schwarm aktivieren"
 msgid "Compatibility — Praetorian Fix"
 msgstr "Kompatibilität — Praetorian Fix"
 
-msgid "Apply Praetorian fix shirt unlocks"
-msgstr "Hemd-Freischaltungen aus Praetorian fix anwenden"
-
-msgid "Additive Praetorian fix feature: when On (default), propagates Praetorian fix.mod's shirt slot unlocks (no shirts = false) onto Playable Hivers' Deadhive and Hives Expanded Praetorians. Requires a game restart after changing."
-msgstr "Zusätzliche Funktion aus Praetorian fix: Wenn Ein (Standard), werden die freigeschalteten Hemd-Slots aus Praetorian fix.mod (keine Hemden = falsch) auf den Toten Schwarm und die Hives-Expanded-Prätorianer von Playable Hivers übertragen. Erfordert nach Änderung einen Neustart."
-
 msgid "All-Hivers test start"
 msgstr "Alle-Schwarmwesen-Teststart"
 
@@ -572,20 +580,20 @@ msgstr "Kompatibilität — Universal Wasteland Expansion"
 msgid "Propagate Pearl traits to Queen & Praetorian"
 msgstr "Perlen-Merkmale auf Königin & Prätorianer übertragen"
 
-msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian clones. Requires a game restart after changing."
-msgstr "Wenn Ein (Standard), werden die typische Staubsturm-Immunität, schnelle Heilung (4,0) und geringe Blutungsrate (0,15) des Perlen-Schwarms auf die Begleit-Klone Perlen-Schwarmkönigin und Perlen-Schwarm-Prätorianer übertragen. Erfordert nach Änderung einen Neustart."
+msgid "When On (default), propagates Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed rate (0.15) onto companion Pearl Hive Queen and Pearl Hive Praetorian races. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), werden die typische Staubsturm-Immunität, schnelle Heilung (4,0) und geringe Blutungsrate (0,15) des Perlen-Schwarms auf die Begleit-Rassen Perlen-Schwarmkönigin und Perlen-Schwarm-Prätorianer übertragen. Erfordert nach Änderung einen Neustart."
 
 msgid "Propagate Primordial swim speed to Praetorian"
 msgstr "Urzeit-Schwimmtempo auf Prätorianer übertragen"
 
-msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian clone. Requires a game restart after changing."
-msgstr "Wenn Ein (Standard), wird das amphibische 3,0×-Schwimmtempo des Strahlenden Urzeit-Schwarms auf den Begleit-Klon Urzeit-Schwarm-Prätorianer übertragen. Erfordert nach Änderung einen Neustart."
+msgid "When On (default), propagates Radiant Primordial Hive's signature amphibious 3.0× swim speed onto the companion Primordial Hive Praetorian race. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), wird das amphibische 3,0×-Schwimmtempo des Strahlenden Urzeit-Schwarms auf die Begleit-Rasse Urzeit-Schwarm-Prätorianer übertragen. Erfordert nach Änderung einen Neustart."
 
 msgid "Use Queen Retexture stats & traits"
 msgstr "Werte & Merkmale aus Queen Retexture verwenden"
 
-msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
-msgstr "Wenn Ein (Standard), werden die organischen Königinnenwerte aus QueenRetexture.mod (Hungerrate 1,5, Tempo 70–140, Blutung 0,1, max. Blut 75), Blutlinienfarben und abgetrennte Gliedmaßen auf Süd- und Toten-Schwarmköniginnen von Playable Hivers übertragen. Erfordert nach Änderung einen Neustart."
+msgid "When On (default), propagates QueenRetexture.mod's custom Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), werden die angepassten Königinnenwerte aus QueenRetexture.mod (Hungerrate 1,5, Tempo 70–140, Blutung 0,1, max. Blut 75), Blutlinienfarben und abgetrennte Gliedmaßen auf Süd- und Toten-Schwarmköniginnen von Playable Hivers übertragen. Erfordert nach Änderung einen Neustart."
 
 msgid "Apply Hive Queen natural armour"
 msgstr "Natürliche Rüstung der Schwarmkönigin anwenden"
@@ -596,44 +604,38 @@ msgstr "Zusätzliche Funktion aus Just a Hiver Mod / Ultimate Hive Mod: Wenn Ein
 msgid "Apply Praetorian fix body morph"
 msgstr "Körperform aus Praetorian fix anwenden"
 
-msgid "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing."
-msgstr "Zusätzliche Funktion aus Praetorian fix: Wenn Ein (Standard), wird die kräftigere Körperform fixed_prae.bod2 aus Praetorian fix.mod auf von Königinnen geborene Prätorianer von Playable Hivers angewendet. Erfordert nach Änderung einen Neustart."
+msgid "Additive Praetorian fix feature: when On (default), replaces qualifying Praetorian races' editor limits with Playable Hivers' fixed_prae proportions (persisting across character creation, race selection, Randomise, Reset, and Plastic Surgeon) and applies fixed_prae.bod2 to Queen-born Praetorians. When Off, keeps original Hives Expanded Praetorian proportions. Requires a game restart after changing."
+msgstr "Zusätzliche Funktion aus Praetorian fix: Wenn Ein (Standard), werden die Editor-Limits passender Prätorianer-Rassen durch die fixed_prae-Proportionen von Playable Hivers ersetzt (bleiben bei Charaktererstellung, Rassenauswahl, Zufall, Zurücksetzen und Schönheitschirurg erhalten) und fixed_prae.bod2 auf von Königinnen geborene Prätorianer angewendet. Wenn Aus, bleiben die ursprünglichen Prätorianer-Proportionen aus Hives Expanded erhalten. Erfordert nach Änderung einen Neustart des Spiels."
 
 msgid "Apply UHM per-Hive weather immunities"
 msgstr "UHM-Wetterimmunitäten pro Schwarm anwenden"
 
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) onto Playable Hivers clones. When Off, strips UHM-added non-Acid immunities while preserving source-mod immunities. Requires a game restart after changing."
-msgstr "Funktion aus Ultimate Hive Mod: Wenn Ein (Standard), werden UHMs Wetterimmunitäten pro Schwarm (Gas für West, Verbrennung für Süd, Gas/Verbrennung/Staubsturm für Königinnen, Staubsturm für Dunkel, Gas/Verbrennung für Urzeit) auf Playable-Hivers-Klone übertragen. Wenn Aus, werden von UHM hinzugefügte Nicht-Säure-Immunitäten entfernt, während Quell-Mod-Immunitäten erhalten bleiben. Erfordert nach Änderung einen Neustart."
+msgid "Ultimate Hive Mod feature: when On (default), applies UHM's per-Hive weather immunities (Gas on Western, Burning on Southern, Gas/Burning/DustStorm on Queens, DustStorm on Dark, Gas/Burning on Primordial) across all matching Hiver races. When Off, restores clean base-game and source-mod weather immunities. Requires a game restart after changing."
+msgstr "Funktion aus Ultimate Hive Mod: Wenn Ein (Standard), werden UHMs Wetterimmunitäten pro Schwarm (Gas für West, Verbrennung für Süd, Gas/Verbrennung/Staubsturm für Königinnen, Staubsturm für Dunkel, Gas/Verbrennung für Urzeit) auf alle passenden Schwarmvölker angewendet. Wenn Aus, werden saubere Basisspiel- und Quell-Mod-Wetterimmunitäten wiederhergestellt. Erfordert nach Änderung einen Neustart."
 
 msgid "Apply UHM Hive & Queen stat rebalance"
 msgstr "UHM-Schwarm- & Königinnen-Wertebalance anwenden"
 
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's Hive Queen self-healing/physiology and Southern/Deadhive/Praetorian/external stat rebalance onto Playable Hivers clones. When Off, restores vanilla and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
-msgstr "Funktion aus Ultimate Hive Mod: Wenn Ein (Standard), werden Selbstheilung/Physiologie der Schwarmkönigin sowie das Werte-Rebalancing für Süd-, Toten-, Prätorianer- und externe Schwärme auf Playable-Hivers-Klone übertragen. Wenn Aus, werden Vanilla- und Quell-Mod-Basiswerte wiederhergestellt (inkl. Selbstheilung des Dunklen Prätorianers und Perlen-Heilrate). Erfordert nach Änderung einen Neustart."
-
-msgid "Apply UHM equipment slot unlocks"
-msgstr "UHM-Ausrüstungsslot-Freischaltungen anwenden"
-
-msgid "Ultimate Hive Mod feature: when On (default), propagates UHM's shirt slot unlocks (no shirts = false) onto Playable Hivers Deadhive, Queens, and Praetorians. Soldier and Praetorian Hiver Shell helmet slots are controlled under Compatibility — Just a Hiver Mod. Requires a game restart after changing."
-msgstr "Funktion aus Ultimate Hive Mod: Wenn Ein (Standard), werden UHMs Hemd-Slot-Freischaltungen (no shirts = false) auf Toten Schwarm, Königinnen und Prätorianer von Playable Hivers übertragen. Hiver-Shell-Helm-Slots für Soldaten und Prätorianer werden unter Kompatibilität — Just a Hiver Mod gesteuert. Erfordert nach Änderung einen Neustart."
+msgid "Ultimate Hive Mod feature: when On (default), applies UHM's Hive Queen self-healing/physiology and Western/Southern/Deadhive/Praetorian/external stat rebalance across all matching Hiver races. When Off, restores vanilla base-game and external Hive source-mod stat baselines (including Dark Praetorian self-healing and Pearl healing rate). Requires a game restart after changing."
+msgstr "Funktion aus Ultimate Hive Mod: Wenn Ein (Standard), werden Selbstheilung/Physiologie der Schwarmkönigin sowie das Werte-Rebalancing für West-, Süd-, Toten-, Prätorianer- und externe Schwärme auf alle passenden Schwarmvölker angewendet. Wenn Aus, werden Vanilla-Basisspiel- und Quell-Mod-Basiswerte wiederhergestellt (inkl. Selbstheilung des Dunklen Prätorianers und Perlen-Heilrate). Erfordert nach Änderung einen Neustart."
 
 msgid "Apply UWE Hiver unarmed weapon (FISTS- hiver)"
 msgstr "UWE-Waffenlos-Waffe für Schwarmwesen anwenden (FISTS- hiver)"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's custom FISTS- hiver unarmed weapon onto Playable Hivers' UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
-msgstr "Funktion aus Universal Wasteland Expansion: Wenn Ein (Standard), wird UWEs eigene Waffenlos-Waffe FISTS- hiver auf die von UWE geänderten Schwarm-Linien von Playable Hivers übertragen. Wenn Aus, wird FISTS- hiver wieder auf Vanilla-Fäuste zurückgesetzt. Erfordert nach Änderung einen Neustart."
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's custom FISTS- hiver unarmed weapon across all UWE-touched Hiver lineages. When Off, strips FISTS- hiver back to vanilla fists. Requires a game restart after changing."
+msgstr "Funktion aus Universal Wasteland Expansion: Wenn Ein (Standard), wird UWEs eigene Waffenlos-Waffe FISTS- hiver auf alle von UWE geänderten Schwarm-Linien angewendet. Wenn Aus, wird FISTS- hiver wieder auf Vanilla-Fäuste zurückgesetzt. Erfordert nach Änderung einen Neustart."
 
 msgid "Apply UWE Soldier & Deadhive gas immunity"
 msgstr "UWE-Gasimmunität für Soldaten & Toten Schwarm anwenden"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's Gas weather immunity onto Playable Hivers' Southern Soldier and Deadhive lineages. Requires a game restart after changing."
-msgstr "Funktion aus Universal Wasteland Expansion: Wenn Ein (Standard), wird UWEs Gas-Wetterimmunität auf Süd-Soldaten und den Toten Schwarm von Playable Hivers übertragen. Erfordert nach Änderung einen Neustart."
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's Gas weather immunity across Southern Soldier and Deadhive lineages. When Off, restores clean base-game weather immunities. Requires a game restart after changing."
+msgstr "Funktion aus Universal Wasteland Expansion: Wenn Ein (Standard), wird UWEs Gas-Wetterimmunität auf Süd-Soldaten und den Toten Schwarm angewendet. Wenn Aus, werden saubere Basisspiel-Wetterimmunitäten wiederhergestellt. Erfordert nach Änderung einen Neustart."
 
 msgid "Apply UWE Hiver stat & anatomy overhaul"
 msgstr "UWE-Werte- & Anatomie-Überarbeitung für Schwarmwesen anwenden"
 
-msgid "Universal Wasteland Expansion feature: when On (default), propagates UWE's blood range, vision, anatomy HP/hit-chance, Deadhive hunger/skills, and Deadhive/Queen shirt unlocks onto Playable Hivers' vanilla-derived Hivers. Requires a game restart after changing."
-msgstr "Funktion aus Universal Wasteland Expansion: Wenn Ein (Standard), werden UWEs Blutbereich, Sichtweite, Anatomie-TP/Trefferchancen, Hunger/Fertigkeiten des Toten Schwarms sowie Hemd-Freischaltungen für Toten Schwarm/Königinnen auf die von Vanilla abgeleiteten Schwarmwesen von Playable Hivers übertragen. Erfordert nach Änderung einen Neustart."
+msgid "Universal Wasteland Expansion feature: when On (default), applies UWE's blood range, vision, anatomy HP/hit-chance, and Deadhive hunger/skills across all vanilla Hiver lineages. When Off, restores vanilla base-game attributes. Requires a game restart after changing."
+msgstr "Funktion aus Universal Wasteland Expansion: Wenn Ein (Standard), werden UWEs Blutbereich, Sichtweite, Anatomie-TP/Trefferchancen sowie Hunger/Fertigkeiten des Toten Schwarms auf alle Vanilla-Schwarm-Linien angewendet. Wenn Aus, werden Vanilla-Basisspiel-Attribute wiederhergestellt. Erfordert nach Änderung einen Neustart."
 
 msgid "Apply UWE Praetorian extra attack slots"
 msgstr "UWE-Zusatz-Angriffsslots für Prätorianer anwenden"
@@ -656,8 +658,35 @@ msgstr "Funktion aus Universal Wasteland Expansion: Wenn Ein (Standard), verknü
 msgid "Extend UWE universal mechanics to external Hive mods"
 msgstr "Allgemeine UWE-Mechaniken auf externe Schwarm-Mods ausweiten"
 
-msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
-msgstr "Optionale Mod-übergreifende Angleichung (standardmäßig Aus): Wenn Ein, werden aktivierte allgemeine Kampf-, Animations- und KI-Mechaniken aus UWE (FISTS- hiver, Leisure-Objects-Animationen, Bett-verlassen-KI-Ziel und zusätzliche Prätorianer-Angriffsslots) auf andere geladene externe spielbare Schwarm-Mods ausgeweitet, ohne deren Linienwerte zu ändern. Erfordert nach Änderung einen Neustart."
+msgid "Cross-mod harmonization (On by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
+msgstr "Mod-übergreifende Angleichung (standardmäßig Ein): Wenn Ein, werden aktivierte allgemeine Kampf-, Animations- und KI-Mechaniken aus UWE (FISTS- hiver, Leisure-Objects-Animationen, Bett-verlassen-KI-Ziel und zusätzliche Prätorianer-Angriffsslots) auf andere geladene externe spielbare Schwarm-Mods ausgeweitet, ohne deren Linienwerte zu ändern. Erfordert nach Änderung einen Neustart."
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "Die Königin kann nicht gebären, solange sie bewusstlos ist."
+
+msgid "Predatory Feeding"
+msgstr "Raubtierhaftes Fressen"
+
+msgid "Compatibility — Hive Buildings"
+msgstr "Kompatibilität — Hive Buildings"
+
+msgid "Compatibility — Hoser's Hive Buildings"
+msgstr "Kompatibilität — Hoser's Hive Buildings"
+
+msgid "Include Hive Buildings mod in Hive Buildings tech"
+msgstr "Hive-Buildings-Mod in Schwarmgebäude-Forschung aufnehmen"
+
+msgid "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), werden die Schwarmbehausungen, Möbel und Lagerfeuer-Küche aus HiveBuildings.mod in die Forschung Schwarmgebäude von Playable Hivers aufgenommen, sodass Schwarm-Starts sie freigeschaltet beginnen und der Bauplan Schwarmgebäude sie gewährt. Wenn Aus, bleiben sie im eigenen Forschungsbaum von HiveBuildings.mod. Erfordert nach Änderung einen Neustart des Spiels."
+
+msgid "Include Hoser's Hive Buildings in Hive Buildings tech"
+msgstr "Hoser's Hive Buildings in Schwarmgebäude-Forschung aufnehmen"
+
+msgid "When On (default), adds Hoser_Hive_Buildings.mod's hive huts, towers, walls, and gates into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on vanilla building and wall research tiers. Requires a game restart after changing."
+msgstr "Wenn Ein (Standard), werden die Schwarmhütten, Türme, Mauern und Tore aus Hoser_Hive_Buildings.mod in die Forschung Schwarmgebäude von Playable Hivers aufgenommen, sodass Schwarm-Starts sie freigeschaltet beginnen und der Bauplan Schwarmgebäude sie gewährt. Wenn Aus, bleiben sie auf den regulären Gebäude- und Mauer-Forschungsstufen. Erfordert nach Änderung einen Neustart des Spiels."
+
+msgid "Fog Prince"
+msgstr "Nebelprinz"
+
+msgid "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands."
+msgstr "Ein Prinz des Toten Schwarms und drei Arbeiter des Toten Schwarms mit Start in den Nebelinseln."

@@ -12,11 +12,15 @@ namespace PlayableHivers.Compatibility;
 /// </summary>
 static class PlayableRacesUnlocked
 {
+    public const string ModFileName = "pru.mod";
     public const string DeadhiveGroupId = "11-pru.mod";
 
     /// <summary>Returns whether <c>pru.mod</c> is detected in <paramref name="data"/>.</summary>
     public static bool IsPresent(GameDatabase data) =>
-        data.Find(DeadhiveGroupId) is { Type: FcsRecordType.RaceGroup };
+        CompatEditSession.HasModHeaderOrFallback(
+            data,
+            ModFileName,
+            static db => db.Find(DeadhiveGroupId) is { Type: FcsRecordType.RaceGroup });
 
     /// <summary>Logs detection status during data phase (all Hiver unlocks are duplicate behaviors).</summary>
     public static void EditData(CompatEditSession session)

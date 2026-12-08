@@ -105,20 +105,10 @@ public static class PlayableHiversLocalisation
     {
         // Race group
         "44-PlayableHivers.mod",
-        // Core playable races (Western Queen, Southern Hive, Deadhive)
-        "33-PlayableHivers.mod",
-        "34-PlayableHivers.mod",
-        "35-PlayableHivers.mod",
-        "36-PlayableHivers.mod",
-        "37-PlayableHivers.mod",
-        "38-PlayableHivers.mod",
-        "39-PlayableHivers.mod",
-        "40-PlayableHivers.mod",
-        "41-PlayableHivers.mod",
-        // Optional runtime-cloned Hives Expanded Praetorian races
-        HiverRaceRegistry.WesternPraetorianId,
-        HiverRaceRegistry.SouthernPraetorianId,
-        HiverRaceRegistry.DeadhivePraetorianId,
+        // Explicit Queen races (vanilla non-Queen Southern/Deadhive races retain native core translations)
+        HiverRaceRegistry.WesternQueenId,
+        HiverRaceRegistry.SouthernQueenId,
+        HiverRaceRegistry.DeadhiveQueenId,
         // Character templates
         "10-PlayableHivers.mod",
         "11-PlayableHivers.mod",
@@ -141,6 +131,7 @@ public static class PlayableHiversLocalisation
         "15-PlayableHivers.mod",
         "49-PlayableHivers.mod",
         "67-PlayableHivers.mod",
+        "81-PlayableHivers.mod",
         // Research / blueprint
         HiveBuildingsResearchId,
     };
@@ -151,20 +142,15 @@ public static class PlayableHiversLocalisation
         "15-PlayableHivers.mod",
         "49-PlayableHivers.mod",
         "67-PlayableHivers.mod",
+        "81-PlayableHivers.mod",
     };
 
-    /// <summary>Maps each cloned Playable Hivers race ID to its vanilla base source race ID for core-translated description passthrough.</summary>
+    /// <summary>Maps each explicit Playable Hivers Queen race ID to its vanilla base source race ID for core-translated description passthrough.</summary>
     internal static readonly (string PlayableRaceId, string VanillaSourceRaceId)[] ClonedRaceSources =
     [
-        ("33-PlayableHivers.mod", "57335-Newwworld.mod"),
-        ("34-PlayableHivers.mod", "57772-Newwworld.mod"),
-        ("35-PlayableHivers.mod", "57771-Newwworld.mod"),
-        ("36-PlayableHivers.mod", "57770-Newwworld.mod"),
-        ("37-PlayableHivers.mod", "57335-Newwworld.mod"),
-        ("38-PlayableHivers.mod", "42027-rebirth.mod"),
-        ("39-PlayableHivers.mod", "42031-rebirth.mod"),
-        ("40-PlayableHivers.mod", "18915-small_changes_otto.mod"),
-        ("41-PlayableHivers.mod", "57335-Newwworld.mod"),
+        (HiverRaceRegistry.WesternQueenId, HiverRaceRegistry.VanillaHiveQueenId),
+        (HiverRaceRegistry.SouthernQueenId, HiverRaceRegistry.VanillaHiveQueenId),
+        (HiverRaceRegistry.DeadhiveQueenId, HiverRaceRegistry.VanillaHiveQueenId),
     ];
 
     /// <summary>

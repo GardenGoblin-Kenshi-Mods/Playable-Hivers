@@ -19,76 +19,17 @@ static class BirthEditorGate
 {
     const int MaxPendingFrames = 300;
 
-    sealed class EditorHostAccessor
-    {
-        public FieldInfo? PlayerField { get; }
-        public PropertyInfo? CharacterEditorProperty { get; }
-        public PropertyInfo? EditorOpenProperty { get; }
-        public PropertyInfo? EditorCharactersProperty { get; }
-
-        public bool IsReady =>
-            PlayerField is not null
-            && CharacterEditorProperty is not null
-            && EditorOpenProperty is not null
-            && EditorCharactersProperty is not null;
-
-        public EditorHostAccessor()
-        {
-            var gameAssembly = typeof(CharacterDrawList).Assembly;
-            var hostType = gameAssembly.GetType("Meitou.Game.GameHost");
-            var playerType = gameAssembly.GetType("Meitou.Game.PlayerInterface");
-            var editorPanelType = gameAssembly.GetType("Meitou.Game.Editor.CharacterEditorPanel");
-
-            PlayerField = hostType?.GetField("Player", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            CharacterEditorProperty = playerType?.GetProperty("CharacterEditor", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            EditorOpenProperty = editorPanelType?.GetProperty("EditorOpen", BindingFlags.Instance | BindingFlags.Public);
-            EditorCharactersProperty = editorPanelType?.GetProperty("EditorCharacters", BindingFlags.Instance | BindingFlags.Public);
-        }
-
-        public bool TryCheckCharacterInEditor(object? gameHost, CharacterId characterId, out bool isInEditor)
-        {
-            isInEditor = false;
-            if (gameHost is null || !IsReady)
-                return false;
-
-            object? player = PlayerField?.GetValue(gameHost);
-            object? editor = player is null ? null : CharacterEditorProperty?.GetValue(player);
-            if (editor is null || EditorOpenProperty?.GetValue(editor) is not bool isOpen)
-                return false;
-
-            if (!isOpen)
-                return true;
-
-            if (EditorCharactersProperty?.GetValue(editor) is not IReadOnlyList<CharacterId> editedCharacters)
-                return false;
-
-            for (int index = 0; index < editedCharacters.Count; index++)
-            {
-                if (editedCharacters[index] == characterId)
-                {
-                    isInEditor = true;
-                    break;
-                }
-            }
-
-            return true;
-        }
-    }
-
-    static readonly EditorHostAccessor s_editorAccessor = new();
     static readonly ConcurrentQueue<(CharacterId Character, float KnockOutSeconds)> s_pending = [];
     static Action<SimCommand>? s_enqueue;
     static Action<string>? s_log;
 
     // Host-thread-only tracking state (accessed solely from ModContext.AddFrame, GameHost.Drawn, and Reset).
+    static volatile bool s_resetRequested;
     static bool s_trackingOpenEditor;
     static CharacterId s_openedCharacter;
     static float s_openedKnockOutSeconds;
     static int s_lastWorldNumber = -1;
     static int s_pendingWaitFrames;
-
-    /// <summary>Whether the reflection accessor for <c>GameHost.Player.CharacterEditor</c> resolved cleanly.</summary>
-    internal static bool IsEditorAccessorReady => s_editorAccessor.IsReady;
 
     internal static void Bind(Action<SimCommand> enqueue, Action<string> log)
     {
@@ -102,10 +43,22 @@ static class BirthEditorGate
         s_log?.Invoke(FormattableString.Invariant($"editor queued: newborn {character}, KO {knockOutSeconds:0} s"));
     }
 
-    /// <summary>Clears all queued and tracked editor state (called on <see cref="IWorldReady.Ready"/> and tests).</summary>
+    /// <summary>
+    /// Requests a deferred reset from <see cref="IWorldReady.Ready"/> (simulation thread) so host-thread
+    /// editor state is cleared safely on the next <see cref="ModContext.AddFrame"/> tick without racing
+    /// with <see cref="TryClearEditedCharacterRagdoll"/> or <see cref="StepFrame"/>.
+    /// </summary>
+    internal static void RequestResetFromWorldReady()
+    {
+        while (s_pending.TryDequeue(out _)) { }
+        s_resetRequested = true;
+    }
+
+    /// <summary>Clears all queued and tracked editor state (host thread and tests).</summary>
     internal static void Reset()
     {
         while (s_pending.TryDequeue(out _)) { }
+        s_resetRequested = false;
         s_trackingOpenEditor = false;
         s_openedCharacter = CharacterId.None;
         s_openedKnockOutSeconds = 0f;
@@ -120,14 +73,13 @@ static class BirthEditorGate
     /// model space sinks knocked-out newborns waist-deep through the editor platform.
     /// </summary>
     internal static bool TryClearEditedCharacterRagdoll(
-        object? gameHost,
         CharacterSnapshot snapshot,
         ref CharacterInstance instance)
     {
         if (instance.Bones is null && instance.Rotation is null)
             return false;
 
-        bool isBeingEdited = IsCharacterInEditor(gameHost, snapshot.Id);
+        bool isBeingEdited = s_trackingOpenEditor && s_openedCharacter == snapshot.Id;
         if (!isBeingEdited)
             return false;
 
@@ -137,14 +89,6 @@ static class BirthEditorGate
             Rotation = null,
         };
         return true;
-    }
-
-    static bool IsCharacterInEditor(object? gameHost, CharacterId characterId)
-    {
-        if (s_editorAccessor.TryCheckCharacterInEditor(gameHost, characterId, out bool isInHostEditor))
-            return isInHostEditor;
-
-        return s_trackingOpenEditor && s_openedCharacter == characterId;
     }
 
     /// <summary>Production host-thread callback invoked from <see cref="ModContext.AddFrame"/>.</summary>
@@ -162,7 +106,7 @@ static class BirthEditorGate
         Func<bool> isEditorOpen,
         Func<CharacterId, bool> openEditor)
     {
-        if (s_lastWorldNumber != -1 && worldNumber != s_lastWorldNumber)
+        if (s_resetRequested || (s_lastWorldNumber != -1 && worldNumber != s_lastWorldNumber))
             Reset();
         s_lastWorldNumber = worldNumber;
 
@@ -241,27 +185,30 @@ static class BirthEditorDrawnPatch
 {
     internal static MethodInfo? TargetMethod()
     {
-        var hostType = typeof(CharacterDrawList).Assembly.GetType("Meitou.Game.GameHost");
-        return hostType is null
-            ? null
-            : AccessTools.DeclaredMethod(
-                hostType,
-                "Drawn",
-                [
-                    typeof(CharacterSnapshot),
-                    typeof(CharacterAppearance),
-                    typeof(Vector3),
-                    typeof(float),
-                    typeof(IReadOnlyList<CharacterPose>),
-                    typeof(Quaternion?),
-                    typeof(BonePose),
-                    typeof(bool),
-                    typeof(bool),
-                ]);
+        var gameAssembly = typeof(CharacterDrawList).Assembly;
+        Type[] parameterTypes =
+        [
+            typeof(CharacterSnapshot),
+            typeof(CharacterAppearance),
+            typeof(Vector3),
+            typeof(float),
+            typeof(IReadOnlyList<CharacterPose>),
+            typeof(Quaternion?),
+            typeof(BonePose),
+            typeof(bool),
+            typeof(bool),
+        ];
+
+        var feedType = gameAssembly.GetType("Meitou.Game.Host.WorldSync.CharacterFeed");
+        if (feedType is not null && AccessTools.DeclaredMethod(feedType, "Drawn", parameterTypes) is { } feedMethod)
+            return feedMethod;
+
+        var hostType = gameAssembly.GetType("Meitou.Game.GameHost");
+        return hostType is null ? null : AccessTools.DeclaredMethod(hostType, "Drawn", parameterTypes);
     }
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(object __instance, CharacterSnapshot c, ref CharacterInstance __result) =>
-        BirthEditorGate.TryClearEditedCharacterRagdoll(__instance, c, ref __result);
+    internal static void Postfix(CharacterSnapshot c, ref CharacterInstance __result) =>
+        BirthEditorGate.TryClearEditedCharacterRagdoll(c, ref __result);
 }

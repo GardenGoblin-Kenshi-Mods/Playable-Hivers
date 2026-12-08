@@ -39,15 +39,14 @@ public sealed class SettingsBridge(HiveSettings settings)
         (settings.AnyPraetorianAvailable || settings.HivesExpandedAvailable)
         && settings.PlayableHivesExpandedPraetorians;
 
+    /// <summary>Returns whether Hiver race and group names are standardized on the New Game character creation screen.</summary>
+    public bool LiveStandardizeHiverRaceNames() => settings.StandardizeHiverRaceNames;
+
     /// <summary>Returns whether Playable Hivers' custom starts are shown in New Game.</summary>
     public bool LiveEnableCustomStarts() => settings.EnableCustomStarts;
 
     /// <summary>Returns whether Hive starts unlock Hive Buildings research automatically at New Game.</summary>
     public bool LiveStarterHiveBuildingsResearch() => settings.StarterHiveBuildingsResearch;
-
-    /// <summary>Returns whether Hive starts unlock <c>HiveBuildings.mod</c>'s Hive Technology &amp; Campfire Cooking research.</summary>
-    public bool LiveStarterHiveTechnologyResearch() =>
-        settings.HiveBuildingsAvailable && settings.StarterHiveTechnologyResearch;
 
     /// <summary>Returns whether the <c>All Hivers (Test)</c> sanity-check start is shown in New Game.</summary>
     public bool LiveEnableAllHiversTestStart() => settings.EnableAllHiversTestStart;
@@ -384,6 +383,28 @@ public sealed class SettingsBridge(HiveSettings settings)
 
     /// <summary>Legacy convenience method reading Deadhive's acid immunity toggle.</summary>
     public bool LiveDeadhiveAcidImmunity() => settings.DeadhiveAcidImmunity;
+
+    /// <summary>Returns whether playable Hivers of <paramref name="hive"/> add all discovered raw/special foods via <see cref="HiverModifierSystem"/> (live midgame toggle).</summary>
+    public bool LiveConsumeRawFoods(HiveId hive) => hive switch
+    {
+        HiveId.Western => settings.WesternConsumeRawFoods,
+        HiveId.Southern => settings.SouthernConsumeRawFoods,
+        HiveId.Deadhive => settings.DeadhiveConsumeRawFoods,
+        HiveId.Pearl => settings.PearlConsumeRawFoods,
+        HiveId.Primordial => settings.PrimordialConsumeRawFoods,
+        HiveId.Northern => settings.NorthernConsumeRawFoods,
+        HiveId.Dark => settings.DarkConsumeRawFoods,
+        HiveId.Veil => settings.VeilConsumeRawFoods,
+        HiveId.Eastern => settings.EasternConsumeRawFoods,
+        HiveId.Ashland => settings.AshlandConsumeRawFoods,
+        HiveId.Feral => settings.FeralConsumeRawFoods,
+        HiveId.Sandstorm => settings.SandstormConsumeRawFoods,
+        HiveId.Swampland => settings.SwamplandConsumeRawFoods,
+        HiveId.Ashen => settings.AshenConsumeRawFoods,
+        HiveId.Visceral => settings.VisceralConsumeRawFoods,
+        HiveId.Midland => settings.MidlandConsumeRawFoods,
+        _ => true,
+    };
 
     /// <summary>Returns whether NPC Hives recognize and spare matching-Hive player Hivers unless provoked.</summary>
     public bool LiveNpcDeadhiveRecognizePlayerDeadhive() => settings.NpcDeadhiveRecognizePlayerDeadhive;

@@ -8,17 +8,16 @@ using Meitou.Game.Rendering.Frame;
 using Meitou.Simulation;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
-using PlayableHivers.Tests.Integration;
 using Xunit;
 
 namespace PlayableHivers.Tests.Compatibility;
 
 /// <summary>
 /// Verifies B-27 save safety, mid-campaign mod-removal/toggle-off recovery, <see cref="UserSettingsSnapshot"/>
-/// hardening, <see cref="HiverRaceData.CopyFields"/> sanitization, <c>PHB1</c>/<c>PHF1</c> 512 write caps,
-/// and API v4 <see cref="BirthEditorGate"/> frame state machine + reset hygiene.
+/// hardening, bloodspatter 512 write caps, phantom-stub rejection, and API v4 <see cref="BirthEditorGate"/>
+/// frame state machine + reset hygiene.
 /// </summary>
-[Collection(LocalizationTestGroup.Name)]
+[Collection("HarmonyTests")]
 public sealed class SavedHiverRecoveryAndSerializationTests
 {
     [Fact]
@@ -33,6 +32,7 @@ public sealed class SavedHiverRecoveryAndSerializationTests
             using var harness = new CompatTestHarness();
             var pearlSource = new FcsFile { Author = "Dudodlak", Description = "Pearl Hive", NextId = 5007400 };
             var pearlWorker = new FcsRecord { StringId = "5007282-Pearl Hive.mod", RecordType = FcsRecordType.Race, Name = "Pearl Hive Worker Drone" };
+            pearlWorker.Filenames["male mesh"] = "data/character/meshes/hiver.mesh";
             pearlSource.Records.Add(pearlWorker);
 
             // Case 1: Compatibility toggled Off (100-PlayableHivers.mod absent, 5007282-Pearl Hive.mod STILL loaded).
@@ -180,10 +180,9 @@ public sealed class SavedHiverRecoveryAndSerializationTests
     }
 
     [Fact]
-    public void BirthEditorDrawnPatchTargetAndAccessorResolveAgainstMeitouClient()
+    public void BirthEditorDrawnPatchTargetResolvesAgainstMeitouClient()
     {
         Assert.NotNull(BirthEditorDrawnPatch.TargetMethod());
-        Assert.True(BirthEditorGate.IsEditorAccessorReady);
     }
 
     [Fact]
@@ -215,7 +214,7 @@ public sealed class SavedHiverRecoveryAndSerializationTests
                 Bones = ragdollBones,
                 Rotation = leanRotation,
             };
-            Assert.False(BirthEditorGate.TryClearEditedCharacterRagdoll(gameHost: null, newbornSnapshot, ref beforeOpen));
+            Assert.False(BirthEditorGate.TryClearEditedCharacterRagdoll(newbornSnapshot, ref beforeOpen));
             Assert.Same(ragdollBones, beforeOpen.Bones);
             Assert.Equal(leanRotation, beforeOpen.Rotation);
 
@@ -234,13 +233,13 @@ public sealed class SavedHiverRecoveryAndSerializationTests
                 Bones = ragdollBones,
                 Rotation = leanRotation,
             };
-            Assert.True(BirthEditorGate.TryClearEditedCharacterRagdoll(gameHost: null, newbornSnapshot, ref whileEditing));
+            Assert.True(BirthEditorGate.TryClearEditedCharacterRagdoll(newbornSnapshot, ref whileEditing));
             Assert.Null(whileEditing.Bones);
             Assert.Null(whileEditing.Rotation);
 
             // Fast path: an already-standing instance with no ragdoll or rotation is untouched.
             var alreadyStanding = new CharacterInstance(101L, appearance, Vector3.Zero, 0f, []);
-            Assert.False(BirthEditorGate.TryClearEditedCharacterRagdoll(gameHost: null, newbornSnapshot, ref alreadyStanding));
+            Assert.False(BirthEditorGate.TryClearEditedCharacterRagdoll(newbornSnapshot, ref alreadyStanding));
 
             // Bystander is not being edited -> its world ragdoll stays intact.
             var bystanderInstance = new CharacterInstance(102L, appearance, Vector3.Zero, 0f, [])
@@ -248,7 +247,7 @@ public sealed class SavedHiverRecoveryAndSerializationTests
                 Bones = ragdollBones,
                 Rotation = leanRotation,
             };
-            Assert.False(BirthEditorGate.TryClearEditedCharacterRagdoll(gameHost: null, bystanderSnapshot, ref bystanderInstance));
+            Assert.False(BirthEditorGate.TryClearEditedCharacterRagdoll(bystanderSnapshot, ref bystanderInstance));
             Assert.Same(ragdollBones, bystanderInstance.Bones);
             Assert.Equal(leanRotation, bystanderInstance.Rotation);
 
@@ -261,7 +260,7 @@ public sealed class SavedHiverRecoveryAndSerializationTests
                 Bones = ragdollBones,
                 Rotation = leanRotation,
             };
-            Assert.False(BirthEditorGate.TryClearEditedCharacterRagdoll(gameHost: null, newbornSnapshot, ref afterClose));
+            Assert.False(BirthEditorGate.TryClearEditedCharacterRagdoll(newbornSnapshot, ref afterClose));
             Assert.Same(ragdollBones, afterClose.Bones);
             Assert.Equal(leanRotation, afterClose.Rotation);
         }
@@ -269,6 +268,105 @@ public sealed class SavedHiverRecoveryAndSerializationTests
         {
             BirthEditorGate.Reset();
         }
+    }
+
+    [Fact]
+    public void NewGameDrainsPendingRecoveryCountWithoutPostingBogusToastAndRejectsPhantomStubRace()
+    {
+        SavedHiverRecoveryRuntime.ResetPendingCountForTests();
+        SavedHiverRecoveryRuntime.Bind(_ => { });
+        try
+        {
+            using var harness = new CompatTestHarness();
+            // Phantom stub from Animation - Collection Pack.mod carrying a mesh path without real Pearl Hive.mod loaded.
+            var acpStub = new FcsFile { Author = "ACP", Description = "Phantom stub", NextId = 5007400 };
+            var phantomPearl = new FcsRecord { StringId = "5007282-Pearl Hive.mod", RecordType = FcsRecordType.Race, Name = "" };
+            phantomPearl.Filenames["male mesh"] = "data/character/meshes/hiver.mesh";
+            acpStub.Records.Add(phantomPearl);
+
+            var db = harness.Load(
+                ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+                ("PlayableHivers.mod", BuildPhWithBirthChars()),
+                ("Animation - Collection Pack.mod", acpStub));
+
+            // Recovery must reject the phantom stub and fall back to built-in Western Worker (18960-gamedata.base),
+            // incrementing pending recovery count.
+            var saved = CreateSavedCharacter("PearlWorker", recordId: "105-PlayableHivers.mod", raceId: "100-PlayableHivers.mod");
+            Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(saved, db));
+            Assert.Equal(HiveLineageRegistry.VanillaHiveWorkerId, saved.Appearance!.References["race"][0].TargetStringId);
+
+            // Starting a New Game (fromSave: false) must drain the pending count without posting a save-recovery toast.
+            using var testWorld = new MeitouTestWorld();
+            var normalizer = new HiverCompatNormalizationSystem(data: null, _ => { });
+            normalizer.Ready(testWorld.World, fromSave: false);
+
+            Assert.Empty(testWorld.World.TakeMessages());
+            Assert.Equal(0, SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount());
+        }
+        finally
+        {
+            SavedHiverRecoveryRuntime.Bind(null);
+            SavedHiverRecoveryRuntime.ResetPendingCountForTests();
+        }
+    }
+
+    [Fact]
+    public void BirthEditorGateDeferredResetClearsPendingStateOnNextHostFrame()
+    {
+        BirthEditorGate.Reset();
+        var enqueued = new List<SimCommand>();
+        BirthEditorGate.Bind(enqueued.Add, _ => { });
+        try
+        {
+            using var testWorld = new MeitouTestWorld(publishSnapshots: true);
+            var db = new GameDatabase();
+            db.Change(new FcsRecord { RecordType = FcsRecordType.Race, StringId = "18960-gamedata.base", Name = "Worker" }, "gamedata.base");
+            var newborn = testWorld.SpawnPlayer(
+                "Newborn",
+                Vector3.Zero,
+                appearance: new CharacterAppearance { Race = db.Find("18960-gamedata.base")! });
+            testWorld.RunTicks(1);
+            var snapshot = testWorld.World.Snapshot!;
+
+            BirthEditorGate.Queue(newborn.Id, knockOutSeconds: 300f);
+            BirthEditorGate.RequestResetFromWorldReady();
+
+            bool opened = false;
+            BirthEditorGate.StepFrame(1, snapshot, () => false, _ => { opened = true; return true; });
+            Assert.False(opened);
+            Assert.Empty(enqueued);
+        }
+        finally
+        {
+            BirthEditorGate.Reset();
+        }
+    }
+
+    [Fact]
+    public void CompatSessionScrubsRemovedTombstoneOnReappendReadsAddedBoolAndClearsDisabledHive()
+    {
+        using var harness = new CompatTestHarness();
+        var db = harness.Load(("gamedata.base", CompatTestHarness.BuildVanillaBase()));
+        var session = CompatTestHarness.CreateSession(db);
+
+        // 1. Remove then re-append on an existing record must scrub the stale Removed tombstone.
+        Assert.False(session.TryAppendReference("42901-rebirth.mod", "races", "18960-gamedata.base"));
+        Assert.True(session.TryRemoveReference("42901-rebirth.mod", "races", "18960-gamedata.base"));
+        Assert.True(session.TryAppendReference("42901-rebirth.mod", "races", "18960-gamedata.base"));
+        var pendingRefs = session.PendingEdits["42901-rebirth.mod"].References["races"];
+        Assert.DoesNotContain(pendingRefs, r => r.TargetStringId == "18960-gamedata.base" && r.IsRemoved);
+
+        // 2. ReadEffectiveBool must inspect session.AddedRecords (e.g. newly added Queen with no shirts = true).
+        var addedQueen = session.AddRecord("999-test.mod", FcsRecordType.Race, "Added Queen");
+        addedQueen.Bools["no shirts"] = true;
+        Assert.True(CompatRaceMechanics.ReadEffectiveBool(session, "999-test.mod", "no shirts", fallback: false));
+
+        // 3. HiveLineageData.MarkHiveLoaded(hive, isEnabled: false) clears a previously-enabled Hive.
+        var lineages = new HiveLineageData();
+        lineages.MarkHiveLoaded(HiveId.Pearl, isEnabled: true);
+        Assert.True(lineages.IsHiveEnabled(HiveId.Pearl));
+        lineages.MarkHiveLoaded(HiveId.Pearl, isEnabled: false);
+        Assert.False(lineages.IsHiveEnabled(HiveId.Pearl));
     }
 
     static FcsFile BuildPhWithBirthChars()
@@ -279,18 +377,6 @@ public sealed class SavedHiverRecoveryAndSerializationTests
         return mod;
     }
 
-    static SaveCharacter CreateSavedCharacter(string name, string recordId, string raceId)
-    {
-        var appearance = new FcsRecord { StringId = "app-1", RecordType = FcsRecordType.Character, Name = "app" };
-        appearance.References["race"] = [new FcsReference(raceId, 0, 0, 0)];
-        var gameState = new FcsRecord { StringId = "gs-1", RecordType = FcsRecordType.Character, Name = name };
-        var instance = new FcsInstance { Id = "inst-1" };
-        var platoon = new SavePlatoon(new FcsRecord { Name = "Player" }, file: null);
-        return new SaveCharacter(platoon, instance)
-        {
-            GameState = gameState,
-            RecordId = recordId,
-            Appearance = appearance,
-        };
-    }
+    static SaveCharacter CreateSavedCharacter(string name, string recordId, string raceId) =>
+        TestFixtures.CreateSavedCharacter(name, recordId, raceId);
 }

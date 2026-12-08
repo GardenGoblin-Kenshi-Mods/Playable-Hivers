@@ -10,3 +10,8 @@
 - [ ] Follow-up screenshots / in-game verification tracked in issue #____ before release.
 
 <!-- If marking Not applicable, briefly explain why: -->
+
+## Localization & testing
+
+- [ ] Surgically updated all 9 `locale/<lang>/LC_MESSAGES/playable-hivers.po` catalogs and localization tests for any added, changed, or removed player-facing English text *(or N/A — no player-facing text changed)*.
+- [ ] Ran `./tools/test.sh` (offline tests) — and, if touching `src/compatibility/`, `IModDataPhase`, or `meitou.json` `incompatible`, ran `./tools/test.sh --workshop`.

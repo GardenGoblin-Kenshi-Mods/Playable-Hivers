@@ -6,32 +6,32 @@
 
 # Playable Hivers - A Meitou Client mod for Kenshi
 
-Play as Western Hive, Southern Hive, and Deadhive — including organic Queens who give birth directly into your squad, with built-in compatibility for major Hiver Workshop mods.
+Play as Western Hive, Southern Hive, and Deadhive — including playable Queens who give birth directly into your squad, with built-in compatibility for major Hiver Workshop mods.
 
 ## Features
 
-- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races → Playable Queens** and **Playable Praetorians** toggles).
-- Converts playable Queens to organic (`is robot = false`, hunger bar, `60–90` speed range) so they match other Hivers and have a proper hunger mechanic to fuel birthing.
+- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races → Playable Queens**, **Playable Praetorians**, and creation-screen-only **Standardize Hiver race names in character creation** toggles).
+- Playable Western, Southern, and Deadhive Queens default to robotic with active hunger bars (`is robot = true`, `60–90` speed), while **Races → Organic Queens** (default Off, preserving external mod Queens' authored physiology) converts all playable Queens to organic (`is robot = false`) when On.
 - Hold right-click a selected Queen for `Give birth` to open a single-select birth picker with 3D caste portraits, live per-Hive hunger costs (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` when loaded; Deadhive defaults to 50% costs and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), recruit editor handoff, and recovery KO timers.
-- Adds `Exiled Queen`, `Exiled Troupe`, and `Deadhive Queen` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` starter research, 16-material hive structures, and an optional vendor blueprint roll).
-- Built-in, load-order-independent compatibility for **24 Hiver Workshop mods & companion patches** (external Hive lineages, `Hives Expanded`, `UWE`, `Ultimate Hive Mod`, `QueenRetexture.mod`, equipment, race unlockers, and Hive building mods) with collapsible per-Hive toggles and automatic mid-save recovery ([Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
-- Grants per-Hive raw foods diets (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, modded fish/raw foods) and live bidirectional acid immunity, with racial dialogue recognition, vanilla Hive shirt wearability, and live per-Hive **Western Hivers trade with this Hive** toggles (including Western robotics shopkeepers).
+- Adds `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen`, and `Fog Prince` starts alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` research with `Hive Commune Hut` & `Hive Queen Throne`, Hive building mod integration, and optional blueprint roll).
+- Built-in, load-order-independent compatibility for **26 Hiver Workshop mods & companion patches** (external Hive lineages, `Hives Expanded`, `UWE`, `Ultimate Hive Mod`, `QueenRetexture.mod`, equipment, animation/compatibility packs, race unlockers, and Hive building mods) with collapsible per-Hive toggles and automatic mid-save recovery ([Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
+- Live midgame per-Hive raw foods (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, modded raw foods; Off restores FCS defaults) and acid immunity via `ModifierTable`, racial dialogue recognition, Hiver shirt & generalized Hiver headgear support, and live per-Hive **Western Hivers trade with this Hive** toggles.
 - Standardized live per-Hive gameplay toggles (**Deadhive** defaults to **Attacked on sight = On** and **Feeding = On**; others **Off**) and **Hive Factions** toggles (**NPC Hive recognition** and **guarded same-Hive NPC recruitment** default to **On**): predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, efficiency/speed sliders, stealth/crime rules), and per-character attack-on-sight.
 - Full localization across all 9 non-English Kenshi languages (settings, menus, notices, races, starts, and research).
 
 ## Requirements
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.25.0`, API v4; for older Meitou Client compatibility versions, see GitHub Releases)
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.27.0`, API v4; for older Meitou Client compatibility versions, see GitHub Releases)
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent; falls back to Western Queen visuals if absent).
 
 ### Optional Compatibility Layers
 
-- Built-in, load-order-independent compatibility for **24 Hiver Workshop mods & companion patches** (external Hiver races, Praetorian/Queen patches, UWE, equipment, and Hive building mods) — see the full [Mod Compatibility Guide](docs/wiki/mod-compatibility.md).
+- Built-in, load-order-independent compatibility for **26 Hiver Workshop mods & companion patches** (external Hiver races, Praetorian/Queen patches, UWE, equipment, animation/compatibility packs, race unlockers, and Hive building mods) — see the full [Mod Compatibility Guide](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/blob/main/docs/wiki/mod-compatibility.md).
 
 ## Installation
 
 1. Download the latest `PlayableHivers-<version>.zip` archive from [GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases/latest).
-2. Extract the archive to get the `PlayableHivers/` folder (containing `PlayableHivers.mod`, `meitou.json`, `PlayableHivers.dll`, and `locale/`).
+2. Extract the archive to get the `PlayableHivers/` folder (containing `PlayableHivers.mod`, `meitou.json`, `PlayableHivers.dll`, `editor/`, and `locale/`).
 3. Verify the SHA-256 checksums and provenance attestations of the downloaded `PlayableHivers-<version>.zip` and extracted `PlayableHivers/PlayableHivers.dll`, `PlayableHivers/PlayableHivers.mod`, and `PlayableHivers/meitou.json` against the **Build provenance & checksums** section in the release notes (see [Build Transparency & Verification](#build-transparency--verification) below).
 4. Move or symlink the `PlayableHivers/` folder into your Kenshi `mods/` directory (used by Meitou Client) so the final path is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod`:
    - **Linux / macOS symlink:** `ln -s /path/to/PlayableHivers "<Kenshi>/mods/PlayableHivers"`
@@ -40,7 +40,7 @@ Play as Western Hive, Southern Hive, and Deadhive — including organic Queens w
 
 ## Issues/Incompatibility
 
-- **Incompatible RE_Kenshi DLL mods:** Disable `QueenBirth.mod` (`3777203526`) and `DarkHiveBirthing.mod` (`3786129514`) — Playable Hivers replaces both natively on Meitou Client and logs an error + startup warning if either is active. See the [Mod Compatibility Guide](docs/wiki/mod-compatibility.md) for the full supported & incompatible mod tables.
+- **Incompatible Queen birthing mods:** Disable `QueenBirth.mod` (`3777203526`), `QueenBirthing.mod` (`3844431111`, `[Meitou Client] Queen Birthing Port`, manifest id `dxseba.queenbirthing`), and `DarkHiveBirthing.mod` (`3786129514`) — Playable Hivers replaces all three natively on Meitou Client, declares `dxseba.queenbirthing` in `meitou.json` `incompatible` (flagged in the Meitou Launcher and refused by Meitou's mod loader so both DLLs never run together), and logs an explicit error + startup warning if any of them is active. See the [Mod Compatibility Guide](docs/wiki/mod-compatibility.md) for the full supported & incompatible mod tables.
 - **Mid-campaign removal:** Removing an external Hive mod or toggling its compatibility Off mid-campaign is automatically recovered by Playable Hivers with stats, limbs, and gear intact, but **removing `PlayableHivers.mod` itself mid-campaign is not supported** while Playable Hivers characters exist in the save.
 - Please report bugs, incompatibilities, or other issues on the [GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues) page. Issues posted on Nexus Mods or Steam Workshop may be overlooked.
 

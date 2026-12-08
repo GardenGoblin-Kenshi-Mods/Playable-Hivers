@@ -27,14 +27,16 @@ Both settings live under **Settings → Mods → Playable Hivers → Hive Factio
 3. Choose the recruitment dialogue reply:
    - **Deadhive:** Mirrors the exact vanilla `/WREE/!` scream rolled by the Fogman NPC as **`<scream> (recruit)`**.
    - **Western Hive, Southern Hive (and enabled external Hives):** Shows **`Join the Hive (recruit)`**.
-4. Accepting transfers the NPC directly into your squad, converts them cleanly onto the matching Playable Hivers race for that Hive (preserving all stats, health, fitted prosthetics, and equipment), clears stale hostile sense tags, and opens the **Character Editor** so you can rename or customize your new recruit.
+4. Accepting transfers the NPC directly into your squad, normalizes any competing race alias onto the Hive's canonical race when needed (preserving all stats, health, fitted prosthetics, and equipment), clears stale hostile sense tags, and opens the **Character Editor** so you can rename or customize your new recruit.
 
 ## Protected NPCs (safety guards)
 
 To prevent breaking towns, economies, or world states, Playable Hivers strictly blocks recruitment on all of the following NPCs:
 
 - **Traders and shopkeepers** (including any NPC whose dialogue trades or whose squad owns a shop).
+- **Plastic surgeons / character-editor service NPCs** (any NPC whose dialogue opens the character editor, such as UWE's *Fog Shaman*).
 - **Diplomats.**
 - **Unique** and **named** characters (such as faction leaders, NPC Queens, or special named recruits).
 - **Dumb** (non-speaking) characters.
-- **NPCs who already have an existing join-squad dialogue** (so vanilla or modded recruitable companions keep their authored recruitment quests and dialogue intact).
+- **Non-Hive faction Hivers & hostile rogue Hive factions** (Hiver-race NPCs in non-Hive factions such as Bandits, Slavers, or United Cities, and hostile rogue Hive factions such as UWE's *Savage Hive* and Dark Hive's *Dark Reavers*, *Steel Raiders*, and *Traitors*).
+- **NPCs who already have an existing join-squad dialogue** — dedicated bar recruits and NPCs with direct join-squad dialogues are always protected so vanilla or modded recruitable companions keep their authored quests and dialogue intact (while generic wild/faction Hive NPCs whose shared package only carries vanilla rescued-slave join lines remain recruitable).

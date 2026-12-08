@@ -28,9 +28,9 @@ All Hive Life lineages, visuals, factions, and starts belong to the original Hiv
 
 ### Added & integrated by Playable Hivers
 
-- **Organic Queen birthing:** Feral Hive Queen gains full hold-right-click **Give birth** support for Feral Workers, Soldiers, Princes, and Queens (`170`–`173-PlayableHivers.mod`).
-- **Cross-mod gear, dialogue & faction recognition:** Automatic armor propagation across vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE`, `/RACENAME/` dialogue recognition, Exile start selection, and optional same-Hive NPC recognition/recruitment with the Feral Hive faction.
-- **Standardized Feral Hive settings:** Collapsible **Feral Hive** SubGroup with **`Enable Feral Hive compatibility`** (`On`, Restart) and standard external Hive defaults — plus live toggles if you want to turn on **Consume corpses**, **Feed on incapacitated**, or **Attacked on sight** for a predatory feral brood campaign! See [Per-Hive Settings](../../settings/reference.md#per-hive-settings).
+- **Queen birthing:** Feral Hive Queen gains full hold-right-click **Give birth** support for Feral Workers, Soldiers, Princes, and Queens (synthesizing newborn birth templates `175`–`178-PlayableHivers.mod`). By default (**Races → Organic Queens = Off**), Playable Hivers preserves the Queen's mod-authored physiology while ensuring `hunger rate > 0` and a `60/90` movement speed floor; turning **Races → Organic Queens** **On** converts the Queen to organic (`is robot = false`).
+- **Cross-mod gear, dialogue & faction recognition:** Automatic armor propagation across vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE`, default-On external harmonization when UWE is loaded (`Extend UWE universal mechanics to external Hive mods`), `/RACENAME/` dialogue recognition, Exile start selection, and optional same-Hive NPC recognition/recruitment with the Feral Hive faction.
+- **Standardized Feral Hive settings:** Collapsible **Feral Hive** SubGroup with **`Enable Feral Hive compatibility`** (`On`, Restart), live player-only `ModifierTable` controls for **`Feral Hive → Acid immunity`** and **`Consume all raw foods (meat, teeth, fish)`**, and standard external Hive defaults — plus live toggles if you want to turn on **Consume corpses**, **Feed on incapacitated**, or **Attacked on sight** for a predatory feral brood campaign! See [Per-Hive Settings](../../settings/reference.md#per-hive-settings).
 
 ## Other Hive Life lineages
 

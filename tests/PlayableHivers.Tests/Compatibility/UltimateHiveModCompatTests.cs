@@ -1,4 +1,3 @@
-using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
@@ -12,6 +11,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// propagation across weather immunities, Hive Queen regeneration/physiology, Hive stat rebalance,
 /// slot unlocks, Queen natural armour, and opt-out restoration of external Hive baselines.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class UltimateHiveModCompatTests
 {
     const string HiverExoskeletonId = "1532525-Hiver Shell Experiment.mod";
@@ -33,7 +33,8 @@ public sealed class UltimateHiveModCompatTests
 
         CompatTestHarness.RunDataPhase(db, cleanBase: cleanBase);
 
-        // 1. Per-Hive Weather Immunities
+        // 1. Per-Hive Weather Immunities (wholesale including Western, Southern, Queens, Praetorians & External Hives)
+        Assert.True(RaceData.From(db.Find(HiveLineageRegistry.VanillaHiveWorkerId)!, db).ImmuneTo(WeatherAffecting.Gas));
         Assert.True(RaceData.From(db.Find(HiverRaceRegistry.SouthernWorkerId)!, db).ImmuneTo(WeatherAffecting.Burning));
         Assert.True(RaceData.From(db.Find(HiverRaceRegistry.SouthernSoldierId)!, db).ImmuneTo(WeatherAffecting.Burning));
         Assert.True(RaceData.From(db.Find(HiverRaceRegistry.SouthernPrinceId)!, db).ImmuneTo(WeatherAffecting.Burning));
@@ -54,9 +55,9 @@ public sealed class UltimateHiveModCompatTests
             Assert.True(qData.ImmuneTo(WeatherAffecting.DustStorm));
         }
 
-        Assert.True(RaceData.From(db.Find("130-PlayableHivers.mod")!, db).ImmuneTo(WeatherAffecting.DustStorm));
-        Assert.True(RaceData.From(db.Find("110-PlayableHivers.mod")!, db).ImmuneTo(WeatherAffecting.Gas));
-        Assert.True(RaceData.From(db.Find("110-PlayableHivers.mod")!, db).ImmuneTo(WeatherAffecting.Burning));
+        Assert.True(RaceData.From(db.Find("5007275-Dark Hive.mod")!, db).ImmuneTo(WeatherAffecting.DustStorm));
+        Assert.True(RaceData.From(db.Find("5007304-Radiant Ancient Hive.mod")!, db).ImmuneTo(WeatherAffecting.Gas));
+        Assert.True(RaceData.From(db.Find("5007304-Radiant Ancient Hive.mod")!, db).ImmuneTo(WeatherAffecting.Burning));
 
         // 2. Hive Queen Regeneration, Stats & Natural Armour
         foreach (string queenId in new[]
@@ -80,7 +81,10 @@ public sealed class UltimateHiveModCompatTests
             Assert.Contains(qData.Anatomy, a => a.Part.StringId == "101-gamedata.quack" && a.BaseHp == 100f);
         }
 
-        // 3. Southern & Deadhive Stat Rebalance
+        // 3. Western, Southern & Deadhive Stat Rebalance
+        var westWorker = db.Find(HiveLineageRegistry.VanillaHiveWorkerId)!;
+        Assert.Equal(1.6f, westWorker.GetFloat("heal rate"));
+
         var southSoldier = db.Find(HiverRaceRegistry.SouthernSoldierId)!;
         Assert.Equal(2.5f, southSoldier.GetFloat("heal rate"));
         Assert.Equal(0.4f, southSoldier.GetFloat("bleed rate"));
@@ -95,11 +99,12 @@ public sealed class UltimateHiveModCompatTests
         var deadSoldierData = RaceData.From(db.Find(HiverRaceRegistry.DeadhiveSoldierId)!, db);
         Assert.Contains(deadSoldierData.Anatomy, a => a.Part.StringId == "32-gamedata.quack" && a.BaseHp == 150f);
 
-        // 4. UHM Slot Unlocks (Soldiers, Deadhive, Queens, Praetorians)
+        // 4. Equipment policy: UHM provides Hiver Shell -> Soldiers/Praetorians have no hats = false so they can wear Hiver Shell;
+        //    all non-Queens have no shirts = false; Queens mirror 57335's no shirts = false.
         Assert.False(db.Find(HiverRaceRegistry.SouthernSoldierId)!.GetBool("no hats", true));
         Assert.False(db.Find(HiverRaceRegistry.DeadhiveSoldierId)!.GetBool("no hats", true));
-        Assert.False(db.Find(HiverRaceRegistry.DeadhiveWorkerId)!.GetBool("no shirts", true));
         Assert.False(db.Find(HiverRaceRegistry.WesternPraetorianId)!.GetBool("no hats", true));
+        Assert.False(db.Find(HiverRaceRegistry.DeadhiveWorkerId)!.GetBool("no shirts", true));
         Assert.False(db.Find(HiverRaceRegistry.WesternPraetorianId)!.GetBool("no shirts", true));
     }
 
@@ -121,15 +126,17 @@ public sealed class UltimateHiveModCompatTests
         {
             ["UseUhmWeatherImmunities"] = false,
             ["UseUhmHiveRebalance"] = false,
-            ["UseUhmSlotUnlocks"] = false,
-            ["ApplyHiverShellHelmets"] = false,
             ["ApplyHiverQueenNaturalArmour"] = false,
             ["UseUhmPraetorianHealth"] = false,
         };
 
         CompatTestHarness.RunDataPhase(db, useUhmPraetorianHealth: false, userSettings: settings, cleanBase: cleanBase);
 
-        // Vanilla-derived PH races keep vanilla baseline
+        // All vanilla Hives (including Western!) cleanly revert to BaseGameData when toggles are Off.
+        var westWorkerData = RaceData.From(db.Find(HiveLineageRegistry.VanillaHiveWorkerId)!, db);
+        Assert.False(westWorkerData.ImmuneTo(WeatherAffecting.Gas));
+        Assert.Equal(1.0f, westWorkerData.HealRate);
+
         var southWorkerData = RaceData.From(db.Find(HiverRaceRegistry.SouthernWorkerId)!, db);
         Assert.False(southWorkerData.ImmuneTo(WeatherAffecting.Burning));
         Assert.Equal(1.0f, southWorkerData.HealRate);
@@ -137,32 +144,30 @@ public sealed class UltimateHiveModCompatTests
         var westQueen = db.Find(HiverRaceRegistry.WesternQueenId)!;
         Assert.False(westQueen.GetBool("self healing"));
         Assert.Equal(50f, westQueen.GetFloat("max blood"));
-        Assert.True(westQueen.GetBool("no shirts", true));
         Assert.Empty(westQueen.GetReferences("natural armour"));
         Assert.False(RaceData.From(westQueen, db).ImmuneTo(WeatherAffecting.Gas));
 
-        // Cloned Praetorians restore vanilla Hives Expanded slots & non-UHM weather
+        // Praetorians keep no hats = false while Hiver Shell is loaded and revert non-UHM weather.
         var westPrae = db.Find(HiverRaceRegistry.WesternPraetorianId)!;
-        Assert.True(westPrae.GetBool("no hats", true));
-        Assert.True(westPrae.GetBool("no shirts", true));
+        Assert.False(westPrae.GetBool("no hats", true));
         Assert.False(RaceData.From(westPrae, db).ImmuneTo(WeatherAffecting.Gas));
 
-        // External Hive clones restore their own source-mod baselines cleanly!
-        var darkPrae = db.Find("134-PlayableHivers.mod")!;
+        // External Hive records restore their own source-mod baselines cleanly!
+        var darkPrae = db.Find("5007285-Dark Hive.mod")!;
         Assert.True(darkPrae.GetBool("self healing"), "Dark Praetorian should restore self healing = true when UHM rebalance is Off");
         Assert.False(RaceData.From(darkPrae, db).ImmuneTo(WeatherAffecting.DustStorm));
 
-        var pearlWorker = db.Find("100-PlayableHivers.mod")!;
+        var pearlWorker = db.Find("5007282-Pearl Hive.mod")!;
         Assert.Equal(4.0f, pearlWorker.GetFloat("heal rate"));
         Assert.Equal(0.15f, pearlWorker.GetFloat("bleed rate"));
         Assert.True(RaceData.From(pearlWorker, db).ImmuneTo(WeatherAffecting.DustStorm), "Pearl's own native DustStorm immunity must survive UHM opt-out");
 
-        var primWorker = db.Find("110-PlayableHivers.mod")!;
+        var primWorker = db.Find("5007304-Radiant Ancient Hive.mod")!;
         Assert.Equal(1.0f, primWorker.GetFloat("heal rate"));
         Assert.False(RaceData.From(primWorker, db).ImmuneTo(WeatherAffecting.Gas));
         Assert.False(RaceData.From(primWorker, db).ImmuneTo(WeatherAffecting.Burning));
 
-        var primQueen = db.Find("113-PlayableHivers.mod")!;
+        var primQueen = db.Find("5011714-Radiant Ancient Hive.mod")!;
         Assert.False(primQueen.GetBool("self healing"));
         Assert.Equal(50f, primQueen.GetFloat("max blood"));
     }
@@ -252,7 +257,7 @@ public sealed class UltimateHiveModCompatTests
     static FcsFile BuildPearlMod()
     {
         var mod = new FcsFile { Author = "Pearl", Description = "Pearl Hive", NextId = 5008000 };
-        var group = new FcsRecord { StringId = "5007289-Pearl Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Pearl Hive" };
+        var group = new FcsRecord { StringId = "5007288-Pearl Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Pearl Hive" };
         foreach (var (id, name, heal) in new[]
         {
             ("5007282-Pearl Hive.mod", "Pearl Hive Worker Drone", 4.0f),
@@ -282,7 +287,7 @@ public sealed class UltimateHiveModCompatTests
     static FcsFile BuildPrimordialMod()
     {
         var mod = new FcsFile { Author = "Radiant", Description = "Primordial Hive", NextId = 5012000 };
-        var group = new FcsRecord { StringId = "5007307-Radiant Ancient Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Primordial Hive" };
+        var group = new FcsRecord { StringId = "5007296-Radiant Ancient Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Primordial Hive" };
         foreach (var (id, name, hunger) in new[]
         {
             ("5007304-Radiant Ancient Hive.mod", "Primordial Hive Worker Drone", 0.5f),
@@ -355,8 +360,12 @@ public sealed class UltimateHiveModCompatTests
     static FcsFile BuildUhmMod()
     {
         var mod = new FcsFile { Author = "UHM", Description = "Ultimate Hive Mod", NextId = 800 };
-        mod.Records.Add(new FcsRecord { StringId = HiverExoskeletonId, RecordType = FcsRecordType.Armour, Name = "Hiver Exoskeleton" });
-        mod.Records.Add(new FcsRecord { StringId = HiverShellId, RecordType = FcsRecordType.Armour, Name = "Hiver Shell" });
+        var exo = new FcsRecord { StringId = HiverExoskeletonId, RecordType = FcsRecordType.Armour, Name = "Hiver Exoskeleton" };
+        exo.Ints["slot"] = 8;
+        mod.Records.Add(exo);
+        var shell = new FcsRecord { StringId = HiverShellId, RecordType = FcsRecordType.Armour, Name = "Hiver Shell" };
+        shell.Ints["slot"] = 3;
+        mod.Records.Add(shell);
 
         // UHM Hive Queen
         var q = new FcsRecord { StringId = HiverRaceRegistry.VanillaHiveQueenId, RecordType = FcsRecordType.Race, Name = "Hive Queen", Flags = 1 };
@@ -381,6 +390,12 @@ public sealed class UltimateHiveModCompatTests
             new FcsReference(HiverShellId, 0, 0, 0),
         ];
         mod.Records.Add(q);
+
+        // UHM Western Hive edit (to verify wholesale Western coverage + BaseGameData opt-out reversal)
+        var westWorker = new FcsRecord { StringId = HiveLineageRegistry.VanillaHiveWorkerId, RecordType = FcsRecordType.Race, Name = "Hive Worker Drone", Flags = 1 };
+        westWorker.Floats["heal rate"] = 1.6f;
+        westWorker.Ints["weather immunity1"] = (int)WeatherAffecting.Gas;
+        mod.Records.Add(westWorker);
 
         // UHM Southern Hive edits
         foreach (var (id, heal, blood, noHats) in new[]
@@ -475,5 +490,47 @@ public sealed class UltimateHiveModCompatTests
         mod.Records.Add(uhmPrimQueen);
 
         return mod;
+    }
+
+    [Fact]
+    public void UseUhmWeatherImmunitiesOffPreservesUweWesternSoldierGasImmunity()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = CompatTestHarness.BuildPlayableHiversStub();
+        var uhm = BuildUhmMod();
+
+        // Real UWE grants Gas immunity to Hive Soldier Drone (18961-gamedata.base).
+        var uwe = new FcsFile { Author = "UWE", Description = "Universal Wasteland Expansion", NextId = 5090000 };
+        uwe.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
+        var uweWestSoldier = new FcsRecord
+        {
+            StringId = HiveLineageRegistry.VanillaHiveSoldierId,
+            RecordType = FcsRecordType.Race,
+            Name = "Hive Soldier Drone",
+            Flags = 1,
+        };
+        uweWestSoldier.Ints["weather immunity1"] = (int)WeatherAffecting.Gas;
+        uwe.Records.Add(uweWestSoldier);
+
+        var db = harness.Load(
+            ("gamedata.base", vanilla),
+            ("Universal Wasteland Expansion.mod", uwe),
+            ("Ultimate Hive Mod.mod", uhm),
+            ("PlayableHivers.mod", ph));
+        var baseDb = harness.Load(("gamedata.base", vanilla));
+
+        CompatTestHarness.RunDataPhase(
+            db,
+            cleanBase: baseDb,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.UseUweGasImmunity)] = true,
+                [nameof(HiveSettings.UseUhmWeatherImmunities)] = false,
+            });
+
+        // UHM's Western Worker Gas immunity is reverted, while UWE's active Western Soldier Gas immunity stays intact.
+        Assert.False(RaceData.From(db.Find(HiveLineageRegistry.VanillaHiveWorkerId)!, db).ImmuneTo(WeatherAffecting.Gas));
+        Assert.True(RaceData.From(db.Find(HiveLineageRegistry.VanillaHiveSoldierId)!, db).ImmuneTo(WeatherAffecting.Gas));
     }
 }

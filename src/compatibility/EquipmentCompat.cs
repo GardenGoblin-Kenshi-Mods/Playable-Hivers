@@ -1,4 +1,3 @@
-using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 
@@ -8,7 +7,7 @@ namespace PlayableHivers.Compatibility;
 /// Late data-phase (<c>EditLateData</c>) equipment compatibility pass:
 /// <list type="number">
 ///   <item><b>Global exact source-to-derived propagation:</b> mirrors exact-race <c>races</c> whitelists and <c>races exclude</c> blacklists from every mapped source race onto its cloned Playable Hivers race(s) across all loaded <c>Armour</c>, <c>LimbReplacement</c>, <c>Item</c>, and <c>Container</c> records.</item>
-///   <item><b>Scoped caste-template propagation:</b> for items defined by vanilla base files (<see cref="LoadOrder.BaseFiles"/>), <c>Hiver_Expansion.mod</c>, or <c>Just a Hiver Mod.mod</c>, propagates vanilla Western caste templates (<c>18960</c>/<c>18961</c>/<c>5346</c>/<c>57335</c>) and Western Praetorian (<c>1535109</c>) onto matching external Hiver clones, skipping <c>races exclude</c> when an item already explicitly references any source race from that clone's source mod.</item>
+///   <item><b>Scoped caste-template propagation:</b> for items defined by vanilla base files (<see cref="LoadOrder.BaseFiles"/>), <c>Hiver_Expansion.mod</c>, <c>Universal Wasteland Expansion.mod</c>, <c>Just a Hiver Mod.mod</c>, or <c>Ultimate Hive Mod.mod</c>, propagates vanilla Western caste templates (<c>18960</c>/<c>18961</c>/<c>5346</c>/<c>57335</c>) and Western Praetorian (<c>1535109</c>) onto matching external Hiver clones, skipping <c>races exclude</c> when an item already explicitly references any source race from that clone's source mod.</item>
 /// </list>
 /// Matches <see cref="Meitou.Data.Gameplay.RaceLimiter.Of"/> semantics (when <c>races</c> is non-empty,
 /// <c>races exclude</c> is ignored).
@@ -32,6 +31,8 @@ static class EquipmentCompat
             HivesExpanded.ModFileName,
             HivesExpanded.UniversalWastelandExpansionModFileName,
             JustAHiverModCompat.ModFileName,
+            UltimateHiveModCompat.ModFileName,
+            "Pearl Hive.mod",
             "PlayableHivers.mod",
         };
         foreach (string baseFile in LoadOrder.BaseFiles)
@@ -62,6 +63,9 @@ static class EquipmentCompat
 
             foreach (var item in records)
             {
+                if (CompatEditSession.IsPhantomStub(item))
+                    continue;
+
                 var allowList = item.GetReferences("races");
                 string? category = allowList.Count > 0
                     ? "races"
@@ -77,7 +81,7 @@ static class EquipmentCompat
                 if (exactDerivedMap.Count > 0)
                     added += session.AppendDerivedReferences(item, category, exactDerivedMap);
 
-                if (casteTemplateMap.Count > 0 && IsCasteTemplateAllowedMod(item.DefinedBy))
+                if (casteTemplateMap.Count > 0 && IsCasteTemplateAllowedMod(item))
                 {
                     added += session.AppendDerivedReferences(
                         item,
@@ -106,12 +110,34 @@ static class EquipmentCompat
         return updatedItems;
     }
 
-    static bool IsCasteTemplateAllowedMod(string? definedBy) =>
-        string.IsNullOrEmpty(definedBy) || s_casteTemplateAllowedMods.Contains(definedBy);
+    static bool IsCasteTemplateAllowedMod(GameRecord item)
+    {
+        if (string.IsNullOrEmpty(item.DefinedBy) || s_casteTemplateAllowedMods.Contains(item.DefinedBy))
+            return true;
+
+        // Ignore PlayableHivers.mod in ModifiedBy so our own Pass-1 EditLateData commit never
+        // flips IsCasteTemplateAllowedMod on a second idempotency run.
+        if (!item.ModifiedBy.Any(IsExternalCasteTemplateMod))
+            return false;
+
+        if (AnimationCollectionPackCompat.IsStubPackModFile(item.DefinedBy))
+            return true;
+
+        // Embedded copies of template-allowed records (e.g. 1535099-Hiver_Expansion.mod embedded in both
+        // Pearl Hive.mod and Ultimate Hive Mod.mod) must behave identically regardless of which loaded first.
+        int dash = item.StringId.IndexOf('-');
+        return dash >= 0
+            && dash + 1 < item.StringId.Length
+            && s_casteTemplateAllowedMods.Contains(item.StringId[(dash + 1)..]);
+    }
+
+    static bool IsExternalCasteTemplateMod(string modFile) =>
+        s_casteTemplateAllowedMods.Contains(modFile)
+        && !string.Equals(modFile, "PlayableHivers.mod", StringComparison.OrdinalIgnoreCase);
 
     static bool ShouldApplyCasteTemplateToClone(
         CompatEditSession session,
-        Meitou.Data.GameRecord item,
+        GameRecord item,
         string category,
         bool isExclude,
         string candidateCloneId)
@@ -119,13 +145,26 @@ static class EquipmentCompat
         if (!isExclude)
             return true;
 
-        // When propagating `races exclude` from vanilla/HE/JustAHiverMod templates onto an external clone,
-        // skip if the item already references any source race from that clone's source mod (respecting the
-        // external mod's explicit compatibility decisions).
+        // When propagating `races exclude` from vanilla/HE/JustAHiverMod/Pearl templates onto an external clone,
+        // only skip if the clone's own source mod actually authored or modified this item AND either defined it
+        // itself or already excluded another race of the same caste (so ACP/UHM partial lists or a different-caste
+        // exclusion like Dark Worker on Crab Helmet never leak omitted Soldiers/Praetorians/Queens).
         if (!session.Lineages.TryGetSourceModForClone(candidateCloneId, out string? sourceMod))
             return true;
 
-        var sourceRacesFromMod = session.Lineages.GetSourceRacesForMod(sourceMod);
+        bool sourceModDefinedItem = string.Equals(item.DefinedBy, sourceMod, StringComparison.Ordinal);
+        bool sourceModTouchedItem = sourceModDefinedItem
+            || item.ModifiedBy.Any(m => string.Equals(m, sourceMod, StringComparison.Ordinal));
+        if (!sourceModTouchedItem)
+            return true;
+
+        HiveCaste? casteFilter = sourceModDefinedItem
+            ? null
+            : session.Lineages.TryGetPlayableCaste(candidateCloneId, out var candidateCaste)
+                ? candidateCaste
+                : null;
+
+        var sourceRacesFromMod = session.Lineages.GetSourceRacesForMod(sourceMod, casteFilter);
         if (sourceRacesFromMod.Count == 0)
             return true;
 

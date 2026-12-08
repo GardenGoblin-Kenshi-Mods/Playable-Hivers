@@ -1,9 +1,9 @@
 using System.Numerics;
-using HarmonyLib;
-using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.Gameplay.Combat;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -27,7 +27,7 @@ public sealed class FogmenTradeRecognitionTests
     const string PlayerFactionId = "204-gamedata.base";
     const string GreenlanderRaceId = "17-gamedata.quack";
     const string SouthernQueenPlayableId = "37-PlayableHivers.mod";
-    const string SouthernNpcWorkerRaceId = "1533859-rebirth.mod";
+    const string SouthernNpcWorkerRaceId = "57772-Newwworld.mod";
     const string FogBoneMerchantCharId = "fog-bone-merchant-test";
     const string FogTalkMerchantCharId = "fog-talk-merchant-test";
     const string UweFogBoneMerchantCharId = "5033845-Universal Wasteland Expansion.mod";
@@ -112,7 +112,8 @@ public sealed class FogmenTradeRecognitionTests
         sleepingMerchant.Cold.InSomething = HeldState.Bed;
 
         env.RequestTrade(queen.Id, sleepingMerchant.Id);
-        Assert.Empty(env.Spy.Attacks);
+        Assert.False(queen.Cold.InCombat);
+        Assert.True(env.Combat.TargetOf(queen.Slot, queen.Id.Generation).Slot < 0);
         Assert.Null(env.Trade.PublishTrade());
 
         var unstockedMerchant = env.SpawnNpcWithoutShop(
@@ -123,7 +124,8 @@ public sealed class FogmenTradeRecognitionTests
             new Vector3(12f, 0f, 0f));
 
         env.RequestTrade(queen.Id, unstockedMerchant.Id);
-        Assert.Empty(env.Spy.Attacks);
+        Assert.False(queen.Cold.InCombat);
+        Assert.True(env.Combat.TargetOf(queen.Slot, queen.Id.Generation).Slot < 0);
         Assert.Null(env.Trade.PublishTrade());
     }
 
@@ -340,7 +342,7 @@ public sealed class FogmenTradeRecognitionTests
         readonly string _tempDir;
         readonly PathService _paths;
         readonly MovementSystem _movement;
-        readonly Harmony _harmony;
+        readonly HarmonyTestScope _harmony;
         readonly int _playerSquadId;
 
         public HiveSettings Settings { get; } = new();
@@ -349,6 +351,8 @@ public sealed class FogmenTradeRecognitionTests
         public World World { get; }
         public DialogueSystem Dialogue { get; }
         public TradeSystem Trade { get; }
+        public CombatSystem Combat { get; }
+        public FogmenRecognitionSystem Recognition { get; }
         public AttackOrderSpy Spy { get; } = new();
 
         public TradeRecognitionEnvironment()
@@ -370,24 +374,26 @@ public sealed class FogmenTradeRecognitionTests
             Bridge = new SettingsBridge(Settings);
             FogmenTalkRuntime.Bind(Bridge);
             FogmenTalkRuntime.BindRelations(Data.Relations);
-            FogmenTradeRuntime.Bind(Bridge);
-            FogmenAggroRuntime.Bind(Bridge);
-            FogmenCaptiveSpareRuntime.Bind(Bridge);
+            FogmenTradeRuntime.Bind(Bridge, Data);
+            FogmenAggroRuntime.Bind(Bridge, Data);
+            FogmenCaptiveSpareRuntime.Bind(Bridge, Data);
 
-            _harmony = new Harmony($"ph-trade-rec-test-{Guid.NewGuid():N}");
-            _harmony.PatchAll(typeof(PlayableHiversMod).Assembly);
+            _harmony = new HarmonyTestScope("ph-trade-rec-test");
+            _harmony.PatchAllPlayableHivers();
 
             var walkability = new FlatWalkability();
             _paths = new PathService(walkability, synchronous: true);
             _movement = new MovementSystem(_paths);
             Dialogue = new DialogueSystem(Data);
             Trade = new TradeSystem(Data);
+            Combat = new CombatSystem([], new CombatConstants(), Data.Bodies.Constants, Data.BodyOptions, new AnimationLengths());
+            Recognition = new FogmenRecognitionSystem(Data.Relations, Dialogue, Bridge);
             var talkOrderTaker = new HiveTalkOrderTaker(Data, Dialogue, Bridge);
 
             World = new World(
                 new WorldSettings { Seed = 29, Threads = 1, PublishSnapshots = false },
                 walkability,
-                [_movement, talkOrderTaker, Trade, Dialogue, Spy],
+                [_movement, talkOrderTaker, Trade, Dialogue, Combat, Recognition, Spy],
                 new CharacterTable(16));
             World.Player.Faction = Data.PlayerFaction;
             World.Player.Money = 2000;
@@ -473,7 +479,7 @@ public sealed class FogmenTradeRecognitionTests
 
         public void Dispose()
         {
-            _harmony.UnpatchAll(_harmony.Id);
+            _harmony.Dispose();
             World.Dispose();
             _movement.Dispose();
             _paths.Dispose();

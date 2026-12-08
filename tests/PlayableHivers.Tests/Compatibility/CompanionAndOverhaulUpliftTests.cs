@@ -1,8 +1,10 @@
+using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
 using PlayableHivers.Compatibility;
+using PlayableHivers.Tests.Harness;
 using Xunit;
 
 namespace PlayableHivers.Tests.Compatibility;
@@ -10,9 +12,9 @@ namespace PlayableHivers.Tests.Compatibility;
 /// <summary>
 /// Red-Green TDD tests for QueenRetexture stats/traits + "QUEENIE!" dialogue, Just a Hiver Mod Queen
 /// natural armour, Praetorian fix birth-body morph, Pearl &amp; Primordial companion lineage parity,
-/// Radiant Primordial Western shopkeeper DC 400000 gating, rogue Dark Hive faction exclusions,
-/// and NPC Queen campaign invariance.
+/// Radiant Primordial Western shopkeeper DC 400000 gating, and rogue Dark Hive faction exclusions.
 /// </summary>
+[Collection("HarmonyTests")]
 public sealed class CompanionAndOverhaulUpliftTests
 {
     const string HiverExoskeletonId = "1532525-Hiver Shell Experiment.mod";
@@ -63,9 +65,11 @@ public sealed class CompanionAndOverhaulUpliftTests
             cleanBase: cleanBase);
 
         var southQueenOff = dbOff.Find(HiverRaceRegistry.SouthernQueenId)!;
+        var deadQueenOff = dbOff.Find(HiverRaceRegistry.DeadhiveQueenId)!;
         Assert.Equal(3.0f, southQueenOff.GetFloat("hunger rate"));
         Assert.Equal(60, southQueenOff.GetInt("speed min skill"));
         Assert.Equal(90, southQueenOff.GetInt("speed max skill"));
+        Assert.Equal(14990386, deadQueenOff.GetInt("blood colour"));
     }
 
     [Fact]
@@ -151,8 +155,8 @@ public sealed class CompanionAndOverhaulUpliftTests
             ("Pearl Hive Praetorian.mod", BuildPearlPraetorianPatch()));
         CompatTestHarness.RunDataPhase(dbOn, cleanBase: cleanBase);
 
-        var pearlQueen = dbOn.Find("103-PlayableHivers.mod")!;
-        var pearlPrae = dbOn.Find("104-PlayableHivers.mod")!;
+        var pearlQueen = dbOn.Find("10-Pearl queen patch.mod")!;
+        var pearlPrae = dbOn.Find("10-Pearl Hive Praetorian.mod")!;
         Assert.True(RaceData.From(pearlQueen, dbOn).ImmuneTo(WeatherAffecting.DustStorm));
         Assert.Equal(4.0f, pearlQueen.GetFloat("heal rate"));
         Assert.Equal(0.15f, pearlQueen.GetFloat("bleed rate"));
@@ -171,8 +175,8 @@ public sealed class CompanionAndOverhaulUpliftTests
             userSettings: new Dictionary<string, bool> { ["PropagatePearlTraitsToCompanions"] = false },
             cleanBase: cleanBase);
 
-        var pearlQueenOff = dbOff.Find("103-PlayableHivers.mod")!;
-        var pearlPraeOff = dbOff.Find("104-PlayableHivers.mod")!;
+        var pearlQueenOff = dbOff.Find("10-Pearl queen patch.mod")!;
+        var pearlPraeOff = dbOff.Find("10-Pearl Hive Praetorian.mod")!;
         Assert.False(RaceData.From(pearlQueenOff, dbOff).ImmuneTo(WeatherAffecting.DustStorm));
         Assert.Equal(1.0f, pearlQueenOff.GetFloat("heal rate"));
         Assert.False(RaceData.From(pearlPraeOff, dbOff).ImmuneTo(WeatherAffecting.DustStorm));
@@ -192,8 +196,8 @@ public sealed class CompanionAndOverhaulUpliftTests
             ("Radiant Primordial Hive - Praetorian Patch.mod", BuildPrimordialPraetorianPatch()));
         CompatTestHarness.RunDataPhase(dbOn, cleanBase: cleanBase);
 
-        // Swim speed 3.0 propagated to Primordial Praetorian (114)
-        Assert.Equal(3.0f, dbOn.Find("114-PlayableHivers.mod")!.GetFloat("swim speed mult"));
+        // Swim speed 3.0 propagated to Primordial Praetorian directly
+        Assert.Equal(3.0f, dbOn.Find("10-Radiant Primordial Hive - Praetorian Patch.mod")!.GetFloat("swim speed mult"));
 
         // Custom Primordial Western shopkeeper rejection lines gated with DC 400000 (50-PlayableHivers.mod)
         foreach (string lineId in new[]
@@ -217,7 +221,7 @@ public sealed class CompanionAndOverhaulUpliftTests
             userSettings: new Dictionary<string, bool> { ["PropagatePrimordialSwimToPraetorian"] = false },
             cleanBase: cleanBase);
 
-        Assert.Equal(1.0f, dbOff.Find("114-PlayableHivers.mod")!.GetFloat("swim speed mult"));
+        Assert.Equal(1.0f, dbOff.Find("10-Radiant Primordial Hive - Praetorian Patch.mod")!.GetFloat("swim speed mult"));
     }
 
     [Fact]
@@ -261,14 +265,12 @@ public sealed class CompanionAndOverhaulUpliftTests
     {
         var settings = new HiveSettings();
 
-        // All propagated mechanic toggles default true; ExtendUweMechanicsToExternalHives defaults false.
+        // All propagated mechanic toggles (including ExtendUweMechanicsToExternalHives) default true.
         Assert.True(settings.UseQueenRetextureStatsAndTraits);
         Assert.True(settings.ApplyHiverQueenNaturalArmour);
         Assert.True(settings.ApplyPraetorianFixBodyMorph);
-        Assert.True(settings.ApplyHiverShellHelmets);
         Assert.True(settings.UseUhmWeatherImmunities);
         Assert.True(settings.UseUhmHiveRebalance);
-        Assert.True(settings.UseUhmSlotUnlocks);
         Assert.True(settings.UseUhmPraetorianHealth);
         Assert.True(settings.UseUweHiverFists);
         Assert.True(settings.UseUweGasImmunity);
@@ -278,7 +280,7 @@ public sealed class CompanionAndOverhaulUpliftTests
         Assert.True(settings.UseUweTradeAndFactionHooks);
         Assert.True(settings.PropagatePearlTraitsToCompanions);
         Assert.True(settings.PropagatePrimordialSwimToPraetorian);
-        Assert.False(settings.ExtendUweMechanicsToExternalHives);
+        Assert.True(settings.ExtendUweMechanicsToExternalHives);
 
         // Visibility flags stay hidden when compat mods are absent.
         var emptyLineages = new HiveLineageData();
@@ -324,7 +326,168 @@ public sealed class CompanionAndOverhaulUpliftTests
             new FcsReference(HiverRaceRegistry.QueenRetextureDeadhiveQueenId, 0, 0, 0),
         ];
         mod.Records.Add(queenieLine);
+
+        // Mirror real QueenRetexture.mod (1737749536): edits vanilla Southern Hive group and creates
+        // its own competing "Dead Hive" RaceGroup (1535103-QueenRetexture.mod).
+        southQ.Bools["playable"] = true;
+        southQ.Filenames["editor limits"] = @".\data\editor\editor_data_stick_queen.xml";
+        deadQ.Bools["playable"] = true;
+        deadQ.Filenames["editor limits"] = @".\data\editor\editor_data_stick_queen.xml";
+
+        var southGroupEdit = new FcsRecord
+        {
+            StringId = CompatTestHarness.SouthernHiveGroupId,
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Southern Hive",
+            Flags = 1,
+        };
+        southGroupEdit.References["races"] = [new FcsReference(HiverRaceRegistry.QueenRetextureSouthernQueenId, 0, 0, 0)];
+        mod.Records.Add(southGroupEdit);
+
+        var deadHiveGroup = new FcsRecord
+        {
+            StringId = "1535103-QueenRetexture.mod",
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Dead Hive",
+        };
+        deadHiveGroup.References["races"] =
+        [
+            new FcsReference(HiverRaceRegistry.QueenRetextureDeadhiveQueenId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+        ];
+        mod.Records.Add(deadHiveGroup);
         return mod;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void QueenRetextureDuplicateDeadHiveGroupIsSuppressedAndAllThreeQueensAreStandardizedInCreation(
+        bool queenRetextureBeforePlayableHivers)
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = CompatTestHarness.BuildPlayableHiversStub();
+        var qr = BuildQueenRetextureMod();
+
+        var db = queenRetextureBeforePlayableHivers
+            ? harness.Load(("gamedata.base", vanilla), ("QueenRetexture.mod", qr), ("PlayableHivers.mod", ph))
+            : harness.Load(("gamedata.base", vanilla), ("PlayableHivers.mod", ph), ("QueenRetexture.mod", qr));
+
+        CompatTestHarness.RunDataPhase(db);
+        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(new HiveSettings()));
+
+        var rawGroups = PlayableRaces.Of(db);
+        var filteredOn = HiveCreationAndStartsRuntime.FilterCreationGroups(db, rawGroups, bridge: null);
+
+        // QueenRetexture's competing Dead Hive RaceGroup must never appear alongside canonical 44-PlayableHivers.mod.
+        Assert.DoesNotContain(filteredOn, g => g.Group.StringId == "1535103-QueenRetexture.mod");
+
+        var western = Assert.Single(filteredOn, g => g.Group.StringId == CompatTestHarness.WesternHiveGroupId);
+        var southern = Assert.Single(filteredOn, g => g.Group.StringId == CompatTestHarness.SouthernHiveGroupId);
+        var deadhive = Assert.Single(filteredOn, g => g.Group.StringId == CompatTestHarness.DeadhiveGroupId);
+
+        Assert.Contains(western.Races, r => r.StringId == HiverRaceRegistry.WesternQueenId);
+        Assert.Contains(southern.Races, r => r.StringId == HiverRaceRegistry.SouthernQueenId);
+        Assert.Contains(deadhive.Races, r => r.StringId == HiverRaceRegistry.DeadhiveQueenId);
+
+        // Competing Queens are suppressed across all three lineages.
+        var allVisibleRaceIds = filteredOn.SelectMany(g => g.Races).Select(r => r.StringId).ToList();
+        Assert.DoesNotContain(HiverRaceRegistry.VanillaHiveQueenId, allVisibleRaceIds);
+        Assert.DoesNotContain(HiverRaceRegistry.QueenRetextureSouthernQueenId, allVisibleRaceIds);
+        Assert.DoesNotContain(HiverRaceRegistry.QueenRetextureDeadhiveQueenId, allVisibleRaceIds);
+
+        // No race ID may appear in more than one creation group (otherwise CharacterEditorPanel.IndexOf traps stepping).
+        Assert.Equal(allVisibleRaceIds.Count, allVisibleRaceIds.Distinct(StringComparer.Ordinal).Count());
+
+        var reachable = WorkshopTestEnvironment.SimulateEditorReachableRaceIds(filteredOn);
+        Assert.Contains(HiverRaceRegistry.WesternQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.SouthernQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, reachable);
+
+        // PlayableQueens = false hides all three Queens identically.
+        var bridgeOff = new SettingsBridge(new HiveSettings { PlayableQueens = false });
+        var filteredOff = HiveCreationAndStartsRuntime.FilterCreationGroups(db, rawGroups, bridgeOff);
+        var offRaceIds = filteredOff.SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain(HiverRaceRegistry.WesternQueenId, offRaceIds);
+        Assert.DoesNotContain(HiverRaceRegistry.SouthernQueenId, offRaceIds);
+        Assert.DoesNotContain(HiverRaceRegistry.DeadhiveQueenId, offRaceIds);
+        Assert.Contains(HiverRaceRegistry.DeadhiveWorkerId, offRaceIds);
+
+        // Dialogue parity: 1535103-QueenRetexture.mod receives Deadhive Queen (41) for DC_IS_SAME_RACE_AS_ME.
+        var qrDeadGroup = db.Find("1535103-QueenRetexture.mod")!;
+        Assert.Contains(qrDeadGroup.GetReferences("races"), r => r.TargetStringId == HiverRaceRegistry.DeadhiveQueenId);
+    }
+
+    [Fact]
+    public void UnregisteredCompetingDeadhiveRaceGroupCannotShadowCanonicalDeadhiveQueenInCreation()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = CompatTestHarness.BuildPlayableHiversStub();
+
+        var thirdParty = new FcsFile { Author = "ThirdParty", Description = "Unregistered Fogmen Unlock", NextId = 9100 };
+        var pureDuplicateGroup = new FcsRecord
+        {
+            StringId = "9001-UnknownFogmenUnlock.mod",
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Fogmen",
+        };
+        pureDuplicateGroup.References["races"] =
+        [
+            new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+        ];
+        thirdParty.Records.Add(pureDuplicateGroup);
+
+        var customNonHiver = new FcsRecord
+        {
+            StringId = "9003-UnknownFogmenUnlock.mod",
+            RecordType = FcsRecordType.Race,
+            Name = "Custom Mutant",
+        };
+        customNonHiver.Bools["playable"] = true;
+        customNonHiver.Filenames["editor limits"] = @".\data\editor\editor_data_human.xml";
+        thirdParty.Records.Add(customNonHiver);
+
+        var mixedGroup = new FcsRecord
+        {
+            StringId = "9002-UnknownFogmenUnlock.mod",
+            RecordType = FcsRecordType.RaceGroup,
+            Name = "Mixed Mutants",
+        };
+        mixedGroup.References["races"] =
+        [
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+            new FcsReference("9003-UnknownFogmenUnlock.mod", 0, 0, 0),
+        ];
+        thirdParty.Records.Add(mixedGroup);
+
+        // Load third-party mod BEFORE PlayableHivers so its groups appear first in raw data order.
+        var db = harness.Load(
+            ("gamedata.base", vanilla),
+            ("UnknownFogmenUnlock.mod", thirdParty),
+            ("PlayableHivers.mod", ph));
+        CompatTestHarness.RunDataPhase(db);
+        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(new HiveSettings()));
+
+        var filtered = HiveCreationAndStartsRuntime.FilterCreationGroups(db, PlayableRaces.Of(db), bridge: null);
+
+        Assert.DoesNotContain(filtered, g => g.Group.StringId == "9001-UnknownFogmenUnlock.mod");
+        var mixed = Assert.Single(filtered, g => g.Group.StringId == "9002-UnknownFogmenUnlock.mod");
+        Assert.Equal(["9003-UnknownFogmenUnlock.mod"], mixed.Races.Select(r => r.StringId).ToArray());
+
+        var deadhive = Assert.Single(filtered, g => g.Group.StringId == CompatTestHarness.DeadhiveGroupId);
+        Assert.Contains(deadhive.Races, r => r.StringId == HiverRaceRegistry.DeadhiveQueenId);
+
+        var reachable = WorkshopTestEnvironment.SimulateEditorReachableRaceIds(filtered);
+        Assert.Contains(HiverRaceRegistry.WesternQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.SouthernQueenId, reachable);
+        Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, reachable);
+        Assert.Contains("9003-UnknownFogmenUnlock.mod", reachable);
     }
 
     static FcsFile BuildJustAHiverModWithShells()
@@ -379,7 +542,7 @@ public sealed class CompanionAndOverhaulUpliftTests
     static FcsFile BuildPearlBase()
     {
         var mod = new FcsFile { Author = "Pearl", Description = "Pearl Hive", NextId = 5008000 };
-        var group = new FcsRecord { StringId = "5007289-Pearl Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Pearl Hive" };
+        var group = new FcsRecord { StringId = "5007288-Pearl Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Pearl Hive" };
         var w = new FcsRecord { StringId = "5007282-Pearl Hive.mod", RecordType = FcsRecordType.Race, Name = "Pearl Hive Worker Drone" };
         w.Bools["playable"] = true;
         w.Floats["heal rate"] = 4.0f;
@@ -425,8 +588,6 @@ public sealed class CompanionAndOverhaulUpliftTests
     static FcsFile BuildVanillaWithWesternShopDialogues()
     {
         var mod = CompatTestHarness.BuildVanillaBase();
-        // Remove conflicting WesternShopRejectLineId record that reused 43329-rebirth.mod as DialogueLine
-        mod.Records.RemoveAll(r => r.StringId == "43329-rebirth.mod");
         mod.Records.Add(new FcsRecord { StringId = "43329-rebirth.mod", RecordType = FcsRecordType.Dialogue, Name = "hive shopkeep sees" });
         mod.Records.Add(new FcsRecord { StringId = "43349-rebirth.mod", RecordType = FcsRecordType.Dialogue, Name = "hive shop talk" });
         return mod;
@@ -446,7 +607,7 @@ public sealed class CompanionAndOverhaulUpliftTests
     static FcsFile BuildPrimordialWithShopRejects()
     {
         var mod = new FcsFile { Author = "Radiant", Description = "Radiant Ancient Hive", NextId = 5012000 };
-        var group = new FcsRecord { StringId = "5007307-Radiant Ancient Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Primordial Hive" };
+        var group = new FcsRecord { StringId = "5007296-Radiant Ancient Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Primordial Hive" };
         var w = new FcsRecord { StringId = "5007304-Radiant Ancient Hive.mod", RecordType = FcsRecordType.Race, Name = "Primordial Hive Worker Drone" };
         w.Bools["playable"] = true;
         w.Floats["swim speed mult"] = 3.0f;

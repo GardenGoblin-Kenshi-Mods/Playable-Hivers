@@ -3,16 +3,16 @@ title: Deadhive (Fogmen)
 description: Playable Deadhive (Fogmen) castes, lore-accurate survival defaults, predatory feeding, hostility, and recruitment.
 ---
 
-The **Deadhive** (`Deadhive` race group) makes Kenshi's Fogmen playable as a full four-caste Hive — **Deadhive Worker**, **Deadhive Soldier**, **Deadhive Prince**, and an organic **Deadhive Queen** — with lore-accurate defaults tuned for an aggressive, predatory swarm playstyle.
+The **Deadhive** (`Deadhive` race group) makes Kenshi's Fogmen playable as a full four-caste Hive — **Deadhive Worker**, **Deadhive Soldier**, **Deadhive Prince**, and a playable **Deadhive Queen** (robotic with `3.0` hunger by default, or organic via **Races → Organic Queens**) — with lore-accurate defaults tuned for an aggressive, predatory swarm playstyle.
 
 ## Castes
 
 | Caste | Role & Baseline Notes |
 | --- | --- |
-| **Deadhive Worker** | Fragile, expendable Fogman worker cloned from vanilla Deadhive Worker with Hiver raw-food diet and acid immunity. |
-| **Deadhive Soldier** | Fog Heavy equivalent cloned from vanilla Deadhive Soldier with standardized `no hats = true`. |
-| **Deadhive Prince** | Fog Prince equivalent; qualifies as a default Deadhive recruiter when [Same-Hive Recruitment](../mechanics/recruitment.md) is enabled. |
-| **[Deadhive Queen](./queens.md)** | Playable organic Deadhive Queen (`is robot = false`, `hunger rate = 3.0`, speed skill `60–90`) able to rapidly replenish the swarm at half the default hunger cost of Western/Southern Queens. Uses Western Queen visuals by default unless an optional visual mod is installed (see [Compatibility](../compatibility/equipment-visuals/queen-retexture.md)). |
+| **Deadhive Worker** | Fragile, expendable Fogman worker unlocked directly from vanilla Deadhive Worker (`42027-rebirth.mod`) with Hiver raw-food diet, non-Queen Hiver shirt support, and acid immunity. |
+| **Deadhive Soldier** | Fog Heavy equivalent unlocked directly from vanilla Deadhive Soldier (`42031-rebirth.mod`) with standardized `no hats = true` (preserving pure-FCS hat mods and auto-unlocking for `Hiver Shell` or any Soldier-targeting Hiver helmet mod, while excluding human and Worker-intended helmets). |
+| **Deadhive Prince** | Fog Prince equivalent unlocked directly from vanilla Deadhive Prince (`18915-small_changes_otto.mod`); qualifies as a default Deadhive recruiter when [Same-Hive Recruitment](../mechanics/recruitment.md) is enabled. |
+| **[Deadhive Queen](./queens.md)** | Complete explicit playable Deadhive Queen (`41-PlayableHivers.mod`; robotic by default with `is robot = true`, Skeleton Repair Kits/Beds, Oil, `hunger rate = 3.0`, speed skill `60–90`, `no hats = true` — still eligible for predatory feeding — or organic with Deadhive purple blood via **Races → Organic Queens**) able to rapidly replenish the swarm at half the default hunger cost of Western/Southern Queens. Uses Western Queen visuals by default unless an optional visual mod is installed (see [Compatibility](../compatibility/equipment-visuals/queen-retexture.md)). |
 
 ## Lore-accurate Deadhive defaults
 
@@ -26,7 +26,7 @@ Unlike Western and Southern Hives, Deadhive starts with four distinctive default
    - Newborn recovery unconsciousness: **`300 s`** (vs `600 s`)
 2. **Attacked on sight (`On` by default):** Non-exempt NPC factions attack your Deadhive characters on sight regardless of faction alliance — without lowering your faction reputation or pulling non-Deadhive squadmates into automatic aggro. See [Faction Relations & Hostility](../mechanics/faction-relations.md).
 3. **Predatory Feeding (`Consume corpses = On` and `Feed on incapacitated = On` by default):** Deadhive characters can hold right-click eligible non-robot corpses, unconscious victims, and restrained captives to **Feed** — consuming body parts to restore hunger and building up victim-coloured bloodspatter. See [Predatory Feeding](../mechanics/predatory-feeding.md).
-4. **Acid immunity (`On` by default, live toggle) & raw foods (`On` by default, restart):** Protects against acid hazards while allowing raw meat and human teeth diets.
+4. **Acid immunity (`On` by default) & raw foods (`On` by default):** Both are **live** midgame player-only toggles via `ModifierTable` — protecting against acid hazards while allowing raw meat, human teeth, and loaded raw foods (turning raw foods Off restores merged FCS caste defaults without restarting).
 
 ## Wild Fogmen recognition & recruitment
 

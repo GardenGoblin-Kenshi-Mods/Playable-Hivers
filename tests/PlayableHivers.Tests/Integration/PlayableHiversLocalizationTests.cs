@@ -20,15 +20,8 @@ using Xunit;
 
 namespace PlayableHivers.Tests.Integration;
 
-/// <summary>Serializes localization tests because <see cref="Loc.Use(GameLanguage)"/> and <see cref="ShownText"/> update process-wide state.</summary>
-[CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class LocalizationTestGroup
-{
-    public const string Name = "Localization";
-}
-
 /// <summary>Layer 2 integration tests verifying gettext catalog completeness, Mods-page settings translation, dynamic menu verbs, simulation notices, and ShownText record/dialogue localization across all supported Kenshi languages.</summary>
-[Collection(LocalizationTestGroup.Name)]
+[Collection("HarmonyTests")]
 public sealed class PlayableHiversLocalizationTests
 {
     const string TranslationDomain = "playable-hivers";
@@ -71,8 +64,11 @@ public sealed class PlayableHiversLocalizationTests
         "/WREE/! (recruit)",
         "Join the Hive (recruit)",
         "Incompatible mod detected: QueenBirth.mod (RE_Kenshi). Disable it — Playable Hivers replaces it natively.",
+        "Incompatible mod detected: QueenBirthing.mod ([Meitou Client] Queen Birthing Port). Disable it — Playable Hivers replaces it natively.",
         "Incompatible mod detected: DarkHiveBirthing.mod (RE_Kenshi). Disable it — Playable Hivers handles Dark Hive Queen birthing natively.",
+        "Load order warning: Animation - Collection Pack.mod is loaded after Hiver race/equipment mods. Move it above race and armor mods.",
         "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact.",
+        "Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races.",
     ];
 
     static readonly string[] s_expectedRecordMsgIds =
@@ -94,18 +90,19 @@ public sealed class PlayableHiversLocalizationTests
         "Hive Soldier Drone",
         "Hive Prince",
         "Exiled Queen",
-        "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish.",
+        "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish.",
         "Exiled Troupe",
-        "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes. Any Hive, Southern Hive or Deadhive form is selectable (children too when Kenshi Kids and the bridge are loaded).",
-        "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands.",
+        "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes.",
+        "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent.",
+        "Fog Prince",
+        "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands.",
         "Hive Buildings",
-        "Organic hive dwellings and fittings: commune hut, queen hut, doors and throne.",
+        "Organic hive dwellings and fittings: commune hut and queen throne.",
     ];
 
     static readonly HashSet<(string LangPrefix, string MsgId)> s_allowedCognates =
     [
         ("fr", "Races"),
-        ("fr", "Dialogue"),
         ("fr", "Prince"),
         ("it", "Drone"),
     ];
@@ -149,11 +146,31 @@ public sealed class PlayableHiversLocalizationTests
                     if (msgId.Contains("{1}", StringComparison.Ordinal))
                         Assert.Contains("{1}", translated, StringComparison.Ordinal);
 
+                    if (msgId.Contains("{2}", StringComparison.Ordinal))
+                        Assert.Contains("{2}", translated, StringComparison.Ordinal);
+
+                    if (msgId.Contains("{3}", StringComparison.Ordinal))
+                        Assert.Contains("{3}", translated, StringComparison.Ordinal);
+
                     if (msgId.Contains("{1,num=fix,p=1}", StringComparison.Ordinal))
                         Assert.Contains("{1,num=fix,p=1}", translated, StringComparison.Ordinal);
 
                     if (msgId.Contains("/WREE/", StringComparison.Ordinal))
                         Assert.Contains("/WREE/", translated, StringComparison.Ordinal);
+                }
+
+                // Guard against orphaned / stale msgid entries left behind in .po catalogs.
+                string poPath = Path.Combine(modRoot, "locale", shortCode == "pt" ? "pt_BR" : (shortCode == "zh" ? "zh_CN" : shortCode), "LC_MESSAGES", $"{TranslationDomain}.po");
+                if (File.Exists(poPath))
+                {
+                    var expectedKeys = expectedEntries
+                        .Select(e => (Context: e.Context ?? "", e.MsgId))
+                        .ToHashSet();
+                    var actualKeys = ReadPoCatalogKeys(poPath);
+                    var orphans = actualKeys.Except(expectedKeys).ToList();
+                    Assert.True(
+                        orphans.Count == 0,
+                        $"Orphaned msgid entries in '{poPath}': {string.Join(", ", orphans.Select(o => $"({o.Context}, {o.MsgId})"))}");
                 }
             }
         }
@@ -200,26 +217,27 @@ public sealed class PlayableHiversLocalizationTests
 
             var database = BuildSyntheticTranslatedDatabase();
             var population = new PopulationData { Db = database, Sites = [], Factions = [] };
-            var host = ModHost.Load(new ModHostOptions([stagedFolder.ModInfo], database, population, () => null));
-
-            Assert.Empty(host.Refused);
-            Assert.Single(host.Mods);
-            var settingsGroup = Assert.Single(host.Settings);
-            Assert.NotEmpty(settingsGroup.Settings);
-
-            ModTranslations? registeredTranslations = null;
-            var uiHost = new UiHost();
-            uiHost.Diagnostic += diagnostic => throw new InvalidOperationException(
-                $"UI diagnostic in {diagnostic.Extension} ({diagnostic.Operation}): {diagnostic.Error}",
-                diagnostic.Error);
-            var registrations = host.RegisterUi((extension, folder, texts) =>
-            {
-                registeredTranslations ??= texts;
-                return uiHost.Register(extension, folder, texts);
-            });
-
+            var registrations = new List<IDisposable>();
             try
             {
+                var host = ModHost.Load(new ModHostOptions([stagedFolder.ModInfo], database, population, () => null));
+
+                Assert.Empty(host.Refused);
+                Assert.Single(host.Mods);
+                var settingsGroup = Assert.Single(host.Settings);
+                Assert.NotEmpty(settingsGroup.Settings);
+
+                ModTranslations? registeredTranslations = null;
+                var uiHost = new UiHost();
+                uiHost.Diagnostic += diagnostic => throw new InvalidOperationException(
+                    $"UI diagnostic in {diagnostic.Extension} ({diagnostic.Operation}): {diagnostic.Error}",
+                    diagnostic.Error);
+                registrations.AddRange(host.RegisterUi((extension, folder, texts) =>
+                {
+                    registeredTranslations ??= texts;
+                    return uiHost.Register(extension, folder, texts);
+                }));
+
                 Assert.NotNull(registeredTranslations);
                 Assert.Equal(expectModTranslations, registeredTranslations.Any);
 
@@ -249,7 +267,7 @@ public sealed class PlayableHiversLocalizationTests
                 // Verify dynamic Queen birth verbs and static Feed verb through UiHost.CharacterMenuVerbs.
                 using var testWorld = new MeitouTestWorld(publishSnapshots: true);
                 var queenRaceRecord = database.Find("33-PlayableHivers.mod");
-                var fogmanRaceRecord = database.Find("38-PlayableHivers.mod");
+                var fogmanRaceRecord = database.Find("42027-rebirth.mod");
                 Assert.NotNull(queenRaceRecord);
                 Assert.NotNull(fogmanRaceRecord);
 
@@ -341,7 +359,7 @@ public sealed class PlayableHiversLocalizationTests
                 string shownStartName = ShownText.Record("15-PlayableHivers.mod", "Exiled Queen");
                 string shownStartDesc = ShownText.Record(
                     "15-PlayableHivers.mod",
-                    "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish.",
+                    "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish.",
                     "description");
                 string shownResearchName = ShownText.Record("47-PlayableHivers.mod", "Hive Buildings");
 
@@ -351,7 +369,7 @@ public sealed class PlayableHiversLocalizationTests
                     Assert.NotEqual("Hive Queen", shownQueenRace);
                     Assert.NotEqual("Exiled Queen", shownStartName);
                     Assert.NotEqual(
-                        "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish.",
+                        "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish.",
                         shownStartDesc);
                     Assert.NotEqual("Hive Buildings", shownResearchName);
                 }
@@ -394,6 +412,7 @@ public sealed class PlayableHiversLocalizationTests
                 foreach (var registration in registrations)
                     registration.Dispose();
                 new Harmony(stagedFolder.ModId).UnpatchAll(stagedFolder.ModId);
+                HarmonyTestScope.ResetSharedRuntimeState();
             }
         }
         finally
@@ -477,7 +496,7 @@ public sealed class PlayableHiversLocalizationTests
     static ulong RunBirthNoticeAndCooldownScenario(PlayableHiversTranslator translator, out List<string> notices)
     {
         notices = [];
-        var settings = new HiveSettings { BirthCooldownHours = 4 };
+        var settings = new HiveSettings { BirthCooldownHours = 4, QueenUnconsciousAfterBirth = true };
         var bridge = new SettingsBridge(settings);
         var queenRace = new RaceData { StringId = "33-PlayableHivers.mod", Name = "Hive Queen" };
 
@@ -538,10 +557,10 @@ public sealed class PlayableHiversLocalizationTests
         notices = [];
         var settings = new HiveSettings { DeadhiveConsumeCorpses = true };
         var bridge = new SettingsBridge(settings);
-        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false, translator: translator);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, translator: translator);
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
 
-        var fogRace = new RaceData { StringId = "38-PlayableHivers.mod", Name = "Deadhive Worker" };
+        var fogRace = new RaceData { StringId = PlayableHivers.Compatibility.HiverRaceRegistry.DeadhiveWorkerId, Name = "Deadhive Worker" };
         var humanRace = new RaceData { StringId = "human-test", Name = "Human" };
 
         var feeder = testWorld.SpawnPlayer("Fog", new Vector3(0f, 0f, 0f), race: fogRace);
@@ -656,7 +675,7 @@ public sealed class PlayableHiversLocalizationTests
         queenRace.Strings["description"] = "English queen desc";
         baseFile.Records.Add(queenRace);
 
-        baseFile.Records.Add(new FcsRecord { RecordType = FcsRecordType.Race, StringId = "38-PlayableHivers.mod", Name = "Deadhive Worker" });
+        baseFile.Records.Add(new FcsRecord { RecordType = FcsRecordType.Race, StringId = "42027-rebirth.mod", Name = "Deadhive Worker" });
         baseFile.Records.Add(new FcsRecord { RecordType = FcsRecordType.RaceGroup, StringId = "44-PlayableHivers.mod", Name = "Deadhive" });
 
         var phShopSee = new FcsRecord { RecordType = FcsRecordType.DialogueLine, StringId = "51-PlayableHivers.mod", Name = "DIALOGUE_LINE" };
@@ -837,5 +856,96 @@ public sealed class PlayableHiversLocalizationTests
             foreach (string subDirectory in Directory.EnumerateDirectories(sourceDirectory))
                 CopyDirectory(subDirectory, Path.Combine(destinationDirectory, Path.GetFileName(subDirectory)));
         }
+    }
+
+    static HashSet<(string Context, string MsgId)> ReadPoCatalogKeys(string poPath)
+    {
+        var result = new HashSet<(string Context, string MsgId)>();
+        string? currentContext = null;
+        string? currentMsgId = null;
+        string? activeField = null;
+
+        void Flush()
+        {
+            if (currentMsgId is not null && currentMsgId.Length > 0)
+                result.Add((currentContext ?? "", currentMsgId));
+
+            currentContext = null;
+            currentMsgId = null;
+            activeField = null;
+        }
+
+        static string UnquotePo(string text)
+        {
+            int first = text.IndexOf('"');
+            int last = text.LastIndexOf('"');
+            if (first < 0 || last <= first)
+                return "";
+
+            var sb = new System.Text.StringBuilder(last - first);
+            for (int i = first + 1; i < last; i++)
+            {
+                if (text[i] == '\\' && i + 1 < last)
+                {
+                    i++;
+                    sb.Append(text[i] switch
+                    {
+                        'n' => '\n',
+                        'r' => '\r',
+                        't' => '\t',
+                        '"' => '"',
+                        '\\' => '\\',
+                        var other => other,
+                    });
+                }
+                else
+                {
+                    sb.Append(text[i]);
+                }
+            }
+
+            return sb.ToString();
+        }
+
+        foreach (string rawLine in File.ReadLines(poPath))
+        {
+            string line = rawLine.Trim();
+            if (line.Length == 0)
+            {
+                Flush();
+                continue;
+            }
+
+            if (line.StartsWith('#'))
+                continue;
+
+            if (line.StartsWith("msgctxt ", StringComparison.Ordinal))
+            {
+                if (currentMsgId is not null)
+                    Flush();
+                currentContext = UnquotePo(line["msgctxt ".Length..]);
+                activeField = "msgctxt";
+            }
+            else if (line.StartsWith("msgid ", StringComparison.Ordinal))
+            {
+                currentMsgId = UnquotePo(line["msgid ".Length..]);
+                activeField = "msgid";
+            }
+            else if (line.StartsWith("msgstr", StringComparison.Ordinal))
+            {
+                activeField = "msgstr";
+            }
+            else if (line.StartsWith('"'))
+            {
+                string part = UnquotePo(line);
+                if (activeField == "msgctxt")
+                    currentContext = (currentContext ?? "") + part;
+                else if (activeField == "msgid")
+                    currentMsgId = (currentMsgId ?? "") + part;
+            }
+        }
+
+        Flush();
+        return result;
     }
 }

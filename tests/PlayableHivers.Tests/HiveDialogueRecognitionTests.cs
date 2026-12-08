@@ -1,10 +1,8 @@
 using System.Numerics;
-using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Dialogue;
-using Meitou.Data.World;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Dialogue;
@@ -12,6 +10,7 @@ using Meitou.Simulation.Factions;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Population;
+using PlayableHivers.Packaging;
 using PlayableHivers.Tests.Harness;
 using Xunit;
 
@@ -28,9 +27,9 @@ public sealed class HiveDialogueRecognitionTests
     const string GreenlanderRaceId = "17-gamedata.quack";
     const string HivePrinceRaceId = "5346-stick_people.mod";
     const string WesternQueenRaceId = "33-PlayableHivers.mod";
-    const string SouthernWorkerRaceId = "34-PlayableHivers.mod";
+    const string SouthernWorkerRaceId = "57772-Newwworld.mod";
     const string SouthernQueenRaceId = "37-PlayableHivers.mod";
-    const string FogWorkerRaceId = "38-PlayableHivers.mod";
+    const string FogWorkerRaceId = "42027-rebirth.mod";
     const string FogQueenRaceId = "41-PlayableHivers.mod";
 
     [Fact]
@@ -306,19 +305,9 @@ public sealed class HiveDialogueRecognitionTests
 
     static string ResolveOrBuildPlayableHiversMod(string tempDir)
     {
-        string? dir = AppContext.BaseDirectory;
-        while (dir is not null)
-        {
-            string packaged = Path.Combine(dir, "out", "PlayableHivers", "PlayableHivers.mod");
-            if (File.Exists(packaged))
-                return packaged;
-            dir = Directory.GetParent(dir)?.FullName;
-        }
-
-        // Fallback when tests run before package.sh: emit the exact PlayableHivers race-group and dialogue delta.
-        string syntheticModPath = Path.Combine(tempDir, "PlayableHivers.mod");
-        FcsWriter.WriteFile(BuildPlayableHiversDialogueDelta(), syntheticModPath);
-        return syntheticModPath;
+        string modPath = Path.Combine(tempDir, "PlayableHivers.mod");
+        FcsWriter.WriteFile(PlayableHiversModBuilder.Build(), modPath);
+        return modPath;
     }
 
     static FcsFile BuildVanillaSubsetMod()
@@ -422,72 +411,12 @@ public sealed class HiveDialogueRecognitionTests
         return mod;
     }
 
-    static FcsFile BuildPlayableHiversDialogueDelta()
-    {
-        var mod = new FcsFile { Author = "Garden Goblin", Description = "Test delta", NextId = 55 };
-
-        mod.Records.Add(Rec(WesternQueenRaceId, FcsRecordType.Race, "Hive Queen"));
-        mod.Records.Add(Rec(SouthernWorkerRaceId, FcsRecordType.Race, "Southern Hive Worker Drone"));
-        mod.Records.Add(Rec(SouthernQueenRaceId, FcsRecordType.Race, "Southern Hive Queen"));
-        mod.Records.Add(Rec(FogWorkerRaceId, FcsRecordType.Race, "Fog Worker Drone"));
-        mod.Records.Add(Rec(FogQueenRaceId, FcsRecordType.Race, "Fog Queen"));
-
-        mod.Records.Add(Merge("42901-rebirth.mod", FcsRecordType.RaceGroup, "Hive", r =>
-            r.References["races"] = [Ref(WesternQueenRaceId)]));
-        mod.Records.Add(Merge("1533856-rebirth.mod", FcsRecordType.RaceGroup, "Southern Hive", r =>
-            r.References["races"] =
-            [
-                Ref(SouthernWorkerRaceId),
-                Ref(SouthernQueenRaceId),
-            ]));
-        mod.Records.Add(Rec("44-PlayableHivers.mod", FcsRecordType.RaceGroup, "Deadhive", r =>
-            r.References["races"] = [Ref(FogWorkerRaceId), Ref(FogQueenRaceId)]));
-
-        mod.Records.Add(Merge("43342-rebirth.mod", FcsRecordType.DialogueLine, "DIALOGUE_LINE", r =>
-            r.References["target race"] = [Ref(SouthernWorkerRaceId), Ref(FogWorkerRaceId)]));
-        mod.Records.Add(Merge("47135-Dialogue.mod", FcsRecordType.DialogueLine, "DIALOGUE_LINE", r =>
-            r.References["target race"] = [Ref(SouthernWorkerRaceId), Ref(FogWorkerRaceId)]));
-
-        mod.Records.Add(Rec("50-PlayableHivers.mod", FcsRecordType.DialogAction, "Western Hive rejects other Hives", r =>
-        {
-            r.Ints["condition name"] = HiveDialogueConditions.WesternHiveRejectsOtherHivesCode;
-            r.Ints["who"] = 1;
-        }));
-        mod.Records.Add(Rec("52-PlayableHivers.mod", FcsRecordType.DialogueLine, "DIALOGUE_LINE", r =>
-        {
-            r.Strings["text0"] = "You are lost! No trade for lost ones!!";
-            r.References["conditions"] = [Ref("50-PlayableHivers.mod", 1)];
-            r.References["target faction"] = [Ref(PlayerFactionId)];
-            r.References["target race"] = [Ref(SouthernWorkerRaceId), Ref(FogWorkerRaceId)];
-        }));
-        mod.Records.Add(Rec("54-PlayableHivers.mod", FcsRecordType.DialogueLine, "DIALOGUE_LINE", r =>
-        {
-            r.Strings["text0"] = "You are lost! No trade for lost ones!!";
-            r.References["conditions"] = [Ref("50-PlayableHivers.mod", 1)];
-            r.References["target faction"] = [Ref(PlayerFactionId)];
-            r.References["target race"] = [Ref(SouthernWorkerRaceId), Ref(FogWorkerRaceId)];
-        }));
-        mod.Records.Add(Merge("43349-rebirth.mod", FcsRecordType.Dialogue, "hive shop talk", r =>
-            r.References["lines"] = [Ref("52-PlayableHivers.mod")]));
-        mod.Records.Add(Merge("96266-__Southern hive.mod", FcsRecordType.Dialogue, "Hive robo shopkeep talk to", r =>
-            r.References["lines"] = [Ref("54-PlayableHivers.mod")]));
-
-        return mod;
-    }
-
     static FcsReference Ref(string id, int v0 = 0) => new(id, v0, 0, 0);
 
     static FcsRecord Rec(string id, FcsRecordType type, string name, Action<FcsRecord>? configure = null)
     {
         var record = new FcsRecord { StringId = id, RecordType = type, Name = name };
         configure?.Invoke(record);
-        return record;
-    }
-
-    static FcsRecord Merge(string id, FcsRecordType type, string name, Action<FcsRecord> configure)
-    {
-        var record = new FcsRecord { StringId = id, RecordType = type, Name = name, Flags = 1 };
-        configure(record);
         return record;
     }
 }

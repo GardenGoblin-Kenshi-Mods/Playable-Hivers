@@ -1,5 +1,6 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.World;
 
 namespace PlayableHivers.Compatibility;
 
@@ -22,7 +23,7 @@ static class HivesExpanded
     public const string SouthernPraetorianSpawnCharId = "72-PlayableHivers.mod";
     public const string DeadhivePraetorianSpawnCharId = "73-PlayableHivers.mod";
 
-    static readonly string[] ProviderModFiles =
+    static readonly string[] PrimaryProviderModFiles =
     [
         ModFileName,
         UniversalWastelandExpansionModFileName,
@@ -35,9 +36,11 @@ static class HivesExpanded
     const string ExiledQueenStartId = "15-PlayableHivers.mod";
     const string ExiledTroupeStartId = "49-PlayableHivers.mod";
     const string DeadhiveQueenStartId = "67-PlayableHivers.mod";
+    const string FogPrinceStartId = "81-PlayableHivers.mod";
     const string TheHiveExileStartId = "1533657-rebirth.mod";
 
     const string HiverDialoguePackageId = "18104-Dialogue.mod";
+    const string FogmanDialoguePackageId = "42043-rebirth.mod";
     const string HiverPersonalityId = "48770-Dialogue.mod";
 
     // hivelife.mod (2041421799) hijacks vanilla Western Soldier head 18920-small_changes_otto.mod
@@ -98,11 +101,25 @@ static class HivesExpanded
     /// synthetic unit tests) so mods like <c>Pearl Hive.mod</c> that embed copied Hives Expanded records do not
     /// trigger false positives.
     /// </summary>
-    public static bool IsPresent(GameDatabase data) =>
-        CompatEditSession.HasAnyModHeaderOrFallback(
+    public static bool IsPresent(GameDatabase data)
+    {
+        if (CompatEditSession.HasAnyModHeaderOrFallback(
             data,
-            ProviderModFiles,
-            static db => Specs.Any(spec => db.Find(spec.SourceRaceId) is { Type: FcsRecordType.Race }));
+            PrimaryProviderModFiles,
+            static db => Specs.Any(spec => db.Find(spec.SourceRaceId) is { Type: FcsRecordType.Race } race && CompatEditSession.IsRealRecord(race))))
+        {
+            return true;
+        }
+
+        // Standalone Ultimate Hive Mod.mod ships complete playable 1535109/1535117/1535116 records and
+        // editor_data_stick_praetorian.xml without requiring Hiver_Expansion.mod; verify at least one
+        // valid Praetorian record (mesh + editor limits) is present so partial test stubs do not false-trigger.
+        return CompatEditSession.HasModHeaderOrFallback(data, UltimateHiveModCompat.ModFileName, static _ => false)
+            && Specs.Any(spec =>
+                data.Find(spec.SourceRaceId) is { Type: FcsRecordType.Race } race
+                && CompatEditSession.IsRealRecord(race)
+                && IsValidPraetorianSource(race, out _));
+    }
 
     /// <summary>
     /// Data-phase: validates and clones each present <c>Hiver_Expansion.mod</c> Praetorian race from the
@@ -112,18 +129,18 @@ static class HivesExpanded
     /// </summary>
     public static int EditData(CompatEditSession session, bool? allowRawMeatDietOverride = null)
     {
+        _ = allowRawMeatDietOverride;
         if (!IsPresent(session.Data))
             return 0;
 
-        bool allowRawMeatDiet = allowRawMeatDietOverride ?? session.UserSettings.ReadBoolOrDefault(
-            "PlayableHiversRawMeatDiet",
-            defaultValue: true);
-
-        int cloned = 0;
+        int updated = 0;
         foreach (var spec in Specs)
         {
-            if (session.Data.Find(spec.SourceRaceId) is not { Type: FcsRecordType.Race } source)
+            if (session.Data.Find(spec.SourceRaceId) is not { Type: FcsRecordType.Race } source
+                || !CompatEditSession.IsRealRecord(source))
+            {
                 continue;
+            }
 
             if (!IsValidPraetorianSource(source, out string reason))
             {
@@ -131,39 +148,44 @@ static class HivesExpanded
                 continue;
             }
 
-            if (session.Data.Find(spec.PlayableRaceId) is null)
+            // Modify the Hives Expanded Praetorian race record directly in-place (zero cloned race IDs).
+            var edit = session.GetOrEdit(spec.SourceRaceId);
+            string trimmedName = source.Name.Trim();
+            if (!string.Equals(trimmedName, source.Name, StringComparison.Ordinal))
             {
-                var clone = session.AddRecord(spec.PlayableRaceId, FcsRecordType.Race, spec.DisplayName);
-                HiverRaceData.CopyFields(source, clone);
-                clone.Bools["playable"] = true;
-                clone.Bools["no hats"] = true;
-                if (spec.Hive == HiveId.Western)
-                    RepairHiveLifeHijackedWesternHead(session, clone);
-                HiverRaceData.EnsureAcidWeatherImmunity(clone);
-                HiverRaceData.ApplyRawMeatDiet(clone, allowRawMeatDiet);
+                edit.Name = trimmedName;
+                edit.Flags |= 2;
             }
+
+            edit.Bools["playable"] = true;
+            if (spec.Hive == HiveId.Western)
+                RepairHiveLifeHijackedWesternHead(session, source, edit);
+            CompatRaceMechanics.AppendWeatherImmunity(session, spec.SourceRaceId, WeatherAffecting.Acid);
 
             if (session.Data.Find(spec.SpawnCharacterId) is null)
             {
                 var spawnChar = session.AddRecord(spec.SpawnCharacterId, FcsRecordType.Character, spec.DisplayName);
-                PopulateBirthCharacter(spawnChar, spec.PlayableRaceId);
+                PopulateBirthCharacter(spawnChar, spec.SourceRaceId, spec.Hive == HiveId.Deadhive);
             }
 
-            session.TryAppendReference(spec.RaceGroupId, "races", spec.PlayableRaceId);
+            session.TryAppendReference(spec.RaceGroupId, "races", spec.SourceRaceId);
 
             foreach (string startId in AllHiveExileStartIds)
-                session.TryAppendReference(startId, "force race", spec.PlayableRaceId);
+                session.TryAppendReference(startId, "force race", spec.SourceRaceId);
 
             if (spec.IncludeInDeadhiveStart)
-                session.TryAppendReference(DeadhiveQueenStartId, "force race", spec.PlayableRaceId);
+            {
+                session.TryAppendReference(DeadhiveQueenStartId, "force race", spec.SourceRaceId);
+                session.TryAppendReference(FogPrinceStartId, "force race", spec.SourceRaceId);
+            }
 
-            session.Lineages.RegisterBuiltInPraetorian(spec.Hive, spec.SourceRaceId, spec.PlayableRaceId);
-            cloned++;
+            session.Lineages.RegisterBuiltInPraetorian(spec.Hive, spec.SourceRaceId, spec.SourceRaceId);
+            updated++;
         }
 
         session.Log(FormattableString.Invariant(
-            $"compat HivesExpanded: cloned {cloned} playable Praetorian caste(s) from merged source records (rawMeatDiet={allowRawMeatDiet}); NPC records preserved"));
-        return cloned;
+            $"compat HivesExpanded: configured {updated} playable Praetorian caste(s) directly in-place"));
+        return updated;
     }
 
     /// <summary>
@@ -188,7 +210,7 @@ static class HivesExpanded
         return true;
     }
 
-    static void RepairHiveLifeHijackedWesternHead(CompatEditSession session, FcsRecord clone)
+    static void RepairHiveLifeHijackedWesternHead(CompatEditSession session, GameRecord source, FcsRecord edit)
     {
         if (session.Data.Find(VanillaWesternSoldierHeadId) is not { } vanillaHead
             || !vanillaHead.GetPath("texture map").Contains(HiveLifeHijackedTextureMarker, StringComparison.OrdinalIgnoreCase))
@@ -203,8 +225,8 @@ static class HivesExpanded
             ? HiveLifeRestoredWesternHeadFemaleId
             : HiveLifeRestoredWesternHeadMaleId;
 
-        bool swappedMale = ReplaceHeadReference(clone, "heads male", VanillaWesternSoldierHeadId, HiveLifeRestoredWesternHeadMaleId);
-        bool swappedFemale = ReplaceHeadReference(clone, "heads female", VanillaWesternSoldierHeadId, femaleReplacement);
+        bool swappedMale = ReplaceHeadReference(source, edit, "heads male", VanillaWesternSoldierHeadId, HiveLifeRestoredWesternHeadMaleId);
+        bool swappedFemale = ReplaceHeadReference(source, edit, "heads female", VanillaWesternSoldierHeadId, femaleReplacement);
         if (swappedMale || swappedFemale)
         {
             session.Log(
@@ -212,23 +234,33 @@ static class HivesExpanded
         }
     }
 
-    static bool ReplaceHeadReference(FcsRecord clone, string category, string oldId, string newId)
+    static bool ReplaceHeadReference(GameRecord source, FcsRecord edit, string category, string oldId, string newId)
     {
-        if (!clone.References.TryGetValue(category, out var list) || list.Count == 0)
-            return false;
-
-        bool replaced = false;
-        for (int i = 0; i < list.Count; i++)
+        GameReference? match = null;
+        foreach (var entry in source.GetReferences(category))
         {
-            var entry = list[i];
-            if (!string.Equals(entry.TargetStringId, oldId, StringComparison.Ordinal))
-                continue;
-
-            list[i] = new FcsReference(newId, entry.Value0, entry.Value1, entry.Value2);
-            replaced = true;
+            if (string.Equals(entry.TargetStringId, oldId, StringComparison.Ordinal))
+            {
+                match = entry;
+                break;
+            }
         }
 
-        return replaced;
+        if (match is not { } matchedReference)
+            return false;
+
+        if (!edit.References.TryGetValue(category, out var list))
+        {
+            list = [];
+            edit.References[category] = list;
+        }
+
+        list.RemoveAll(entry => string.Equals(entry.TargetStringId, oldId, StringComparison.Ordinal));
+        list.Add(FcsReference.Removed(oldId));
+        if (!list.Any(entry => string.Equals(entry.TargetStringId, newId, StringComparison.Ordinal) && !entry.IsRemoved))
+            list.Add(new FcsReference(newId, matchedReference.Values.Value0, matchedReference.Values.Value1, matchedReference.Values.Value2));
+
+        return true;
     }
 
     static bool IsValidPraetorianSource(GameRecord source, out string reason)
@@ -249,7 +281,7 @@ static class HivesExpanded
         return true;
     }
 
-    static void PopulateBirthCharacter(FcsRecord record, string raceId)
+    static void PopulateBirthCharacter(FcsRecord record, string raceId, bool isDeadhive)
     {
         record.Bools["assigns bounties"] = false;
         record.Bools["dumb"] = false;
@@ -261,7 +293,7 @@ static class HivesExpanded
         record.Floats["faction importance"] = 0.05f;
         record.Floats["money item prob"] = 0f;
         record.Ints["NPC class"] = 4;
-        record.References["dialogue package"] = [new FcsReference(HiverDialoguePackageId, 0, 0, 0)];
+        record.References["dialogue package"] = [new FcsReference(isDeadhive ? FogmanDialoguePackageId : HiverDialoguePackageId, 0, 0, 0)];
         record.References["personality"] = [new FcsReference(HiverPersonalityId, 0, 0, 0)];
         record.References["race"] = [new FcsReference(raceId, 100, 0, 0)];
     }

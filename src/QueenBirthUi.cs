@@ -1,6 +1,4 @@
 using System.Numerics;
-using Meitou.Data.Ui;
-using Meitou.Game.Host.Input;
 using Meitou.Game.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -448,11 +446,14 @@ public sealed class QueenBirthUi : IUiExtension
     bool IsQueenOnCooldown(CharacterId queenId, out double remainingHours)
     {
         remainingHours = 0d;
-        if (_cooldowns is null)
+        int cooldownHours = _settings.LiveBirthCooldownHours();
+        if (cooldownHours <= 0)
             return false;
 
-        int cooldownHours = _settings.LiveBirthCooldownHours();
-        return _cooldowns.TryGetRemainingHours(queenId, cooldownHours, out remainingHours);
+        if (_latestSnapshot?.Extra<BirthCooldownSnapshot>() is { } snapshotCooldowns)
+            return snapshotCooldowns.TryGetRemainingHours(queenId, cooldownHours, out remainingHours);
+
+        return _cooldowns is not null && _cooldowns.TryGetRemainingHours(queenId, cooldownHours, out remainingHours);
     }
 
     UiNode BuildModal(UiFrameContext frame)

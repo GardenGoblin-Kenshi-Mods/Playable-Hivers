@@ -7,26 +7,31 @@ description: Supported Hub custom starts for Western, Southern, and Deadhive cam
 
 ## Exiled Queen {#exiled-queen}
 
+> *"Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish."*
+
 | Attribute | Value |
 | --- | --- |
 | **Start type** | Real custom start (`Exiled Queen`) |
 | **Required mods** | Standalone Playable Hivers only |
 | **Location** | The Hub |
 | **Starting Cats** | `0` |
+| **Starting gear** | Unarmed, no custom starting gear/inventory |
 | **Starting squad (2 characters)** | 1 **Hive Queen** + 1 **Worker Drone** |
 | **Selectable races** | All 12 native adult Western, Southern, and Deadhive forms |
-| **Starter research** | Default Start, Small House (Storm House), and **Hive Buildings** (when **Starter Hive Buildings research** is On) |
+| **Starter research** | **Hive Buildings** (when **Starter Hive Buildings research** is On and your starting party includes a Hiver; normal vanilla default start applies) |
 
 ### Campaign flow
 
-- You begin penniless in the Border Zone with a single attendant Worker Drone and an organic Queen (`3.0` hunger rate).
-- Your first priority is steady food income: mine copper, loot battlefield scavengers, or hunt animals (remember **Consume raw foods** is On by default, so raw meat from bonedogs or river raptors feeds your Queen immediately!).
-- Once your Queen reaches `100` hunger (or `180` / `230` for Soldiers / Princes), hold right-click her for **Give birth** to grow your squad organically. See [Hive Birth & Reproduction](../mechanics/hive-birth.md).
+- You begin penniless and unarmed in the Border Zone with a single attendant Worker Drone and a **robotic** Queen by default (`is robot = true`, `3.0` hunger rate — needing **Skeleton Repair Kits / Skeleton Repair Beds** for medical repairs unless **Races → Organic Queens** is enabled).
+- Your first priority is steady food income alongside securing Skeleton Repair Kits for your Queen (if robotic): mine copper, loot battlefield scavengers, or hunt animals (remember **Consume all raw foods (meat, teeth, fish)** is On by default, so raw meat from bonedogs or river raptors feeds your Queen immediately!).
+- Once your Queen reaches `100` hunger (or `180` / `230` for Soldiers / Princes), hold right-click her for **Give birth** to grow your squad — and keep a hunger buffer so she does not pass out from malnutrition after giving birth (**Birth → Queen unconscious after birth = Off** does not prevent malnutrition KO). See [Hive Birth & Reproduction](../mechanics/hive-birth.md).
 - Note that Western Hive traders default to **Western Hivers trade with this Hive = Off**, rejecting your exiled brood until you opt On in [Per-Hive Settings](../settings/reference.md#per-hive-settings).
 
 ---
 
 ## Exiled Troupe {#exiled-troupe}
+
+> *"Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."*
 
 | Attribute | Value |
 | --- | --- |
@@ -34,9 +39,10 @@ description: Supported Hub custom starts for Western, Southern, and Deadhive cam
 | **Required mods** | Standalone Playable Hivers only |
 | **Location** | The Hub |
 | **Starting Cats** | `0` |
+| **Starting gear** | Unarmed, no custom starting gear/inventory |
 | **Starting squad (3 characters)** | 1 **Worker Drone** + 1 **Soldier Drone** + 1 **Prince** |
 | **Selectable races** | All 12 native adult Western, Southern, and Deadhive forms |
-| **Starter research** | Default Start, Small House (Storm House), and **Hive Buildings** (when **Starter Hive Buildings research** is On) |
+| **Starter research** | **Hive Buildings** (when **Starter Hive Buildings research** is On and your starting party includes a Hiver; normal vanilla default start applies) |
 
 ### Campaign flow
 
@@ -57,4 +63,4 @@ Standalone Playable Hivers does not add a dedicated start named "Southern Hive E
 2. Optional live setting tweaks ([Settings Reference](../settings/reference.md)):
    - Keep **Southern Hive → Western Hivers trade with this Hive = Off** so Western villages treat your red-shelled exiles with suspicion.
    - Keep **Hive Factions → NPC Hives recognize matching player Hivers = On** and **Allow NPC Hive recruitment = On** (both On by default) if you plan to march southeast into the Royal Valley and rally unprovoked Southern Hive patrols under your Queen's banner — or toggle them **Off** for a hostile banished-Hive run.
-   - Turn **Starts → Starter Hive Buildings research** **Off** and **Blueprints → Sell Hive Buildings blueprint** **On** if you want to hunt down the Hive Buildings blueprint from shops before establishing a rival Southern settlement.
+   - Turn **Starts → Starter Hive Buildings research** **Off** and keep **Blueprints → Sell Hive Buildings blueprint** **On** if you want to hunt down the Hive Buildings blueprint from shops before establishing a rival Southern settlement.

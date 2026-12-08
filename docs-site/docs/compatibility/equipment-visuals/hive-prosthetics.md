@@ -17,7 +17,7 @@ All 22 Hiver prosthetic limbs and robotics shop inventory additions belong to th
 
 **Hive Prosthetics** works automatically out of the box with zero extra compatibility toggles needed:
 
-- **Universal Hiver equipability:** All 22 `LimbReplacement` records carry no race exclusion and equip cleanly across every Playable Hivers built-in caste, organic Queen, cloned Praetorian, and external Hive lineage.
-- **Preserved across race conversion & recruitment:** Whenever Playable Hivers converts a player character onto its Playable Hivers race (`HiverRaceSwap` on save load, new game, or same-Hive recruitment), fitted prosthetics, limb states, quality, and damage are preserved 100% intact.
+- **Universal Hiver equipability:** All 22 `LimbReplacement` records carry no race exclusion and equip cleanly across every Playable Hivers built-in caste, explicit playable Queen (robotic or organic), Praetorian, and external Hive lineage.
+- **Preserved across race migration & recruitment:** Whenever Playable Hivers migrates a legacy save or converts a player Queen (`HiverRaceSwap` on save load or new game), fitted prosthetics, limb states, quality, and damage are preserved 100% intact.
 - **Safe with Predatory Feeding:** [Predatory Feeding](../../mechanics/predatory-feeding.md) only consumes original body parts (`LimbState.Original`) — fitted robotic prosthetics are skipped cleanly without detaching or corrupting them.
 - **Western Hive robotics shops:** Buying prosthetics from Western Hive robotics shopkeepers obeys each Hive's live **`<Hive> → Western Hivers trade with this Hive`** toggle (`Off` by default; turn `On` live to unlock Western robotics trade — see [Faction Relations & Hostility](../../mechanics/faction-relations.md#western-hive-shopkeeper-trade-per-hive)).

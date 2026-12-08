@@ -60,21 +60,27 @@ public static class HiverRaceRegistry
     public const string VanillaDeadhivePrinceId = "18915-small_changes_otto.mod";
 
     public const string WesternQueenId = "33-PlayableHivers.mod";
-    public const string SouthernWorkerId = "34-PlayableHivers.mod";
-    public const string SouthernSoldierId = "35-PlayableHivers.mod";
-    public const string SouthernPrinceId = "36-PlayableHivers.mod";
+    public const string SouthernWorkerId = VanillaSouthernWorkerId;
+    public const string SouthernSoldierId = VanillaSouthernSoldierId;
+    public const string SouthernPrinceId = VanillaSouthernPrinceId;
     public const string SouthernQueenId = "37-PlayableHivers.mod";
-    public const string DeadhiveWorkerId = "38-PlayableHivers.mod";
-    public const string DeadhiveSoldierId = "39-PlayableHivers.mod";
-    public const string DeadhivePrinceId = "40-PlayableHivers.mod";
+    public const string DeadhiveWorkerId = VanillaDeadhiveWorkerId;
+    public const string DeadhiveSoldierId = VanillaDeadhiveSoldierId;
+    public const string DeadhivePrinceId = VanillaDeadhivePrinceId;
     public const string DeadhiveQueenId = "41-PlayableHivers.mod";
 
-    // Runtime-cloned Hives Expanded Praetorian race IDs (created only when Hiver_Expansion is present).
-    public const string WesternPraetorianId = "68-PlayableHivers.mod";
-    public const string SouthernPraetorianId = "69-PlayableHivers.mod";
-    public const string DeadhivePraetorianId = "70-PlayableHivers.mod";
+    // Retired legacy cloned race IDs retained strictly for one-way mid-save recovery.
+    public const string LegacySouthernWorkerId = "34-PlayableHivers.mod";
+    public const string LegacySouthernSoldierId = "35-PlayableHivers.mod";
+    public const string LegacySouthernPrinceId = "36-PlayableHivers.mod";
+    public const string LegacyDeadhiveWorkerId = "38-PlayableHivers.mod";
+    public const string LegacyDeadhiveSoldierId = "39-PlayableHivers.mod";
+    public const string LegacyDeadhivePrinceId = "40-PlayableHivers.mod";
+    public const string LegacyWesternPraetorianId = "68-PlayableHivers.mod";
+    public const string LegacySouthernPraetorianId = "69-PlayableHivers.mod";
+    public const string LegacyDeadhivePraetorianId = "70-PlayableHivers.mod";
 
-    // Known third-party race IDs.
+    // Known third-party race IDs (Hives Expanded Praetorians are modified directly in-place).
     public const string UnlockedSubracesQueenId = "1535114-UnlockRaces.mod";
     public const string QueenRetextureSouthernQueenId = "1535101-QueenRetexture.mod";
     public const string QueenRetextureDeadhiveQueenId = "1535099-QueenRetexture.mod";
@@ -82,9 +88,13 @@ public static class HiverRaceRegistry
     public const string HivesExpandedSouthernPraetorianId = "1535117-Hiver_Expansion.mod";
     public const string HivesExpandedDeadhivePraetorianId = "1535116-Hiver_Expansion.mod";
 
+    public const string WesternPraetorianId = HivesExpandedWesternPraetorianId;
+    public const string SouthernPraetorianId = HivesExpandedSouthernPraetorianId;
+    public const string DeadhivePraetorianId = HivesExpandedDeadhivePraetorianId;
+
     static readonly HiverRaceMapping[] s_mappings =
     [
-        // Vanilla NPC Hivers (also unlocked by Playable Races Unlocked / Unlocked Subraces).
+        // Vanilla NPC Hive Queen (shared by Western & Southern boss Queens; our 3 explicit Queens stay distinct).
         new(
             VanillaHiveQueenId,
             WesternQueenId,
@@ -93,54 +103,6 @@ public static class HiverRaceRegistry
             HiveCaste.Queen,
             SuppressInCreation: true,
             Hive: HiveId.Western),
-        new(
-            VanillaSouthernWorkerId,
-            SouthernWorkerId,
-            [SouthernWorkerId],
-            HiveFamily.Southern,
-            HiveCaste.Worker,
-            SuppressInCreation: true,
-            Hive: HiveId.Southern),
-        new(
-            VanillaSouthernSoldierId,
-            SouthernSoldierId,
-            [SouthernSoldierId],
-            HiveFamily.Southern,
-            HiveCaste.Soldier,
-            SuppressInCreation: true,
-            Hive: HiveId.Southern),
-        new(
-            VanillaSouthernPrinceId,
-            SouthernPrinceId,
-            [SouthernPrinceId],
-            HiveFamily.Southern,
-            HiveCaste.Prince,
-            SuppressInCreation: true,
-            Hive: HiveId.Southern),
-        new(
-            VanillaDeadhiveWorkerId,
-            DeadhiveWorkerId,
-            [DeadhiveWorkerId],
-            HiveFamily.Deadhive,
-            HiveCaste.Worker,
-            SuppressInCreation: true,
-            Hive: HiveId.Deadhive),
-        new(
-            VanillaDeadhiveSoldierId,
-            DeadhiveSoldierId,
-            [DeadhiveSoldierId],
-            HiveFamily.Deadhive,
-            HiveCaste.Soldier,
-            SuppressInCreation: true,
-            Hive: HiveId.Deadhive),
-        new(
-            VanillaDeadhivePrinceId,
-            DeadhivePrinceId,
-            [DeadhivePrinceId],
-            HiveFamily.Deadhive,
-            HiveCaste.Prince,
-            SuppressInCreation: true,
-            Hive: HiveId.Deadhive),
 
         // Unlocked Subraces competing playable Queen.
         new(
@@ -167,32 +129,6 @@ public static class HiverRaceRegistry
             [DeadhiveQueenId],
             HiveFamily.Deadhive,
             HiveCaste.Queen,
-            SuppressInCreation: true,
-            Hive: HiveId.Deadhive),
-
-        // Hives Expanded distinct giant Praetorian castes.
-        new(
-            HivesExpandedWesternPraetorianId,
-            WesternPraetorianId,
-            [WesternPraetorianId],
-            HiveFamily.Western,
-            HiveCaste.Praetorian,
-            SuppressInCreation: true,
-            Hive: HiveId.Western),
-        new(
-            HivesExpandedSouthernPraetorianId,
-            SouthernPraetorianId,
-            [SouthernPraetorianId],
-            HiveFamily.Southern,
-            HiveCaste.Praetorian,
-            SuppressInCreation: true,
-            Hive: HiveId.Southern),
-        new(
-            HivesExpandedDeadhivePraetorianId,
-            DeadhivePraetorianId,
-            [DeadhivePraetorianId],
-            HiveFamily.Deadhive,
-            HiveCaste.Praetorian,
             SuppressInCreation: true,
             Hive: HiveId.Deadhive),
     ];
@@ -277,6 +213,9 @@ public static class HiverRaceRegistry
         if (!TryGetMapping(database, raceId, out var mapping) || !mapping.SuppressInCreation)
             return false;
 
+        if (string.Equals(mapping.SwapTargetId, raceId, StringComparison.Ordinal))
+            return false;
+
         return database.Find(mapping.SwapTargetId) is { Type: FcsRecordType.Race };
     }
 
@@ -293,8 +232,8 @@ public static class HiverRaceRegistry
         if (s_builtInPlayablePraetorianIds.Contains(raceId))
             return true;
 
-        if (database is not null && HiveLineageRegistry.ForDatabase(database).IsPlayablePraetorian(raceId))
-            return true;
+        if (database is not null)
+            return HiveLineageRegistry.ForDatabase(database).IsPlayablePraetorian(raceId);
 
         return HiveLineageRegistry.Active.IsPlayablePraetorian(raceId);
     }
@@ -309,14 +248,20 @@ public static class HiverRaceRegistry
 
         void AddMapping(HiverRaceMapping mapping)
         {
-            if (session.Data.Find(mapping.SourceRaceId) is not { Type: FcsRecordType.Race })
+            if (session.Data.Find(mapping.SourceRaceId) is not { Type: FcsRecordType.Race } sourceRace
+                || !CompatEditSession.IsRealRecord(sourceRace))
+            {
                 return;
+            }
 
             List<string> activeTargets = map.TryGetValue(mapping.SourceRaceId, out var existing)
                 ? [.. existing]
                 : [];
             foreach (string targetId in mapping.DerivedPlayableIds)
             {
+                if (string.Equals(targetId, mapping.SourceRaceId, StringComparison.Ordinal))
+                    continue;
+
                 if (session.HasRace(targetId) && !activeTargets.Contains(targetId, StringComparer.Ordinal))
                     activeTargets.Add(targetId);
             }
@@ -348,15 +293,19 @@ public static class HiverRaceRegistry
 
         void BindTemplate(string templateRaceId, HiveCaste caste)
         {
-            var targets = session.Lineages.GetClonedPlayableIdsByCaste(caste)
-                .Where(session.HasRace)
+            var targets = session.Lineages.GetPlayableIdsByCaste(caste)
+                .Where(id => !string.Equals(id, templateRaceId, StringComparison.Ordinal) && session.HasRace(id))
                 .ToList();
             if (targets.Count > 0)
                 map[templateRaceId] = targets;
         }
 
         BindTemplate(HiveLineageRegistry.VanillaHiveWorkerId, HiveCaste.Worker);
-        BindTemplate(HiveLineageRegistry.VanillaHiveSoldierId, HiveCaste.Soldier);
+        var soldierAndPraetorianTargets = session.Lineages.GetAllPlayableSoldierAndPraetorianIds()
+            .Where(id => !string.Equals(id, HiveLineageRegistry.VanillaHiveSoldierId, StringComparison.Ordinal) && session.HasRace(id))
+            .ToList();
+        if (soldierAndPraetorianTargets.Count > 0)
+            map[HiveLineageRegistry.VanillaHiveSoldierId] = soldierAndPraetorianTargets;
         BindTemplate(HiveLineageRegistry.VanillaHivePrinceId, HiveCaste.Prince);
         BindTemplate(VanillaHiveQueenId, HiveCaste.Queen);
         BindTemplate(HivesExpandedWesternPraetorianId, HiveCaste.Praetorian);

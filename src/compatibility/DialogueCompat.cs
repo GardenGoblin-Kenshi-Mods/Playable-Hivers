@@ -25,6 +25,8 @@ static class DialogueCompat
     const string WesternRoboticsSeeSameRaceCondId = "96260-__Southern hive.mod";
     const string WesternRoboticsTalkSameRaceCondId = "96272-__Southern hive.mod";
     const string RejectOtherHivesConditionId = "50-PlayableHivers.mod";
+    public const string TargetIsHiveQueenConditionId = "230-PlayableHivers.mod";
+    const string QueenRetextureQueenieLineId = "4999116-QueenRetexture.mod";
     const string GenericHiveRecruitDialogueId = "79-PlayableHivers.mod";
     const string DeadhiveRecruitDialogueId = "61-PlayableHivers.mod";
     const string DeadhiveDialoguePackageId = "42043-rebirth.mod";
@@ -116,24 +118,130 @@ static class DialogueCompat
             WesternRoboticsTradeSameRaceGateId);
 
         // Gate vanilla Western Hive shopkeeper rejection lines (plus Radiant Primordial's custom Western
-        // rejections and UWE's expanded Hive trader rejections when enabled) with condition 50-PlayableHivers.mod
-        // (DC 400000 == 1) so every Hive obeys its live "Western Hivers trade with this Hive" setting.
+        // rejections, UWE's expanded Hive trader rejections/welcome line when enabled, and QueenRetexture's
+        // "QUEENIE!" greeting for Queen caste only) with condition 50-PlayableHivers.mod (DC 400000) and
+        // 230-PlayableHivers.mod (DC 400002) so every Hive obeys its live "Western Hivers trade with this Hive" setting.
         int gatedVanillaRejects = GateVanillaWesternShopRejectLines(session);
-        int gatedCompatRejects = GateCompatHiveShopRejectLines(session);
+        int gatedCompatRejects = GateCompatHiveShopRejectLines(session, activeExternalRaces);
+        int gatedQueenGreetings = GateQueenRetextureShopGreeting(session);
 
         // Attach generic Hive recruitment dialogue (79-PlayableHivers.mod) to eligible non-Deadhive mapped Hive NPC packages.
         int attachedPackages = AttachGenericHiveRecruitment(session);
 
-        if (updatedLines > 0 || addedRefs > 0 || fixedRoboticsGate || gatedVanillaRejects > 0 || gatedCompatRejects > 0 || attachedPackages > 0)
+        // Mirror Deadhive Queen (41) and Deadhive Praetorian (1535116) into any loaded competing Deadhive RaceGroup
+        // (pru.mod, UnlockedSubraces, UHM, UWE, Playable Praetorian Unlocker) so DC_IS_SAME_RACE_AS_ME resolves identically
+        // regardless of load order.
+        int syncedDeadhiveGroups = SyncDeadhiveRaceGroupParity(session);
+
+        if (updatedLines > 0 || addedRefs > 0 || fixedRoboticsGate || gatedVanillaRejects > 0 || gatedCompatRejects > 0 || gatedQueenGreetings > 0 || attachedPackages > 0 || syncedDeadhiveGroups > 0)
         {
             session.Log(FormattableString.Invariant(
-                $"compat dialogue: extended {updatedLines} DialogueLine(s) (+{addedRefs} race ref(s)), fixedRoboticsGate={fixedRoboticsGate}, gatedWesternRejects={gatedVanillaRejects}, gatedCompatRejects={gatedCompatRejects}, attachedRecruitPackages={attachedPackages}"));
+                $"compat dialogue: extended {updatedLines} DialogueLine(s) (+{addedRefs} race ref(s)), fixedRoboticsGate={fixedRoboticsGate}, gatedWesternRejects={gatedVanillaRejects}, gatedCompatRejects={gatedCompatRejects}, gatedQueenGreetings={gatedQueenGreetings}, attachedRecruitPackages={attachedPackages}, deadhiveGroupParity={syncedDeadhiveGroups}"));
         }
 
         return updatedLines;
     }
 
-    static int GateCompatHiveShopRejectLines(CompatEditSession session)
+    static int SyncDeadhiveRaceGroupParity(CompatEditSession session)
+    {
+        bool useUweHooks = session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.UseUweTradeAndFactionHooks),
+            defaultValue: true);
+
+        var suppressedDeadhiveGroups = new List<string>
+        {
+            PlayableRacesUnlocked.DeadhiveGroupId,
+            UnlockedSubraces.DeadhiveGroupId,
+            QueenRetexture.DeadhiveGroupId,
+            HiveLineageRegistry.UhmDeadhiveGroupId,
+            HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId,
+        };
+        if (useUweHooks)
+        {
+            suppressedDeadhiveGroups.Add(HiveLineageRegistry.UweDeadhiveGroupId);
+        }
+
+        string[] deadhiveRaces =
+        [
+            HiverRaceRegistry.DeadhiveWorkerId,
+            HiverRaceRegistry.DeadhiveSoldierId,
+            HiverRaceRegistry.DeadhivePrinceId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            HiverRaceRegistry.DeadhivePraetorianId,
+        ];
+
+        int edits = 0;
+        foreach (string groupId in suppressedDeadhiveGroups)
+        {
+            if (session.Data.Find(groupId) is not { Type: FcsRecordType.RaceGroup })
+                continue;
+
+            foreach (string raceId in deadhiveRaces)
+            {
+                if (!session.HasRace(raceId))
+                    continue;
+
+                if (session.TryAppendReference(groupId, "races", raceId))
+                    edits++;
+            }
+        }
+
+        // When UseUweTradeAndFactionHooks is Off, strip Deadhive races out of UWE's suppressed Deadhive
+        // group (5022194) rather than appending Deadhive Queen onto it, so a late-loaded UWE cannot
+        // steal DialogueDatabase.RaceGroupOf() for Worker/Soldier/Prince away from 44-PlayableHivers.mod.
+        if (!useUweHooks
+            && session.Data.Find(HiveLineageRegistry.UweDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup })
+        {
+            foreach (string raceId in deadhiveRaces)
+            {
+                if (session.TryRemoveReference(HiveLineageRegistry.UweDeadhiveGroupId, "races", raceId))
+                    edits++;
+            }
+        }
+
+        // Remove Western & Southern Praetorians from Playable Hive Praetorian Race for Hives Expanded's
+        // suppressed group (1535100) so it never steals DC_IS_SAME_RACE_AS_ME RaceGroupOf() away from
+        // Western Hive (42901-rebirth.mod) or Southern Hive (1533856-rebirth.mod).
+        if (session.Data.Find(HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup })
+        {
+            foreach (string nonDeadhivePraeId in new[]
+            {
+                HiverRaceRegistry.WesternPraetorianId,
+                HiverRaceRegistry.SouthernPraetorianId,
+            })
+            {
+                if (session.TryRemoveReference(HiveLineageRegistry.PlayablePraetorianModDeadhiveGroupId, "races", nonDeadhivePraeId))
+                    edits++;
+            }
+        }
+
+        // Also ensure late-loaded mods cannot leave Southern/Deadhive races inside vanilla Western group 42901-rebirth.mod.
+        const string WesternHiveGroupId = "42901-rebirth.mod";
+        if (session.Data.Find(WesternHiveGroupId) is { Type: FcsRecordType.RaceGroup })
+        {
+            foreach (string nonWesternId in new[]
+            {
+                HiverRaceRegistry.SouthernWorkerId,
+                HiverRaceRegistry.SouthernSoldierId,
+                HiverRaceRegistry.SouthernPrinceId,
+                HiverRaceRegistry.SouthernQueenId,
+                HiverRaceRegistry.SouthernPraetorianId,
+                HiverRaceRegistry.DeadhiveWorkerId,
+                HiverRaceRegistry.DeadhiveSoldierId,
+                HiverRaceRegistry.DeadhivePrinceId,
+                HiverRaceRegistry.DeadhiveQueenId,
+                HiverRaceRegistry.DeadhivePraetorianId,
+            })
+            {
+                if (session.TryRemoveReference(WesternHiveGroupId, "races", nonWesternId))
+                    edits++;
+            }
+        }
+
+        return edits;
+    }
+
+    static int GateCompatHiveShopRejectLines(CompatEditSession session, IReadOnlyList<string> activeExternalRaces)
     {
         if (session.Data.Find(RejectOtherHivesConditionId) is null)
             return 0;
@@ -150,21 +258,68 @@ static class DialogueCompat
             }
         }
 
-        // UWE expanded Hive traders, bars, animal boss, and bribe traders (gated when UseUweTradeAndFactionHooks is On).
+        // UWE expanded Hive traders, bars, animal boss, bribe traders, and welcome line (gated when UseUweTradeAndFactionHooks is On).
         if (session.Lineages.HasUniversalWastelandExpansion
             && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweTradeAndFactionHooks), defaultValue: true))
         {
             foreach (string lineId in UniversalWastelandExpansionCompat.UweHiveShopRejectLineIds)
             {
-                if (session.Data.Find(lineId) is { Type: FcsRecordType.DialogueLine }
-                    && session.TryAppendReference(lineId, "conditions", RejectOtherHivesConditionId, value0: 1))
-                {
+                if (session.Data.Find(lineId) is not { Type: FcsRecordType.DialogueLine })
+                    continue;
+
+                if (session.TryAppendReference(lineId, "conditions", RejectOtherHivesConditionId, value0: 1))
                     gated++;
+
+                foreach (string externalRaceId in activeExternalRaces)
+                {
+                    if (session.TryAppendReference(lineId, "target race", externalRaceId))
+                        gated++;
                 }
+            }
+
+            if (session.Data.Find(UniversalWastelandExpansionCompat.UweHiveShopWelcomeLineId) is { Type: FcsRecordType.DialogueLine }
+                && session.TryAppendReference(UniversalWastelandExpansionCompat.UweHiveShopWelcomeLineId, "conditions", RejectOtherHivesConditionId, value0: 0))
+            {
+                gated++;
             }
         }
 
         return gated;
+    }
+
+    static int GateQueenRetextureShopGreeting(CompatEditSession session)
+    {
+        if (session.Data.Find(QueenRetextureQueenieLineId) is not { Type: FcsRecordType.DialogueLine })
+            return 0;
+
+        if (session.Data.Find(TargetIsHiveQueenConditionId) is null)
+        {
+            var cond = session.AddRecord(TargetIsHiveQueenConditionId, FcsRecordType.DialogAction, "Target is Hive Queen");
+            cond.Ints["condition name"] = HiveDialogueConditions.TargetIsHiveQueenCode;
+            cond.Ints["compare by"] = 0;
+            cond.Ints["who"] = 1;
+        }
+
+        int edits = 0;
+        if (session.TryAppendReference(QueenRetextureQueenieLineId, "conditions", TargetIsHiveQueenConditionId, value0: 1))
+            edits++;
+
+        if (session.Data.Find(RejectOtherHivesConditionId) is not null
+            && session.TryAppendReference(QueenRetextureQueenieLineId, "conditions", RejectOtherHivesConditionId, value0: 0))
+        {
+            edits++;
+        }
+
+        foreach (string queenId in session.Lineages.GetPlayableIdsByCaste(HiveCaste.Queen))
+        {
+            if (session.HasRace(queenId)
+                && session.TryAppendReference(QueenRetextureQueenieLineId, "target race", queenId))
+            {
+                edits++;
+            }
+        }
+
+        return edits;
     }
 
     static int GateVanillaWesternShopRejectLines(CompatEditSession session)
@@ -261,17 +416,78 @@ static class DialogueCompat
                 || shopSquadCharIds.Contains(character.StringId)
                 || character.GetInt("NPC class", 0) is (int)FundamentalType.Trader or (int)FundamentalType.Diplomat;
 
+            // Explicit character faction takes precedence; if empty, fall back to squad-template factions so
+            // non-Hive bandit/guard squads that happen to use Hiver races are never treated as Hive NPCs,
+            // and faction-defined Hive NPCs (e.g. hivelife.mod Ashland/Swampland/Sandstorm) inherit race affiliation.
+            var effectiveFactionIds = new List<string>();
+            var factionRefs = character.GetReferences("faction");
+            if (factionRefs.Count > 0)
+            {
+                foreach (var factionRef in factionRefs)
+                {
+                    if (!string.IsNullOrEmpty(factionRef.TargetStringId))
+                        effectiveFactionIds.Add(factionRef.TargetStringId);
+                }
+            }
+            else if (squadFactionsByChar.TryGetValue(character.StringId, out var squadFactions) && squadFactions.Count > 0)
+            {
+                effectiveFactionIds.AddRange(squadFactions);
+            }
+
+            bool hasExplicitNonHiveFaction = false;
+            if (effectiveFactionIds.Count > 0)
+            {
+                bool anyHiveFaction = false;
+                foreach (string factionId in effectiveFactionIds)
+                {
+                    if (session.Lineages.TryGetFactionHive(factionId, out _))
+                    {
+                        anyHiveFaction = true;
+                        break;
+                    }
+                }
+
+                if (!anyHiveFaction)
+                    hasExplicitNonHiveFaction = true;
+            }
+
+            // Standardize race affiliation resolution: explicit character Ref[race] first; when omitted,
+            // fall back to effective faction Ref[races] and registered Hive faction affiliation.
+            var resolvedRaceIds = new List<string>();
+            var raceRefs = character.GetReferences("race");
+            if (raceRefs.Count > 0)
+            {
+                foreach (var raceRef in raceRefs)
+                {
+                    if (!string.IsNullOrEmpty(raceRef.TargetStringId))
+                        resolvedRaceIds.Add(raceRef.TargetStringId);
+                }
+            }
+            else if (!hasExplicitNonHiveFaction && effectiveFactionIds.Count > 0)
+            {
+                foreach (string factionId in effectiveFactionIds)
+                {
+                    if (session.Data.Find(factionId) is { Type: FcsRecordType.Faction } faction)
+                    {
+                        foreach (var factionRaceRef in faction.GetReferences("races"))
+                        {
+                            if (!string.IsNullOrEmpty(factionRaceRef.TargetStringId))
+                                resolvedRaceIds.Add(factionRaceRef.TargetStringId);
+                        }
+                    }
+                }
+            }
+
             bool hasMappedNonDeadhiveRace = false;
             bool hasFactionedHiveRace = false;
             bool hasOnlySameMappedNonDeadhiveRace = false;
             HiveId? singleHive = null;
-            var raceRefs = character.GetReferences("race");
-            if (raceRefs.Count > 0)
+            if (resolvedRaceIds.Count > 0)
             {
                 bool allSameNonDeadhive = true;
-                foreach (var raceRef in raceRefs)
+                foreach (string raceId in resolvedRaceIds)
                 {
-                    if (session.Lineages.TryGetNpcHive(raceRef.TargetStringId, out var hive) && hive != HiveId.Deadhive)
+                    if (session.Lineages.TryGetNpcHive(raceId, out var hive) && hive != HiveId.Deadhive)
                     {
                         hasMappedNonDeadhiveRace = true;
                         if (session.Lineages.HasRegisteredFactions(hive))
@@ -290,40 +506,27 @@ static class DialogueCompat
 
                 hasOnlySameMappedNonDeadhiveRace = hasMappedNonDeadhiveRace && allSameNonDeadhive;
             }
-
-            // Explicit character faction takes precedence; if empty, fall back to squad-template factions so
-            // non-Hive bandit/guard squads that happen to use Hiver races are never treated as Hive NPCs.
-            bool hasExplicitNonHiveFaction = false;
-            var factionRefs = character.GetReferences("faction");
-            if (factionRefs.Count > 0)
+            else if (!hasExplicitNonHiveFaction && effectiveFactionIds.Count > 0)
             {
-                bool anyHiveFaction = false;
-                foreach (var factionRef in factionRefs)
+                bool allSameNonDeadhive = true;
+                foreach (string factionId in effectiveFactionIds)
                 {
-                    if (session.Lineages.TryGetFactionHive(factionRef.TargetStringId, out _))
+                    if (session.Lineages.TryGetFactionHive(factionId, out var hive) && hive != HiveId.Deadhive)
                     {
-                        anyHiveFaction = true;
-                        break;
+                        hasMappedNonDeadhiveRace = true;
+                        hasFactionedHiveRace = true;
+                        if (singleHive is null)
+                            singleHive = hive;
+                        else if (singleHive.Value != hive)
+                            allSameNonDeadhive = false;
+                    }
+                    else
+                    {
+                        allSameNonDeadhive = false;
                     }
                 }
 
-                if (!anyHiveFaction)
-                    hasExplicitNonHiveFaction = true;
-            }
-            else if (squadFactionsByChar.TryGetValue(character.StringId, out var squadFactions) && squadFactions.Count > 0)
-            {
-                bool anyHiveSquadFaction = false;
-                foreach (string factionId in squadFactions)
-                {
-                    if (session.Lineages.TryGetFactionHive(factionId, out _))
-                    {
-                        anyHiveSquadFaction = true;
-                        break;
-                    }
-                }
-
-                if (!anyHiveSquadFaction)
-                    hasExplicitNonHiveFaction = true;
+                hasOnlySameMappedNonDeadhiveRace = hasMappedNonDeadhiveRace && allSameNonDeadhive;
             }
 
             foreach (var pkgRef in pkgRefs)

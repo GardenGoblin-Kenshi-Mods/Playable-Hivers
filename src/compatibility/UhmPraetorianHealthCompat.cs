@@ -24,6 +24,7 @@ static class UhmPraetorianHealthCompat
     const string RightLegPartId = "31-gamedata.quack";
 
     const int UhmNerfedHeadThreshold = 400;
+    const string UhmNorthernTitanId = "22-Ultimate Hive Mod.mod";
 
     readonly record struct AnatomyProfile(int Head, int Chest, int Stomach, int Arms, int Legs);
 
@@ -32,6 +33,7 @@ static class UhmPraetorianHealthCompat
     static readonly AnatomyProfile UhmDark = new(Head: 350, Chest: 300, Stomach: 300, Arms: 300, Legs: 300);
 
     static readonly AnatomyProfile FullStandard = new(Head: 600, Chest: 400, Stomach: 350, Arms: 200, Legs: 350);
+    static readonly AnatomyProfile FullUweSouthern = new(Head: 650, Chest: 450, Stomach: 400, Arms: 250, Legs: 400);
     static readonly AnatomyProfile FullDeadhive = new(Head: 400, Chest: 300, Stomach: 250, Arms: 150, Legs: 250);
     static readonly AnatomyProfile FullDark = new(Head: 500, Chest: 400, Stomach: 350, Arms: 300, Legs: 200);
 
@@ -49,44 +51,49 @@ static class UhmPraetorianHealthCompat
             nameof(HiveSettings.UseUhmPraetorianHealth),
             defaultValue: true);
 
+        bool useUweRebalance = UniversalWastelandExpansionCompat.IsPresent(session.Data)
+            && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweHiveRebalance), defaultValue: true);
+
         int normalized = 0;
         foreach (string raceId in session.Lineages.GetAllPlayablePraetorianIds())
         {
             if (!session.HasRace(raceId))
                 continue;
 
-            var record = session.GetOrEdit(raceId);
-            if (!TryGetMutableAnatomy(session, raceId, record, out var anatomy) || anatomy.Count == 0)
+            // Preserve UHM's own Northern Hive Titan (22-Ultimate Hive Mod.mod, native flat 275 HP self-healing)
+            // in both On and Off states so Playable Hivers never mutates UHM's authored Titan balance.
+            if (string.Equals(raceId, UhmNorthernTitanId, StringComparison.Ordinal))
                 continue;
 
             session.Lineages.TryGetPlayableHive(raceId, out var hive);
 
-            if (useUhmHealth)
+            if (!useUhmHealth)
             {
-                var target = hive switch
+                int currentHead = ReadEffectiveHeadHp(session, raceId);
+                if (currentHead <= 0 || currentHead >= UhmNerfedHeadThreshold)
+                    continue;
+            }
+
+            var record = session.GetOrEdit(raceId);
+            if (!CompatRaceMechanics.TryGetMutableAnatomy(session, raceId, record, out var anatomy) || anatomy.Count == 0)
+                continue;
+
+            var target = useUhmHealth
+                ? hive switch
                 {
                     HiveId.Deadhive => UhmDeadhive,
                     HiveId.Dark => UhmDark,
                     _ => UhmStandard,
-                };
-                if (ApplyAnatomy(anatomy, target))
-                    normalized++;
-            }
-            else
-            {
-                int currentHead = ReadHeadHp(anatomy);
-                if (currentHead <= 0 || currentHead >= UhmNerfedHeadThreshold)
-                    continue;
-
-                var target = hive switch
+                }
+                : hive switch
                 {
                     HiveId.Deadhive => FullDeadhive,
                     HiveId.Dark => FullDark,
+                    HiveId.Southern when useUweRebalance && string.Equals(raceId, HiverRaceRegistry.SouthernPraetorianId, StringComparison.Ordinal) => FullUweSouthern,
                     _ => FullStandard,
                 };
-                if (ApplyAnatomy(anatomy, target))
-                    normalized++;
-            }
+            if (ApplyAnatomy(anatomy, target))
+                normalized++;
         }
 
         session.Log(FormattableString.Invariant(
@@ -94,31 +101,24 @@ static class UhmPraetorianHealthCompat
         return normalized;
     }
 
-    static bool TryGetMutableAnatomy(
-        CompatEditSession session,
-        string raceId,
-        FcsRecord record,
-        out List<FcsReference> anatomy)
+    static int ReadEffectiveHeadHp(CompatEditSession session, string raceId)
     {
-        if (record.References.TryGetValue("combat anatomy", out var existing))
+        if (session.PendingEdits.TryGetValue(raceId, out var pending)
+            && pending.References.TryGetValue("combat anatomy", out var pendingAnatomy))
         {
-            anatomy = existing;
-            return true;
+            return ReadHeadHp(pendingAnatomy);
         }
 
-        if (session.Data.Find(raceId) is { Type: FcsRecordType.Race } merged)
+        if (session.Data.Find(raceId) is { Type: FcsRecordType.Race } existing)
         {
-            var refs = merged.GetReferences("combat anatomy");
-            if (refs.Count > 0)
+            foreach (var entry in existing.GetReferences("combat anatomy"))
             {
-                anatomy = [.. refs.Select(r => new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2))];
-                record.References["combat anatomy"] = anatomy;
-                return true;
+                if (string.Equals(entry.TargetStringId, HeadPartId, StringComparison.Ordinal))
+                    return entry.Values.Value1;
             }
         }
 
-        anatomy = [];
-        return false;
+        return 0;
     }
 
     static int ReadHeadHp(List<FcsReference> anatomy)

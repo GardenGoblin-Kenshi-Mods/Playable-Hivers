@@ -18,8 +18,8 @@ All Veil Hive visuals, castes, stats, starts, and Praetorian assets belong to th
 
 | Caste | Source Mod | Notes |
 | --- | --- | --- |
-| **Veil Worker, Soldier, Prince, Queen** | `Veil_Hive.mod` | All four castes (including a built-in organic Queen) clone automatically. |
-| **Veil Hive Praetorian** | `Veil_Hive_Praetorian.mod` | Cloned as a playable & birthable giant Praetorian when the companion patch is loaded. |
+| **Veil Worker, Soldier, Prince, Queen** | `Veil_Hive.mod` | All four castes (including a built-in Queen) activate directly in-place. |
+| **Veil Hive Praetorian** | `Veil_Hive_Praetorian.mod` | Activated directly as a playable & birthable giant Praetorian when the companion patch is loaded. |
 
 ## Signature traits & gameplay feel
 
@@ -29,11 +29,12 @@ All Veil Hive visuals, castes, stats, starts, and Praetorian assets belong to th
 
 ### Added & integrated by Playable Hivers
 
-- **Organic Queen birthing:** Veil Hive Queens gain full hold-right-click **Give birth** support for Veil Workers, Soldiers, Princes, Queens, and (when `Veil_Hive_Praetorian.mod` is loaded) giant Veil Praetorians.
-- **Cross-mod gear, dialogue & Hiver baseline:** Automatic vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE` armor compatibility, `/RACENAME/` dialogue recognition, Exile start selection, live Acid immunity, and raw foods diet.
+- **Queen birthing:** Veil Hive Queens gain full hold-right-click **Give birth** support for Veil Workers, Soldiers, Princes, Queens, and (when `Veil_Hive_Praetorian.mod` is loaded) giant Veil Praetorians (synthesizing newborn birth templates `145`–`149-PlayableHivers.mod`). By default (**Races → Organic Queens = Off**), Playable Hivers preserves Veil Queen's mod-authored physiology while ensuring `hunger rate > 0` and a `60/90` movement speed floor; turning **Races → Organic Queens** **On** converts her to organic (`is robot = false`).
+- **Cross-mod gear, dialogue, live diet/Acid & UWE harmonization:** Automatic vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE` armor compatibility, default-On external harmonization when UWE is loaded (`Extend UWE universal mechanics to external Hive mods`), `/RACENAME/` dialogue recognition, Exile start selection, and live player-only `ModifierTable` controls for **`Veil Hive → Acid immunity`** and **`Consume all raw foods (meat, teeth, fish)`**.
 - **Standardized Veil Hive settings:** Collapsible **Veil Hive** SubGroup with **`Enable Veil Hive compatibility`** (`On`, Restart) and standard external Hive defaults ([Per-Hive Settings](../../settings/reference.md#per-hive-settings)).
 
 ## Notes
 
-- `Veil_Hive.mod` does not define a separate wild NPC Hive faction in Playable Hivers' lineage registry, so **Hive Factions → NPC Hives recognize matching player Hivers** applies only to Hives that ship NPC factions.
+- Because `Veil_Hive.mod` does not define a separate wild NPC Hive faction, **Hive Factions → NPC Hives recognize matching player Hivers** falls back to matching NPC Veil Hive race IDs **only on factionless NPCs** (never on explicit non-Hive factions such as United Cities, Bandits, Slavers, or Tech Hunters).
+- **Companion-patch requirement:** `Veil_Hive_Praetorian.mod` requires `Veil_Hive.mod` to be loaded; if loaded alone without base Veil Hive castes, Playable Hivers skips registering it cleanly.
 - **Safe mid-save removal:** See [Save Safety](../save-safety.md).

@@ -20,10 +20,3 @@
 
 * harden faction recognition, external mod isolation, helmet rules, and pre-release docs/locales ([98c080d](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/commit/98c080dcf22d0d0a79f4e1ecc2addb4373539a73))
 * randomize feeding audio, silence downed victims, harden Hive trade/recruitment, and drop unused race AI goal ([b694099](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/commit/b694099a81e6ebaed69366ad552a41e2a78de8ef))
-
-## Changelog
-
-All notable changes to **Playable Hivers** will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).

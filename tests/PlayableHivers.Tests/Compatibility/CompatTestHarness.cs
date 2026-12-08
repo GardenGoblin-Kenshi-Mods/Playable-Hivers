@@ -1,4 +1,6 @@
-using Meitou.Content;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using PlayableHivers.Compatibility;
@@ -42,7 +44,7 @@ internal sealed class CompatTestHarness : IDisposable
     public const string DeadhiveLine1Id = "42020-rebirth.mod";
     public const string DeadhiveLine2Id = "47089-rebirth.mod";
     public const string DeadhiveLine3Id = "47084-rebirth.mod";
-    public const string WesternShopRejectLineId = "43329-rebirth.mod";
+    public const string WesternShopRejectLineId = "43366-rebirth.mod";
 
     public const string HiveExileStartId = "1533657-rebirth.mod";
     public const string ThirdPartyStartId = "9001-thirdparty.mod";
@@ -69,38 +71,46 @@ internal sealed class CompatTestHarness : IDisposable
         return GameDatabase.Load(order);
     }
 
+    public static CompatEditSession CreateSession(GameDatabase db, IReadOnlyDictionary<string, bool>? userSettings = null)
+    {
+        var edits = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        var added = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        var queue = new List<FcsRecord>();
+        return new CompatEditSession(
+            "playable-hivers",
+            db,
+            id => QueueEdit(db, edits, queue, id),
+            (id, type, name) => QueueAdd(db, added, queue, id, type, name),
+            _ => { },
+            _ => { },
+            edits,
+            UserSettingsSnapshot.FromDictionary(userSettings),
+            baseGameData: null);
+    }
+
     public static CompatRunResult RunDataPhase(
         GameDatabase db,
-        bool allowRawMeatDiet = true,
+        bool? allowRawMeatDiet = null,
         bool? unlockedSubracesRoboticQueen = null,
-        bool? applyJustAHiverModUnlocks = null,
         IReadOnlyDictionary<HiveId, bool>? externalHiveEnables = null,
-        bool? applyPraetorianFixShirtUnlocks = null,
         bool? useUhmPraetorianHealth = null,
         IReadOnlyDictionary<string, bool>? userSettings = null,
-        GameDatabase? cleanBase = null)
+        GameDatabase? cleanBase = null,
+        string modFileName = "PlayableHivers.mod")
     {
         var snapshot = UserSettingsSnapshot.FromDictionary(userSettings);
         var logs = new List<string>();
         var errors = new List<string>();
         var allEdits = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
         var allAdded = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        int issuesBefore = db.Issues.Count;
 
-        // Pass 1: EditData (producer pass) + deterministic commit, mirroring Meitou's ModHost.
+        // Pass 1: EditData (producer pass) + ModHost-faithful validation & commit in exact queue order.
         var edits1 = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
         var added1 = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
-        FcsRecord Edit1(string stringId) => QueueEdit(db, edits1, stringId);
-        FcsRecord Add1(string stringId, FcsRecordType type, string name) => QueueAdd(added1, stringId, type, name);
-
-        if (db.Find(HiverRaceRegistry.WesternQueenId) is not null && (cleanBase ?? db).Find(VanillaHiveWorkerId) is not null)
-        {
-            HiverRaceData.PopulateFromSource(
-                cleanBase ?? db,
-                Edit1,
-                logs.Add,
-                allowRawMeatDiet,
-                cleanBase is not null ? "vanilla base game" : "merged data");
-        }
+        var queue1 = new List<FcsRecord>();
+        FcsRecord Edit1(string stringId) => QueueEdit(db, edits1, queue1, stringId);
+        FcsRecord Add1(string stringId, FcsRecordType type, string name) => QueueAdd(db, added1, queue1, stringId, type, name);
 
         var session1 = new CompatEditSession(
             "playable-hivers",
@@ -110,24 +120,34 @@ internal sealed class CompatTestHarness : IDisposable
             logs.Add,
             errors.Add,
             edits1,
-            snapshot);
+            snapshot,
+            cleanBase);
+
+        if (db.Find(HiverRaceRegistry.WesternQueenId) is not null && (cleanBase ?? db).Find(VanillaHiveWorkerId) is not null)
+        {
+            HiverRaceData.PopulateFromSource(
+                cleanBase ?? db,
+                session1,
+                cleanBase is not null ? "vanilla base game" : "merged data");
+        }
 
         PlayableHiversMod.RunEditDataPasses(
             session1,
             allowRawMeatDietOverride: allowRawMeatDiet,
             unlockedSubracesRoboticQueen: unlockedSubracesRoboticQueen,
-            applyJustAHiverModUnlocks: applyJustAHiverModUnlocks,
             externalHiveEnables: externalHiveEnables,
-            applyPraetorianFixShirtUnlocks: applyPraetorianFixShirtUnlocks,
             useUhmPraetorianHealth: useUhmPraetorianHealth);
 
-        CommitPass(db, added1, edits1, allAdded, allEdits);
+        bool pass1Applied = CommitPass(db, queue1, added1, edits1, allAdded, allEdits, modFileName, errors);
+        if (!pass1Applied)
+            return new CompatRunResult(logs, errors, allEdits, allAdded, db.Issues.Skip(issuesBefore).ToList());
 
-        // Pass 2: EditLateData (consumer/reconciliation pass on a fresh CompatEditSession) + deterministic commit.
+        // Pass 2: EditLateData (consumer/reconciliation pass on a fresh CompatEditSession) + commit.
         var edits2 = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
         var added2 = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
-        FcsRecord Edit2(string stringId) => QueueEdit(db, edits2, stringId);
-        FcsRecord Add2(string stringId, FcsRecordType type, string name) => QueueAdd(added2, stringId, type, name);
+        var queue2 = new List<FcsRecord>();
+        FcsRecord Edit2(string stringId) => QueueEdit(db, edits2, queue2, stringId);
+        FcsRecord Add2(string stringId, FcsRecordType type, string name) => QueueAdd(db, added2, queue2, stringId, type, name);
 
         var session2 = new CompatEditSession(
             "playable-hivers",
@@ -141,49 +161,162 @@ internal sealed class CompatTestHarness : IDisposable
 
         PlayableHiversMod.RunEditLateDataPasses(session2);
 
-        CommitPass(db, added2, edits2, allAdded, allEdits);
+        CommitPass(db, queue2, added2, edits2, allAdded, allEdits, modFileName, errors);
 
-        return new CompatRunResult(logs, errors, allEdits, allAdded);
+        var newIssues = db.Issues.Skip(issuesBefore).ToList();
+        return new CompatRunResult(logs, errors, allEdits, allAdded, newIssues);
     }
 
-    static FcsRecord QueueEdit(GameDatabase db, Dictionary<string, FcsRecord> edits, string stringId)
+    static FcsRecord QueueEdit(
+        GameDatabase db,
+        Dictionary<string, FcsRecord> edits,
+        List<FcsRecord> queue,
+        string stringId)
     {
         if (edits.TryGetValue(stringId, out var existing))
             return existing;
         var target = db.Find(stringId)
-            ?? throw new InvalidOperationException($"Record '{stringId}' not found for edit.");
-        var record = new FcsRecord { StringId = stringId, RecordType = target.Type, Name = target.Name };
+            ?? throw new ArgumentException($"no record {stringId} is loaded", nameof(stringId));
+        var record = new FcsRecord { StringId = stringId, RecordType = target.Type, Name = target.Name, Flags = 1 };
         edits[stringId] = record;
+        queue.Add(record);
         return record;
     }
 
-    static FcsRecord QueueAdd(Dictionary<string, FcsRecord> added, string stringId, FcsRecordType type, string name)
+    static FcsRecord QueueAdd(
+        GameDatabase db,
+        Dictionary<string, FcsRecord> added,
+        List<FcsRecord> queue,
+        string stringId,
+        FcsRecordType type,
+        string name)
     {
+        if (db.Find(stringId) is not null)
+            throw new ArgumentException($"record {stringId} is loaded already", nameof(stringId));
         if (added.TryGetValue(stringId, out var existing))
             return existing;
         var record = new FcsRecord { StringId = stringId, RecordType = type, Name = name };
         added[stringId] = record;
+        queue.Add(record);
         return record;
     }
 
-    static void CommitPass(
+    static bool CommitPass(
         GameDatabase db,
+        List<FcsRecord> queue,
         Dictionary<string, FcsRecord> added,
         Dictionary<string, FcsRecord> edits,
         Dictionary<string, FcsRecord> allAdded,
-        Dictionary<string, FcsRecord> allEdits)
+        Dictionary<string, FcsRecord> allEdits,
+        string modFileName,
+        List<string> errors)
     {
-        foreach (string id in added.Keys.OrderBy(static k => k, StringComparer.Ordinal))
+        if (queue.Count == 0)
+            return true;
+
+        // Mirror Meitou's ModDataChanges.Snapshot + ModDataChanges.Problem refusal gate before committing anything.
+        string? problem = ValidateChangesLikeModHost(queue);
+        if (problem is not null)
         {
-            db.Change(added[id], "playable-hivers");
-            allAdded[id] = added[id];
+            errors.Add($"ModHost data-phase refusal: {problem}");
+            return false;
         }
 
-        foreach (string id in edits.Keys.OrderBy(static k => k, StringComparer.Ordinal))
+        foreach (var record in queue)
+            db.Change(record, modFileName);
+
+        db.CodeEdits.Add(ComputeFingerprintLikeModHost("playable-hivers", queue));
+
+        foreach (var (id, rec) in added)
+            allAdded[id] = rec;
+        foreach (var (id, rec) in edits)
+            allEdits[id] = rec;
+        return true;
+    }
+
+    /// <summary>Mirrors <c>Meitou.Modding.ModDataChanges.Problem</c> so malformed changes fail loudly like production.</summary>
+    internal static string? ValidateChangesLikeModHost(IReadOnlyList<FcsRecord> changes)
+    {
+        for (int i = 0; i < changes.Count; i++)
         {
-            db.Change(edits[id], "playable-hivers");
-            allEdits[id] = edits[id];
+            var r = changes[i];
+            if (string.IsNullOrEmpty(r.StringId)) return $"change {i + 1}: no string id";
+            if (r.Name is null) return $"change {i + 1} ({r.StringId}): no name";
+            if (r.Strings.Any(v => v.Value is null)) return $"change {i + 1} ({r.StringId}): a string field without a value";
+            if (r.Filenames.Any(v => v.Value is null)) return $"change {i + 1} ({r.StringId}): a file field without a value";
+
+            foreach (var (list, refs) in r.References)
+            {
+                if (refs is null) return $"change {i + 1} ({r.StringId}): reference list '{list}' is null";
+                if (refs.Any(x => string.IsNullOrEmpty(x.TargetStringId)))
+                    return $"change {i + 1} ({r.StringId}): reference list '{list}' has an entry without a target";
+            }
+
+            foreach (var instance in r.Instances)
+            {
+                if (instance is null || string.IsNullOrEmpty(instance.Id) || instance.Target is null)
+                    return $"change {i + 1} ({r.StringId}): an instance without an id or target";
+                if (instance.States.Any(s => s is null))
+                    return $"change {i + 1} ({r.StringId}): instance '{instance.Id}' has a null state";
+            }
         }
+
+        return null;
+    }
+
+    static string ComputeFingerprintLikeModHost(string modId, IReadOnlyList<FcsRecord> changes)
+    {
+        static StringBuilder AppendText(StringBuilder sb, string value) =>
+            sb.Append(value.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(value);
+
+        static string FloatBits(params float[] values) =>
+            string.Join(',', values.Select(v => BitConverter.SingleToInt32Bits(v).ToString("x8", CultureInfo.InvariantCulture)));
+
+        var text = new StringBuilder();
+        foreach (var r in changes)
+        {
+            AppendText(text.Append('R'), r.StringId)
+                .Append(r.Type.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(r.Flags.ToString(CultureInfo.InvariantCulture)).Append(';');
+            if (!r.IsModified || r.IsRenamed)
+                AppendText(text.Append('N'), r.Name);
+            foreach (var (k, v) in r.Bools)
+                AppendText(text.Append('b'), k).Append(v ? "1;" : "0;");
+            foreach (var (k, v) in r.Ints)
+                AppendText(text.Append('i'), k).Append(v.ToString(CultureInfo.InvariantCulture)).Append(';');
+            foreach (var (k, v) in r.Floats)
+                AppendText(AppendText(text.Append('f'), k), FloatBits(v));
+            foreach (var (k, v) in r.Vector3S)
+                AppendText(AppendText(text.Append('v'), k), FloatBits(v.X, v.Y, v.Z));
+            foreach (var (k, v) in r.Vector4S)
+                AppendText(AppendText(text.Append('w'), k), FloatBits(v.X, v.Y, v.Z, v.W));
+            foreach (var (k, v) in r.Strings)
+                AppendText(AppendText(text.Append('s'), k), v);
+            foreach (var (k, v) in r.Filenames)
+                AppendText(AppendText(text.Append('p'), k), v);
+            foreach (var (list, refs) in r.References)
+            {
+                foreach (var x in refs)
+                {
+                    AppendText(AppendText(text.Append('r'), list), x.TargetStringId)
+                        .Append(x.Value0.ToString(CultureInfo.InvariantCulture)).Append(';')
+                        .Append(x.Value1.ToString(CultureInfo.InvariantCulture)).Append(';')
+                        .Append(x.Value2.ToString(CultureInfo.InvariantCulture)).Append(';');
+                }
+            }
+
+            foreach (var x in r.Instances)
+            {
+                var (p, q) = (x.Position, x.Rotation);
+                AppendText(AppendText(AppendText(text.Append('n'), x.Id), x.Target), FloatBits(p.X, p.Y, p.Z, q.X, q.Y, q.Z, q.W))
+                    .Append(x.States.Count.ToString(CultureInfo.InvariantCulture)).Append(';');
+                foreach (string state in x.States)
+                    AppendText(text, state);
+            }
+        }
+
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString()));
+        return $"data phase {modId} {Convert.ToHexString(hash)}";
     }
 
     public static FcsFile BuildVanillaBase()
@@ -197,18 +330,45 @@ internal sealed class CompatTestHarness : IDisposable
         mod.Records.Add(new FcsRecord { StringId = HealLegsGoalId, RecordType = FcsRecordType.AiTask, Name = "Heal my legs when crippled" });
 
         // Vanilla Western Hivers (playable)
-        mod.Records.Add(MakeRace(VanillaHiveWorkerId, "Hive Worker Drone", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(VanillaHiveSoldierId, "Hive Soldier Drone", playable: true, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false));
-        mod.Records.Add(MakeRace(VanillaHivePrinceId, "Hive Prince", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
+        var westWorker = MakeRace(VanillaHiveWorkerId, "Hive Worker Drone", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false);
+        westWorker.References["special food"] = [new FcsReference(HumanTeethId, 0, 0, 0), new FcsReference(FoulRawMeatId, 0, 0, 0), new FcsReference(RawMeatId, 0, 0, 0)];
+        mod.Records.Add(westWorker);
+
+        var westSoldier = MakeRace(VanillaHiveSoldierId, "Hive Soldier Drone", playable: true, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false);
+        westSoldier.Bools["no hats"] = true;
+        westSoldier.References["special food"] = [new FcsReference(FoulRawMeatId, 0, 0, 0), new FcsReference(RawMeatId, 0, 0, 0), new FcsReference(HumanTeethId, 0, 0, 0)];
+        mod.Records.Add(westSoldier);
+
+        var westPrince = MakeRace(VanillaHivePrinceId, "Hive Prince", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false);
+        westPrince.References["special food"] = [new FcsReference(RawMeatId, 0, 0, 0)];
+        mod.Records.Add(westPrince);
 
         // Vanilla NPC Hivers (non-playable)
-        mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaHiveQueenId, "Hive Queen", playable: false, weatherImmunity: 2, hungerRate: 0f, isRobot: true));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaSouthernWorkerId, "Hive Worker Drone South", playable: false, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaSouthernSoldierId, "Hive Soldier Drone South", playable: false, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaSouthernPrinceId, "Hive Prince South", playable: false, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
+        var vanillaQueen = MakeRace(HiverRaceRegistry.VanillaHiveQueenId, "Hive Queen", playable: false, weatherImmunity: 2, hungerRate: 0f, isRobot: true);
+        vanillaQueen.Bools["no hats"] = true;
+        mod.Records.Add(vanillaQueen);
+
+        var southWorker = MakeRace(HiverRaceRegistry.VanillaSouthernWorkerId, "Hive Worker Drone South", playable: false, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false);
+        southWorker.References["special food"] = [new FcsReference(FoulRawMeatId, 0, 0, 0), new FcsReference(RawMeatId, 0, 0, 0)];
+        mod.Records.Add(southWorker);
+
+        var southSoldier = MakeRace(HiverRaceRegistry.VanillaSouthernSoldierId, "Hive Soldier Drone South", playable: false, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false);
+        southSoldier.Bools["no hats"] = true;
+        southSoldier.References["special food"] = [new FcsReference(FoulRawMeatId, 0, 0, 0), new FcsReference(RawMeatId, 0, 0, 0)];
+        mod.Records.Add(southSoldier);
+
+        var southPrince = MakeRace(HiverRaceRegistry.VanillaSouthernPrinceId, "Hive Prince South", playable: false, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false);
+        southPrince.References["special food"] = [new FcsReference(RawMeatId, 0, 0, 0)];
+        mod.Records.Add(southPrince);
         mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaDeadhiveWorkerId, "Hive Worker Drone", playable: false, weatherImmunity: 0, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaDeadhiveSoldierId, "Hive Soldier Drone", playable: false, weatherImmunity: 0, hungerRate: 0.6f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.VanillaDeadhivePrinceId, "Hive Prince", playable: false, weatherImmunity: 0, hungerRate: 0.5f, isRobot: false));
+        var deadSoldier = MakeRace(HiverRaceRegistry.VanillaDeadhiveSoldierId, "Hive Soldier Drone", playable: false, weatherImmunity: 0, hungerRate: 0.6f, isRobot: false);
+        deadSoldier.Bools["no hats"] = true;
+        mod.Records.Add(deadSoldier);
+        var deadhivePrince = MakeRace(HiverRaceRegistry.VanillaDeadhivePrinceId, "Hive Prince", playable: false, weatherImmunity: 0, hungerRate: 0.5f, isRobot: false);
+        deadhivePrince.Ints["blood colour"] = 14990386;
+        deadhivePrince.Ints["blood horizontal"] = 1;
+        deadhivePrince.Floats["blood vertical"] = 0.15f;
+        mod.Records.Add(deadhivePrince);
 
         // Non-Hiver races
         mod.Records.Add(MakeRace(VanillaGreenlanderId, "Greenlander", playable: true, weatherImmunity: 0, hungerRate: 1.0f, isRobot: false));
@@ -236,10 +396,11 @@ internal sealed class CompatTestHarness : IDisposable
         ];
         mod.Records.Add(southernGroup);
 
-        // Vanilla equipment: Hive shirts (whitelist) + Human shirt/helmet (exclude)
+        // Vanilla equipment: Hive shirts (slot 8 whitelist) + Human shirt/helmet (slot 8 / slot 3 exclude)
         foreach (string shirtId in new[] { HiveShirt1Id, HiveShirt2Id, HiveShirt3Id, HiveShirt4Id })
         {
             var shirt = new FcsRecord { StringId = shirtId, RecordType = FcsRecordType.Armour, Name = "Hive Shirt" };
+            shirt.Ints["slot"] = 8;
             shirt.References["races"] =
             [
                 new FcsReference(VanillaHiveWorkerId, 0, 0, 0),
@@ -256,6 +417,7 @@ internal sealed class CompatTestHarness : IDisposable
         }
 
         var humanShirt = new FcsRecord { StringId = HumanShirtId, RecordType = FcsRecordType.Armour, Name = "Human Shirt" };
+        humanShirt.Ints["slot"] = 8;
         humanShirt.References["races exclude"] =
         [
             new FcsReference(VanillaHiveWorkerId, 0, 0, 0),
@@ -272,6 +434,7 @@ internal sealed class CompatTestHarness : IDisposable
         mod.Records.Add(humanShirt);
 
         var humanHelmet = new FcsRecord { StringId = HumanHelmetId, RecordType = FcsRecordType.Armour, Name = "Armoured Hood" };
+        humanHelmet.Ints["slot"] = 3;
         humanHelmet.References["races exclude"] =
         [
             new FcsReference(VanillaHiveSoldierId, 0, 0, 0),
@@ -323,17 +486,54 @@ internal sealed class CompatTestHarness : IDisposable
 
     public static FcsFile BuildPlayableHiversStub()
     {
-        var mod = new FcsFile { Author = "Garden Goblin", Description = "Synthetic PH stubs", NextId = 74 };
+        var mod = new FcsFile { Author = "Garden Goblin", Description = "Synthetic PH direct-base mod", NextId = 80 };
 
-        mod.Records.Add(MakeRace(HiverRaceRegistry.WesternQueenId, "Hive Queen", playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.SouthernWorkerId, "Southern Hive Worker Drone", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.SouthernSoldierId, "Southern Hive Soldier Drone", playable: true, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.SouthernPrinceId, "Southern Hive Prince", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.SouthernQueenId, "Southern Hive Queen", playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.DeadhiveWorkerId, "Deadhive Worker", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.DeadhiveSoldierId, "Deadhive Soldier", playable: true, weatherImmunity: 2, hungerRate: 0.6f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.DeadhivePrinceId, "Deadhive Prince", playable: true, weatherImmunity: 2, hungerRate: 0.5f, isRobot: false));
-        mod.Records.Add(MakeRace(HiverRaceRegistry.DeadhiveQueenId, "Deadhive Queen", playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false));
+        // Explicit Queens mirror production PlayableHivers.mod (complete with heads, blood, no shirts, and
+        // combat anatomy so HiverRaceData exercises its real production non-backfill path by default).
+        foreach (var (queenId, queenName) in new[]
+        {
+            (HiverRaceRegistry.WesternQueenId, "Hive Queen"),
+            (HiverRaceRegistry.SouthernQueenId, "Southern Hive Queen"),
+            (HiverRaceRegistry.DeadhiveQueenId, "Deadhive Queen"),
+        })
+        {
+            var queen = MakeRace(queenId, queenName, playable: true, weatherImmunity: 2, hungerRate: 3f, isRobot: false);
+            queen.Bools["no hats"] = true;
+            queen.Bools["no shirts"] = true;
+            queen.Ints["blood colour"] = queenId == HiverRaceRegistry.DeadhiveQueenId ? 14990386 : 8388608;
+            queen.Ints["blood horizontal"] = 1;
+            queen.Floats["blood vertical"] = 0.15f;
+            queen.Floats["min blood"] = 50f;
+            queen.Floats["max blood"] = 50f;
+            queen.References["heads male"] = [new FcsReference("57337-Newwworld.mod", 0, 0, 0)];
+            queen.References["heads female"] = [new FcsReference("57337-Newwworld.mod", 0, 0, 0)];
+            queen.References["combat anatomy"] =
+            [
+                new FcsReference("32-gamedata.quack", 200, 100, 0),
+                new FcsReference("101-gamedata.quack", 200, 100, 0),
+            ];
+            queen.References["special food"] = [new FcsReference(RawMeatId, 0, 0, 0)];
+            mod.Records.Add(queen);
+        }
+
+        foreach (var (vanillaId, vanillaName, extraFoods) in new (string Id, string Name, string[] ExtraFoods)[]
+        {
+            (HiverRaceRegistry.VanillaSouthernWorkerId, "Hive Worker Drone South", [HumanTeethId]),
+            (HiverRaceRegistry.VanillaSouthernSoldierId, "Hive Soldier Drone South", [HumanTeethId]),
+            (HiverRaceRegistry.VanillaSouthernPrinceId, "Hive Prince South", []),
+            (HiverRaceRegistry.VanillaDeadhiveWorkerId, "Hive Worker Drone", [FoulRawMeatId, RawMeatId, HumanTeethId]),
+            (HiverRaceRegistry.VanillaDeadhiveSoldierId, "Hive Soldier Drone", [FoulRawMeatId, RawMeatId, HumanTeethId]),
+            (HiverRaceRegistry.VanillaDeadhivePrinceId, "Hive Prince", [RawMeatId]),
+        })
+        {
+            var unlock = new FcsRecord { StringId = vanillaId, RecordType = FcsRecordType.Race, Name = vanillaName, Flags = 1 };
+            unlock.Bools["playable"] = true;
+            if (extraFoods.Length > 0)
+            {
+                unlock.References["special food"] = [.. extraFoods.Select(static id => new FcsReference(id, 0, 0, 0))];
+            }
+            mod.Records.Add(unlock);
+        }
 
         var westernMerge = new FcsRecord { StringId = WesternHiveGroupId, RecordType = FcsRecordType.RaceGroup, Name = "Hive", Flags = 1 };
         westernMerge.References["races"] = [new FcsReference(HiverRaceRegistry.WesternQueenId, 0, 0, 0)];
@@ -342,9 +542,6 @@ internal sealed class CompatTestHarness : IDisposable
         var southernMerge = new FcsRecord { StringId = SouthernHiveGroupId, RecordType = FcsRecordType.RaceGroup, Name = "Southern Hive", Flags = 1 };
         southernMerge.References["races"] =
         [
-            new FcsReference(HiverRaceRegistry.SouthernWorkerId, 0, 0, 0),
-            new FcsReference(HiverRaceRegistry.SouthernSoldierId, 0, 0, 0),
-            new FcsReference(HiverRaceRegistry.SouthernPrinceId, 0, 0, 0),
             new FcsReference(HiverRaceRegistry.SouthernQueenId, 0, 0, 0),
         ];
         mod.Records.Add(southernMerge);
@@ -376,6 +573,16 @@ internal sealed class CompatTestHarness : IDisposable
             new FcsReference(HiverRaceRegistry.DeadhiveQueenId, 0, 0, 0),
         ];
         mod.Records.Add(deadhiveStart);
+
+        var fogPrinceStart = new FcsRecord { StringId = "81-PlayableHivers.mod", RecordType = FcsRecordType.NewGameStartoff, Name = "Fog Prince" };
+        fogPrinceStart.References["force race"] =
+        [
+            new FcsReference(HiverRaceRegistry.DeadhiveWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.DeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.DeadhivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.DeadhiveQueenId, 0, 0, 0),
+        ];
+        mod.Records.Add(fogPrinceStart);
 
         return mod;
     }
@@ -563,7 +770,21 @@ internal sealed class CompatTestHarness : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_tempDir, recursive: true); } catch (IOException) { }
+        HiveLineageRegistry.ResetRuntime();
+        HiveCreationAndStartsRuntime.Reset();
+        SavedHiverRecoveryRuntime.Bind(null);
+        SavedHiverRecoveryRuntime.ResetPendingCountForTests();
+        try
+        {
+            if (Directory.Exists(_tempDir))
+                Directory.Delete(_tempDir, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 }
 
@@ -571,4 +792,5 @@ internal sealed record CompatRunResult(
     IReadOnlyList<string> Logs,
     IReadOnlyList<string> Errors,
     IReadOnlyDictionary<string, FcsRecord> Edits,
-    IReadOnlyDictionary<string, FcsRecord> Added);
+    IReadOnlyDictionary<string, FcsRecord> Added,
+    IReadOnlyList<GameDataIssue>? NewIssues = null);

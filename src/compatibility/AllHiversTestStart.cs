@@ -3,7 +3,6 @@ using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
-using Meitou.Data.Gameplay.Construction;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Population;
@@ -26,11 +25,12 @@ static class AllHiversTestStart
 {
     public const string StartId = "240-PlayableHivers.mod";
     public const string StartName = "All Hivers (Test)";
-    public const string SmallHouseResearchId = "1892-gamedata.base";
 
     const string TheHubTownId = "200-gamedata.base";
     const string HiverDialoguePackageId = "18104-Dialogue.mod";
+    const string FogmanDialoguePackageId = "42043-rebirth.mod";
     const string HiverPersonalityId = "48770-Dialogue.mod";
+    const string RandomPersonalityId = "17196-Dialogue.mod";
     const string ModSuffix = "-PlayableHivers.mod";
 
     const int SquadIdBase = 241;
@@ -79,6 +79,11 @@ static class AllHiversTestStart
         var usedCharIds = new HashSet<string>(StringComparer.Ordinal);
         int totalMembers = 0;
 
+        string? fixedPraetorianBodyPath = PraetorianFixCompat.IsPresent(session.Data)
+            && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.ApplyPraetorianFixBodyMorph), defaultValue: true)
+            ? PraetorianFixCompat.ResolveFixedBodyPath(session.Data)
+            : null;
+
         foreach (var (hiveKey, members) in activeByHive)
         {
             var hive = (HiveId)hiveKey;
@@ -108,11 +113,36 @@ static class AllHiversTestStart
                 ch.Bools["shaved"] = false;
                 ch.Bools["unique"] = false;
                 ch.Bools["wears uniform"] = false;
-                ch.Floats["faction importance"] = 0.05f;
-                ch.Floats["money item prob"] = 0f;
-                ch.Ints["NPC class"] = 4;
-                ch.References["dialogue package"] = [new FcsReference(HiverDialoguePackageId, 0, 0, 0)];
-                ch.References["personality"] = [new FcsReference(HiverPersonalityId, 0, 0, 0)];
+                if (caste == HiveCaste.Queen)
+                {
+                    ch.Floats["faction importance"] = 1f;
+                    ch.Ints["armour grade"] = 1;
+                    ch.Ints["combat stats"] = 1;
+                    ch.Ints["female chance"] = 100;
+                    ch.Ints["NPC class"] = 9;
+                    ch.Ints["wages"] = 2500;
+                    ch.References["dialogue package"] = [new FcsReference("96109-Dialogue.mod", 0, 0, 0)];
+                    ch.References["dialogue package player"] = [new FcsReference("96109-Dialogue.mod", 0, 0, 0)];
+                    ch.References["personality"] = [new FcsReference("17196-Dialogue.mod", 0, 0, 0)];
+                }
+                else
+                {
+                    ch.Floats["faction importance"] = 0.05f;
+                    ch.Floats["money item prob"] = 0f;
+                    ch.Ints["NPC class"] = 4;
+                    string dialoguePkg = hive is HiveId.Deadhive or HiveId.Ashen ? FogmanDialoguePackageId : HiverDialoguePackageId;
+                    string personality = caste == HiveCaste.Prince ? RandomPersonalityId : HiverPersonalityId;
+                    ch.References["dialogue package"] = [new FcsReference(dialoguePkg, 0, 0, 0)];
+                    ch.References["personality"] = [new FcsReference(personality, 0, 0, 0)];
+                }
+
+                if (fixedPraetorianBodyPath is not null
+                    && caste == HiveCaste.Praetorian
+                    && PraetorianFixCompat.QualifiesForFixedBodyMorph(session.Data, raceId))
+                {
+                    ch.Filenames["body"] = fixedPraetorianBodyPath;
+                }
+
                 ch.References["race"] = [new FcsReference(raceId, 100, 0, 0)];
                 memberCharIds.Add(charId);
                 totalMembers++;
@@ -143,23 +173,13 @@ static class AllHiversTestStart
         start.Strings["difficulty"] = "Test";
         start.Strings["style"] = "Sanity Check";
         start.Strings["description"] =
-            "Test start spawning one default-body character of every loaded Playable Hivers race and sub-race, grouped into one Hive-named squad per Hive at The Hub for visual, stat, and gameplay verification.";
+            "Test start spawning one of every loaded Hiver race at The Hub, grouped by Hive.";
         start.References["squad"] = squadRefs;
         if (session.Data.Find(TheHubTownId) is not null)
             start.References["town"] = [new FcsReference(TheHubTownId, 0, 0, 0)];
 
         allActiveRaceIds.Sort(StringComparer.Ordinal);
         start.References["force race"] = [.. allActiveRaceIds.Select(static id => new FcsReference(id, 0, 0, 0))];
-
-        var researchRefs = new List<FcsReference>(3);
-        foreach (string researchId in new[] { ResearchGate.DefaultStartId, SmallHouseResearchId, HiveBlueprintIds.ResearchId })
-        {
-            if (session.Data.Find(researchId) is { Type: FcsRecordType.Research })
-                researchRefs.Add(new FcsReference(researchId, 0, 0, 0));
-        }
-
-        if (researchRefs.Count > 0)
-            start.References["research"] = researchRefs;
 
         session.Lineages.RegisterHiveStart(StartId);
         session.Log(FormattableString.Invariant(
@@ -182,7 +202,7 @@ static class AllHiversTestStart
         if (playerFaction < 0)
             return 0;
 
-        string installRoot = GameInstall.Locate()?.Root ?? "";
+        string? installRoot = null;
         int renamedSquads = 0;
         int standardizedMembers = 0;
 
@@ -194,13 +214,13 @@ static class AllHiversTestStart
             if (!TryGetSquadHiveDisplayName(squad.TemplateId, out string hiveDisplayName))
                 continue;
 
+            installRoot ??= GameInstall.Locate()?.Root ?? "";
             squad.Name = hiveDisplayName;
             renamedSquads++;
 
             foreach (var memberId in squad.Members)
             {
-                int slot = memberId.Slot;
-                if (slot < 0 || slot >= world.Characters.Next.Length || !world.Characters.Next[slot].Alive)
+                if (!world.Characters.TryResolveNext(memberId, out int slot) || !world.Characters.Next[slot].Alive)
                     continue;
 
                 var cold = world.Characters.Cold(slot);

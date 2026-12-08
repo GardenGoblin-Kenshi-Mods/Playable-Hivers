@@ -18,16 +18,16 @@ All Praetorian meshes, Hiver armor sets, research tiers, and body morphs belong 
 
 ### Preserved natively from Hives Expanded
 
-- **Giant Praetorian anatomy & visuals:** Preserves Hives Expanded's giant Praetorian stats (`300–600 HP`), `hunger rate = 3.0`, `no hats / no shirts / no shoes`, custom meshes, and `editor limits`.
+- **Giant Praetorian anatomy & visuals:** Preserves Hives Expanded's giant Praetorian stats (`150–600 HP` across body parts), `hunger rate = 3.0`, `no shoes = true`, custom meshes, and `editor limits`. (Playable Hivers' unified equipment reconciliation unlocks `no shirts = false` on all non-Queen Hivers for Hiver-whitelisted shirts while preserving Human shirt exclusions. Under forward-compatible `HiverHeadgearRegistry` rules, it preserves merged FCS `no hats` when no targeted Soldier/Praetorian headgear is loaded — keeping Hives Expanded's `no hats = true` while respecting pure-FCS hat mods — and unlocks `no hats = false` when `Hiver Shell` or registered/FCS Hiver-only Soldier headgear is loaded while keeping non-matching helmets excluded.)
 - **Hive Armor Tier 1–3 research, Soldier Plate armor, & NPC campaigns:** Hives Expanded's NPC Hive armor loadouts, armor research, and NPC Queen rescue/revenge campaigns remain completely untouched.
 
 ### Added & integrated by Playable Hivers
 
-- **Playable & birthable giant Praetorians:** Playable Hivers detects `Hiver_Expansion.mod` (or UWE's bundled Praetorians) via mod headers and dynamically clones **Hive Praetorian**, **Southern Hive Praetorian**, and **Deadhive Praetorian** (`68`–`70-PlayableHivers.mod`) plus matching Queen birth templates (`71`–`73-PlayableHivers.mod`) without mutating NPC records.
+- **Playable & birthable giant Praetorians:** Playable Hivers detects `Hiver_Expansion.mod`, UWE's bundled Praetorians, or standalone `Ultimate Hive Mod.mod`'s bundled Praetorians via mod headers and unlocks **Hive Praetorian**, **Southern Hive Praetorian**, and **Deadhive Praetorian** directly in-place (`1535109`/`1535117`/`1535116-Hiver_Expansion.mod`), synthesizing only matching Queen birth templates (`71`–`73-PlayableHivers.mod`).
 - **Queen Praetorian birthing:** Western, Southern, and Deadhive Queens gain a **Praetorian** card in the **Give birth** modal (default hunger cost `230` for Western/Southern, `115` for Deadhive).
-- **Deadhive Praetorian integration:** `Deadhive Praetorian` joins Playable Hivers' Deadhive mechanics — supporting predatory feeding, bloodspatter, live acid-immunity toggle, attack-on-sight, NPC Deadhive recognition, and same-Hive recruitment race-swap.
-- **Cross-mod Hives Expanded armor propagation:** Hives Expanded armor and Soldier Plate race rules propagate automatically onto **all** Playable Hivers races — including Southern, Deadhive, and cloned external Hive mods!
-- **Per-Hive raw foods diet:** Cloned Praetorians follow their Hive's **Consume raw foods (meat, teeth, fish)** toggle (**On** by default).
+- **Deadhive Praetorian integration:** `Deadhive Praetorian` joins Playable Hivers' Deadhive mechanics — supporting predatory feeding, bloodspatter, live acid-immunity toggle, attack-on-sight, NPC Deadhive recognition, and same-Hive recruitment.
+- **Cross-mod Hives Expanded armor & shirt propagation:** Hives Expanded armor, Hiver shirts, and Soldier Plate race rules propagate automatically onto **all** active Playable Hivers races — including Southern, Deadhive, Praetorians (all non-Queen Hivers have `no shirts = false` for Hiver-whitelisted shirts while preserving Human shirt exclusions), and loaded external Hive mods! `HiverHeadgearRegistry` keeps Hives Expanded's Worker-intended multi-caste Hive Helmets excluded from Soldiers & Praetorians even when `Hiver Shell` unlocks `no hats = false`, and `Hive Soldier Plate Armor` stays strictly restricted to Soldiers & Praetorians.
+- **Per-Hive raw foods diet:** Praetorians follow their Hive's **Consume all raw foods (meat, teeth, fish)** toggle (**On** by default, applied **live midgame** to player-faction characters via `ModifierTable`; turning Off restores merged FCS defaults).
 - **Live controls:** Toggle character-creation visibility via **Races → Playable Praetorians**, birthing via **Birth → Queen Praetorian births**, and per-Hive costs via `<Hive> → Praetorian birth hunger cost` ([Settings Reference](../../settings/reference.md#races)).
 
 *(When `Ultimate Hive Mod` is also loaded, **Compatibility — Ultimate Hive Mod → Normalize Praetorian HP (UHM half-HP balance)** controls whether Praetorians use UHM's ~half-HP scale or full Hives Expanded HP — see [Ultimate Hive Mod](../overhauls/ultimate-hive-mod.md).)*
@@ -38,9 +38,9 @@ All Praetorian meshes, Hiver armor sets, research tiers, and body morphs belong 
 
 When **Praetorian fix for Hives expanded ENG** (`3645062602`) is loaded alongside Hives Expanded and Playable Hivers:
 
-- **Shirt slot unlocks** (**Compatibility — Praetorian Fix → Apply Praetorian fix shirt unlocks**, default **On**, **Restart**): Propagates `no shirts = false` onto Playable Hivers' Deadhive (`38`–`40`) and cloned Hives Expanded Praetorians (`68`–`70`) load-order-independently.
-- **Beefier body morph** (**Compatibility — Praetorian Fix → Apply Praetorian fix body morph**, default **On**, **Restart**): Applies `fixed_prae.bod2` to Playable Hivers' Queen-born Praetorian spawn characters (`71`–`73`).
-- **Duplicate suppression & NPC preservation:** Suppresses `Praetorian fix.mod`'s competing `playable = true` base unlocks from character creation while leaving its 5 NPC Praetorian edits intact.
+- **Beefier body morph & editor limits** (**Compatibility — Praetorian Fix → Apply Praetorian fix body morph**, default **On**, **Restart**): Replaces qualifying Praetorian races' `editor limits` with Playable Hivers' shipped `./data/editor/editor_data_stick_praetorian_fixed.xml` (persisting across character creation, race selection, Randomise, Reset All, Confirm/Sanitize, Plastic Surgeon, and generated NPCs) **and** applies `fixed_prae.bod2` onto qualifying Queen-born Praetorians (`71`–`73` plus enabled external qualifying Praetorians, automatically excluding custom-limit `Visceral Hive` Apex Soldier Drone and `Dark Hive` Praetorian).
+- **Automatic shirt compatibility:** Non-Queen Hivers (including Deadhive and Hives Expanded Praetorians) already receive automatic Hiver-whitelisted shirt compatibility (`no shirts = false`, preserving Human shirt exclusions) from Playable Hivers' unified equipment reconciliation pass.
+- **NPC preservation:** Leaves `Praetorian fix.mod`'s 5 NPC Praetorian edits intact.
 
 ---
 
@@ -49,4 +49,4 @@ When **Praetorian fix for Hives expanded ENG** (`3645062602`) is loaded alongsid
 If you use a Steam Workshop collection, you may encounter these two older patches:
 
 - **[Playable Hive Praetorian Race for Hives Expanded](https://steamcommunity.com/sharedfiles/filedetails/?id=1850402269)** (`Playable Hive Praetorian Race for Hives Expanded.mod`): **Redundant** — Playable Hivers already makes all Hives Expanded Praetorians playable and birthable natively. If left enabled, Playable Hivers automatically suppresses its duplicate `Deadhive` group (`1535100`) and competing unlocks. Safe to disable.
-- **[Dark Hive - Hives Expanded Compatibility Patch](https://steamcommunity.com/sharedfiles/filedetails/?id=1910886039)** (`Dark Hive_Hiver Expansion compatibility patch.mod`): **Redundant (benign)** — Playable Hivers already grants `Hives Expanded` armor compatibility to Dark Hive and all cloned external Hives natively without breaking NPC loadouts. Safe to disable (harmless if left enabled in a collection).
+- **[Dark Hive - Hives Expanded Compatibility Patch](https://steamcommunity.com/sharedfiles/filedetails/?id=1910886039)** (`Dark Hive_Hiver Expansion compatibility patch.mod`): **Redundant (benign)** — Playable Hivers already grants `Hives Expanded` armor compatibility to Dark Hive and all loaded external Hives natively without breaking NPC loadouts. Safe to disable (harmless if left enabled in a collection).

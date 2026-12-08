@@ -6,12 +6,15 @@ namespace PlayableHivers.Compatibility;
 /// <summary>
 /// Optional Southern Hive Queen and Fog Queen (<c>QueenRetexture.mod</c>, Workshop <c>1737749536</c>)
 /// visual borrow: copies body mesh/skin paths and heads onto Playable Hivers' Southern and Deadhive
-/// Queen races. Competing <c>QueenRetexture</c> Queens are suppressed non-destructively in character
+/// Queen races. Competing <c>QueenRetexture</c> Queens and its duplicate <c>Dead Hive</c>
+/// <c>RACE_GROUP</c> (<c>1535103-QueenRetexture.mod</c>) are suppressed non-destructively in character
 /// creation by <see cref="HiverRaceRegistry"/> + <c>PlayableRaces.Of</c> filtering without altering
 /// <c>QueenRetexture.mod</c> records.
 /// </summary>
 static class QueenRetexture
 {
+    public const string ModFileName = "QueenRetexture.mod";
+    public const string DeadhiveGroupId = "1535103-QueenRetexture.mod";
     public const string SouthernQueenId = HiverRaceRegistry.QueenRetextureSouthernQueenId;
     public const string DeadhiveQueenId = HiverRaceRegistry.QueenRetextureDeadhiveQueenId;
 
@@ -36,8 +39,11 @@ static class QueenRetexture
 
     /// <summary>Returns whether <c>QueenRetexture.mod</c> Queen races are loaded in <paramref name="data"/>.</summary>
     public static bool IsPresent(GameDatabase data) =>
-        data.Find(SouthernQueenId) is { Type: FcsRecordType.Race }
-        || data.Find(DeadhiveQueenId) is { Type: FcsRecordType.Race };
+        CompatEditSession.HasModHeaderOrFallback(
+            data,
+            ModFileName,
+            static db => (db.Find(SouthernQueenId) is { Type: FcsRecordType.Race } southQueen && CompatEditSession.IsRealRecord(southQueen))
+                || (db.Find(DeadhiveQueenId) is { Type: FcsRecordType.Race } deadQueen && CompatEditSession.IsRealRecord(deadQueen)));
 
     /// <summary>
     /// Data-phase: when <c>QueenRetexture.mod</c> is present, borrows alternate meshes/skins/heads when
@@ -69,11 +75,13 @@ static class QueenRetexture
         int copied = 0;
         foreach (var (oursId, theirsId) in Pairs)
         {
-            if (session.Data.Find(oursId) is not { Type: FcsRecordType.Race } ours)
+            if (!session.HasRace(oursId))
             {
                 session.LogError($"compat QueenRetexture: missing our race {oursId}");
                 continue;
             }
+
+            var existingOurs = session.Data.Find(oursId);
 
             if (session.Data.Find(theirsId) is not { Type: FcsRecordType.Race } theirs)
             {
@@ -94,25 +102,34 @@ static class QueenRetexture
                     edit.Filenames[field] = path;
                 }
 
-                ReplaceHeadLists(edit, ours, theirs);
+                ReplaceHeadLists(edit, existingOurs, theirs);
             }
 
             if (useStats)
             {
-                if (theirs.Floats.TryGetValue("hunger rate", out float hunger) && hunger > 0f)
-                    edit.Floats["hunger rate"] = hunger;
-                if (theirs.Floats.TryGetValue("bleed rate", out float bleed) && bleed > 0f)
-                    edit.Floats["bleed rate"] = bleed;
-                if (theirs.Floats.TryGetValue("max blood", out float maxBlood) && maxBlood > 0f)
-                    edit.Floats["max blood"] = maxBlood;
-                if (theirs.Ints.TryGetValue("speed min skill", out int minSpeed) && minSpeed > 0)
-                    edit.Ints["speed min skill"] = Math.Max(minSpeed, 60);
-                if (theirs.Ints.TryGetValue("speed max skill", out int maxSpeed) && maxSpeed > 0)
-                    edit.Ints["speed max skill"] = Math.Max(maxSpeed, 90);
+                bool uhmRebalanceActive = UltimateHiveModCompat.IsPresent(session.Data)
+                    && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUhmHiveRebalance), defaultValue: true);
+
+                // When UHM's Hive & Queen stat rebalance is active, keep uniform UHM Queen stats across 33/37/41
+                // instead of creating hybrid Queen stats, while still inheriting QueenRetexture's lineage blood colour and severed limbs.
+                if (!uhmRebalanceActive)
+                {
+                    if (theirs.Floats.TryGetValue("hunger rate", out float hunger) && hunger > 0f)
+                        edit.Floats["hunger rate"] = hunger;
+                    if (theirs.Floats.TryGetValue("bleed rate", out float bleed) && bleed > 0f)
+                        edit.Floats["bleed rate"] = bleed;
+                    if (theirs.Floats.TryGetValue("max blood", out float maxBlood) && maxBlood > 0f)
+                        edit.Floats["max blood"] = maxBlood;
+                    if (theirs.Ints.TryGetValue("speed min skill", out int minSpeed) && minSpeed > 0)
+                        edit.Ints["speed min skill"] = Math.Max(minSpeed, 60);
+                    if (theirs.Ints.TryGetValue("speed max skill", out int maxSpeed) && maxSpeed > 0)
+                        edit.Ints["speed max skill"] = Math.Max(maxSpeed, 90);
+                }
+
                 if (theirs.Ints.TryGetValue("blood colour", out int bloodColour) && bloodColour != 0)
                     edit.Ints["blood colour"] = bloodColour;
 
-                ReplaceReferenceList(edit, ours, theirs, "severed limbs");
+                ReplaceReferenceList(edit, existingOurs, theirs, "severed limbs");
             }
 
             copied++;
@@ -125,15 +142,18 @@ static class QueenRetexture
         return copied;
     }
 
-    static void ReplaceReferenceList(FcsRecord edit, GameRecord existingTarget, GameRecord donor, string category)
+    static void ReplaceReferenceList(FcsRecord edit, GameRecord? existingTarget, GameRecord donor, string category)
     {
         var donorRefs = donor.GetReferences(category);
         if (donorRefs.Count == 0)
             return;
 
         var toRemove = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var r in existingTarget.GetReferences(category))
-            toRemove.Add(r.TargetStringId);
+        if (existingTarget is not null)
+        {
+            foreach (var r in existingTarget.GetReferences(category))
+                toRemove.Add(r.TargetStringId);
+        }
 
         if (edit.References.TryGetValue(category, out var pending))
         {
@@ -149,10 +169,13 @@ static class QueenRetexture
             .ToHashSet(StringComparer.Ordinal);
 
         var refs = new List<FcsReference>(toRemove.Count + donorRefs.Count);
-        foreach (string removeId in toRemove.OrderBy(static id => id, StringComparer.Ordinal))
+        if (existingTarget is not null)
         {
-            if (!donorIds.Contains(removeId))
-                refs.Add(FcsReference.Removed(removeId));
+            foreach (string removeId in toRemove.OrderBy(static id => id, StringComparer.Ordinal))
+            {
+                if (!donorIds.Contains(removeId))
+                    refs.Add(FcsReference.Removed(removeId));
+            }
         }
 
         foreach (var r in donorRefs)
@@ -161,42 +184,9 @@ static class QueenRetexture
         edit.References[category] = refs;
     }
 
-    static void ReplaceHeadLists(FcsRecord edit, GameRecord existingTarget, GameRecord donor)
+    static void ReplaceHeadLists(FcsRecord edit, GameRecord? existingTarget, GameRecord donor)
     {
         foreach (string list in HeadLists)
-        {
-            var donorRefs = donor.GetReferences(list);
-            if (donorRefs.Count == 0)
-                continue;
-
-            var toRemove = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var r in existingTarget.GetReferences(list))
-                toRemove.Add(r.TargetStringId);
-
-            if (edit.References.TryGetValue(list, out var pending))
-            {
-                foreach (var r in pending)
-                {
-                    if (!r.IsRemoved)
-                        toRemove.Add(r.TargetStringId);
-                }
-            }
-
-            var donorIds = donorRefs
-                .Select(r => r.TargetStringId)
-                .ToHashSet(StringComparer.Ordinal);
-
-            var refs = new List<FcsReference>(toRemove.Count + donorRefs.Count);
-            foreach (string removeId in toRemove.OrderBy(id => id, StringComparer.Ordinal))
-            {
-                if (!donorIds.Contains(removeId))
-                    refs.Add(FcsReference.Removed(removeId));
-            }
-
-            foreach (var r in donorRefs)
-                refs.Add(new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2));
-
-            edit.References[list] = refs;
-        }
+            ReplaceReferenceList(edit, existingTarget, donor, list);
     }
 }

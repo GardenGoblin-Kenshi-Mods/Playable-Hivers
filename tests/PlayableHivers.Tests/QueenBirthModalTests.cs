@@ -107,6 +107,99 @@ public sealed class QueenBirthModalTests
     }
 
     [Fact]
+    public void BirthAndKnockOutCommandsApplyImmediatelyWhilePausedAndPublishCooldownSnapshot()
+    {
+        var settings = new HiveSettings
+        {
+            BirthCooldownHours = 6,
+            QueenUnconsciousAfterBirth = false,
+            NewbornKnockOutSeconds = 300,
+        };
+        var bridge = new SettingsBridge(settings);
+        var offspring = new OffspringHub();
+        // Production wiring: QueenBirthUi reads cooldowns lock-free from WorldSnapshot.Extra<BirthCooldownSnapshot>().
+        var birthUi = new QueenBirthUi(bridge, PlayableHiversTranslator.English, offspring);
+
+        MeitouTestWorld? worldRef = null;
+        var editorOpened = new List<(CharacterId Newborn, float Seconds)>();
+        SpawnedCharacter? spawnedNewborn = null;
+        var birthSystem = new BirthSystem(
+            spawnIntoPlayerSquad: (_, _, _, position) =>
+            {
+                spawnedNewborn = worldRef!.SpawnPlayer("Newborn", new Vector3(position.X, 0f, position.Y));
+                return spawnedNewborn.Id;
+            },
+            openCharacterEditor: (id, koSeconds) => editorOpened.Add((id, koSeconds)),
+            log: _ => { },
+            offspring: offspring,
+            settings: bridge);
+
+        Assert.IsAssignableFrom<IPausedCommandHandler>(birthSystem);
+        Assert.IsAssignableFrom<ISnapshotSource>(birthSystem);
+
+        var uiHost = new UiHost();
+        using var registration = uiHost.Register(birthUi);
+
+        using var testWorld = new MeitouTestWorld(modSystems: [birthSystem], publishSnapshots: true);
+        worldRef = testWorld;
+        testWorld.World.GameHours = 12.0;
+
+        var queen = testWorld.SpawnPlayer(
+            "Western Queen",
+            new Vector3(10f, 0f, 10f),
+            race: new RaceData { StringId = WesternQueenRaceId, Name = "Hive Queen" },
+            appearance: BuildAppearance(WesternQueenRaceId, "Hive Queen"));
+        queen.Cold.Medical!.Hunger = 2.50f;
+
+        testWorld.RunTicks(1);
+        long pausedTick = testWorld.World.Tick;
+
+        var birthCommand = new QueenBirthCommand(queen.Id, BirthKind.Worker) { Tick = pausedTick };
+        Assert.IsAssignableFrom<IPausedCommand>(birthCommand);
+
+        testWorld.World.Commands.Enqueue(birthCommand);
+        testWorld.World.ApplyPausedInterfaceCommands();
+
+        // Birth executes immediately while paused and publishes BirthCooldownSnapshot into WorldSnapshot.Extras.
+        Assert.Equal(pausedTick, testWorld.World.Tick);
+        Assert.NotNull(spawnedNewborn);
+        Assert.Single(editorOpened);
+        Assert.Equal(spawnedNewborn!.Id, editorOpened[0].Newborn);
+
+        var pausedSnapshot = testWorld.World.Snapshot!;
+        var cooldownSnapshot = pausedSnapshot.Extra<BirthCooldownSnapshot>();
+        Assert.NotNull(cooldownSnapshot);
+        Assert.True(cooldownSnapshot.TryGetRemainingHours(queen.Id, 6, out double remainingHours));
+        Assert.InRange(remainingHours, 5.9, 6.0);
+
+        // QueenBirthUi reads cooldown directly from WorldSnapshot.Extra<BirthCooldownSnapshot>() without a lock-based tracker.
+        var queenSnapshot = pausedSnapshot.Characters.Single(character => character.Id == queen.Id);
+        var queued = new List<SimCommand>();
+        var menuContext = new UiMenuContext(
+            queenSnapshot,
+            [queen.Id],
+            Vector2.Zero,
+            static () => false,
+            () => testWorld.World.Tick,
+            queued.Add);
+        uiHost.CharacterMenuVerbs(menuContext).Single().Choose();
+        birthUi.UpdateSnapshot(pausedSnapshot, 1f);
+
+        var controls = ArrangeOverlay(uiHost);
+        Assert.True(uiHost.Dispatch(Assert.Single(controls, c => c.Name == "birth-card-Worker")));
+        var afterSelect = ArrangeOverlay(uiHost);
+        Assert.False(Assert.Single(afterSelect, c => c.Name == "birth-confirm").Enabled);
+
+        // Closing the editor while still paused applies NewbornKnockOutCommand immediately.
+        var knockOutCommand = new NewbornKnockOutCommand(spawnedNewborn.Id, 300f) { Tick = pausedTick };
+        Assert.IsAssignableFrom<IPausedCommand>(knockOutCommand);
+        testWorld.World.Commands.Enqueue(knockOutCommand);
+        testWorld.World.ApplyPausedInterfaceCommands();
+        Assert.Equal(pausedTick, testWorld.World.Tick);
+        Assert.True(spawnedNewborn.Cold.Medical!.Unconscious);
+    }
+
+    [Fact]
     public void ModalDisablesConfirmWhenUnaffordableOrOnCooldownAndSupportsCancelAndEscape()
     {
         var settings = new HiveSettings
@@ -116,8 +209,7 @@ public sealed class QueenBirthModalTests
         };
         var bridge = new SettingsBridge(settings);
         var offspring = new OffspringHub();
-        var cooldowns = new BirthCooldownTracker();
-        var birthUi = new QueenBirthUi(bridge, PlayableHiversTranslator.English, offspring, cooldowns: cooldowns);
+        var birthUi = new QueenBirthUi(bridge, PlayableHiversTranslator.English, offspring);
 
         MeitouTestWorld? worldRef = null;
         var birthSystem = new BirthSystem(
@@ -125,8 +217,7 @@ public sealed class QueenBirthModalTests
             openCharacterEditor: (_, _) => { },
             log: _ => { },
             offspring: offspring,
-            settings: bridge,
-            cooldowns: cooldowns);
+            settings: bridge);
 
         var uiHost = new UiHost();
         using var registration = uiHost.Register(birthUi);
@@ -268,8 +359,7 @@ public sealed class QueenBirthModalTests
         var settings = new HiveSettings { BirthCooldownHours = 6 };
         var bridge = new SettingsBridge(settings);
         var offspring = new OffspringHub();
-        var cooldowns = new BirthCooldownTracker();
-        var birthUi = new QueenBirthUi(bridge, PlayableHiversTranslator.English, offspring, cooldowns: cooldowns);
+        var birthUi = new QueenBirthUi(bridge, PlayableHiversTranslator.English, offspring);
 
         int spawnCount = 0;
         MeitouTestWorld? worldRef = null;
@@ -282,8 +372,7 @@ public sealed class QueenBirthModalTests
             openCharacterEditor: (_, _) => { },
             log: _ => { },
             offspring: offspring,
-            settings: bridge,
-            cooldowns: cooldowns);
+            settings: bridge);
 
         var uiHost = new UiHost();
         using var registration = uiHost.Register(birthUi);

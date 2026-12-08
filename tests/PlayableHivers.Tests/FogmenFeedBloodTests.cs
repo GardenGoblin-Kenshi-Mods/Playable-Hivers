@@ -4,12 +4,12 @@ using Meitou.Data.World;
 using Meitou.Game.Rendering.Frame;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
-using Meitou.Simulation.Weather;
 using PlayableHivers.Tests.Harness;
 using Xunit;
 
 namespace PlayableHivers.Tests;
 
+[Collection("HarmonyTests")]
 public sealed class FogmenFeedBloodTests
 {
     static RaceData FogWorkerRace() => new()
@@ -30,7 +30,7 @@ public sealed class FogmenFeedBloodTests
 
     static RaceData SouthernHiverRace() => new()
     {
-        StringId = "34-PlayableHivers.mod",
+        StringId = "57772-Newwworld.mod",
         Name = "Southern Hive Worker Drone",
         BloodColour = 0xA5A32Eu,
         BleedRate = 1f,
@@ -54,19 +54,11 @@ public sealed class FogmenFeedBloodTests
     }
 
     [Fact]
-    public void RendererPatchTargetsAndMaterialAccessorResolveAgainstMeitouClient()
-    {
-        Assert.NotNull(FogmenFeedBloodDrawnPatch.TargetMethod());
-        Assert.NotNull(FogmenFeedBloodMaterialsPatch.TargetMethod());
-        Assert.True(FogmenFeedBloodRuntime.IsMaterialAccessorReady);
-    }
-
-    [Fact]
     public void FeedingAccumulatesVictimColouredSpatterWithoutMutatingFeederMedicalState()
     {
         var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingBloodspatter = true };
         var bridge = new SettingsBridge(settings);
-        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
         var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());
@@ -111,7 +103,7 @@ public sealed class FogmenFeedBloodTests
             DeadhiveFeedingSpeed = 0.05f,
             DeadhiveFeedingBloodspatter = true,
         };
-        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { });
 
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
         var feeder = testWorld.SpawnPlayer("SlowFoggy", Vector3.Zero, race: FogWorkerRace());
@@ -132,7 +124,7 @@ public sealed class FogmenFeedBloodTests
     public void BloodlessVictimDoesNotProduceFeedingBloodspatter()
     {
         var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingBloodspatter = true };
-        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { });
 
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
         var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());
@@ -153,18 +145,10 @@ public sealed class FogmenFeedBloodTests
     public void VictimBloodColoursMatchRaceAndBlendAcrossMeals()
     {
         var tracker = new FogmenFeedBloodTracker();
-        var feederId = new LastingId(77);
-
-        tracker.RecordBite(feederId, 40f, HumanRace().BloodColour);
-        tracker.RecordBite(feederId, 40f, SouthernHiverRace().BloodColour);
-
-        var settings = new HiveSettings();
-        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { }, bindBloodRuntime: false);
-        using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
+        using var testWorld = new MeitouTestWorld();
         var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());
         var lastingId = testWorld.World.LastingIds.GetOrGive(feeder.Id);
 
-        tracker.Clear();
         tracker.RecordBite(lastingId, 40f, HumanRace().BloodColour);
         tracker.Tick(testWorld.World, activelyFeeding: null);
         Assert.True(tracker.TryGetActive(feeder.Id, out var redSpatter));
@@ -179,7 +163,7 @@ public sealed class FogmenFeedBloodTests
     [Fact]
     public void SpatterWashesOffFasterInRainAndWaterAndClearsWhenGone()
     {
-        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(new HiveSettings()), _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(new HiveSettings()), _ => { });
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
 
         var dryFeeder = testWorld.SpawnPlayer("Dry", new Vector3(0f, 0f, 0f), race: FogWorkerRace());
@@ -217,16 +201,10 @@ public sealed class FogmenFeedBloodTests
         Assert.True(feedSystem.BloodTracker.TryGetActive(dryFeeder.Id, out _));
     }
 
-    sealed class StubWeatherSource(Func<float, float, WeatherHere?> lookup) : IWeatherSource
-    {
-        public WeatherHere? At(float x, float z) => lookup(x, z);
-        public IReadOnlyList<WeatherAffectZone> Zones => [];
-    }
-
     [Fact]
     public void WorldWeatherAcidRainAndWetRainWashOffAcidImmuneFogmen()
     {
-        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(new HiveSettings()), _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(new HiveSettings()), _ => { });
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
 
         // Place three Fogmen in different weather zones (all with cold.Weather == None, simulating acid-immune Fogmen).
@@ -234,7 +212,7 @@ public sealed class FogmenFeedBloodTests
         var acidRainFeeder = testWorld.SpawnPlayer("AcidRain", new Vector3(100f, 0f, 0f), race: FogWorkerRace());
         var wetRainFeeder = testWorld.SpawnPlayer("WetRain", new Vector3(200f, 0f, 0f), race: FogWorkerRace());
 
-        testWorld.World.Weather = new StubWeatherSource((x, _) => x switch
+        testWorld.World.Weather = new TestFixtures.StubWeatherSource((x, _) => x switch
         {
             < 50f => new WeatherHere(WeatherAffecting.None, 0f, 0f, 0f, Wetness: 0f),
             < 150f => new WeatherHere(WeatherAffecting.Acid, 1f, 0f, 0f, Wetness: 0f),
@@ -272,34 +250,47 @@ public sealed class FogmenFeedBloodTests
     }
 
     [Fact]
-    public void DrawnBloodHookRespectsLiveSettingToggle()
+    public void DrawnBloodHookReadsPublishedSnapshotExtraAndRespectsLiveSettingToggle()
     {
         var settings = new HiveSettings { DeadhiveFeedingBloodspatter = true };
         var bridge = new SettingsBridge(settings);
-        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: true);
-        FogmenFeedBloodRuntime.Bind(bridge);
-        FogmenFeedBloodRuntime.ResetRenderCachesForTests();
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
+        Assert.IsAssignableFrom<ISnapshotSource>(feedSystem);
 
-        using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
-        var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());
-        var lastingId = testWorld.World.LastingIds.GetOrGive(feeder.Id);
-        feedSystem.BloodTracker.RecordBite(lastingId, FogmenFeedBloodTracker.FullSpatterFleshHp, HumanRace().BloodColour);
-        testWorld.RunTicks(1);
+        try
+        {
+            FogmenFeedBloodRuntime.Bind(bridge);
+            FogmenFeedBloodRuntime.ResetRenderCachesForTests();
 
-        var snapshot = new CharacterSnapshot(feeder.Id, null, Vector3.Zero, 0f, []);
-        var instance = new CharacterInstance(42L, null!, Vector3.Zero, 0f, []) { Blood = 0UL };
+            using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], publishSnapshots: true);
+            var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());
+            var lastingId = testWorld.World.LastingIds.GetOrGive(feeder.Id);
+            feedSystem.BloodTracker.RecordBite(lastingId, FogmenFeedBloodTracker.FullSpatterFleshHp, HumanRace().BloodColour);
+            testWorld.RunTicks(1);
 
-        Assert.True(FogmenFeedBloodRuntime.TryApplyDrawnBlood(snapshot, ref instance));
-        Assert.NotEqual(0UL, instance.Blood);
+            var worldSnapshot = testWorld.World.Snapshot!;
+            var bloodExtra = worldSnapshot.Extra<FeedBloodSnapshot>();
+            Assert.NotNull(bloodExtra);
+            Assert.True(bloodExtra.TryGet(feeder.Id, out _));
 
-        // Toggle Off live -> Drawn hook stops injecting spatter immediately.
-        settings.DeadhiveFeedingBloodspatter = false;
-        var cleanInstance = new CharacterInstance(42L, null!, Vector3.Zero, 0f, []) { Blood = 0UL };
-        Assert.False(FogmenFeedBloodRuntime.TryApplyDrawnBlood(snapshot, ref cleanInstance));
-        Assert.Equal(0UL, cleanInstance.Blood);
+            FogmenFeedBloodRuntime.UpdateFromSnapshot(worldSnapshot);
 
-        FogmenFeedBloodRuntime.AttachTracker(null);
-        FogmenFeedBloodRuntime.ResetRenderCachesForTests();
+            var snapshot = new CharacterSnapshot(feeder.Id, null, Vector3.Zero, 0f, []);
+            var instance = new CharacterInstance(42L, null!, Vector3.Zero, 0f, []) { Blood = 0UL };
+
+            Assert.True(FogmenFeedBloodRuntime.TryApplyDrawnBlood(snapshot, ref instance));
+            Assert.NotEqual(0UL, instance.Blood);
+
+            // Toggle Off live -> Drawn hook stops injecting spatter immediately.
+            settings.DeadhiveFeedingBloodspatter = false;
+            var cleanInstance = new CharacterInstance(42L, null!, Vector3.Zero, 0f, []) { Blood = 0UL };
+            Assert.False(FogmenFeedBloodRuntime.TryApplyDrawnBlood(snapshot, ref cleanInstance));
+            Assert.Equal(0UL, cleanInstance.Blood);
+        }
+        finally
+        {
+            HarmonyTestScope.ResetSharedRuntimeState();
+        }
     }
 
     [Fact]
@@ -307,7 +298,7 @@ public sealed class FogmenFeedBloodTests
     {
         var settings = new HiveSettings { DeadhiveConsumeCorpses = true, DeadhiveFeedingBloodspatter = true };
         var bridge = new SettingsBridge(settings);
-        var savedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var savedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
 
         using var testWorld = new MeitouTestWorld(modSystems: [savedSystem]);
         var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());
@@ -319,7 +310,7 @@ public sealed class FogmenFeedBloodTests
         savedSystem.Write(v3Buffer);
         v3Buffer.Position = 0;
 
-        var reloadedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var reloadedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
         reloadedSystem.Read(v3Buffer);
         reloadedSystem.SlowWorld(testWorld.World);
 
@@ -371,7 +362,7 @@ public sealed class FogmenFeedBloodTests
         Assert.Equal(SettingsBridge.DefaultDeadhiveBloodspatterRate, bridge.LiveDeadhiveFeedingBloodspatterDecayRate());
 
         settings.DeadhiveFeedingBloodspatterDecayRate = 0.5f;
-        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
         var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());
         var lastingId = testWorld.World.LastingIds.GetOrGive(feeder.Id);
@@ -403,7 +394,7 @@ public sealed class FogmenFeedBloodTests
             DeadhiveFeedingBloodspatter = true,
             DeadhiveFeedingBloodspatterBuildupRate = buildupRate,
         };
-        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { });
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem]);
         var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());
         feeder.Cold.Medical!.Hunger = 0.2f;
@@ -434,7 +425,7 @@ public sealed class FogmenFeedBloodTests
             DeadhiveConsumeCorpses = true,
             DeadhiveFeedingBloodspatter = isEnabled,
         };
-        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { }, bindBloodRuntime: false);
+        var feedSystem = new FogmenFeedSystem(data: null, new SettingsBridge(settings), _ => { });
 
         using var testWorld = new MeitouTestWorld(modSystems: [feedSystem], seed: 98765);
         var feeder = testWorld.SpawnPlayer("Foggy", Vector3.Zero, race: FogWorkerRace());

@@ -1,7 +1,6 @@
 using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
-using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Population;
@@ -16,7 +15,7 @@ namespace PlayableHivers.Compatibility;
 /// </summary>
 public static class HiverRaceSwap
 {
-    /// <summary>Safe hunger assigned when converting a starved robot Queen to an organic Queen.</summary>
+    /// <summary>Safe hunger assigned when converting a starved zero-hunger robot Queen onto a hunger-enabled Queen.</summary>
     const float RobotToOrganicDefaultHunger = 2.5f;
 
     /// <summary>
@@ -65,8 +64,8 @@ public static class HiverRaceSwap
         cold.FootprintRadius = targetRaceData.PathfindFootprintRadius;
         characters.Next[slot].WalkSpeed = targetRaceData.WalkSpeed;
 
-        bool isRobotToOrganic = previousRace?.IsRobot == true && !targetRaceData.IsRobot;
-        if (isRobotToOrganic && cold.Medical is { } medical && medical.Hunger <= 0f)
+        bool isHungerEnabledUpgrade = targetRaceData.HungerRate > 0f && (!targetRaceData.IsRobot || previousRace?.HungerRate <= 0f || previousRace?.IsRobot == true);
+        if (isHungerEnabledUpgrade && cold.Medical is { } medical && medical.Hunger <= 0f)
             medical.Hunger = RobotToOrganicDefaultHunger;
 
         bool isAppearanceUpdated = TryRebuildAppearance(data, cold, targetRaceRecord);
@@ -76,7 +75,7 @@ public static class HiverRaceSwap
             CharacterRefresh.Refresh(data, cold, CharacterRefreshKind.Equipment);
 
         log?.Invoke(FormattableString.Invariant(
-            $"compat race swap: {cold.Name} {currentRaceId} -> {targetRaceId} (appearanceUpdated={isAppearanceUpdated}, robotToOrganic={isRobotToOrganic})"));
+            $"compat race swap: {cold.Name} {currentRaceId} -> {targetRaceId} (appearanceUpdated={isAppearanceUpdated}, hungerUpgrade={isHungerEnabledUpgrade})"));
         return true;
     }
 

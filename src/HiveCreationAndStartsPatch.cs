@@ -3,28 +3,33 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Meitou.Data;
 using Meitou.Data.Characters;
+using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
-using Meitou.Data.Gameplay.Construction;
+using Meitou.Data.Ui;
+using Meitou.Game.Ui;
+using Meitou.Simulation;
+using Meitou.Simulation.Editing;
 using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
 /// <summary>
 /// Shared runtime binding and start/race constants for character-creation duplicate suppression,
-/// live Queen / Hives Expanded Praetorian filtering, custom Hive start visibility, and starter
-/// Hive Buildings research gating.
+/// live Queen / Hives Expanded Praetorian filtering, and custom Hive start visibility.
 /// </summary>
 static class HiveCreationAndStartsRuntime
 {
     public const string ExiledQueenStartId = "15-PlayableHivers.mod";
     public const string ExiledTroupeStartId = "49-PlayableHivers.mod";
     public const string DeadhiveQueenStartId = "67-PlayableHivers.mod";
+    public const string FogPrinceStartId = "81-PlayableHivers.mod";
 
     static readonly HashSet<string> s_customStartIds = new(StringComparer.Ordinal)
     {
         ExiledQueenStartId,
         ExiledTroupeStartId,
         DeadhiveQueenStartId,
+        FogPrinceStartId,
     };
 
     static readonly HashSet<string> s_queenStartIds = new(StringComparer.Ordinal)
@@ -34,10 +39,22 @@ static class HiveCreationAndStartsRuntime
     };
 
     static SettingsBridge? _bridge;
+    static PlayableHiversTranslator _translator = PlayableHiversTranslator.English;
 
     internal static SettingsBridge? Bridge => _bridge;
+    internal static PlayableHiversTranslator Translator => _translator;
 
-    internal static void Bind(SettingsBridge bridge) => _bridge = bridge;
+    internal static void Bind(SettingsBridge bridge, PlayableHiversTranslator? translator = null)
+    {
+        _bridge = bridge;
+        _translator = translator ?? PlayableHiversTranslator.English;
+    }
+
+    internal static void Reset()
+    {
+        _bridge = null;
+        _translator = PlayableHiversTranslator.English;
+    }
 
     internal static bool ShouldHideStart(string startId)
     {
@@ -56,8 +73,11 @@ static class HiveCreationAndStartsRuntime
         if (!bridge.LiveEnableCustomStarts() && s_customStartIds.Contains(startId))
             return true;
 
-        if (!bridge.LivePlayableQueens() && s_queenStartIds.Contains(startId))
+        if (!bridge.LivePlayableQueens()
+            && (s_queenStartIds.Contains(startId) || HiveLineageRegistry.Active.IsQueenLedStart(startId)))
+        {
             return true;
+        }
 
         return false;
     }
@@ -112,8 +132,50 @@ static class HiveCreationAndStartsRuntime
                 filtered.Add(new EditorRaceGroup(group.Group, races));
         }
 
-        return filtered;
+        // Deduplicate built-in Hive races against any unregistered third-party RaceGroup:
+        // Meitou's CharacterEditorPanel resolves the active group by first-match on draft.Race.StringId,
+        // so any non-canonical group sharing a built-in Hiver race ID (e.g. Deadhive Worker/Soldier/Prince)
+        // would shadow canonical 44-PlayableHivers.mod and make Deadhive Queen / Praetorian unreachable.
+        var canonicalOwnedRaces = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var group in filtered)
+        {
+            if (!IsCanonicalBuiltInHiveGroup(group.Group.StringId))
+                continue;
+
+            foreach (var race in group.Races)
+                canonicalOwnedRaces.Add(race.StringId);
+        }
+
+        if (canonicalOwnedRaces.Count == 0)
+            return filtered;
+
+        var deduplicated = new List<EditorRaceGroup>(filtered.Count);
+        foreach (var group in filtered)
+        {
+            if (IsCanonicalBuiltInHiveGroup(group.Group.StringId))
+            {
+                deduplicated.Add(group);
+                continue;
+            }
+
+            var remaining = new List<GameRecord>(group.Races.Count);
+            foreach (var race in group.Races)
+            {
+                if (!canonicalOwnedRaces.Contains(race.StringId))
+                    remaining.Add(race);
+            }
+
+            if (remaining.Count > 0)
+                deduplicated.Add(new EditorRaceGroup(group.Group, remaining));
+        }
+
+        return deduplicated;
     }
+
+    static bool IsCanonicalBuiltInHiveGroup(string groupId) =>
+        string.Equals(groupId, HiveLineageRegistry.WesternHiveGroupId, StringComparison.Ordinal)
+        || string.Equals(groupId, HiveLineageRegistry.SouthernHiveGroupId, StringComparison.Ordinal)
+        || string.Equals(groupId, HiveLineageRegistry.DeadhiveGroupId, StringComparison.Ordinal);
 }
 
 /// <summary>
@@ -127,9 +189,9 @@ static class PlayableQueensRaceFilterPatch
     internal static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(typeof(PlayableRaces), nameof(PlayableRaces.Of), [typeof(GameDatabase)]);
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(GameDatabase db, ref IReadOnlyList<EditorRaceGroup> __result)
+    internal static void Postfix(GameDatabase db, ref IReadOnlyList<EditorRaceGroup> __result)
     {
         __result = HiveCreationAndStartsRuntime.FilterCreationGroups(
             db,
@@ -148,14 +210,27 @@ static class HiveStartsFilterPatch
     internal static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(typeof(NewGameStart), nameof(NewGameStart.LoadAll), [typeof(GameDatabase)]);
 
-    static bool Prepare() => TargetMethod() is not null;
+    internal static bool Prepare() => TargetMethod() is not null;
 
-    static void Postfix(ref List<NewGameStart> __result)
+    internal static void Postfix(ref List<NewGameStart> __result)
     {
-        if (HiveCreationAndStartsRuntime.Bridge is null)
+        if (HiveCreationAndStartsRuntime.Bridge is not null)
+            __result.RemoveAll(start => HiveCreationAndStartsRuntime.ShouldHideStart(start.Id));
+
+        EnsureOrder(__result, HiveCreationAndStartsRuntime.ExiledTroupeStartId, HiveCreationAndStartsRuntime.ExiledQueenStartId);
+        EnsureOrder(__result, HiveCreationAndStartsRuntime.FogPrinceStartId, HiveCreationAndStartsRuntime.DeadhiveQueenStartId);
+    }
+
+    static void EnsureOrder(List<NewGameStart> starts, string earlierId, string laterId)
+    {
+        int earlierIndex = starts.FindIndex(s => string.Equals(s.Id, earlierId, StringComparison.Ordinal));
+        int laterIndex = starts.FindIndex(s => string.Equals(s.Id, laterId, StringComparison.Ordinal));
+        if (earlierIndex < 0 || laterIndex < 0 || earlierIndex < laterIndex)
             return;
 
-        __result.RemoveAll(start => HiveCreationAndStartsRuntime.ShouldHideStart(start.Id));
+        var earlier = starts[earlierIndex];
+        starts.RemoveAt(earlierIndex);
+        starts.Insert(laterIndex, earlier);
     }
 }
 
@@ -177,16 +252,17 @@ static class FrontendScreensRefreshStartsPatch
     static readonly FieldInfo? s_startIndexField = s_frontendType is null ? null : AccessTools.Field(s_frontendType, "_startIndex");
     static readonly ConditionalWeakTable<object, CachedKey> s_lastKeys = new();
 
-    internal static MethodInfo? TargetMethod() =>
-        s_frontendType is null ? null : AccessTools.DeclaredMethod(s_frontendType, "BindNewGame");
-
-    static bool Prepare() =>
-        TargetMethod() is not null
-        && s_gameDataField is not null
+    internal static bool IsAccessorReady =>
+        s_gameDataField is not null
         && s_startsField is not null
         && s_startIndexField is not null;
 
-    static void Prefix(object __instance)
+    internal static MethodInfo? TargetMethod() =>
+        s_frontendType is null ? null : AccessTools.DeclaredMethod(s_frontendType, "BindNewGame");
+
+    internal static bool Prepare() => TargetMethod() is not null && IsAccessorReady;
+
+    internal static void Prefix(object __instance)
     {
         if (HiveCreationAndStartsRuntime.Bridge is null)
             return;
@@ -222,90 +298,218 @@ static class FrontendScreensRefreshStartsPatch
 }
 
 /// <summary>
-/// Manages starter Hive research live on New Game (<see cref="HiveSettings.StarterHiveBuildingsResearch"/>
-/// and optional <c>HiveBuildings.mod</c> <see cref="HiveSettings.StarterHiveTechnologyResearch"/>) across
-/// built-in and registered external Hive starts without mutating empty <c>research</c> lists in FCS
-/// (preserving <c>_Default Start</c>).
+/// Display-only New Game character-creation race &amp; race-group name standardizer
+/// (<see cref="HiveSettings.StandardizeHiverRaceNames"/>). Keeps Western Hive as <c>Hive</c> and
+/// standardizes Southern, Deadhive, Praetorian, and external Hive labels strictly on the New Game
+/// character creation screen (<see cref="EditKind.Creation"/>) without altering plastic surgeon screens,
+/// in-game HUD text, dialogue, FCS records, or saves.
 /// </summary>
-[HarmonyPatch]
-static class StarterHiveResearchPatch
+static class HiveCreationNameStandardizer
 {
-    internal static MethodInfo? TargetMethod() =>
-        AccessTools.DeclaredMethod(
-            typeof(ResearchGate),
-            nameof(ResearchGate.StartResearch),
-            [typeof(GameDatabase), typeof(NewGameStart)]);
-
-    static bool Prepare() => TargetMethod() is not null;
-
-    static void Postfix(GameDatabase db, NewGameStart? start, ref List<string> __result)
+    public static bool TryResolveDisplayNames(
+        GameDatabase db,
+        string? raceId,
+        PlayableHiversTranslator translator,
+        out string? groupName,
+        out string? raceName)
     {
-        var bridge = HiveCreationAndStartsRuntime.Bridge;
-        if (bridge is null || start is null)
-            return;
+        groupName = null;
+        raceName = null;
+
+        if (string.IsNullOrEmpty(raceId))
+            return false;
 
         var lineages = HiveLineageRegistry.ForDatabase(db);
-        bool isHiveStart = lineages.IsHiveStart(start.Id) || HiveLineageRegistry.Active.IsHiveStart(start.Id);
-        bool isAllHiversTestStart = string.Equals(start.Id, AllHiversTestStart.StartId, StringComparison.Ordinal);
-
-        if (!bridge.LiveStarterHiveBuildingsResearch())
+        if (!lineages.TryGetPlayableHive(raceId, out var hive)
+            || !lineages.TryGetPlayableCaste(raceId, out var caste))
         {
-            __result.RemoveAll(id => string.Equals(id, HiveBlueprintIds.ResearchId, StringComparison.Ordinal));
-        }
-        else if (isHiveStart)
-        {
-            TryAddResearch(db, __result, HiveBlueprintIds.ResearchId);
-
-            if (isAllHiversTestStart && BuildingModsCompat.IsHoserHiveBuildingsPresent(db))
-                AddModBuildingResearch(db, __result, BuildingModsCompat.HoserHiveBuildingsModFile);
+            return false;
         }
 
-        if (isHiveStart && bridge.LiveStarterHiveTechnologyResearch())
-        {
-            TryAddResearch(db, __result, BuildingModsCompat.HiveTechnologyResearchId);
-            TryAddResearch(db, __result, BuildingModsCompat.CampfireCookingResearchId);
+        string englishGroup = GetEnglishGroupName(hive);
+        string englishRace = GetEnglishRaceName(hive, caste, raceId);
 
-            if (isAllHiversTestStart && BuildingModsCompat.IsHiveBuildingsPresent(db))
-                AddModBuildingResearch(db, __result, BuildingModsCompat.HiveBuildingsModFile);
-        }
+        // Preserve Kenshi's native or community core localization whenever our .po catalog has no
+        // explicit override: compare BaseName (never translated Name) so core-translated records
+        // (e.g. "Hive Worker Drone" -> "Ouvrier de la Ruche", or any community translation without
+        // a Playable Hivers .po catalog) are never overwritten back to raw English.
+        string? ownGroup = translator.FindOwn(englishGroup);
+        var groupRecord = ResolveCanonicalGroupRecord(db, hive);
+        bool isCoreTranslatedGroup = groupRecord is not null
+            && !string.Equals(groupRecord.Name, groupRecord.BaseName, StringComparison.Ordinal);
+        groupName = ownGroup is not null
+            ? ownGroup
+            : (translator.HasOwnCatalog && hive == HiveId.Western) || isCoreTranslatedGroup
+                ? null
+                : englishGroup;
+
+        string? ownRace = translator.FindOwn(englishRace);
+        var raceRecord = db.Find(raceId);
+        bool isCoreTranslatedRace = raceRecord is not null
+            && !string.Equals(raceRecord.Name, raceRecord.BaseName, StringComparison.Ordinal);
+        bool matchesEnglishBaseName = raceRecord is not null
+            && string.Equals(raceRecord.BaseName, englishRace, StringComparison.Ordinal);
+        raceName = ownRace is not null
+            ? ownRace
+            : (translator.HasOwnCatalog && matchesEnglishBaseName) || isCoreTranslatedRace
+                ? null
+                : englishRace;
+
+        return groupName is not null || raceName is not null;
     }
 
-    static void TryAddResearch(GameDatabase db, List<string> result, string researchId)
+    static GameRecord? ResolveCanonicalGroupRecord(GameDatabase db, HiveId hive)
     {
-        if (db.Find(researchId) is { Type: Meitou.Data.Fcs.FcsRecordType.Research }
-            && !result.Contains(researchId, StringComparer.Ordinal))
+        if (hive == HiveId.Western)
+            return db.Find(HiveLineageRegistry.WesternHiveGroupId);
+        if (hive == HiveId.Southern)
+            return db.Find(HiveLineageRegistry.SouthernHiveGroupId);
+        if (hive == HiveId.Deadhive)
+            return db.Find(HiveLineageRegistry.DeadhiveGroupId);
+
+        if (HiveLineageRegistry.TryGetExternalSpec(hive, out var spec))
         {
-            result.Add(researchId);
+            if (db.Find(spec.PrimaryRaceGroupId) is { Type: FcsRecordType.RaceGroup } primary)
+                return primary;
+            foreach (string altId in spec.AlternateRaceGroupIds)
+            {
+                if (db.Find(altId) is { Type: FcsRecordType.RaceGroup } alt)
+                    return alt;
+            }
         }
+
+        return null;
     }
 
-    static void AddModBuildingResearch(GameDatabase db, List<string> result, string modFileName)
+    public static bool TryApplyToEditorBindings(
+        UiBindings bindings,
+        EditKind editKind,
+        GameDatabase? db,
+        string? raceId,
+        SettingsBridge? bridge,
+        PlayableHiversTranslator? translator)
     {
-        var modBuildings = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var building in db.OfType(Meitou.Data.Fcs.FcsRecordType.Building))
+        if (editKind != EditKind.Creation
+            || db is null
+            || bridge is null
+            || !bridge.LiveStandardizeHiverRaceNames())
         {
-            if (string.Equals(building.DefinedBy, modFileName, StringComparison.OrdinalIgnoreCase))
-                modBuildings.Add(building.StringId);
+            return false;
         }
 
-        var matchingResearch = new List<string>();
-        foreach (var research in db.OfType(Meitou.Data.Fcs.FcsRecordType.Research))
+        if (!TryResolveDisplayNames(
+                db,
+                raceId,
+                translator ?? PlayableHiversTranslator.English,
+                out string? groupName,
+                out string? raceName))
         {
-            bool isDefinedByMod = string.Equals(research.DefinedBy, modFileName, StringComparison.OrdinalIgnoreCase);
-            bool unlocksModBuilding = !isDefinedByMod
-                && modBuildings.Count > 0
-                && research.GetReferences("enable buildings")
-                    .Any(reference => modBuildings.Contains(reference.TargetStringId));
-
-            if (isDefinedByMod || unlocksModBuilding)
-                matchingResearch.Add(research.StringId);
+            return false;
         }
 
-        matchingResearch.Sort(StringComparer.Ordinal);
-        foreach (string researchId in matchingResearch)
+        if (groupName is not null)
+            bindings.Text["RaceText"] = groupName;
+        if (raceName is not null)
+            bindings.Text["SubRaceText"] = raceName;
+        return true;
+    }
+
+    static string GetEnglishGroupName(HiveId hive) => hive switch
+    {
+        HiveId.Western => "Hive",
+        HiveId.Southern => "Southern Hive",
+        HiveId.Deadhive => "Deadhive",
+        _ => HiveLineageRegistry.ExternalSpecs.FirstOrDefault(s => s.Hive == hive)?.DisplayName ?? hive.ToString(),
+    };
+
+    static string GetEnglishRaceName(HiveId hive, HiveCaste caste, string raceId)
+    {
+        if (string.Equals(raceId, HiveLineageRegistry.PearlExecutorRaceId, StringComparison.Ordinal))
+            return "Pearl Hive Executor";
+
+        if (hive == HiveId.Deadhive)
         {
-            if (!result.Contains(researchId, StringComparer.Ordinal))
-                result.Add(researchId);
+            return caste switch
+            {
+                HiveCaste.Worker => "Deadhive Worker",
+                HiveCaste.Soldier => "Deadhive Soldier",
+                HiveCaste.Prince => "Deadhive Prince",
+                HiveCaste.Queen => "Deadhive Queen",
+                HiveCaste.Praetorian => "Deadhive Praetorian",
+                _ => "Deadhive",
+            };
         }
+
+        string prefix = GetEnglishGroupName(hive);
+        return caste switch
+        {
+            HiveCaste.Worker => $"{prefix} Worker Drone",
+            HiveCaste.Soldier => $"{prefix} Soldier Drone",
+            HiveCaste.Prince => $"{prefix} Prince",
+            HiveCaste.Queen => $"{prefix} Queen",
+            HiveCaste.Praetorian => $"{prefix} Praetorian",
+            _ => prefix,
+        };
+    }
+}
+
+/// <summary>
+/// Harmony postfix on <c>Meitou.Game.Editor.CharacterEditorPanel.BindEditor</c> that applies standardized
+/// Hiver race &amp; race-group labels strictly on New Game character creation (<see cref="EditKind.Creation"/>)
+/// while leaving plastic surgeon screens, in-game HUD, dialogue, FCS records, and saves untouched.
+/// </summary>
+[HarmonyPatch]
+static class CharacterEditorCreationNamePatch
+{
+    static readonly Type? s_panelType =
+        typeof(UiHost).Assembly.GetType("Meitou.Game.Editor.CharacterEditorPanel")
+        ?? AccessTools.TypeByName("Meitou.Game.Editor.CharacterEditorPanel");
+    static readonly FieldInfo? s_editorField = s_panelType is null ? null : AccessTools.Field(s_panelType, "Editor");
+    static readonly PropertyInfo? s_editorDataProperty = s_panelType is null ? null : AccessTools.Property(s_panelType, "EditorData");
+    static readonly Type? s_sessionType = s_editorField?.FieldType;
+    static readonly PropertyInfo? s_kindProperty = s_sessionType is null ? null : AccessTools.Property(s_sessionType, "Kind");
+    static readonly PropertyInfo? s_currentProperty = s_sessionType is null ? null : AccessTools.Property(s_sessionType, "Current");
+    static readonly PropertyInfo? s_draftsProperty = s_sessionType is null ? null : AccessTools.Property(s_sessionType, "Drafts");
+
+    internal static MethodInfo? TargetMethod() =>
+        s_panelType is null ? null : AccessTools.DeclaredMethod(s_panelType, "BindEditor", [typeof(UiBindings)]);
+
+    internal static bool IsTargetReady =>
+        TargetMethod() is not null
+        && s_editorField is not null
+        && s_editorDataProperty is not null
+        && s_kindProperty is not null
+        && s_currentProperty is not null
+        && s_draftsProperty is not null;
+
+    internal static bool Prepare() => IsTargetReady;
+
+    internal static void Postfix(object __instance, UiBindings b)
+    {
+        var bridge = HiveCreationAndStartsRuntime.Bridge;
+        if (bridge is null || !bridge.LiveStandardizeHiverRaceNames())
+            return;
+
+        object? editor = s_editorField?.GetValue(__instance);
+        if (editor is null || s_kindProperty?.GetValue(editor) is not EditKind kind || kind != EditKind.Creation)
+            return;
+
+        if (s_editorDataProperty?.GetValue(__instance) is not ValueTuple<GameDatabase, string> editorData)
+            return;
+
+        if (s_currentProperty?.GetValue(editor) is not CharacterId current
+            || s_draftsProperty?.GetValue(editor) is not Dictionary<CharacterId, CharacterDraft> drafts
+            || !drafts.TryGetValue(current, out var draft))
+        {
+            return;
+        }
+
+        HiveCreationNameStandardizer.TryApplyToEditorBindings(
+            b,
+            kind,
+            editorData.Item1,
+            draft.Race.StringId,
+            bridge,
+            HiveCreationAndStartsRuntime.Translator);
     }
 }

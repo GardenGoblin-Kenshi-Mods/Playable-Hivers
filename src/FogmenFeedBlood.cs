@@ -11,6 +11,23 @@ namespace PlayableHivers;
 internal readonly record struct ActiveFeedSpatter(ulong BloodAmounts, Vector3 Colour, float Intensity);
 
 /// <summary>
+/// Immutable per-tick snapshot extra published via <see cref="ISnapshotSource"/> carrying render-ready
+/// feeding bloodspatter entries from <see cref="FogmenFeedSystem"/> to <see cref="FogmenFeedBloodRuntime"/>
+/// on the host/render thread without locks or shared mutable trackers.
+/// </summary>
+public sealed class FeedBloodSnapshot
+{
+    readonly IReadOnlyDictionary<CharacterId, ActiveFeedSpatter> _byCharacter;
+
+    internal FeedBloodSnapshot(IReadOnlyDictionary<CharacterId, ActiveFeedSpatter> byCharacter) =>
+        _byCharacter = byCharacter;
+
+    /// <summary>Looks up active feeding bloodspatter for <paramref name="characterId"/>.</summary>
+    internal bool TryGet(CharacterId characterId, out ActiveFeedSpatter spatter) =>
+        _byCharacter.TryGetValue(characterId, out spatter);
+}
+
+/// <summary>
 /// Display-only per-Fogman feeding bloodspatter tracker. Accumulates victim-coloured blood across the feeder's
 /// head, chest, stomach, and arms as flesh is consumed, dries over game time, fades gradually, and washes off
 /// faster in rain or water without mutating <see cref="Meitou.Simulation.Bodies.MedicalState"/> or simulation hashes.
@@ -40,9 +57,6 @@ internal sealed class FogmenFeedBloodTracker
     /// <summary>Intensity below which body blood colour blends smoothly back toward the Fogman's own race colour.</summary>
     internal const float NativeBlendThreshold = 0.25f;
 
-    /// <summary>Default Kenshi crimson blood colour (<c>0x800000</c>).</summary>
-    internal const uint DefaultBloodHex = 0x800000u;
-
     // Body part weights in MedicalOrder: 0 Head, 1 Chest, 2 Stomach, 3 Left Arm, 4 Right Arm (legs untouched).
     const float HeadWeight = 1.0f;
     const float ChestWeight = 0.55f;
@@ -58,7 +72,6 @@ internal sealed class FogmenFeedBloodTracker
         public Vector3 FreshColour { get; set; }
     }
 
-    readonly Lock _sync = new();
     readonly Dictionary<LastingId, SpatterEntry> _byFeeder = [];
     readonly Dictionary<CharacterId, ActiveFeedSpatter> _activeByCharacter = [];
     readonly List<LastingId> _removalBuffer = [];
@@ -172,13 +185,14 @@ internal sealed class FogmenFeedBloodTracker
 
     /// <summary>
     /// Advances drying, natural fading, and rain/water wash-off (scaled by <paramref name="decayRate"/>) for all
-    /// tracked Fogmen and refreshes the thread-safe <see cref="CharacterId"/> lookup read by the render patches.
+    /// tracked Fogmen and refreshes the per-character spatter map published via <see cref="BuildSnapshot"/>.
     /// </summary>
     internal void Tick(World world, IReadOnlySet<LastingId>? activelyFeeding, float decayRate = 1.0f)
     {
         if (_byFeeder.Count == 0)
         {
-            ClearPublishedIfNeeded();
+            if (_activeByCharacter.Count > 0)
+                _activeByCharacter.Clear();
             return;
         }
 
@@ -186,40 +200,36 @@ internal sealed class FogmenFeedBloodTracker
         float effectiveDecayRate = float.IsFinite(decayRate) && decayRate > 0f ? decayRate : 1f;
         var characters = world.Characters;
         _removalBuffer.Clear();
+        _activeByCharacter.Clear();
 
-        lock (_sync)
+        foreach (var (feederLastingId, entry) in _byFeeder)
         {
-            _activeByCharacter.Clear();
+            var feederId = world.LastingIds.Find(feederLastingId);
+            if (feederId.IsNone)
+                continue;
 
-            foreach (var (feederLastingId, entry) in _byFeeder)
+            bool hasFeederSlot = characters.TryResolveNext(feederId, out int feederSlot);
+            CharacterCold? feederCold = hasFeederSlot ? characters.Cold(feederSlot) : null;
+            if (!hasFeederSlot || feederCold is null)
+                continue;
+
+            bool isActivelyFeeding = activelyFeeding is not null && activelyFeeding.Contains(feederLastingId);
+            if (dt > 0f && !isActivelyFeeding)
             {
-                var feederId = world.LastingIds.Find(feederLastingId);
-                if (feederId.IsNone)
-                    continue;
-
-                bool hasFeederSlot = characters.TryResolveNext(feederId, out int feederSlot);
-                CharacterCold? feederCold = hasFeederSlot ? characters.Cold(feederSlot) : null;
-                if (!hasFeederSlot || feederCold is null)
-                    continue;
-
-                bool isActivelyFeeding = activelyFeeding is not null && activelyFeeding.Contains(feederLastingId);
-                if (dt > 0f && !isActivelyFeeding)
-                {
-                    float rainStrength = ComputeRainStrength(world, feederSlot, feederCold);
-                    StepEntry(entry, feederCold, rainStrength, dt * effectiveDecayRate);
-                }
-
-                if (!isActivelyFeeding && entry.Intensity < ClearThreshold)
-                {
-                    _removalBuffer.Add(feederLastingId);
-                    continue;
-                }
-
-                var colour = ApplyDryTint(entry.FreshColour, entry.Wetness);
-                ulong packedAmounts = PackSpatterAmounts(entry.Intensity);
-                if (packedAmounts != 0UL)
-                    _activeByCharacter[feederId] = new ActiveFeedSpatter(packedAmounts, colour, entry.Intensity);
+                float rainStrength = ComputeRainStrength(world, feederSlot, feederCold);
+                StepEntry(entry, feederCold, rainStrength, dt * effectiveDecayRate);
             }
+
+            if (!isActivelyFeeding && entry.Intensity < ClearThreshold)
+            {
+                _removalBuffer.Add(feederLastingId);
+                continue;
+            }
+
+            var colour = ApplyDryTint(entry.FreshColour, entry.Wetness);
+            ulong packedAmounts = PackSpatterAmounts(entry.Intensity);
+            if (packedAmounts != 0UL)
+                _activeByCharacter[feederId] = new ActiveFeedSpatter(packedAmounts, colour, entry.Intensity);
         }
 
         foreach (var expiredId in _removalBuffer)
@@ -227,20 +237,22 @@ internal sealed class FogmenFeedBloodTracker
     }
 
     /// <summary>
-    /// Thread-safe lookup of active feeding bloodspatter for <paramref name="characterId"/> on the render thread.
+    /// Simulation-thread lookup of active feeding bloodspatter for <paramref name="characterId"/> (for tests).
     /// </summary>
-    internal bool TryGetActive(CharacterId characterId, out ActiveFeedSpatter spatter)
-    {
-        lock (_sync)
-            return _activeByCharacter.TryGetValue(characterId, out spatter);
-    }
+    internal bool TryGetActive(CharacterId characterId, out ActiveFeedSpatter spatter) =>
+        _activeByCharacter.TryGetValue(characterId, out spatter);
+
+    /// <summary>Builds an immutable <see cref="FeedBloodSnapshot"/> for <see cref="ISnapshotSource.Publish"/>.</summary>
+    internal FeedBloodSnapshot? BuildSnapshot() =>
+        _activeByCharacter.Count == 0
+            ? null
+            : new FeedBloodSnapshot(new Dictionary<CharacterId, ActiveFeedSpatter>(_activeByCharacter));
 
     /// <summary>Clears all tracked and published bloodspatter state.</summary>
     internal void Clear()
     {
         _byFeeder.Clear();
-        lock (_sync)
-            _activeByCharacter.Clear();
+        _activeByCharacter.Clear();
     }
 
     /// <summary>Writes persisted display-only spatter state in deterministic <see cref="LastingId"/> order, capped at <see cref="MaxSavedSpatters"/>.</summary>
@@ -302,15 +314,6 @@ internal sealed class FogmenFeedBloodTracker
                 Wetness = wetness,
                 FreshColour = new Vector3(red, green, blue),
             };
-        }
-    }
-
-    void ClearPublishedIfNeeded()
-    {
-        lock (_sync)
-        {
-            if (_activeByCharacter.Count > 0)
-                _activeByCharacter.Clear();
         }
     }
 

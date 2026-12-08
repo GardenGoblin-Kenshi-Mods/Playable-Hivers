@@ -8,7 +8,7 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
-using Meitou.Simulation.Population;
+using Meitou.Simulation.Bodies;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
 using Xunit;
@@ -36,7 +36,7 @@ public sealed class HivesExpandedCompatTests
         Assert.Empty(run.Errors);
         Assert.True(HivesExpanded.IsPresent(db));
 
-        // Verify cloned playable Praetorians (68–70) & spawn characters (71–73).
+        // Verify unlocked direct Hives Expanded Praetorians & birth-spawn characters (71–73).
         var westernPrae = db.Find(HiverRaceRegistry.WesternPraetorianId);
         var southernPrae = db.Find(HiverRaceRegistry.SouthernPraetorianId);
         var deadhivePrae = db.Find(HiverRaceRegistry.DeadhivePraetorianId);
@@ -45,8 +45,8 @@ public sealed class HivesExpandedCompatTests
         Assert.NotNull(deadhivePrae);
 
         Assert.Equal("Hive Praetorian", westernPrae.Name);
-        Assert.Equal("Southern Hive Praetorian", southernPrae.Name);
-        Assert.Equal("Deadhive Praetorian", deadhivePrae.Name);
+        Assert.Equal("Hive Praetorian South", southernPrae.Name);
+        Assert.Equal("Fog Praetorian", deadhivePrae.Name);
 
         foreach (var prae in new[] { westernPrae, southernPrae, deadhivePrae })
         {
@@ -55,19 +55,38 @@ public sealed class HivesExpandedCompatTests
             Assert.Equal(600, prae.GetInt("blood", 0));
             Assert.Equal(400, prae.GetInt("chest health", 0));
             Assert.True(prae.GetBool("no hats", false));
-            Assert.True(prae.GetBool("no shirts", false));
+            Assert.False(prae.GetBool("no shirts", true));
             Assert.True(prae.GetBool("no shoes", false));
             Assert.Equal("data/character/praetorian.limits", prae.GetPath("editor limits"));
-            Assert.Contains(prae.GetReferences("special food"), r => r.TargetStringId == CompatTestHarness.RawMeatId);
-            Assert.Contains(prae.GetReferences("special food"), r => r.TargetStringId == CompatTestHarness.FoulRawMeatId);
+        }
+
+        // Live per-character raw foods grant Raw Meat & Foul Raw Meat to player Praetorians via HiverModifierSystem.
+        var praeModifiers = new HiverModifierSystem(db, new SettingsBridge(new HiveSettings()));
+        using (var praeWorld = new MeitouTestWorld(modSystems: [praeModifiers]))
+        {
+            var spawnedPraes = new[] { westernPrae, southernPrae, deadhivePrae }
+                .Select((r, i) =>
+                {
+                    var actor = praeWorld.SpawnPlayer(r.Name, new System.Numerics.Vector3(i * 2f, 0f, 0f), race: RaceData.From(r, db));
+                    actor.Cold.Stats = new CharacterStats();
+                    return actor;
+                })
+                .ToList();
+            praeModifiers.Ready(praeWorld.World, fromSave: false);
+            praeWorld.RunTicks(1);
+            foreach (var actor in spawnedPraes)
+            {
+                Assert.Contains(CompatTestHarness.RawMeatId, actor.Cold.Race!.SpecialFood);
+                Assert.Contains(CompatTestHarness.FoulRawMeatId, actor.Cold.Race.SpecialFood);
+            }
         }
 
         Assert.NotNull(db.Find(HivesExpanded.WesternPraetorianSpawnCharId));
         Assert.NotNull(db.Find(HivesExpanded.SouthernPraetorianSpawnCharId));
         Assert.NotNull(db.Find(HivesExpanded.DeadhivePraetorianSpawnCharId));
 
-        // Original Hives Expanded NPC Praetorian records stay untouched and in their original groups.
-        Assert.False(db.Find(HiverRaceRegistry.HivesExpandedWesternPraetorianId)!.GetBool("playable", false));
+        // Hives Expanded Praetorian records are unlocked directly in-place inside their original groups.
+        Assert.True(db.Find(HiverRaceRegistry.HivesExpandedWesternPraetorianId)!.GetBool("playable", false));
         Assert.Contains(
             db.Find(CompatTestHarness.WesternHiveGroupId)!.GetReferences("races"),
             r => r.TargetStringId == HiverRaceRegistry.HivesExpandedWesternPraetorianId);
@@ -102,28 +121,23 @@ public sealed class HivesExpandedCompatTests
             PlayableHivesExpandedPraetorians = true,
             PlayableQueens = true,
         };
-        HiveCreationAndStartsRuntime.Bind(new SettingsBridge(settings));
-        var harmony = new Harmony($"ph-he-test-{Guid.NewGuid():N}");
-        harmony.Patch(
-            PlayableQueensRaceFilterPatch.TargetMethod(),
-            postfix: new HarmonyMethod(typeof(PlayableQueensRaceFilterPatch), "Postfix"));
-        try
+        using (var patches = new HarmonyTestScope("ph-he-test"))
         {
+            HiveCreationAndStartsRuntime.Bind(new SettingsBridge(settings));
+            patches.Patch(
+                PlayableQueensRaceFilterPatch.TargetMethod(),
+                postfix: new HarmonyMethod(typeof(PlayableQueensRaceFilterPatch), "Postfix"));
+
             var racesOn = PlayableRaces.Of(db).SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
             Assert.Contains(HiverRaceRegistry.WesternPraetorianId, racesOn);
             Assert.Contains(HiverRaceRegistry.SouthernPraetorianId, racesOn);
             Assert.Contains(HiverRaceRegistry.DeadhivePraetorianId, racesOn);
-            Assert.DoesNotContain(HiverRaceRegistry.HivesExpandedWesternPraetorianId, racesOn);
 
             settings.PlayableHivesExpandedPraetorians = false;
             var racesOff = PlayableRaces.Of(db).SelectMany(g => g.Races).Select(r => r.StringId).ToHashSet(StringComparer.Ordinal);
             Assert.DoesNotContain(HiverRaceRegistry.WesternPraetorianId, racesOff);
             Assert.DoesNotContain(HiverRaceRegistry.SouthernPraetorianId, racesOff);
             Assert.DoesNotContain(HiverRaceRegistry.DeadhivePraetorianId, racesOff);
-        }
-        finally
-        {
-            harmony.UnpatchAll(harmony.Id);
         }
 
         // Idempotency: second run produces no errors and no duplicate group references.
@@ -227,31 +241,30 @@ public sealed class HivesExpandedCompatTests
     [Fact]
     public void DeadhivePraetorianIntegratesWithFogmenRacesAcidToggleAndNpcSwap()
     {
-        const string owner = "test-he-deadhive";
+        const string Owner = "test-he-deadhive";
         using var harness = new CompatTestHarness();
         var db = harness.Load(
             ("vanilla.mod", CompatTestHarness.BuildVanillaBase()),
             ("Hiver_Expansion.mod", CompatTestHarness.BuildHivesExpandedMod()),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
         CompatTestHarness.RunDataPhase(db);
+        HiveLineageRegistry.BindRuntime(HiveLineageRegistry.ForDatabase(db));
 
         var settings = new HiveSettings { DeadhiveAcidImmunity = false };
         var bridge = new SettingsBridge(settings);
-        var harmony = new Harmony($"ph-he-deadhive-{Guid.NewGuid():N}");
+        using var patches = new HarmonyTestScope("ph-he-deadhive");
         try
         {
-            Assert.True(HivesExpanded.RegisterDeadhivePraetorian(db, owner));
+            Assert.True(HivesExpanded.RegisterDeadhivePraetorian(db, Owner));
             Assert.True(FogmenRaces.IsNpcFogman(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId));
             Assert.True(FogmenRaces.IsPlayableFogman(HiverRaceRegistry.DeadhivePraetorianId));
             Assert.False(FogmenRaces.IsFogPrinceOrQueen(HiverRaceRegistry.DeadhivePraetorianId));
             Assert.True(FogmenRaces.TryMapNpcToPlayable(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId, out string? mapped));
             Assert.Equal(HiverRaceRegistry.DeadhivePraetorianId, mapped);
 
-            // Acid immunity toggle applies live to Deadhive Praetorian (70), never to Western Praetorian (68).
-            FogmenAcidImmunityPatch.Bind(bridge);
-            harmony.Patch(
-                FogmenAcidImmunityPatch.TargetMethod(),
-                postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+            // Acid immunity toggle applies live to Deadhive Praetorian via ModifierTable, never to Western Praetorian.
+            var modifierSystem = new HiverModifierSystem(db, bridge);
+            using var testWorld = new MeitouTestWorld(modSystems: [modifierSystem]);
 
             var deadhivePraeRace = new RaceData
             {
@@ -265,17 +278,24 @@ public sealed class HivesExpandedCompatTests
                 Name = "Hive Praetorian",
                 WeatherImmunity = [WeatherAffecting.Acid],
             };
+            var deadPrae = testWorld.SpawnPlayer("Dead Prae", System.Numerics.Vector3.Zero, race: deadhivePraeRace);
+            deadPrae.Cold.Stats = new CharacterStats();
+            var westPrae = testWorld.SpawnPlayer("West Prae", new System.Numerics.Vector3(2f, 0f, 0f), race: westernPraeRace);
+            westPrae.Cold.Stats = new CharacterStats();
 
-            Assert.False(deadhivePraeRace.ImmuneTo(WeatherAffecting.Acid));
-            Assert.True(westernPraeRace.ImmuneTo(WeatherAffecting.Acid));
+            modifierSystem.Ready(testWorld.World, fromSave: false);
+            testWorld.RunTicks(1);
+
+            Assert.False(deadPrae.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
+            Assert.True(westPrae.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
 
             settings.DeadhiveAcidImmunity = true;
-            Assert.True(deadhivePraeRace.ImmuneTo(WeatherAffecting.Acid));
+            testWorld.RunTicks(2);
+            Assert.True(deadPrae.Cold.Race.ImmuneTo(WeatherAffecting.Acid));
         }
         finally
         {
-            FogmenRaces.UnregisterOwner(owner);
-            harmony.UnpatchAll(harmony.Id);
+            FogmenRaces.UnregisterOwner(Owner);
         }
     }
 

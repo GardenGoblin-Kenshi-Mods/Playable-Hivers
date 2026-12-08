@@ -23,38 +23,17 @@ static class UltimateHiveModCompat
         HiverRaceRegistry.DeadhiveQueenId,
     ];
 
-    static readonly (string PlayableId, string VanillaSourceId, bool IsDeadhive)[] VanillaNonQueenPairs =
+    static readonly (string RaceId, bool IsDeadhive)[] DirectVanillaRaceSpecs =
     [
-        (HiverRaceRegistry.SouthernWorkerId, HiverRaceRegistry.VanillaSouthernWorkerId, false),
-        (HiverRaceRegistry.SouthernSoldierId, HiverRaceRegistry.VanillaSouthernSoldierId, false),
-        (HiverRaceRegistry.SouthernPrinceId, HiverRaceRegistry.VanillaSouthernPrinceId, false),
-        (HiverRaceRegistry.DeadhiveWorkerId, HiverRaceRegistry.VanillaDeadhiveWorkerId, true),
-        (HiverRaceRegistry.DeadhiveSoldierId, HiverRaceRegistry.VanillaDeadhiveSoldierId, true),
-        (HiverRaceRegistry.DeadhivePrinceId, HiverRaceRegistry.VanillaDeadhivePrinceId, true),
-    ];
-
-    static readonly string[] DarkCloneIds =
-    [
-        "130-PlayableHivers.mod",
-        "131-PlayableHivers.mod",
-        "132-PlayableHivers.mod",
-        "133-PlayableHivers.mod",
-        "134-PlayableHivers.mod",
-    ];
-
-    static readonly string[] PrimordialCloneIds =
-    [
-        "110-PlayableHivers.mod",
-        "111-PlayableHivers.mod",
-        "112-PlayableHivers.mod",
-        "113-PlayableHivers.mod",
-    ];
-
-    static readonly string[] HivesExpandedPraetorianIds =
-    [
-        HiverRaceRegistry.WesternPraetorianId,
-        HiverRaceRegistry.SouthernPraetorianId,
-        HiverRaceRegistry.DeadhivePraetorianId,
+        (HiveLineageRegistry.VanillaHiveWorkerId, false),
+        (HiveLineageRegistry.VanillaHiveSoldierId, false),
+        (HiveLineageRegistry.VanillaHivePrinceId, false),
+        (HiverRaceRegistry.SouthernWorkerId, false),
+        (HiverRaceRegistry.SouthernSoldierId, false),
+        (HiverRaceRegistry.SouthernPrinceId, false),
+        (HiverRaceRegistry.DeadhiveWorkerId, true),
+        (HiverRaceRegistry.DeadhiveSoldierId, true),
+        (HiverRaceRegistry.DeadhivePrinceId, true),
     ];
 
     /// <summary>Returns whether <c>Ultimate Hive Mod.mod</c> is loaded in <paramref name="data"/>.</summary>
@@ -64,6 +43,8 @@ static class UltimateHiveModCompat
             ModFileName,
             static db => db.Find("24-Ultimate Hive Mod.mod") is { Type: FcsRecordType.Race }
                 || db.Find("13-Ultimate Hive Mod.mod") is { Type: FcsRecordType.Race }
+                || db.Find("27-Ultimate Hive Mod.mod") is { Type: FcsRecordType.RaceGroup }
+                || db.Find(HiveLineageRegistry.UhmDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup }
                 || (db.Find(HiverRaceRegistry.VanillaHiveQueenId) is { Type: FcsRecordType.Race } q
                     && q.GetBool("self healing")));
 
@@ -81,15 +62,33 @@ static class UltimateHiveModCompat
 
         bool useWeather = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUhmWeatherImmunities), defaultValue: true);
         bool useRebalance = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUhmHiveRebalance), defaultValue: true);
-        bool useSlotUnlocks = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUhmSlotUnlocks), defaultValue: true);
 
         int touched = 0;
 
-        // 1. Per-Hive Weather Immunities
+        var darkRaceIds = session.Lineages.GetPlayableRaceIdsForHive(HiveId.Dark);
+        var primordialWeatherRaceIds = session.Lineages.GetPlayableRaceIdsForHive(HiveId.Primordial);
+        var primordialRebalanceRaceIds = primordialWeatherRaceIds
+            .Where(id => session.Lineages.TryGetPlayableCaste(id, out var caste) && caste != HiveCaste.Praetorian)
+            .ToList();
+        string? darkQueenId = darkRaceIds.FirstOrDefault(id =>
+            session.Lineages.TryGetPlayableCaste(id, out var caste) && caste == HiveCaste.Queen);
+        string? darkPraetorianId = darkRaceIds.FirstOrDefault(id =>
+            session.Lineages.TryGetPlayableCaste(id, out var caste) && caste == HiveCaste.Praetorian);
+
+        // 1. Per-Hive Weather Immunities (applied wholesale across Western, Southern, Queens, Dark, Primordial)
         if (useWeather)
         {
-            if (CompatRaceMechanics.AppendWeatherImmunity(session, HiverRaceRegistry.WesternPraetorianId, WeatherAffecting.Gas))
-                touched++;
+            foreach (string westId in new[]
+            {
+                HiveLineageRegistry.VanillaHiveWorkerId,
+                HiveLineageRegistry.VanillaHiveSoldierId,
+                HiveLineageRegistry.VanillaHivePrinceId,
+                HiverRaceRegistry.WesternPraetorianId,
+            })
+            {
+                if (CompatRaceMechanics.AppendWeatherImmunity(session, westId, WeatherAffecting.Gas))
+                    touched++;
+            }
 
             foreach (string southId in new[]
             {
@@ -113,13 +112,13 @@ static class UltimateHiveModCompat
                     touched++;
             }
 
-            foreach (string darkId in DarkCloneIds)
+            foreach (string darkId in darkRaceIds)
             {
                 if (CompatRaceMechanics.AppendWeatherImmunity(session, darkId, WeatherAffecting.DustStorm))
                     touched++;
             }
 
-            foreach (string primId in PrimordialCloneIds)
+            foreach (string primId in primordialWeatherRaceIds)
             {
                 if (CompatRaceMechanics.AppendWeatherImmunity(session, primId, WeatherAffecting.Gas))
                     touched++;
@@ -129,18 +128,47 @@ static class UltimateHiveModCompat
         }
         else
         {
+            bool uweGasEnabled = UniversalWastelandExpansionCompat.IsPresent(session.Data)
+                && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweGasImmunity), defaultValue: true);
+
+            foreach (string westId in new[]
+            {
+                HiveLineageRegistry.VanillaHiveWorkerId,
+                HiveLineageRegistry.VanillaHiveSoldierId,
+                HiveLineageRegistry.VanillaHivePrinceId,
+            })
+            {
+                // Preserve UWE's active Gas immunity on Western Hive Soldier when both UWE and UHM are loaded.
+                if (uweGasEnabled && string.Equals(westId, HiveLineageRegistry.VanillaHiveSoldierId, StringComparison.Ordinal))
+                    continue;
+
+                if (CompatRaceMechanics.RestoreWeatherImmunityFromBase(session, westId, WeatherAffecting.Gas))
+                    touched++;
+            }
+
+            foreach (string southId in new[]
+            {
+                HiverRaceRegistry.SouthernWorkerId,
+                HiverRaceRegistry.SouthernSoldierId,
+                HiverRaceRegistry.SouthernPrinceId,
+            })
+            {
+                if (CompatRaceMechanics.RestoreWeatherImmunityFromBase(session, southId, WeatherAffecting.Burning))
+                    touched++;
+            }
+
             if (CompatRaceMechanics.RemoveWeatherImmunity(session, HiverRaceRegistry.WesternPraetorianId, WeatherAffecting.Gas))
                 touched++;
             if (CompatRaceMechanics.RemoveWeatherImmunity(session, HiverRaceRegistry.SouthernPraetorianId, WeatherAffecting.Burning))
                 touched++;
 
-            foreach (string darkId in DarkCloneIds)
+            foreach (string darkId in darkRaceIds)
             {
                 if (CompatRaceMechanics.RemoveWeatherImmunity(session, darkId, WeatherAffecting.DustStorm))
                     touched++;
             }
 
-            foreach (string primId in PrimordialCloneIds)
+            foreach (string primId in primordialWeatherRaceIds)
             {
                 if (CompatRaceMechanics.RemoveWeatherImmunity(session, primId, WeatherAffecting.Gas))
                     touched++;
@@ -150,6 +178,7 @@ static class UltimateHiveModCompat
         }
 
         // 2. Hive & Queen Stat / Regeneration / Anatomy Rebalance
+        //    (Vanilla Southern & Deadhive non-Queens already carry UHM's edits directly; propagate to explicit Queens.)
         if (useRebalance)
         {
             // Hive Queen physiology (33, 37, 41)
@@ -171,128 +200,122 @@ static class UltimateHiveModCompat
                     touched++;
                 }
             }
-
-            // Southern (34-36) & Deadhive (38-40) rebalance
-            foreach (var (playableId, sourceId, isDeadhive) in VanillaNonQueenPairs)
-            {
-                if (!session.HasRace(playableId)
-                    || session.Data.Find(sourceId) is not { Type: FcsRecordType.Race } source)
-                {
-                    continue;
-                }
-
-                var edit = session.GetOrEdit(playableId);
-                CopyFloatIfPositive(source, edit, "heal rate");
-                CopyFloatIfPositive(source, edit, "bleed rate");
-                CopyFloatIfPositive(source, edit, "max blood");
-                CopyFloatIfPositive(source, edit, "min blood");
-                CopyFloatIfPositive(source, edit, "strength");
-                CopyFloatIfPositive(source, edit, "dexterity");
-                CopyFloatIfPositive(source, edit, "combat move speed mult");
-                CopyFloatIfPositive(source, edit, "vision range mult");
-                if (isDeadhive)
-                    CopyFloatIfPositive(source, edit, "hunger rate");
-                if (source.Ints.TryGetValue("speed max skill", out int maxSpeed) && maxSpeed > 0)
-                    edit.Ints["speed max skill"] = maxSpeed;
-                if (source.Ints.TryGetValue("blood colour", out int bloodColour) && bloodColour != 0)
-                    edit.Ints["blood colour"] = bloodColour;
-
-                CompatRaceMechanics.MergeAnatomyFrom(session, playableId, source);
-                touched++;
-            }
         }
         else
         {
-            // Restore source-mod baselines for UHM-mutated external clones (Dark, Pearl, Primordial)
-            if (session.HasRace("134-PlayableHivers.mod"))
+            bool uweRebalanceEnabled = UniversalWastelandExpansionCompat.IsPresent(session.Data)
+                && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweHiveRebalance), defaultValue: true);
+
+            // Reverse UHM's race-attribute rebalance on the 9 shared vanilla races using clean BaseGameData
+            // (skipped if UWE's rebalance is simultaneously enabled so we don't clobber UWE's active overhaul).
+            if (session.BaseGameData is null)
             {
-                var darkPrae = session.GetOrEdit("134-PlayableHivers.mod");
+                session.Log("compat UHM: BaseGameData unavailable; cannot revert vanilla race attributes when UseUhmHiveRebalance=false");
+            }
+            else if (!uweRebalanceEnabled)
+            {
+                foreach (var (raceId, isDeadhive) in DirectVanillaRaceSpecs)
+                {
+                    bool hasRestored = false;
+                    if (CompatRaceMechanics.RestoreFloatFromBase(session, raceId, "heal rate"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreFloatFromBase(session, raceId, "bleed rate"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreFloatFromBase(session, raceId, "max blood"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreFloatFromBase(session, raceId, "min blood"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreFloatFromBase(session, raceId, "strength"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreFloatFromBase(session, raceId, "dexterity"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreFloatFromBase(session, raceId, "combat move speed mult"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreFloatFromBase(session, raceId, "vision range mult"))
+                        hasRestored = true;
+                    if (isDeadhive && CompatRaceMechanics.RestoreFloatFromBase(session, raceId, "hunger rate"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreIntFromBase(session, raceId, "speed max skill"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreIntFromBase(session, raceId, "blood colour"))
+                        hasRestored = true;
+                    if (CompatRaceMechanics.RestoreAnatomyFromBase(session, raceId))
+                        hasRestored = true;
+
+                    if (hasRestored)
+                        touched++;
+                }
+            }
+
+            // Restore Hives Expanded Praetorian baseline floats (UHM edits heal rate, strength, hunger rate in-place),
+            // skipped if UWE's rebalance is simultaneously enabled so UHM opt-out never clobbers UWE's Praetorian stats.
+            if (HivesExpanded.IsPresent(session.Data) && !uweRebalanceEnabled)
+            {
+                foreach (string praeId in new[]
+                {
+                    HiverRaceRegistry.WesternPraetorianId,
+                    HiverRaceRegistry.SouthernPraetorianId,
+                    HiverRaceRegistry.DeadhivePraetorianId,
+                })
+                {
+                    if (!session.HasRace(praeId))
+                        continue;
+
+                    var praeEdit = session.GetOrEdit(praeId);
+                    praeEdit.Floats["heal rate"] = 1.0f;
+                    praeEdit.Floats["strength"] = 1.1f;
+                    praeEdit.Floats["hunger rate"] = 3.0f;
+                    touched++;
+                }
+            }
+
+            // Restore source-mod baselines for UHM-mutated external races (Dark Queen/Praetorian, Pearl, Primordial)
+            if (darkQueenId is not null && session.HasRace(darkQueenId))
+            {
+                var darkQueen = session.GetOrEdit(darkQueenId);
+                darkQueen.Floats["heal rate"] = 3.0f;
+                darkQueen.Floats["bleed rate"] = 0.15f;
+                darkQueen.Floats["combat move speed mult"] = 1.35f;
+                darkQueen.Floats["vision range mult"] = 1.0f;
+                darkQueen.Ints["speed min skill"] = 80;
+                darkQueen.Ints["speed max skill"] = 135;
+                touched++;
+            }
+
+            if (darkPraetorianId is not null && session.HasRace(darkPraetorianId))
+            {
+                var darkPrae = session.GetOrEdit(darkPraetorianId);
                 darkPrae.Bools["self healing"] = true;
                 darkPrae.Floats["heal rate"] = 1.0f;
                 touched++;
             }
 
-            RestorePearlBaseline(session, "100-PlayableHivers.mod", healRate: 4.0f, hungerRate: 0.6f, ref touched);
-            RestorePearlBaseline(session, "101-PlayableHivers.mod", healRate: 5.0f, hungerRate: 0.7f, ref touched);
-            RestorePearlBaseline(session, "102-PlayableHivers.mod", healRate: 5.0f, hungerRate: 0.6f, ref touched);
-
-            RestorePrimordialBaseline(session, "110-PlayableHivers.mod", hungerRate: 0.5f, isQueen: false, ref touched);
-            RestorePrimordialBaseline(session, "111-PlayableHivers.mod", hungerRate: 0.5f, isQueen: false, ref touched);
-            RestorePrimordialBaseline(session, "112-PlayableHivers.mod", hungerRate: 0.5f, isQueen: false, ref touched);
-            RestorePrimordialBaseline(session, "113-PlayableHivers.mod", hungerRate: 2.0f, isQueen: true, ref touched);
-        }
-
-        // 3. UHM Equipment Shirt Slot Unlocks (Soldier/Praetorian Hiver Shell hats handled via ApplyHiverShellHelmets)
-        bool jhmSlotUnlocksActive = session.Lineages.HasJustAHiverMod
-            && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.ApplyJustAHiverModSlotUnlocks), defaultValue: true);
-        bool pfixShirtUnlocksActive = session.Lineages.HasPraetorianFixMod
-            && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.ApplyPraetorianFixShirtUnlocks), defaultValue: true);
-
-        if (useSlotUnlocks)
-        {
-            foreach (string shirtUnlockId in new[]
+            foreach (string pearlId in session.Lineages.GetPlayableRaceIdsForHive(HiveId.Pearl))
             {
-                HiverRaceRegistry.WesternQueenId,
-                HiverRaceRegistry.SouthernQueenId,
-                HiverRaceRegistry.DeadhiveQueenId,
-                HiverRaceRegistry.DeadhiveWorkerId,
-                HiverRaceRegistry.DeadhiveSoldierId,
-                HiverRaceRegistry.DeadhivePrinceId,
-                HiverRaceRegistry.WesternPraetorianId,
-                HiverRaceRegistry.SouthernPraetorianId,
-                HiverRaceRegistry.DeadhivePraetorianId,
-                "134-PlayableHivers.mod",
-            })
-            {
-                if (!session.HasRace(shirtUnlockId))
+                if (!session.Lineages.TryGetPlayableCaste(pearlId, out var caste))
                     continue;
-
-                session.GetOrEdit(shirtUnlockId).Bools["no shirts"] = false;
-                touched++;
-            }
-        }
-        else
-        {
-            if (!pfixShirtUnlocksActive)
-            {
-                foreach (string praeId in HivesExpandedPraetorianIds)
-                {
-                    if (!session.HasRace(praeId))
-                        continue;
-
-                    session.GetOrEdit(praeId).Bools["no shirts"] = true;
-                    touched++;
-                }
+                if (caste == HiveCaste.Worker)
+                    RestorePearlBaseline(session, pearlId, healRate: 4.0f, hungerRate: 0.6f, ref touched);
+                else if (caste == HiveCaste.Soldier)
+                    RestorePearlBaseline(session, pearlId, healRate: 5.0f, hungerRate: 0.7f, ref touched);
+                else if (caste == HiveCaste.Prince)
+                    RestorePearlBaseline(session, pearlId, healRate: 5.0f, hungerRate: 0.6f, ref touched);
             }
 
-            if (session.HasRace("134-PlayableHivers.mod"))
+            foreach (string primId in primordialRebalanceRaceIds)
             {
-                session.GetOrEdit("134-PlayableHivers.mod").Bools["no shirts"] = true;
-                touched++;
-            }
-
-            if (!jhmSlotUnlocksActive && !pfixShirtUnlocksActive)
-            {
-                // Ensure vanilla-derived Queens stay on no shirts = true when UWE rebalance is not also unlocking them
-                bool uweUnlocksShirts = session.Lineages.HasUniversalWastelandExpansion
-                    && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweHiveRebalance), defaultValue: true);
-                if (!uweUnlocksShirts)
-                {
-                    foreach (string queenId in VanillaDerivedQueenIds)
-                    {
-                        if (session.HasRace(queenId))
-                            session.GetOrEdit(queenId).Bools["no shirts"] = true;
-                    }
-                }
+                if (!session.Lineages.TryGetPlayableCaste(primId, out var caste))
+                    continue;
+                bool isQueen = caste == HiveCaste.Queen;
+                RestorePrimordialBaseline(session, primId, hungerRate: isQueen ? 2.0f : 0.5f, isQueen: isQueen, ref touched);
             }
         }
 
-        // 4. Shared Soldier/Praetorian Hiver Shell helmet compatibility & Queen natural armour
-        touched += CompatRaceMechanics.ApplyHiverShellHelmetCompatibility(session);
+        // 3. Shared Queen natural armour (standardized Queen shirt-slot unlocking runs in CompatRaceMechanics.ReconcileHiverEquipmentSlots)
         touched += CompatRaceMechanics.ApplyQueenNaturalArmourIfEnabled(session);
 
         session.Log(FormattableString.Invariant(
-            $"compat UHM: applied {touched} update(s) (weather={useWeather}, rebalance={useRebalance}, slots={useSlotUnlocks})"));
+            $"compat UHM: applied {touched} update(s) (weather={useWeather}, rebalance={useRebalance})"));
         return touched;
     }
 

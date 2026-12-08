@@ -3,7 +3,7 @@ title: Hive Building Mods
 description: Compatibility guide for Hive Buildings (HiveBuildings.mod) and Hoser's Hive Buildings — structures, research progression, and starter research toggles.
 ---
 
-Playable Hivers already includes its own native **[Hive Buildings research](../../mechanics/hive-buildings-and-blueprints.md)** (6 vanilla Hive structures at `16` Building Materials). If you want expanded Hive architecture and custom Hive research trees, Playable Hivers provides built-in, load-order-independent compatibility for two popular Hive building mods.
+Playable Hivers already includes its own native **[Hive Buildings research](../../mechanics/hive-buildings-and-blueprints.md)** (`Hive Commune Hut` at a `16` Building Materials fallback when unoverridden, and `Hive Queen Throne` at vanilla `4` Building Materials). If you want expanded Hive architecture and custom Hive research trees, Playable Hivers provides built-in, load-order-independent compatibility for two popular Hive building mods.
 
 ## Mod links & attribution
 
@@ -13,6 +13,8 @@ Playable Hivers already includes its own native **[Hive Buildings research](../.
 | **Buildings Mod** | **Hoser's Hive Buildings** | See Workshop listing | [Workshop `2390756295`](https://steamcommunity.com/sharedfiles/filedetails/?id=2390756295) | `Hoser_Hive_Buildings.mod` | Optional (load in any order) |
 
 All custom structures, meshes, interiors, and research trees belong to their original authors.
+
+> **Native building-cost fallback:** During `EditLateData` (`BuildingModsCompat`), Playable Hivers lowers `Hive Commune Hut` (`40599-Newwworld.mod`) from vanilla `50` to `16` Building Materials only as a non-destructive fallback when no third-party cost/materials override is present; `Hive Queen Throne` (`62859-Newwworld.mod`) is left untouched at its vanilla `4` Building Materials.
 
 ---
 
@@ -25,9 +27,8 @@ All custom structures, meshes, interiors, and research trees belong to their ori
 ### How Playable Hivers integrates it
 
 - **Header-gated detection:** Playable Hivers checks specifically for `HiveBuildings.mod` in the loaded mod headers (`GameDatabase.Headers`) so stray embedded copies of its records in unrelated mods (such as `Pearl Hive.mod`) never trigger false positives.
-- **Natural progression by default:** By default, Hive starts do **not** unlock `Hive Technology` or `Campfire Cooking` at New Game so you can research them naturally through your tech bench.
-- **Optional starter unlock:** When `HiveBuildings.mod` is loaded, Playable Hivers exposes **Starts → Starter Hive Technology research** (default **Off**, live on New Game — see [Starts Settings](../../settings/reference.md#starts)). Turning it **On** unlocks `Hive Technology` and `Campfire Cooking` on Hive starts automatically via `StarterHiveResearchPatch` without mutating any mod's FCS `research` lists.
-- **Test start behavior:** On the optional **All Hivers (Test)** start, enabling **Starter Hive Technology research** unlocks all loaded `HiveBuildings.mod` research so you can inspect every structure immediately.
+- **Included in Hive Buildings tech by default:** When `HiveBuildings.mod` is loaded, **Compatibility — Hive Buildings → Include Hive Buildings mod in Hive Buildings tech** (default **On**, restart required — see [Compatibility Settings](../../settings/reference.md#compatibility-settings)) merges the buildings and items unlocked by `Hive Technology` and `Campfire Cooking` directly into Playable Hivers' **Hive Buildings** research (`47-PlayableHivers.mod`). That way, any new game starting with at least one Hiver (including Hive starts and non-Hiver starts such as Nobodies or Wanderer) begins with them unlocked (when **Starter Hive Buildings research** is On) and the **Hive Buildings** blueprint grants them too.
+- **Natural progression option:** Turn **Include Hive Buildings mod in Hive Buildings tech** **Off** (and restart) to leave those buildings purely on `HiveBuildings.mod`'s own research tree.
 
 ---
 
@@ -39,8 +40,8 @@ All custom structures, meshes, interiors, and research trees belong to their ori
 
 ### How Playable Hivers integrates it
 
-- **Works out of the box with zero extra toggles:** Because Playable Hivers preserves `_Default Start` on all Hive starts and grants starter Hive research cleanly in a new-game postfix (`StarterHiveResearchPatch`), all 13 of Hoser's structures appear in your build menu normally as you progress through vanilla research.
-- **Test start behavior:** On the optional **All Hivers (Test)** start, when **Starts → Starter Hive Buildings research** is **On**, Playable Hivers also unlocks all research tied to loaded `Hoser_Hive_Buildings.mod` buildings for convenient testing.
+- **Included in Hive Buildings tech by default:** When `Hoser_Hive_Buildings.mod` is loaded, **Compatibility — Hoser's Hive Buildings → Include Hoser's Hive Buildings in Hive Buildings tech** (default **On**, restart required — see [Compatibility Settings](../../settings/reference.md#compatibility-settings)) merges all of Hoser's research-enabled hive huts, towers, walls, and gates directly into Playable Hivers' **Hive Buildings** research (`47-PlayableHivers.mod`) without leaking unrelated vanilla building/wall research tiers onto Hive starts.
+- **Vanilla progression option:** Turn **Include Hoser's Hive Buildings in Hive Buildings tech** **Off** (and restart) to leave Hoser's structures purely on vanilla research progression (`_Default Start` onward).
 
 ---
 
@@ -48,7 +49,7 @@ All custom structures, meshes, interiors, and research trees belong to their ori
 
 | Aspect | Native Playable Hivers | `HiveBuildings.mod` (`1828950009`) | `Hoser_Hive_Buildings.mod` (`2390756295`) |
 | --- | --- | --- | --- |
-| **Structures added** | 6 vanilla Hive structures (`16` Building Materials) | Expanded custom Hive structures | 13 Hive structures |
+| **Structures added** | 2 vanilla Hive structures (`Hive Commune Hut` at `16` Building Materials fallback when unoverridden; `Hive Queen Throne` at vanilla `4` Building Materials) | Expanded custom Hive structures | 13 Hive structures |
 | **Research requirement** | `Hive Buildings` (unlocked at start when **Starter Hive Buildings research** is On) | Custom `Hive Technology` & `Campfire Cooking` | Vanilla research (`_Default Start` onward) |
-| **Starter unlock setting** | **Starts → Starter Hive Buildings research** (default **On**) | **Starts → Starter Hive Technology research** (default **Off**) | Automatic (no extra setting needed) |
+| **Compatibility / unlock setting** | **Starts → Starter Hive Buildings research** (default **On**) | **Compatibility — Hive Buildings → Include Hive Buildings mod in Hive Buildings tech** (default **On**) | **Compatibility — Hoser's Hive Buildings → Include Hoser's Hive Buildings in Hive Buildings tech** (default **On**) |
 | **Safe to use together?** | Yes | Yes | Yes |

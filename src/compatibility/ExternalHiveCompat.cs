@@ -1,5 +1,7 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.World;
 
 namespace PlayableHivers.Compatibility;
 
@@ -18,7 +20,9 @@ static class ExternalHiveCompat
     const string TheHiveExileStartId = "1533657-rebirth.mod";
 
     const string HiverDialoguePackageId = "18104-Dialogue.mod";
+    const string FogmanDialoguePackageId = "42043-rebirth.mod";
     const string HiverPersonalityId = "48770-Dialogue.mod";
+    const string RandomPersonalityId = "17196-Dialogue.mod";
 
     const string FallbackWorkerLimits = @".\data\editor\editor_data_stick_people.xml";
     const string FallbackSoldierLimits = @".\data\editor\editor_data_stick_soldier.xml";
@@ -36,44 +40,29 @@ static class ExternalHiveCompat
     {
         ["Sabdstorm Hive Queen"] = "Sandstorm Hive Queen",
         ["Dark Hive DQuen"] = "Dark Hive Queen",
+        ["Ashen HIve"] = "Ashen Hive",
     };
 
     /// <summary>Returns whether any race belonging to <paramref name="spec"/> is loaded in <paramref name="data"/>.</summary>
     public static bool IsHiveModPresent(GameDatabase data, ExternalHiveSpec spec)
     {
-        if (HasRace(data, spec.SourceWorkerId)
+        bool hasBaseCaste = HasRace(data, spec.SourceWorkerId)
             || HasRace(data, spec.SourceSoldierId)
             || HasRace(data, spec.SourcePrinceId)
-            || HasRace(data, spec.SourceQueenId))
-        {
+            || spec.AlternateWorkerIds.Any(id => HasRace(data, id))
+            || spec.AlternateSoldierIds.Any(id => HasRace(data, id))
+            || spec.AlternatePrinceIds.Any(id => HasRace(data, id));
+
+        if (hasBaseCaste)
             return true;
-        }
 
-        foreach (string altId in spec.AlternateWorkerIds)
-        {
-            if (HasRace(data, altId))
-                return true;
-        }
+        // Orphan companion Queen/Praetorian patches loaded without their base Hive mod must NOT
+        // mark the parent Hive loaded/enabled or register orphaned factions/starts.
+        if (spec.QueenPatchModFile is not null || spec.PraetorianPatchModFile is not null)
+            return false;
 
-        foreach (string altId in spec.AlternateSoldierIds)
-        {
-            if (HasRace(data, altId))
-                return true;
-        }
-
-        foreach (string altId in spec.AlternatePrinceIds)
-        {
-            if (HasRace(data, altId))
-                return true;
-        }
-
-        foreach (string altId in spec.AlternateQueenIds)
-        {
-            if (HasRace(data, altId))
-                return true;
-        }
-
-        return false;
+        return HasRace(data, spec.SourceQueenId)
+            || spec.AlternateQueenIds.Any(id => HasRace(data, id));
     }
 
     /// <summary>
@@ -86,30 +75,26 @@ static class ExternalHiveCompat
         bool? allowRawMeatDietOverride = null,
         IReadOnlyDictionary<HiveId, bool>? enableOverrides = null)
     {
-        bool allowRawMeatDiet = allowRawMeatDietOverride ?? session.UserSettings.ReadBoolOrDefault(
-            "PlayableHiversRawMeatDiet",
-            defaultValue: true);
+        _ = allowRawMeatDietOverride;
 
-        session.Lineages.HasUltimateHiveMod = CompatEditSession.HasModHeaderOrFallback(
-            session.Data,
-            "Ultimate Hive Mod.mod",
-            db => db.Find("27-Ultimate Hive Mod.mod") is { Type: FcsRecordType.RaceGroup }
-                || db.Find(HiveLineageRegistry.UhmDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup });
+        session.Lineages.HasUltimateHiveMod = UltimateHiveModCompat.IsPresent(session.Data);
 
         if (session.Lineages.HasUltimateHiveMod)
             session.Lineages.SuppressRaceGroupInCreation(HiveLineageRegistry.UhmDeadhiveGroupId);
 
-        session.Lineages.HasUniversalWastelandExpansion = CompatEditSession.HasModHeaderOrFallback(
-            session.Data,
-            HivesExpanded.UniversalWastelandExpansionModFileName,
-            db => db.Find("5007824-Universal Wasteland Expansion.mod") is { Type: FcsRecordType.RaceGroup }
-                || db.Find(HiveLineageRegistry.UweDeadhiveGroupId) is { Type: FcsRecordType.RaceGroup });
+        session.Lineages.HasUniversalWastelandExpansion = UniversalWastelandExpansionCompat.IsPresent(session.Data);
 
         if (session.Lineages.HasUniversalWastelandExpansion)
         {
             session.Lineages.SuppressRaceGroupInCreation(HiveLineageRegistry.UweDeadhiveGroupId);
-            if (session.Data.Find(HiveLineageRegistry.UweWrathOfTheFogStartId) is { Type: FcsRecordType.NewGameStartoff })
+            bool useUweHooks = session.UserSettings.ReadBoolOrDefault(
+                nameof(HiveSettings.UseUweTradeAndFactionHooks),
+                defaultValue: true);
+            if (useUweHooks
+                && session.Data.Find(HiveLineageRegistry.UweWrathOfTheFogStartId) is { Type: FcsRecordType.NewGameStartoff })
+            {
                 session.Lineages.RegisterHiveStart(HiveLineageRegistry.UweWrathOfTheFogStartId);
+            }
         }
 
         int totalClonedHives = 0;
@@ -135,7 +120,7 @@ static class ExternalHiveCompat
 
             session.TryRunPass(FormattableString.Invariant($"ExternalHive({spec.DisplayName})"), () =>
             {
-                if (CloneExternalHive(session, spec, allowRawMeatDiet))
+                if (CloneExternalHive(session, spec))
                     totalClonedHives++;
             });
         }
@@ -143,7 +128,7 @@ static class ExternalHiveCompat
         return totalClonedHives;
     }
 
-    static bool CloneExternalHive(CompatEditSession session, ExternalHiveSpec spec, bool allowRawMeatDiet)
+    static bool CloneExternalHive(CompatEditSession session, ExternalHiveSpec spec)
     {
         string? workerSource = ResolveFirstPresentRace(session.Data, spec.SourceWorkerId, spec.AlternateWorkerIds);
         string? soldierSource = ResolveFirstPresentRace(session.Data, spec.SourceSoldierId, spec.AlternateSoldierIds);
@@ -151,64 +136,115 @@ static class ExternalHiveCompat
         string? queenSource = ResolveFirstPresentRace(session.Data, spec.SourceQueenId, spec.AlternateQueenIds);
         string? praetorianSource = ResolveFirstPresentRace(session.Data, spec.SourcePraetorianId, spec.AlternatePraetorianIds);
 
-        string? targetGroupId = ResolveTargetRaceGroupId(session.Data, spec);
+        string? targetGroupId = EnsureTargetRaceGroup(session, spec);
         int clonedCastes = 0;
 
         bool hasWorker = workerSource is not null
-            && CloneCasteIfPresent(session, spec, HiveCaste.Worker, workerSource, spec.CloneWorkerId, spec.SpawnWorkerCharId, targetGroupId, allowRawMeatDiet);
+            && ConfigureCasteDirectly(session, spec, HiveCaste.Worker, workerSource, spec.SpawnWorkerCharId, targetGroupId);
         if (hasWorker && workerSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Worker, workerSource, spec.SourceWorkerId, spec.AlternateWorkerIds, spec.CloneWorkerId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Worker, workerSource, spec.SourceWorkerId, spec.AlternateWorkerIds, workerSource);
         }
 
         bool hasSoldier = soldierSource is not null
-            && CloneCasteIfPresent(session, spec, HiveCaste.Soldier, soldierSource, spec.CloneSoldierId, spec.SpawnSoldierCharId, targetGroupId, allowRawMeatDiet);
+            && ConfigureCasteDirectly(session, spec, HiveCaste.Soldier, soldierSource, spec.SpawnSoldierCharId, targetGroupId);
         if (hasSoldier && soldierSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Soldier, soldierSource, spec.SourceSoldierId, spec.AlternateSoldierIds, spec.CloneSoldierId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Soldier, soldierSource, spec.SourceSoldierId, spec.AlternateSoldierIds, soldierSource);
         }
 
         bool hasPrince = princeSource is not null
-            && CloneCasteIfPresent(session, spec, HiveCaste.Prince, princeSource, spec.ClonePrinceId, spec.SpawnPrinceCharId, targetGroupId, allowRawMeatDiet);
+            && ConfigureCasteDirectly(session, spec, HiveCaste.Prince, princeSource, spec.SpawnPrinceCharId, targetGroupId);
         if (hasPrince && princeSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Prince, princeSource, spec.SourcePrinceId, spec.AlternatePrinceIds, spec.ClonePrinceId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Prince, princeSource, spec.SourcePrinceId, spec.AlternatePrinceIds, princeSource);
         }
 
         bool hasQueen = queenSource is not null
-            && CloneCasteIfPresent(session, spec, HiveCaste.Queen, queenSource, spec.CloneQueenId, spec.SpawnQueenCharId, targetGroupId, allowRawMeatDiet);
+            && ConfigureCasteDirectly(session, spec, HiveCaste.Queen, queenSource, spec.SpawnQueenCharId, targetGroupId);
         if (hasQueen && queenSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Queen, queenSource, spec.SourceQueenId, spec.AlternateQueenIds, spec.CloneQueenId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Queen, queenSource, spec.SourceQueenId, spec.AlternateQueenIds, queenSource);
         }
 
         bool hasPraetorian = praetorianSource is not null
-            && CloneCasteIfPresent(session, spec, HiveCaste.Praetorian, praetorianSource, spec.ClonePraetorianId, spec.SpawnPraetorianCharId, targetGroupId, allowRawMeatDiet);
+            && ConfigureCasteDirectly(session, spec, HiveCaste.Praetorian, praetorianSource, spec.SpawnPraetorianCharId, targetGroupId);
         if (hasPraetorian && praetorianSource is not null)
         {
             clonedCastes++;
-            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Praetorian, praetorianSource, spec.SourcePraetorianId, spec.AlternatePraetorianIds, spec.ClonePraetorianId);
+            RegisterAlternateAliases(session, spec.Hive, HiveCaste.Praetorian, praetorianSource, spec.SourcePraetorianId, spec.AlternatePraetorianIds, praetorianSource);
         }
 
-        // Suppress any non-chosen duplicate race groups for correlated lineages (e.g. UWE Northern 5007825 and/or
-        // UHM Northern 23 when standalone Northern Hive Race.mod 10 is present, or UHM 23 when UWE 5007825 is chosen).
+        // If a loaded lineage has a Queen (or base castes) but is missing a corresponding Worker/Soldier/Prince
+        // caste record, dynamically synthesize the missing base caste from a sibling race of the same lineage
+        // and hook it into targetGroupId, exile starts, birth templates, and HiveLineageData just like any other caste.
+        string? donorForMissingBase = workerSource ?? princeSource ?? soldierSource ?? queenSource;
+        if (donorForMissingBase is not null && clonedCastes > 0)
+        {
+            if (!hasWorker && SynthesizeMissingBaseCaste(session, spec, HiveCaste.Worker, donorForMissingBase, spec.CloneWorkerId, spec.SpawnWorkerCharId, targetGroupId))
+            {
+                hasWorker = true;
+                workerSource = spec.CloneWorkerId;
+                clonedCastes++;
+            }
+
+            if (!hasSoldier && SynthesizeMissingBaseCaste(session, spec, HiveCaste.Soldier, donorForMissingBase, spec.CloneSoldierId, spec.SpawnSoldierCharId, targetGroupId))
+            {
+                hasSoldier = true;
+                soldierSource = spec.CloneSoldierId;
+                clonedCastes++;
+            }
+
+            if (!hasPrince && SynthesizeMissingBaseCaste(session, spec, HiveCaste.Prince, donorForMissingBase, spec.ClonePrinceId, spec.SpawnPrinceCharId, targetGroupId))
+            {
+                hasPrince = true;
+                princeSource = spec.ClonePrinceId;
+                clonedCastes++;
+            }
+        }
+
+        // Unify ALL present primary and alternate races of a correlated lineage under targetGroupId
+        // (and strip them from suppressed AlternateRaceGroupIds) so DialogueDatabase.RaceGroupOf
+        // preserves DC_IS_SAME_RACE_AS_ME parity between player and alternate-mod NPC Hivers,
+        // while keeping non-chosen alternate NPC races suppressed from character creation.
+        var allPresentLineageRaces = CollectAllPresentLineageRaces(
+            session.Data,
+            spec,
+            workerSource,
+            soldierSource,
+            princeSource,
+            queenSource,
+            praetorianSource);
+        if (!string.IsNullOrEmpty(targetGroupId))
+        {
+            foreach (string raceId in allPresentLineageRaces)
+                session.TryAppendReference(targetGroupId, "races", raceId);
+        }
+
         foreach (string altGroupId in spec.AlternateRaceGroupIds)
         {
             if (!string.Equals(targetGroupId, altGroupId, StringComparison.Ordinal)
-                && session.Data.Find(altGroupId) is { Type: FcsRecordType.RaceGroup })
+                && session.Data.Find(altGroupId) is { Type: FcsRecordType.RaceGroup } altGroup
+                && CompatEditSession.IsRealRecord(altGroup))
             {
                 session.Lineages.SuppressRaceGroupInCreation(altGroupId);
+                foreach (string raceId in allPresentLineageRaces)
+                    session.TryRemoveReference(altGroupId, "races", raceId);
             }
         }
 
         // Special handling for Pearl Hive Executor (5007342-Pearl Hive.mod):
-        // - When Pearl Hive Praetorian.mod is loaded (104 active), suppress 5007342 from creation (replaced by Praetorian).
-        // - When UHM unlocks 5007342 without Pearl Hive Praetorian.mod, keep it registered under HiveId.Pearl so per-Hive settings apply cleanly.
-        if (spec.Hive == HiveId.Pearl && session.Data.Find(HiveLineageRegistry.PearlExecutorRaceId) is { Type: FcsRecordType.Race })
+        // - When Pearl Hive Praetorian.mod is loaded, suppress 5007342 from creation (replaced by Praetorian).
+        // - When UHM unlocks 5007342 (playable=true) without Pearl Hive Praetorian.mod, include it in all playable
+        //   Soldier/Praetorian lists (equipment slots, Soldier Plate Armor, raw foods, AllHiversTestStart).
+        // - When unplayable (standalone Pearl Hive without UHM), keep NPC lineage mapping only.
+        if (spec.Hive == HiveId.Pearl
+            && session.Data.Find(HiveLineageRegistry.PearlExecutorRaceId) is { Type: FcsRecordType.Race } pearlExecutor
+            && CompatEditSession.IsRealRecord(pearlExecutor))
         {
             if (hasPraetorian)
             {
@@ -216,36 +252,44 @@ static class ExternalHiveCompat
             }
             else
             {
-                session.Lineages.RegisterUnclonedHiveRace(HiveId.Pearl, HiveCaste.Soldier, HiveLineageRegistry.PearlExecutorRaceId);
+                bool isPlayableExecutor = pearlExecutor.GetBool("playable");
+                session.Lineages.RegisterUnclonedHiveRace(
+                    HiveId.Pearl,
+                    HiveCaste.Soldier,
+                    HiveLineageRegistry.PearlExecutorRaceId,
+                    includeInPlayableLists: isPlayableExecutor);
+                if (isPlayableExecutor && !string.IsNullOrEmpty(targetGroupId))
+                    session.TryAppendReference(targetGroupId, "races", HiveLineageRegistry.PearlExecutorRaceId);
             }
         }
 
         // Companion patch lineage-trait parity:
-        // - Pearl Hive Queen (103) & Praetorian (104) inherit Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed (0.15).
+        // - Pearl Hive Queen & Praetorian inherit Pearl Hive's signature DustStorm immunity, rapid healing (4.0), and low bleed (0.15).
         if (spec.Hive == HiveId.Pearl
             && (hasQueen || hasPraetorian)
             && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.PropagatePearlTraitsToCompanions), defaultValue: true))
         {
-            if (hasQueen)
-                ApplyPearlCompanionTraits(session, spec.CloneQueenId);
-            if (hasPraetorian)
-                ApplyPearlCompanionTraits(session, spec.ClonePraetorianId);
+            if (hasQueen && queenSource is not null)
+                ApplyPearlCompanionTraits(session, queenSource);
+            if (hasPraetorian && praetorianSource is not null)
+                ApplyPearlCompanionTraits(session, praetorianSource);
         }
 
-        // - Radiant Primordial Hive Praetorian (114) inherits Primordial Hive's signature amphibious 3.0x swim speed.
+        // - Radiant Primordial Hive Praetorian inherits Primordial Hive's signature amphibious 3.0x swim speed.
         if (spec.Hive == HiveId.Primordial
             && hasPraetorian
+            && praetorianSource is not null
             && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.PropagatePrimordialSwimToPraetorian), defaultValue: true))
         {
-            var praeEdit = session.GetOrEdit(spec.ClonePraetorianId);
+            var praeEdit = session.GetOrEdit(praetorianSource);
             praeEdit.Floats["swim speed mult"] = 3.0f;
         }
 
-        // Register dynamic QueenProfile only when this Hive actually has a cloned Queen!
-        if (hasQueen)
+        // Register dynamic QueenProfile directly on the external Queen race ID when loaded.
+        if (hasQueen && queenSource is not null)
         {
             var profile = new QueenProfile(
-                RaceId: spec.CloneQueenId,
+                RaceId: queenSource,
                 Worker: hasWorker ? spec.SpawnWorkerCharId : "12-PlayableHivers.mod",
                 Soldier: hasSoldier ? spec.SpawnSoldierCharId : "10-PlayableHivers.mod",
                 Prince: hasPrince ? spec.SpawnPrinceCharId : "11-PlayableHivers.mod",
@@ -260,21 +304,19 @@ static class ExternalHiveCompat
         if (clonedCastes > 0)
         {
             session.Log(FormattableString.Invariant(
-                $"compat ExternalHive ({spec.DisplayName}): cloned {clonedCastes} caste(s) (queen={hasQueen}, praetorian={hasPraetorian}, rawMeatDiet={allowRawMeatDiet}); NPC records preserved"));
+                $"compat ExternalHive ({spec.DisplayName}): configured {clonedCastes} caste(s) (queen={hasQueen}, praetorian={hasPraetorian})"));
         }
 
         return clonedCastes > 0;
     }
 
-    static bool CloneCasteIfPresent(
+    static bool ConfigureCasteDirectly(
         CompatEditSession session,
         ExternalHiveSpec spec,
         HiveCaste caste,
         string? sourceRaceId,
-        string cloneRaceId,
         string spawnCharId,
-        string? targetGroupId,
-        bool allowRawMeatDiet)
+        string? targetGroupId)
     {
         if (string.IsNullOrEmpty(sourceRaceId)
             || string.Equals(sourceRaceId, HiveLineageRegistry.DarkHiveQueensPuppyId, StringComparison.Ordinal))
@@ -282,8 +324,11 @@ static class ExternalHiveCompat
             return false;
         }
 
-        if (session.Data.Find(sourceRaceId) is not { Type: FcsRecordType.Race } source)
+        if (session.Data.Find(sourceRaceId) is not { Type: FcsRecordType.Race } source
+            || !CompatEditSession.IsRealRecord(source))
+        {
             return false;
+        }
 
         if (source.GetPath("male mesh").Length == 0)
         {
@@ -293,62 +338,228 @@ static class ExternalHiveCompat
         }
 
         string cleanName = NormalizeRaceName(source.Name);
-        if (session.Data.Find(cloneRaceId) is null)
+
+        // Alter the external mod's race record directly in-place (zero cloned race IDs).
+        var edit = session.GetOrEdit(sourceRaceId);
+        if (!string.Equals(cleanName, source.Name, StringComparison.Ordinal))
         {
-            var clone = session.AddRecord(cloneRaceId, FcsRecordType.Race, cleanName);
-            HiverRaceData.CopyFields(source, clone);
-            clone.Bools["playable"] = true;
-            if (caste is HiveCaste.Soldier or HiveCaste.Praetorian)
-                clone.Bools["no hats"] = true;
-
-            if (string.IsNullOrWhiteSpace(clone.Filenames.GetValueOrDefault("editor limits")))
-                clone.Filenames["editor limits"] = FallbackLimitsForCaste(caste);
-
-            if (caste == HiveCaste.Queen)
-                NormalizeExternalQueen(clone);
-
-            // Non-destructive Acid immunity append (preserves DustStorm, Burning, Gas, etc.).
-            HiverRaceData.EnsureAcidWeatherImmunity(clone);
-            HiverRaceData.ApplyRawMeatDiet(clone, allowRawMeatDiet);
+            edit.Name = cleanName;
+            edit.Flags |= 2;
         }
+
+        edit.Bools["playable"] = true;
+
+        if (string.IsNullOrWhiteSpace(source.GetPath("editor limits")))
+            edit.Filenames["editor limits"] = FallbackLimitsForCaste(caste);
+
+        if (caste == HiveCaste.Queen)
+            NormalizeExternalQueen(session, edit, source);
+
+        // Non-destructive Acid immunity append (preserves DustStorm, Burning, Gas, etc.).
+        // Raw foods diet is reconciled live per player character in HiverModifierSystem via ModifierTable.
+        CompatRaceMechanics.AppendWeatherImmunity(session, sourceRaceId, WeatherAffecting.Acid);
 
         if (session.Data.Find(spawnCharId) is null)
         {
             var spawnChar = session.AddRecord(spawnCharId, FcsRecordType.Character, cleanName);
-            PopulateBirthCharacter(spawnChar, cloneRaceId);
+            PopulateBirthCharacter(spawnChar, sourceRaceId, spec.Hive, caste);
         }
 
         if (!string.IsNullOrEmpty(targetGroupId))
-            session.TryAppendReference(targetGroupId, "races", cloneRaceId);
+            session.TryAppendReference(targetGroupId, "races", sourceRaceId);
 
         foreach (string startId in AllHiveExileStartIds)
-            session.TryAppendReference(startId, "force race", cloneRaceId);
+            session.TryAppendReference(startId, "force race", sourceRaceId);
 
-        string sourceModFile = !string.IsNullOrEmpty(source.DefinedBy) ? source.DefinedBy : spec.PrimaryModFile;
+        string sourceModFile = CompatEditSession.ResolveRealSourceModFile(source, spec.PrimaryModFile);
         session.Lineages.RegisterClonedRace(
             spec.Hive,
             caste,
             sourceRaceId,
-            cloneRaceId,
+            sourceRaceId,
             sourceModFile,
-            suppressSourceInCreation: true);
+            suppressSourceInCreation: false);
         return true;
     }
 
-    static void NormalizeExternalQueen(FcsRecord clone)
+    static void NormalizeExternalQueen(CompatEditSession session, FcsRecord edit, GameRecord source)
     {
-        clone.Bools["is robot"] = false;
+        bool isOrganicQueens = session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.OrganicQueens),
+            defaultValue: false);
+        bool staysRobotic = !isOrganicQueens && source.GetBool("is robot", false);
+        if (isOrganicQueens)
+            edit.Bools["is robot"] = false;
+
+        if (!staysRobotic)
+        {
+            edit.Ints["heal stat"] = (int)StatsEnumerated.HiveMedic;
+        }
+        else
+        {
+            // Preserve valid mod-authored heal stats (Robotics/HiveMedic/Medic) on robotic external Queens,
+            // while repairing upstream typos (e.g. Dark Hive Queen's SmithingWeapon = 7) to Robotics (6).
+            int authoredHealStat = source.Ints.GetValueOrDefault("heal stat", 0);
+            if (authoredHealStat is not ((int)StatsEnumerated.Robotics or (int)StatsEnumerated.HiveMedic or (int)StatsEnumerated.Medic))
+                edit.Ints["heal stat"] = (int)StatsEnumerated.Robotics;
+        }
 
         // Fix zero-hunger Queens (e.g. Dark Hive Queen 5007287 has hunger rate = 0.0) while preserving
-        // authored positive organic rates (e.g. Primordial Hive Queen 5011714's 2.0 or Pearl Queen's 3.0).
-        if (!clone.Floats.TryGetValue("hunger rate", out float hungerRate) || hungerRate <= 0f)
-            clone.Floats["hunger rate"] = 3.0f;
+        // authored positive rates (e.g. Primordial Hive Queen 5011714's 2.0 or Pearl Queen's 3.0).
+        if (!source.Floats.TryGetValue("hunger rate", out float hungerRate) || hungerRate <= 0f)
+            edit.Floats["hunger rate"] = 3.0f;
 
         // Upgrade slow NPC Queen speeds (20/30) to playable 60/90 floor without nerfing faster Queens (Dark Queen 80/135).
-        int currentMin = clone.Ints.GetValueOrDefault("speed min skill", 0);
-        int currentMax = clone.Ints.GetValueOrDefault("speed max skill", 0);
-        clone.Ints["speed min skill"] = Math.Max(currentMin, 60);
-        clone.Ints["speed max skill"] = Math.Max(currentMax, 90);
+        int currentMin = source.Ints.GetValueOrDefault("speed min skill", 0);
+        int currentMax = source.Ints.GetValueOrDefault("speed max skill", 0);
+        edit.Ints["speed min skill"] = Math.Max(currentMin, 60);
+        edit.Ints["speed max skill"] = Math.Max(currentMax, 90);
+    }
+
+    static bool SynthesizeMissingBaseCaste(
+        CompatEditSession session,
+        ExternalHiveSpec spec,
+        HiveCaste caste,
+        string donorRaceId,
+        string targetRaceId,
+        string spawnCharId,
+        string? targetGroupId)
+    {
+        if (session.Data.Find(donorRaceId) is not { Type: FcsRecordType.Race } donor
+            || !CompatEditSession.IsRealRecord(donor)
+            || donor.GetPath("male mesh").Length == 0)
+        {
+            return false;
+        }
+
+        string displayName = caste switch
+        {
+            HiveCaste.Worker => FormattableString.Invariant($"{spec.DisplayName} Worker Drone"),
+            HiveCaste.Soldier => FormattableString.Invariant($"{spec.DisplayName} Soldier Drone"),
+            HiveCaste.Prince => FormattableString.Invariant($"{spec.DisplayName} Prince"),
+            _ => spec.DisplayName,
+        };
+
+        if (session.Data.Find(targetRaceId) is null)
+        {
+            var created = session.AddRecord(targetRaceId, FcsRecordType.Race, displayName);
+            CopyRecordContents(donor, created);
+            created.Bools["playable"] = true;
+            created.Bools["is robot"] = false;
+            created.Bools["no hats"] = caste == HiveCaste.Soldier;
+            created.Bools["no shirts"] = false;
+            created.Bools["no shoes"] = true;
+            created.Ints["heal stat"] = (int)StatsEnumerated.HiveMedic;
+            created.Filenames["editor limits"] = FallbackLimitsForCaste(caste);
+            CompatRaceMechanics.AppendWeatherImmunity(session, targetRaceId, WeatherAffecting.Acid);
+        }
+
+        if (session.Data.Find(spawnCharId) is null)
+        {
+            var spawnChar = session.AddRecord(spawnCharId, FcsRecordType.Character, displayName);
+            PopulateBirthCharacter(spawnChar, targetRaceId, spec.Hive, caste);
+        }
+
+        if (!string.IsNullOrEmpty(targetGroupId))
+            session.TryAppendReference(targetGroupId, "races", targetRaceId);
+
+        foreach (string startId in AllHiveExileStartIds)
+            session.TryAppendReference(startId, "force race", targetRaceId);
+
+        string sourceModFile = CompatEditSession.ResolveRealSourceModFile(donor, spec.PrimaryModFile);
+        session.Lineages.RegisterClonedRace(
+            spec.Hive,
+            caste,
+            targetRaceId,
+            targetRaceId,
+            sourceModFile,
+            suppressSourceInCreation: false);
+        session.Log(FormattableString.Invariant(
+            $"compat ExternalHive ({spec.DisplayName}): dynamically synthesized missing {caste} caste '{targetRaceId}' from sibling '{donorRaceId}'"));
+        return true;
+    }
+
+    static void CopyRecordContents(GameRecord source, FcsRecord target)
+    {
+        foreach (var (key, value) in source.Bools)
+            target.Bools[key] = value;
+        foreach (var (key, value) in source.Floats)
+            target.Floats[key] = value;
+        foreach (var (key, value) in source.Ints)
+            target.Ints[key] = value;
+        foreach (var (key, value) in source.Strings)
+            target.Strings[key] = value;
+        foreach (var (key, value) in source.Filenames)
+            target.Filenames[key] = value;
+        foreach (string category in source.ReferenceLists)
+        {
+            var refs = source.GetReferences(category);
+            if (refs.Count == 0)
+                continue;
+            target.References[category] = [.. refs.Select(static r => new FcsReference(r.TargetStringId, r.Values.Value0, r.Values.Value1, r.Values.Value2))];
+        }
+    }
+
+    static List<string> CollectAllPresentLineageRaces(
+        GameDatabase data,
+        ExternalHiveSpec spec,
+        string? workerSource,
+        string? soldierSource,
+        string? princeSource,
+        string? queenSource,
+        string? praetorianSource)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        void AddIfPresent(string? id)
+        {
+            if (HasRace(data, id))
+                ids.Add(id!);
+        }
+
+        AddIfPresent(spec.SourceWorkerId);
+        AddIfPresent(spec.SourceSoldierId);
+        AddIfPresent(spec.SourcePrinceId);
+        AddIfPresent(spec.SourceQueenId);
+        AddIfPresent(spec.SourcePraetorianId);
+        foreach (string id in spec.AlternateWorkerIds) AddIfPresent(id);
+        foreach (string id in spec.AlternateSoldierIds) AddIfPresent(id);
+        foreach (string id in spec.AlternatePrinceIds) AddIfPresent(id);
+        foreach (string id in spec.AlternateQueenIds) AddIfPresent(id);
+        foreach (string id in spec.AlternatePraetorianIds) AddIfPresent(id);
+
+        if (!string.IsNullOrEmpty(workerSource)) ids.Add(workerSource);
+        if (!string.IsNullOrEmpty(soldierSource)) ids.Add(soldierSource);
+        if (!string.IsNullOrEmpty(princeSource)) ids.Add(princeSource);
+        if (!string.IsNullOrEmpty(queenSource)) ids.Add(queenSource);
+        if (!string.IsNullOrEmpty(praetorianSource)) ids.Add(praetorianSource);
+
+        return [.. ids.OrderBy(static id => id, StringComparer.Ordinal)];
+    }
+
+    static string? EnsureTargetRaceGroup(CompatEditSession session, ExternalHiveSpec spec)
+    {
+        string? resolved = ResolveTargetRaceGroupId(session.Data, spec);
+        if (!string.IsNullOrEmpty(resolved))
+        {
+            if (session.Data.Find(resolved) is { Type: FcsRecordType.RaceGroup } existingGroup)
+            {
+                string cleanGroupName = NormalizeRaceName(existingGroup.Name);
+                if (!string.Equals(cleanGroupName, existingGroup.Name, StringComparison.Ordinal))
+                {
+                    var groupEdit = session.GetOrEdit(resolved);
+                    groupEdit.Name = cleanGroupName;
+                    groupEdit.Flags |= 2;
+                }
+            }
+
+            return resolved;
+        }
+
+        if (string.IsNullOrEmpty(spec.PrimaryRaceGroupId))
+            return null;
+
+        session.AddRecord(spec.PrimaryRaceGroupId, FcsRecordType.RaceGroup, spec.DisplayName);
+        return spec.PrimaryRaceGroupId;
     }
 
     static void RegisterAlternateAliases(
@@ -362,7 +573,7 @@ static class ExternalHiveCompat
     {
         if (!string.IsNullOrEmpty(primaryId)
             && !string.Equals(primaryId, chosenSourceId, StringComparison.Ordinal)
-            && session.Data.Find(primaryId) is { Type: FcsRecordType.Race })
+            && HasRace(session.Data, primaryId))
         {
             session.Lineages.RegisterSourceAlias(hive, caste, primaryId, cloneRaceId, suppressInCreation: true);
         }
@@ -372,7 +583,7 @@ static class ExternalHiveCompat
             if (string.Equals(altId, chosenSourceId, StringComparison.Ordinal))
                 continue;
 
-            if (session.Data.Find(altId) is { Type: FcsRecordType.Race })
+            if (HasRace(session.Data, altId))
                 session.Lineages.RegisterSourceAlias(hive, caste, altId, cloneRaceId, suppressInCreation: true);
         }
     }
@@ -408,13 +619,19 @@ static class ExternalHiveCompat
 
     static string? ResolveTargetRaceGroupId(GameDatabase data, ExternalHiveSpec spec)
     {
-        if (data.Find(spec.PrimaryRaceGroupId) is { Type: FcsRecordType.RaceGroup })
+        if (data.Find(spec.PrimaryRaceGroupId) is { Type: FcsRecordType.RaceGroup } primaryGroup
+            && CompatEditSession.IsRealRecord(primaryGroup))
+        {
             return spec.PrimaryRaceGroupId;
+        }
 
         foreach (string altGroupId in spec.AlternateRaceGroupIds)
         {
-            if (data.Find(altGroupId) is { Type: FcsRecordType.RaceGroup })
+            if (data.Find(altGroupId) is { Type: FcsRecordType.RaceGroup } altGroup
+                && CompatEditSession.IsRealRecord(altGroup))
+            {
                 return altGroupId;
+            }
         }
 
         return null;
@@ -422,14 +639,16 @@ static class ExternalHiveCompat
 
     static void ApplyPearlCompanionTraits(CompatEditSession session, string cloneRaceId)
     {
-        CompatRaceMechanics.AppendWeatherImmunity(session, cloneRaceId, Meitou.Data.World.WeatherAffecting.DustStorm);
+        CompatRaceMechanics.AppendWeatherImmunity(session, cloneRaceId, WeatherAffecting.DustStorm);
         var edit = session.GetOrEdit(cloneRaceId);
         edit.Floats["heal rate"] = 4.0f;
         edit.Floats["bleed rate"] = 0.15f;
     }
 
     static bool HasRace(GameDatabase data, string? id) =>
-        !string.IsNullOrEmpty(id) && data.Find(id) is { Type: FcsRecordType.Race };
+        !string.IsNullOrEmpty(id)
+        && data.Find(id) is { Type: FcsRecordType.Race } race
+        && CompatEditSession.IsRealRecord(race);
 
     static string NormalizeRaceName(string rawName)
     {
@@ -445,7 +664,7 @@ static class ExternalHiveCompat
         _ => FallbackSoldierLimits,
     };
 
-    static void PopulateBirthCharacter(FcsRecord record, string raceId)
+    static void PopulateBirthCharacter(FcsRecord record, string raceId, HiveId hive, HiveCaste caste)
     {
         record.Bools["assigns bounties"] = false;
         record.Bools["dumb"] = false;
@@ -454,11 +673,29 @@ static class ExternalHiveCompat
         record.Bools["shaved"] = false;
         record.Bools["unique"] = false;
         record.Bools["wears uniform"] = false;
-        record.Floats["faction importance"] = 0.05f;
-        record.Floats["money item prob"] = 0f;
-        record.Ints["NPC class"] = 4;
-        record.References["dialogue package"] = [new FcsReference(HiverDialoguePackageId, 0, 0, 0)];
-        record.References["personality"] = [new FcsReference(HiverPersonalityId, 0, 0, 0)];
+        if (caste == HiveCaste.Queen)
+        {
+            record.Floats["faction importance"] = 1f;
+            record.Ints["armour grade"] = 1;
+            record.Ints["combat stats"] = 1;
+            record.Ints["female chance"] = 100;
+            record.Ints["NPC class"] = 9;
+            record.Ints["wages"] = 2500;
+            record.References["dialogue package"] = [new FcsReference("96109-Dialogue.mod", 0, 0, 0)];
+            record.References["dialogue package player"] = [new FcsReference("96109-Dialogue.mod", 0, 0, 0)];
+            record.References["personality"] = [new FcsReference(RandomPersonalityId, 0, 0, 0)];
+        }
+        else
+        {
+            record.Floats["faction importance"] = 0.05f;
+            record.Floats["money item prob"] = 0f;
+            record.Ints["NPC class"] = 4;
+            string dialoguePkg = hive is HiveId.Deadhive or HiveId.Ashen ? FogmanDialoguePackageId : HiverDialoguePackageId;
+            string personality = caste == HiveCaste.Prince ? RandomPersonalityId : HiverPersonalityId;
+            record.References["dialogue package"] = [new FcsReference(dialoguePkg, 0, 0, 0)];
+            record.References["personality"] = [new FcsReference(personality, 0, 0, 0)];
+        }
+
         record.References["race"] = [new FcsReference(raceId, 100, 0, 0)];
     }
 }

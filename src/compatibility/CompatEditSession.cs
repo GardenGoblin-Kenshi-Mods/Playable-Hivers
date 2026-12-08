@@ -21,7 +21,8 @@ internal sealed class CompatEditSession
     public CompatEditSession(
         ModDataContext context,
         IDictionary<string, FcsRecord>? initialEdits = null,
-        UserSettingsSnapshot? userSettings = null)
+        UserSettingsSnapshot? userSettings = null,
+        GameDatabase? baseGameData = null)
         : this(
             context.Id,
             context.Data,
@@ -30,7 +31,8 @@ internal sealed class CompatEditSession
             context.Log,
             context.LogError,
             initialEdits,
-            userSettings)
+            userSettings,
+            baseGameData)
     {
     }
 
@@ -43,19 +45,29 @@ internal sealed class CompatEditSession
         Action<string> log,
         Action<string> logError,
         IDictionary<string, FcsRecord>? initialEdits = null,
-        UserSettingsSnapshot? userSettings = null)
+        UserSettingsSnapshot? userSettings = null,
+        GameDatabase? baseGameData = null)
     {
         ModId = modId;
         Data = data;
+        BaseGameData = baseGameData;
         Lineages = HiveLineageRegistry.ForDatabase(data);
         UserSettings = userSettings ?? UserSettingsSnapshot.Load(modId, logError: logError);
         _edit = edit;
         _add = add;
         Log = log;
         LogError = logError;
-        _pendingEdits = initialEdits is null
-            ? new Dictionary<string, FcsRecord>(StringComparer.Ordinal)
-            : new Dictionary<string, FcsRecord>(initialEdits, StringComparer.Ordinal);
+        _pendingEdits = new Dictionary<string, FcsRecord>(StringComparer.Ordinal);
+        if (initialEdits is not null)
+        {
+            foreach (var (id, record) in initialEdits)
+            {
+                if (data.Find(id) is null)
+                    _addedRecords[id] = record;
+                else
+                    _pendingEdits[id] = record;
+            }
+        }
     }
 
     /// <summary>Owning mod manifest ID.</summary>
@@ -63,6 +75,9 @@ internal sealed class CompatEditSession
 
     /// <summary>Merged game database prior to this pass's commit.</summary>
     public GameDatabase Data { get; }
+
+    /// <summary>Clean unmodded base-game database (<see cref="Meitou.Data.LoadOrder.BaseGame"/>) for diffing and reversing overhaul attribute changes when available.</summary>
+    public GameDatabase? BaseGameData { get; }
 
     /// <summary>Per-database Hive lineage &amp; compatibility state shared between <c>EditData</c> and <c>EditLateData</c>.</summary>
     public HiveLineageData Lineages { get; }
@@ -135,14 +150,30 @@ internal sealed class CompatEditSession
         return headerlessFallback(data);
     }
 
-    /// <summary>Returns whether a <see cref="FcsRecordType.Race"/> with <paramref name="raceId"/> exists or was added in this pass.</summary>
+    /// <summary>
+    /// Returns whether <paramref name="record"/> exists solely as a phantom stub pre-declared by
+    /// <c>Animation - Collection Pack.mod</c> and/or <c>Juryrigged - All Races Playable.mod</c> without any real
+    /// owning mod loaded.
+    /// </summary>
+    public static bool IsPhantomStub(GameRecord? record) =>
+        AnimationCollectionPackCompat.IsPhantomStub(record);
+
+    /// <summary>Returns whether <paramref name="record"/> is non-null and backed by at least one real (non-stub-pack) mod.</summary>
+    public static bool IsRealRecord(GameRecord? record) =>
+        AnimationCollectionPackCompat.IsRealRecord(record);
+
+    /// <summary>Resolves the real owning mod filename for <paramref name="record"/>, looking past leading stub packs.</summary>
+    public static string ResolveRealSourceModFile(GameRecord record, string fallbackModFile) =>
+        AnimationCollectionPackCompat.ResolveRealSourceModFile(record, fallbackModFile);
+
+    /// <summary>Returns whether a real (non-phantom-stub) <see cref="FcsRecordType.Race"/> with <paramref name="raceId"/> exists or was added in this pass.</summary>
     public bool HasRace(string raceId) =>
-        Data.Find(raceId) is { Type: FcsRecordType.Race }
+        (Data.Find(raceId) is { Type: FcsRecordType.Race } race && IsRealRecord(race))
         || (_addedRecords.TryGetValue(raceId, out var added) && added.RecordType == FcsRecordType.Race);
 
-    /// <summary>Returns whether a <see cref="FcsRecordType.Character"/> with <paramref name="charId"/> exists or was added in this pass.</summary>
+    /// <summary>Returns whether a real (non-phantom-stub) <see cref="FcsRecordType.Character"/> with <paramref name="charId"/> exists or was added in this pass.</summary>
     public bool HasCharacter(string charId) =>
-        Data.Find(charId) is { Type: FcsRecordType.Character }
+        (Data.Find(charId) is { Type: FcsRecordType.Character } character && IsRealRecord(character))
         || (_addedRecords.TryGetValue(charId, out var added) && added.RecordType == FcsRecordType.Character);
 
     /// <summary>Returns the existing pending added or edited record for <paramref name="stringId"/>, or queues a new edit.</summary>
@@ -242,6 +273,7 @@ internal sealed class CompatEditSession
             edit.References[category] = list;
         }
 
+        list.RemoveAll(entry => string.Equals(entry.TargetStringId, targetId, StringComparison.Ordinal) && entry.IsRemoved);
         list.Add(new FcsReference(targetId, value0, value1, value2));
         return true;
     }

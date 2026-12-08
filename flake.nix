@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     meitou-client = {
-      url = "github:VlcekM/MeitouClient/v0.25.0";
+      url = "github:VlcekM/MeitouClient/v0.27.0";
       flake = false;
     };
   };
@@ -51,6 +51,7 @@
             root = ./.;
             fileset = lib.fileset.unions [
               ./src
+              (lib.fileset.maybeMissing ./editor)
               (lib.fileset.maybeMissing ./locale)
               ./tools
               ./meitou.json
@@ -141,6 +142,9 @@ EOF
                   -- "$out_pkg/${packageName}.mod"
 
                 cp "$mod_root/meitou.json" "$out_pkg/meitou.json"
+                if [[ -d "$mod_root/editor" ]]; then
+                  cp -R "$mod_root/editor" "$out_pkg/editor"
+                fi
                 if [[ -d "$mod_root/locale" ]]; then
                   cp -R "$mod_root/locale" "$out_pkg/locale"
                 fi

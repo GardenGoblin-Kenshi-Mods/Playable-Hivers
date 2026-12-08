@@ -28,8 +28,8 @@ All Hive Life lineages, visuals, factions, and starts belong to the original Hiv
 
 ### Added & integrated by Playable Hivers
 
-- **Organic Queen birthing:** Swampland Hive Queen gains full hold-right-click **Give birth** support for Swampland Workers, Soldiers, Princes, and Queens (`190`–`193-PlayableHivers.mod`).
-- **Cross-mod gear, dialogue & faction recognition:** Automatic armor propagation across vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE`, `/RACENAME/` dialogue recognition, Exile start selection, optional same-Hive NPC recognition/recruitment with the Swampland Hive faction, and standardized **Swampland Hive** settings (`Enable Swampland Hive compatibility` = `On`, Restart; [Per-Hive Settings](../../settings/reference.md#per-hive-settings)).
+- **Queen birthing:** Swampland Hive Queen gains full hold-right-click **Give birth** support for Swampland Workers, Soldiers, Princes, and Queens (synthesizing newborn birth templates `195`–`198-PlayableHivers.mod`). By default (**Races → Organic Queens = Off**), Playable Hivers preserves the Queen's mod-authored physiology while ensuring `hunger rate > 0` and a `60/90` movement speed floor; turning **Races → Organic Queens** **On** converts her to organic (`is robot = false`).
+- **Cross-mod gear, dialogue, live diet/Acid & UWE harmonization:** Automatic armor propagation across vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE`, default-On external harmonization when UWE is loaded (`Extend UWE universal mechanics to external Hive mods`), `/RACENAME/` dialogue recognition, Exile start selection, live player-only `ModifierTable` controls for **`Swampland Hive → Acid immunity`** and **`Consume all raw foods (meat, teeth, fish)`**, optional same-Hive NPC recognition/recruitment with the Swampland Hive faction, and standardized **Swampland Hive** settings (`Enable Swampland Hive compatibility` = `On`, Restart; [Per-Hive Settings](../../settings/reference.md#per-hive-settings)).
 
 ## Other Hive Life lineages
 

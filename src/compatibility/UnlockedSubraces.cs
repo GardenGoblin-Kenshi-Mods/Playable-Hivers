@@ -15,9 +15,9 @@ namespace PlayableHivers.Compatibility;
 /// </summary>
 static class UnlockedSubraces
 {
+    public const string ModFileName = "UnlockedSubraces.mod";
     public const string DeadhiveGroupId = "1535111-UnlockRaces.mod";
     public const string CompetingQueenId = HiverRaceRegistry.UnlockedSubracesQueenId;
-    public const string HumanTeethItemId = "51372-rebirth.mod";
 
     static readonly string[] PlayableQueenIds =
     [
@@ -28,8 +28,11 @@ static class UnlockedSubraces
 
     /// <summary>Returns whether <c>UnlockedSubraces.mod</c> is detected in <paramref name="data"/>.</summary>
     public static bool IsPresent(GameDatabase data) =>
-        data.Find(CompetingQueenId) is { Type: FcsRecordType.Race }
-        || data.Find(DeadhiveGroupId) is { Type: FcsRecordType.RaceGroup };
+        CompatEditSession.HasModHeaderOrFallback(
+            data,
+            ModFileName,
+            static db => (db.Find(CompetingQueenId) is { Type: FcsRecordType.Race } queen && CompatEditSession.IsRealRecord(queen))
+                || db.Find(DeadhiveGroupId) is { Type: FcsRecordType.RaceGroup });
 
     /// <summary>
     /// Selectively applies enabled <c>Unlocked Subraces</c> conflicting modifications onto Playable Hivers'
@@ -43,9 +46,13 @@ static class UnlockedSubraces
         if (!IsPresent(session.Data))
             return;
 
-        bool useRoboticQueen = useRoboticQueenOverride ?? session.UserSettings.ReadBoolOrDefault(
+        bool organicQueens = session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.OrganicQueens),
+            defaultValue: false);
+        bool requestedRoboticQueen = useRoboticQueenOverride ?? session.UserSettings.ReadBoolOrDefault(
             nameof(HiveSettings.UseUnlockedSubracesRoboticQueen),
             defaultValue: false);
+        bool useRoboticQueen = requestedRoboticQueen && !organicQueens;
 
         int roboticQueensApplied = 0;
         if (useRoboticQueen && session.Data.Find(CompetingQueenId) is { Type: FcsRecordType.Race } donorQueen)
@@ -69,7 +76,10 @@ static class UnlockedSubraces
             }
         }
 
+        string precedenceNote = requestedRoboticQueen && organicQueens
+            ? " (skipped: Races -> Organic Queens takes precedence)"
+            : "";
         session.Log(FormattableString.Invariant(
-            $"compat UnlockedSubraces: detected (roboticQueen={useRoboticQueen}:{roboticQueensApplied}); duplicate unlocks/acid/raw-food/AI goals auto-ignored"));
+            $"compat UnlockedSubraces: detected (roboticQueen={useRoboticQueen}:{roboticQueensApplied}{precedenceNote}); duplicate unlocks/acid/raw-food/AI goals auto-ignored"));
     }
 }

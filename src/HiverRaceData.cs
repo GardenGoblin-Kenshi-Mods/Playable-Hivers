@@ -2,181 +2,303 @@ using Meitou.Content;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.World;
-using Meitou.Modding;
+using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
 
 /// <summary>
-/// Populates Playable Hivers' stub RACE records at data-phase load from Kenshi's vanilla base game
-/// (removing any build-time <c>KENSHI_PATH</c> dependency from packaging).
+/// Data-phase populator for Playable Hivers' built-in playable Hiver races:
+/// <list type="bullet">
+///   <item><b>Direct base-race edits:</b> modifies vanilla Southern Hive (<c>57770</c>–<c>57772-Newwworld.mod</c>)
+///   and Deadhive (<c>42027</c>/<c>42031-rebirth.mod</c>, <c>18915-small_changes_otto.mod</c>) directly in-place
+///   (<c>playable = true</c> and acid weather immunity) without cloning or overwriting their stats/bleed/meshes.</item>
+///   <item><b>Explicit Queen records (<c>33</c>, <c>37</c>, <c>41-PlayableHivers.mod</c>):</b> shipped complete
+///   in <c>PlayableHivers.mod</c>; backfilled from vanilla <c>57335-Newwworld.mod</c> only when a synthetic test
+///   fixture omits fields, and configured with lore-authentic robotic physiology by default (or optional organic
+///   physiology via <see cref="HiveSettings.OrganicQueens"/>), speed floors, and acid immunity (shirt-slot
+///   standardization across all built-in and external Queens runs in <see cref="CompatRaceMechanics.ReconcileHiverEquipmentSlots"/>).</item>
+/// </list>
 /// </summary>
 static class HiverRaceData
 {
     const string BaseHiveWorker = "18960-gamedata.base";
     const string BaseQueenSource = "57335-Newwworld.mod";
-    const string RawMeat = "42243-rebirth.mod";
-    const string FoulRawMeat = "50567-rebirth.mod";
-    const int AcidWeatherAffecting = (int)WeatherAffecting.Acid;
+    const int DeadhivePrinceBloodColour = 14990386;
+    const int DeadhivePrinceBloodHorizontal = 1;
+    const float DeadhivePrinceBloodVertical = 0.15f;
+    const int VanillaQueenBloodColour = 8388608;
 
-    static readonly (string RaceId, string SourceId, bool IsQueen)[] Specs =
+    static readonly string[] QueenVisualDeltaPathFields =
     [
-        ("33-PlayableHivers.mod", BaseQueenSource, true),
-        ("34-PlayableHivers.mod", "57772-Newwworld.mod", false),
-        ("35-PlayableHivers.mod", "57771-Newwworld.mod", false),
-        ("36-PlayableHivers.mod", "57770-Newwworld.mod", false),
-        ("37-PlayableHivers.mod", BaseQueenSource, true),
-        ("38-PlayableHivers.mod", "42027-rebirth.mod", false),
-        ("39-PlayableHivers.mod", "42031-rebirth.mod", false),
-        ("40-PlayableHivers.mod", "18915-small_changes_otto.mod", false),
-        ("41-PlayableHivers.mod", BaseQueenSource, true),
+        "part map male", "part map female",
+        "body mask male", "body mask female",
+        "male mesh", "female mesh",
+        "body texture male", "body texture female",
+        "nm male", "nm female",
+        "nm male strong", "nm female strong",
+        "nm male skinny", "nm female skinny",
+        "editor limits",
+        "attachment points",
+        "male ragdoll", "female ragdoll",
+        "male carry ragdoll", "female carry ragdoll",
+    ];
+
+    static readonly string[] QueenDeltaAppendRefCategories =
+    [
+        "heads male",
+        "heads female",
+        "limb replacement",
+    ];
+
+    static readonly (string RaceId, string Name)[] QueenSpecs =
+    [
+        (HiverRaceRegistry.WesternQueenId, "Hive Queen"),
+        (HiverRaceRegistry.SouthernQueenId, "Southern Hive Queen"),
+        (HiverRaceRegistry.DeadhiveQueenId, "Deadhive Queen"),
+    ];
+
+    static readonly string[] DirectVanillaRaceIds =
+    [
+        HiverRaceRegistry.VanillaSouthernWorkerId,
+        HiverRaceRegistry.VanillaSouthernSoldierId,
+        HiverRaceRegistry.VanillaSouthernPrinceId,
+        HiverRaceRegistry.VanillaDeadhiveWorkerId,
+        HiverRaceRegistry.VanillaDeadhiveSoldierId,
+        HiverRaceRegistry.VanillaDeadhivePrinceId,
     ];
 
     /// <summary>
-    /// Clones each vanilla Hiver / Queen race onto the matching stub race id, applies Queen speed/organic
-    /// overrides and Hiver weather-immunity/diet traits, and returns the pending <see cref="FcsRecord"/> edits
-    /// so compatibility modules mutate the same queued race records.
+    /// Updates the 3 explicit Queen races and directly unlocks/configures the 6 vanilla Southern/Deadhive races
+    /// on <paramref name="session"/> so downstream compatibility passes mutate those exact queued records.
     /// </summary>
-    public static Dictionary<string, FcsRecord> Populate(ModDataContext context, UserSettingsSnapshot? userSettings = null)
+    public static Dictionary<string, FcsRecord> Populate(CompatEditSession session)
     {
-        var install = GameInstall.Locate();
-        var baseDb = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
-        var sourceDb = baseDb ?? context.Data;
+        var baseDb = session.BaseGameData;
+        if (baseDb is null)
+        {
+            try
+            {
+                var install = GameInstall.Locate();
+                baseDb = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                session.Log($"hiver races: BaseGameData fallback skipped ({ex.GetType().Name}: {ex.Message}) — falling back to merged data");
+            }
+        }
 
-        var settings = userSettings ?? UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
-        bool allowRawMeatDiet = settings.ReadBoolOrDefault(
-            "PlayableHiversRawMeatDiet",
-            defaultValue: true);
+        var sourceDb = baseDb ?? session.Data;
 
         return PopulateFromSource(
             sourceDb,
-            context.Edit,
-            context.Log,
-            allowRawMeatDiet,
+            session,
             baseDb is not null ? "vanilla base game" : "merged data");
     }
 
     internal static Dictionary<string, FcsRecord> PopulateFromSource(
         GameDatabase sourceDb,
-        Func<string, FcsRecord> editRecord,
-        Action<string> log,
-        bool allowRawMeatDiet = true,
+        CompatEditSession session,
         string sourceLabel = "merged data")
     {
         var hiver = sourceDb.Find(BaseHiveWorker)
             ?? throw new InvalidOperationException($"Base Hive Worker Drone race not found: {BaseHiveWorker}.");
+        var queenSource = sourceDb.Find(BaseQueenSource)
+            ?? throw new InvalidOperationException($"Base race not found: {BaseQueenSource}.");
 
-        var edits = new Dictionary<string, FcsRecord>(Specs.Length, StringComparer.Ordinal);
-        foreach (var (raceId, sourceId, isQueen) in Specs)
+        var populated = new Dictionary<string, FcsRecord>(QueenSpecs.Length + DirectVanillaRaceIds.Length, StringComparer.Ordinal);
+        var mergedQueenSource = session.Data.Find(BaseQueenSource);
+        var cleanQueenBaseline = ReferenceEquals(sourceDb, session.Data) ? null : queenSource;
+        bool isOrganicQueens = session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.OrganicQueens),
+            defaultValue: false);
+
+        // 1. Explicit Queen definitions (33, 37, 41-PlayableHivers.mod): complete in PlayableHivers.mod;
+        //    backfill only if a synthetic fixture lacks meshes, forward non-conflicting upstream 57335 deltas
+        //    (part maps, body masks, meshes/textures, blood colour, extra heads, limb replacements), then apply
+        //    runtime organic/speed/trait settings.
+        foreach (var (queenId, queenName) in QueenSpecs)
         {
-            var source = sourceDb.Find(sourceId)
-                ?? throw new InvalidOperationException($"Base race not found: {sourceId}.");
+            var existingQueen = session.Data.Find(queenId);
+            var edit = existingQueen is null
+                ? session.AddRecord(queenId, FcsRecordType.Race, queenName)
+                : session.GetOrEdit(queenId);
 
-            var edit = editRecord(raceId);
-            CopyFields(source, edit);
-            edit.Bools["playable"] = true;
-
-            if (raceId is "35-PlayableHivers.mod" or "39-PlayableHivers.mod")
-                edit.Bools["no hats"] = true;
-
-            if (isQueen)
+            bool backfilled = existingQueen is null
+                || existingQueen.GetPath("male mesh").Length == 0
+                || existingQueen.GetReferences("heads female").Count == 0;
+            if (backfilled)
             {
-                edit.Bools["is robot"] = false;
-                if (!edit.Floats.TryGetValue("hunger rate", out float hungerRate) || hungerRate <= 0f)
-                    edit.Floats["hunger rate"] = 3.0f;
-                edit.Ints["speed min skill"] = 60;
-                edit.Ints["speed max skill"] = 90;
+                CopyFields(queenSource, edit);
+                ApplyQueenBaselineSpecialFood(edit);
+                if (string.Equals(queenId, HiverRaceRegistry.DeadhiveQueenId, StringComparison.Ordinal))
+                    ApplyDeadhivePrinceBloodDefinition(sourceDb, edit);
             }
 
-            ApplyHiverTraits(edit, hiver, allowRawMeatDiet);
-            edits[raceId] = edit;
+            if (mergedQueenSource is { Type: FcsRecordType.Race })
+                ForwardVanillaQueenDeltas(session, queenId, existingQueen, edit, cleanQueenBaseline, mergedQueenSource);
+
+            edit.Bools["playable"] = true;
+            edit.Bools["is robot"] = !isOrganicQueens;
+            float effectiveHunger = edit.Floats.TryGetValue("hunger rate", out float pendingHunger)
+                ? pendingHunger
+                : existingQueen?.GetFloat("hunger rate", 0f) ?? 0f;
+            if (effectiveHunger <= 0f)
+                edit.Floats["hunger rate"] = 3.0f;
+            int existingMinSpeed = existingQueen?.GetInt("speed min skill", 0) ?? 0;
+            int existingMaxSpeed = existingQueen?.GetInt("speed max skill", 0) ?? 0;
+            edit.Ints["speed min skill"] = Math.Max(existingMinSpeed, 60);
+            edit.Ints["speed max skill"] = Math.Max(existingMaxSpeed, 90);
+
+            ApplyHiverWeatherImmunities(session, queenId, hiver);
+            populated[queenId] = edit;
         }
 
-        log(FormattableString.Invariant(
-            $"hiver races: populated {edits.Count} race(s) from {sourceLabel} (rawMeatDiet={allowRawMeatDiet})"));
-        return edits;
+        // 2. Direct edits on the 6 vanilla Southern Hive and Deadhive non-Queen races (zero clones; preserve
+        //    stats and equipment-wearing flags authored by base game or other mods).
+        foreach (string raceId in DirectVanillaRaceIds)
+        {
+            if (session.Data.Find(raceId) is not { Type: FcsRecordType.Race })
+                throw new InvalidOperationException($"Base race not found: {raceId}.");
+
+            var edit = session.GetOrEdit(raceId);
+            edit.Bools["playable"] = true;
+
+            ApplyHiverWeatherImmunities(session, raceId, hiver);
+            populated[raceId] = edit;
+        }
+
+        session.Log(FormattableString.Invariant(
+            $"hiver races: configured {QueenSpecs.Length} explicit Queen(s) + {DirectVanillaRaceIds.Length} direct base race(s) from {sourceLabel}"));
+        return populated;
     }
 
-    internal static void ApplyHiverTraits(FcsRecord record, GameRecord hiver, bool allowRawMeatDiet = true)
+    static void ApplyQueenBaselineSpecialFood(FcsRecord edit) =>
+        edit.References["special food"] = [new FcsReference(CompatRaceMechanics.RawMeatId, 0, 0, 0)];
+
+    /// <summary>
+    /// Forwards non-conflicting third-party upstream edits authored on vanilla <c>Hive Queen</c>
+    /// (<c>57335-Newwworld.mod</c>) — such as part-map fixes, body masks, retextures, blood colour (on
+    /// Western/Southern Queens; Deadhive Queen preserves Deadhive purple blood), extra heads, and limb
+    /// replacements — onto Playable Hivers' pre-baked explicit Queen records (<c>33</c>, <c>37</c>, <c>41</c>).
+    /// Overhaul-gated mechanics (UWE/UHM stats/weather/fists/animations, QueenRetexture meshes/stats,
+    /// Queen natural armour, and shirt-slot standardization) remain owned by their dedicated compat passes.
+    /// </summary>
+    static void ForwardVanillaQueenDeltas(
+        CompatEditSession session,
+        string queenId,
+        GameRecord? existingQueen,
+        FcsRecord edit,
+        GameRecord? cleanQueenBaseline,
+        GameRecord mergedQueenSource)
+    {
+        if (cleanQueenBaseline is null && mergedQueenSource.ModifiedBy.Count == 0)
+            return;
+
+        // 1. Visual/mesh/mask/part-map/ragdoll path deltas.
+        foreach (string field in QueenVisualDeltaPathFields)
+        {
+            string mergedPath = mergedQueenSource.GetPath(field);
+            if (mergedPath.Length == 0)
+                continue;
+
+            string baselinePath = cleanQueenBaseline is not null
+                ? cleanQueenBaseline.GetPath(field)
+                : existingQueen?.GetPath(field) ?? "";
+            if (string.Equals(mergedPath, baselinePath, StringComparison.Ordinal))
+                continue;
+
+            string currentPath = edit.Filenames.TryGetValue(field, out string? pendingPath)
+                ? pendingPath ?? ""
+                : existingQueen?.GetPath(field) ?? "";
+            if (!string.Equals(currentPath, mergedPath, StringComparison.Ordinal))
+                edit.Filenames[field] = mergedPath;
+        }
+
+        // 2. Blood colour delta (Western & Southern Queens only; preserve Deadhive Queen's Deadhive Prince blood).
+        if (!string.Equals(queenId, HiverRaceRegistry.DeadhiveQueenId, StringComparison.Ordinal))
+        {
+            int mergedBlood = mergedQueenSource.GetInt("blood colour", 0);
+            int baselineBlood = cleanQueenBaseline is not null
+                ? cleanQueenBaseline.GetInt("blood colour", VanillaQueenBloodColour)
+                : VanillaQueenBloodColour;
+            if (mergedBlood != 0 && mergedBlood != baselineBlood)
+            {
+                int currentBlood = edit.Ints.TryGetValue("blood colour", out int pendingBlood)
+                    ? pendingBlood
+                    : existingQueen?.GetInt("blood colour", 0) ?? 0;
+                if (currentBlood != mergedBlood)
+                    edit.Ints["blood colour"] = mergedBlood;
+            }
+        }
+
+        // 2b. External pure-FCS hat-unlocking delta on vanilla Hive Queen (57335-Newwworld.mod):
+        //     vanilla Hive Queen authors no hats = true; if a third-party mod explicitly unlocks hats
+        //     (no hats = false) on 57335, forward that unlock onto 33/37/41.
+        bool baselineNoHats = cleanQueenBaseline is not null
+            ? cleanQueenBaseline.GetBool("no hats", true)
+            : true;
+        if (baselineNoHats && !mergedQueenSource.GetBool("no hats", true))
+            edit.Bools["no hats"] = false;
+
+        // 3. Added head & limb-replacement references.
+        foreach (string category in QueenDeltaAppendRefCategories)
+        {
+            var baselineIds = (cleanQueenBaseline ?? existingQueen)?
+                .GetReferences(category)
+                .Select(static r => r.TargetStringId)
+                .ToHashSet(StringComparer.Ordinal)
+                ?? new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var reference in mergedQueenSource.GetReferences(category)
+                         .OrderBy(static r => r.TargetStringId, StringComparer.Ordinal))
+            {
+                if (string.IsNullOrEmpty(reference.TargetStringId) || baselineIds.Contains(reference.TargetStringId))
+                    continue;
+
+                session.TryAppendReference(
+                    queenId,
+                    category,
+                    reference.TargetStringId,
+                    reference.Values.Value0,
+                    reference.Values.Value1,
+                    reference.Values.Value2);
+            }
+        }
+    }
+
+    static void ApplyDeadhivePrinceBloodDefinition(GameDatabase sourceDb, FcsRecord edit)
+    {
+        var deadhivePrince = sourceDb.Find(HiverRaceRegistry.VanillaDeadhivePrinceId);
+        int bloodColour = deadhivePrince is not null
+            && deadhivePrince.Ints.TryGetValue("blood colour", out int princeColour)
+            && princeColour != 0
+                ? princeColour
+                : DeadhivePrinceBloodColour;
+        int bloodHorizontal = deadhivePrince is not null
+            && deadhivePrince.Ints.TryGetValue("blood horizontal", out int princeHorizontal)
+            && princeHorizontal != 0
+                ? princeHorizontal
+                : DeadhivePrinceBloodHorizontal;
+        float bloodVertical = deadhivePrince is not null
+            && deadhivePrince.Floats.TryGetValue("blood vertical", out float princeVertical)
+            && princeVertical > 0f
+                ? princeVertical
+                : DeadhivePrinceBloodVertical;
+
+        edit.Ints["blood colour"] = bloodColour;
+        edit.Ints["blood horizontal"] = bloodHorizontal;
+        edit.Floats["blood vertical"] = bloodVertical;
+    }
+
+    static void ApplyHiverWeatherImmunities(CompatEditSession session, string raceId, GameRecord hiver)
     {
         foreach (var field in hiver.Ints
-                     .Where(f => f.Key.StartsWith("weather immunity", StringComparison.Ordinal))
-                     .OrderBy(f => f.Key, StringComparer.Ordinal))
+                     .Where(entry => entry.Key.StartsWith("weather immunity", StringComparison.Ordinal))
+                     .OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {
-            EnsureWeatherImmunity(record, field.Value);
+            if (field.Value > 0)
+                CompatRaceMechanics.AppendWeatherImmunity(session, raceId, (WeatherAffecting)field.Value);
         }
-
-        ApplyRawMeatDiet(record, allowRawMeatDiet);
-    }
-
-    internal static void ApplyRawMeatDiet(FcsRecord record, bool allowRawMeatDiet)
-    {
-        if (allowRawMeatDiet)
-        {
-            EnsureSpecialFood(record, FoulRawMeat);
-            EnsureSpecialFood(record, RawMeat);
-        }
-        else
-        {
-            RemoveSpecialFood(record, FoulRawMeat);
-            RemoveSpecialFood(record, RawMeat);
-        }
-    }
-
-    /// <summary>
-    /// Ensures <c>weather immunity = 2</c> (<see cref="Meitou.Data.World.WeatherAffecting.Acid"/>) is present
-    /// on <paramref name="record"/> without overwriting existing non-acid immunities (such as DustStorm/Burning/Gas).
-    /// </summary>
-    internal static void EnsureAcidWeatherImmunity(FcsRecord record) =>
-        EnsureWeatherImmunity(record, AcidWeatherAffecting);
-
-    /// <summary>
-    /// Appends <paramref name="weatherValue"/> at the first free contiguous <c>weather immunityN</c> index
-    /// (replacing an unused <c>0</c> slot if present) so Meitou's contiguous index reader observes all immunities.
-    /// </summary>
-    internal static void EnsureWeatherImmunity(FcsRecord record, int weatherValue)
-    {
-        if (weatherValue <= 0)
-            return;
-
-        int firstZeroIndex = -1;
-        int nextIndex = 0;
-        for (; ; nextIndex++)
-        {
-            string key = FormattableString.Invariant($"weather immunity{nextIndex}");
-            if (!record.Ints.TryGetValue(key, out int existing))
-                break;
-
-            if (existing == weatherValue)
-                return;
-
-            if (existing == 0 && firstZeroIndex < 0)
-                firstZeroIndex = nextIndex;
-        }
-
-        int targetIndex = firstZeroIndex >= 0 ? firstZeroIndex : nextIndex;
-        record.Ints[FormattableString.Invariant($"weather immunity{targetIndex}")] = weatherValue;
-    }
-
-    internal static void RemoveSpecialFood(FcsRecord record, string item)
-    {
-        if (!record.References.TryGetValue("special food", out var food))
-            return;
-
-        food.RemoveAll(reference => string.Equals(reference.TargetStringId, item, StringComparison.Ordinal));
-    }
-
-    internal static void EnsureSpecialFood(FcsRecord record, string item)
-    {
-        if (!record.References.TryGetValue("special food", out var food))
-        {
-            food = [];
-            record.References["special food"] = food;
-        }
-
-        if (food.Any(reference => string.Equals(reference.TargetStringId, item, StringComparison.Ordinal)))
-            return;
-
-        food.Add(new(item, 0, 0, 0));
     }
 
     /// <summary>
