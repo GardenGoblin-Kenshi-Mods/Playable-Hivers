@@ -34,7 +34,7 @@ Ultimate Hive Mod ships **three** Eastern Hive castes:
 
 ### Added & integrated by Playable Hivers
 
-- **Cross-mod gear, dialogue & Hiver baseline:** Propagates vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE` armor onto Eastern Hivers, fixes `/RACENAME/` recognition, adds Eastern castes to Exile starts, and wires Eastern Hivers into per-Hive Acid immunity, raw foods diet, Western trade, attack-on-sight, predatory feeding, and optional same-Hive NPC recognition/recruitment.
+- **Cross-mod gear, dialogue & Hiver baseline:** Propagates vanilla, `Hives Expanded`, `Just a Hiver Mod`, and `UWE` armor onto Eastern Hivers (while `HiverHeadgearRegistry` keeps UHM Worker-intended multi-caste helmets excluded from Eastern Soldiers and unlocks Eastern Soldiers for `Hiver Shell`), receives UWE's default-On external harmonization (`Extend UWE universal mechanics to external Hive mods`) when UWE is loaded, fixes `/RACENAME/` recognition, adds Eastern castes to Exile starts, and wires Eastern Hivers into live player-only `ModifierTable` controls for Acid immunity and raw foods diet alongside Western trade, attack-on-sight, predatory feeding, and optional same-Hive NPC recognition/recruitment.
 - **Standardized Eastern Hive settings:** Collapsible **Eastern Hive** SubGroup with **`Enable Eastern Hive compatibility`** (`On`, Restart) and non-birth per-Hive toggles ([Per-Hive Settings](../../settings/reference.md#per-hive-settings)).
 
 ## Related guides

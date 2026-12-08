@@ -10,7 +10,7 @@ This page covers overlapping race-unlocker mods that Playable Hivers automatical
 | Role | Mod | Steam Workshop | `.mod` File | Status |
 | --- | --- | --- | --- | --- |
 | **Overlapping Race Unlocker** | **Playable Races Unlocked** | [Workshop `1701635693`](https://steamcommunity.com/sharedfiles/filedetails/?id=1701635693) | `pru.mod` | Supported (auto-deduplicated) |
-| **Overlapping Race Unlocker** | **Unlocked Subraces** | [Workshop `1704271042`](https://steamcommunity.com/sharedfiles/filedetails/?id=1704271042) | `UnlockedSubraces.mod` | Supported (auto-deduplicated + opt-in robotic Queen) |
+| **Overlapping Race Unlocker** | **Unlocked Subraces** | [Workshop `1704271042`](https://steamcommunity.com/sharedfiles/filedetails/?id=1704271042) | `UnlockedSubraces.mod` | Supported (auto-deduplicated + opt-in zero-hunger robotic Queen) |
 | **Overlapping Race Unlocker** | **Juryrigged - All Races Playable** *(by Wirlocke)* | [Workshop `3544471746`](https://steamcommunity.com/sharedfiles/filedetails/?id=3544471746) | `Juryrigged - All Races Playable.mod` | Supported (auto-deduplicated + phantom-stub safe) |
 | **Replaced Native DLL Mod** | **Queen Start with Birthing** | [Workshop `3777203526`](https://steamcommunity.com/sharedfiles/filedetails/?id=3777203526) | `QueenBirth.mod` (+ `QueenBirth.dll`) | **Hard-Incompatible — Disable** |
 | **Conflicting Meitou Code Mod** | **[Meitou Client] Queen Birthing Port** *(by dxseba)* | [Workshop `3844431111`](https://steamcommunity.com/sharedfiles/filedetails/?id=3844431111) | `QueenBirthing.mod` (+ `QueenBirthing.dll`, id `dxseba.queenbirthing`) | **Hard-Incompatible — Disable** |
@@ -31,12 +31,12 @@ All original mod work belongs to its respective Steam Workshop creators — see 
 ## Unlocked Subraces (`UnlockedSubraces.mod`) {#unlocked-subraces}
 
 - **What is preserved:** All non-Hiver subrace unlocks remain untouched.
-- **Auto-ignored duplicates (no clutter):** Deadhive acid immunity, Raw/Foul Raw Meat, Human Teeth (governed natively per Hive by `<Hive> → Consume all raw foods (meat, teeth, fish)`), duplicate `Dead Hive` group (`1535111-UnlockRaces.mod`), and competing vanilla Hiver/Queen creation entries are deduplicated cleanly.
-- **Opt-in robotic Queen** (**Compatibility — Unlocked Subraces → Use Unlocked Subraces robotic Queen**, default **Off**, **Restart**):
-  - Left **Off** by default so Playable Hivers' native organic birthing Queens keep their hunger bar and birthing loop.
+- **Auto-ignored duplicates (no clutter):** Deadhive acid immunity, Raw/Foul Raw Meat, Human Teeth (governed natively per Hive by `<Hive> → Consume all raw foods (meat, teeth, fish)`, **On** by default, live midgame), duplicate `Dead Hive` group (`1535111-UnlockRaces.mod`), and competing vanilla Hiver/Queen creation entries are deduplicated cleanly.
+- **Opt-in zero-hunger robotic Queen** (**Compatibility — Unlocked Subraces → Use Unlocked Subraces robotic Queen**, default **Off**, **Restart**; hidden and ignored whenever **Races → Organic Queens** is On):
+  - Left **Off** by default so Playable Hivers' native **hunger-enabled** robotic birthing Queens (`is robot = true`, `hunger rate = 3.0`, speed `60–90`) keep their hunger bar and birthing loop.
   - Turning it **On** applies `UnlockedSubraces.mod`'s robotic zero-hunger Queen physiology (`is robot = true`, `hunger rate = 0`, speed `50–100`) strictly to Playable Hivers' vanilla-derived Queens (`Hive Queen`, `Southern Hive Queen`, `Deadhive Queen`).
   - :::warning Birthing interaction
-    Robotic Queens cannot eat food to replenish hunger. If you enable **Use Unlocked Subraces robotic Queen**, set your Queen's per-Hive birth hunger costs to `0` (or turn **Allow Queen births** Off) if you still want them to birth without permanently depleting hunger.
+    Zero-hunger Queens (`hunger rate = 0`) cannot replenish non-zero birth hunger costs normally. If you enable **Use Unlocked Subraces robotic Queen**, set your Queen's per-Hive birth hunger costs to `0` (or turn **Allow Queen births** Off) if you still want them to birth without permanently depleting hunger.
     :::
 
 See [Settings Reference — Compatibility Settings](../../settings/reference.md#compatibility-settings).
@@ -51,7 +51,7 @@ See [Settings Reference — Compatibility Settings](../../settings/reference.md#
 - **What Playable Hivers deduplicates:** Competing vanilla `Hive Queen` (`57335-Newwworld.mod`) and `QueenRetexture.mod` Queen entries (`1535099`, `1535101`), as well as correlated external Hive alternates (e.g. duplicate Northern Hive or `Pearl Hive Soldier Executor` when `Pearl Hive Praetorian.mod` is loaded), stay suppressed cleanly in character creation with zero extra settings clutter and in any load order relative to `PlayableHivers.mod`.
 - **Live filters stay authoritative:** Turning **Races → Playable Queens** or **Races → Playable Praetorians** **Off** continues to hide playable Queens and Praetorians cleanly in character creation even while `Juryrigged - All Races Playable.mod` is enabled.
 - **Phantom-stub safety:** Because `Juryrigged - All Races Playable.mod` touches races from hundreds of optional Workshop mods, Playable Hivers ignores phantom stub records for uninstalled external Hives (whether loaded with or without `Animation - Collection Pack.mod`), so absent mods never create ghost settings sections or broken races.
-- **Existing saves:** Any player-faction character saved on vanilla `Hive Queen` (`57335`) or competing `QueenRetexture` Queen IDs converts safely onto its canonical Playable Hivers organic Queen on load while preserving stats, injuries, prosthetics, and gear.
+- **Existing saves:** Any player-faction character saved on vanilla `Hive Queen` (`57335`) or competing `QueenRetexture` Queen IDs converts safely onto its canonical Playable Hivers Queen (`33`, `37`, or `41`) on load while preserving stats, injuries, prosthetics, and gear.
 
 ---
 

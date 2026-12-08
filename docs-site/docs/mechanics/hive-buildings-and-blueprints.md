@@ -7,7 +7,7 @@ Playable Hivers lets player-run Hives build vanilla Kenshi's organic Hive villag
 
 ## Included Hive structures
 
-The **Hive Buildings** research (`level 1`, `Core` category, `6` research time, cost `2` Books, blueprint value `1200` Cats) unlocks **two** vanilla Hive structures:
+The **Hive Buildings** research (`level 1`, `Core` category, blueprint-only, `6` research time, cost `2` Books, blueprint value `1200` Cats) unlocks **two** vanilla Hive structures:
 
 1. **Hive Commune Hut** (`16` Building Materials — lowered from vanilla `50` to match vanilla Storm House cost unless a third-party building mod overrides its cost/materials)
 2. **Hive Queen Throne** (`4` Building Materials — vanilla cost, or any third-party building mod override)

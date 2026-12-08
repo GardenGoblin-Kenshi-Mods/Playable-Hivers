@@ -12,16 +12,16 @@ Authoritative player-visible behaviors, edge cases, and the verification matrix 
 ### Requirements & dependencies
 
 - **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: requires `gameVersion` `>=0.27.0`.
-- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Fog Queen visuals (load-order-independent with `PlayableHivers.mod`; falls back to Western Queen visuals if absent).
+- Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent with `PlayableHivers.mod`; falls back to Western Queen visuals if absent).
 ### Optional Compatibility Layers
 - Built-in, load-order-independent compatibility for **26 Hiver Workshop mods & companion patches** — see [`docs/wiki/mod-compatibility.md`](wiki/mod-compatibility.md).
 - **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides Southern/Fog/Queen child counterparts and child births when Kenshi Kids is also installed.
 
-Staging load order (`tools/stage.sh` writes `out/staging/mods.cfg` and symlinks only `PlayableHivers`, never `QueenRetexture`):
+Staging load order (`tools/stage.sh` defaults to `-dev` — writing `out/staging/mods.cfg` with `PlayableHivers-dev.mod` and symlinking only `PlayableHivers-dev`, never `QueenRetexture`; pass `--canonical` for unsuffixed `PlayableHivers` / `PlayableHivers.mod`):
 
 ```text
 QueenRetexture.mod
-PlayableHivers.mod
+PlayableHivers-dev.mod
 ```
 
 ### Build and stage (pinned Nix build)
@@ -39,7 +39,7 @@ export KENSHI_PATH=/path/to/Kenshi
 ./tools/stage.sh
 ```
 
-- `out/PlayableHivers/` contains `PlayableHivers.mod`, `meitou.json`, `PlayableHivers.dll`, and `locale/` (compiled in `Release` with `Optimize=true`, `Deterministic=true`, `DebugType=embedded`, `EmbedAllSources=true`, and Source Link).
+- `out/PlayableHivers/` contains `PlayableHivers.mod`, `meitou.json`, `PlayableHivers.dll`, `editor/` (`editor/editor_data_stick_praetorian_fixed.xml`), and `locale/` (compiled in `Release` with `Optimize=true`, `Deterministic=true`, `DebugType=embedded`, `EmbedAllSources=true`, and Source Link).
 - `out/PlayableHivers-<version>.zip` is built deterministically by `tools/archive-package.sh`, alongside non-circular `PlayableHivers-<version>.contents.sha256` and `PlayableHivers-<version>.zip.sha256` manifests and `out/PlayableHivers.binlog` (scanned by `tools/check-binlog-secrets.sh`).
 - If NuGet dependencies or `.github/meitou-client.ref` change, refresh `nix/deps.json` with `./tools/update-nix-deps.sh`.
 - Unit, save/reload integration, and headless behavioral tests (`tests/PlayableHivers.Tests/`) run locally via `./tools/test.sh` (not executed in GitHub Actions CI; set `CI=true` locally to enforce strict warnings-as-errors).
@@ -64,7 +64,7 @@ gh workflow run publish-nexus.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers
 
 # Live upload for a specific verified release tag
 gh workflow run publish-nexus.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
-  -f release_tag=v0.1.0 -f dry_run=false
+  -f release_tag=v0.1.1 -f dry_run=false
 ```
 
 ### Steam Workshop publishing (`publish-steam.yml`)
@@ -81,10 +81,10 @@ gh workflow run publish-steam.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers
 
 # Live Steam upload (or rollback) for a specific verified release tag
 gh workflow run publish-steam.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
-  -f release_tag=v0.1.0 -f dry_run=false
+  -f release_tag=v0.1.1 -f dry_run=false
 ```
 
 ## Debug trace & dev console inspector
 
-- Set `MEITOU_PLAYABLE_HIVERS_DEBUG=1` before launching Meitou to log initialization (`language=<code>; translationsLoaded=<bool>`), birth requests, spawn IDs, editor queue/open/close, and post-editor KO commands as `mod       playable-hivers:` lines in Meitou's `log.txt`. Never posts player-facing diagnostic messages.
+- Set `MEITOU_PLAYABLE_HIVERS_DEBUG=1` before launching Meitou to log initialization (`language=<code>; translationsLoaded=<bool>`), birth requests, spawn IDs, editor queue/open/close, and post-editor KO commands as `mod       playable-hivers:` lines in Meitou's `log.txt`, and to automatically enable the `All Hivers (Test)` New Game start. Never posts player-facing diagnostic messages.
 - In Meitou's dev console, run `ph-fcs [list | all | selected | <filter...> | <recordId>] [--diff] [--export [path]]` to inspect merged Hiver FCS race records live, diff against `BaseGameData`, or export structured JSON (defaults to `AppContext.BaseDirectory`).

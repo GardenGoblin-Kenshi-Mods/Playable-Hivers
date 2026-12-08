@@ -10,6 +10,10 @@ description: Author credits, license, AI disclosure, third-party Steam Workshop 
 - **License:** GNU General Public License v3.0 (GPLv3) — see [`LICENSE`](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/blob/main/LICENSE) in the repository.
 - **Engine:** Built for [Meitou Client](https://github.com/VlcekM/MeitouClient) by VlcekM and contributors, playing [Kenshi](https://lofigames.com/) by Lo-Fi Games.
 
+### Contributors & Acknowledgments
+
+- **`@teppuM`** ([PR #18](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/pull/18)) — architectural contributions and ideas integrated into the `MeitouClient >= 0.27.0` refactor, including the direct base-race architecture, `ModifierTable`-backed live traits, robotic hunger-enabled Queens, generalized headgear registry, and versioned save migration.
+
 ## AI disclosure
 
 Playable Hivers is designed, architected, and reviewed by Garden Goblin, with much of the code, documentation, supporting development tools, and initial non-English language translations containing AI-generated content. **Playable Hivers does not contain any AI-generated art, models, prose, or audio.**

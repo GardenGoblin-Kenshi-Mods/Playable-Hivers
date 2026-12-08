@@ -34,7 +34,9 @@ Both settings live under **Settings → Mods → Playable Hivers → Hive Factio
 To prevent breaking towns, economies, or world states, Playable Hivers strictly blocks recruitment on all of the following NPCs:
 
 - **Traders and shopkeepers** (including any NPC whose dialogue trades or whose squad owns a shop).
+- **Plastic surgeons / character-editor service NPCs** (any NPC whose dialogue opens the character editor, such as UWE's *Fog Shaman*).
 - **Diplomats.**
 - **Unique** and **named** characters (such as faction leaders, NPC Queens, or special named recruits).
 - **Dumb** (non-speaking) characters.
-- **NPCs who already have an existing join-squad dialogue** (so vanilla or modded recruitable companions keep their authored recruitment quests and dialogue intact).
+- **Non-Hive faction Hivers & hostile rogue Hive factions** (Hiver-race NPCs in non-Hive factions such as Bandits, Slavers, or United Cities, and hostile rogue Hive factions such as UWE's *Savage Hive* and Dark Hive's *Dark Reavers*, *Steel Raiders*, and *Traitors*).
+- **NPCs who already have an existing join-squad dialogue** — dedicated bar recruits and NPCs with direct join-squad dialogues are always protected so vanilla or modded recruitable companions keep their authored quests and dialogue intact (while generic wild/faction Hive NPCs whose shared package only carries vanilla rescued-slave join lines remain recruitable).

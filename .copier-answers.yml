@@ -40,8 +40,9 @@ readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playab
     Hiver race names in character creation** toggles).
 
     - Playable Western, Southern, and Deadhive Queens default to robotic with active
-    hunger bars (`is robot = true`, `60–90` speed) with a top-level **Races → Organic
-    Queens** toggle (`is robot = false`) for organic Queens.
+    hunger bars (`is robot = true`, `60–90` speed), while **Races → Organic Queens**
+    (default Off, preserving external mod Queens' authored physiology) converts all
+    playable Queens to organic (`is robot = false`) when On.
 
     - Hold right-click a selected Queen for `Give birth` to open a single-select birth
     picker with 3D caste portraits, live per-Hive hunger costs (`Drone`, `Soldier
@@ -62,8 +63,8 @@ readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playab
 
     - Live midgame per-Hive raw foods (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`,
     modded raw foods; Off restores FCS defaults) and acid immunity via `ModifierTable`,
-    racial dialogue recognition, non-Queen Hiver shirt & registered Hiver headgear
-    support, and live per-Hive **Western Hivers trade with this Hive** toggles.
+    racial dialogue recognition, Hiver shirt & generalized Hiver headgear support,
+    and live per-Hive **Western Hivers trade with this Hive** toggles.
 
     - Standardized live per-Hive gameplay toggles (**Deadhive** defaults to **Attacked
     on sight = On** and **Feeding = On**; others **Off**) and **Hive Factions** toggles

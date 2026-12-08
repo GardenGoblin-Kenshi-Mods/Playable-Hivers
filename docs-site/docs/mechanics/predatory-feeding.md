@@ -139,7 +139,7 @@ Notice that **Feeding speed** and **Feeding efficiency** are completely independ
 ## Player controls
 
 - **Manual only:** Feeding is initiated manually by holding right-click on an eligible target and choosing **Feed**. Playable Hivers does not add an automatic idle AI job that sends squadmates wandering off to eat bodies unprompted.
-- **Feeder requirements:** A selected Hiver can start feeding only if they are organic (non-robotic), alive, conscious, **below `298 / 300` effective hunger** (current hunger plus food currently digesting in their stomach), not in combat, not imprisoned, not being carried, and not carrying someone. When every selected feeding-capable Hiver is free to act but already full (`≥ 298 / 300`), **Feed** still appears **greyed out** (`Unavailable`) so you can tell feeding is enabled and the target is valid.
+- **Feeder requirements:** A selected Hiver can start feeding only if they can eat (organic Hivers, or robotic Hivers with `hunger rate > 0` such as Playable Hivers' default robotic Queens — zero-hunger robots cannot feed), alive, conscious, **below `298 / 300` effective hunger** (current hunger plus food currently digesting in their stomach), not in combat, not imprisoned, not being carried, and not carrying someone. When every selected feeding-capable Hiver is free to act but already full (`≥ 298 / 300`), **Feed** still appears **greyed out** (`Unavailable`) so you can tell feeding is enabled and the target is valid.
 - **Stealth break and automatic resume:**
   - Starting active feeding automatically turns **Sneak Off** so the eating animation plays visibly in plain sight.
   - When feeding ends, Playable Hivers **automatically restores Sneak** *only* if the feeder is not in combat, not fleeing, not incapacitated/imprisoned/carried, has no witnessed pending crime, was not detected within the last `30` ticks, and no awake non-allied NPC currently has line of sight.
@@ -178,6 +178,7 @@ All feeding settings apply **live midgame** (including to feeding sessions alrea
 
 - **`Feed` verb does not appear on right-click:**
   - Confirm at least one selected Hiver belongs to a Hive with **Consume corpses** (for dead targets) or **Feed on incapacitated** (for living downed/caged targets) enabled.
+  - Confirm the feeder is not a **zero-hunger robot** (`is robot = true` with `hunger rate <= 0`, such as when opting into **Use Unlocked Subraces robotic Queen** — Playable Hivers' default hunger-enabled robotic Queens with `hunger rate > 0` can feed normally).
   - Confirm the feeder is below `298 / 300` effective hunger (including stomach food still digesting) and is not in combat, carrying a body, or imprisoned.
   - Confirm the target is not a robot/Skeleton, not being carried, and (if alive) not a member of the player faction.
 - **`Nothing edible remains on this body.` notice:** The target's original biological parts have already been degraded to `-MaxHp` (or the remaining limbs are robotic prosthetics).

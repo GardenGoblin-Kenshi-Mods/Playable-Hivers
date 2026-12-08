@@ -1,6 +1,6 @@
 ---
 title: Hive Birth & Reproduction
-description: How organic Queen birthing works in Playable Hivers — context menu, birth modal, hunger costs, cooldowns, recovery KO, and recruit editor handoff.
+description: How player Queen birthing works in Playable Hivers — context menu, birth modal, hunger costs, cooldowns, recovery KO, and recruit editor handoff.
 ---
 
 <div className="screenshot-row">
@@ -11,7 +11,7 @@ description: How organic Queen birthing works in Playable Hivers — context men
 
 </div>
 
-Organic player Queens can expand your Hive directly into your squad without recruiting outsiders from bars. All birthing rules below apply to standalone Playable Hivers' three native Queens (**Hive Queen**, **Southern Hive Queen**, and **Deadhive Queen**).
+Player Queens can expand your Hive directly into your squad without recruiting outsiders from bars. Both default robotic Queens (`is robot = true`, `hunger rate = 3.0` when **Races → Organic Queens** is Off) and organic Queens (**Organic Queens = On**) can give birth — however, zero-hunger robotic Queens (for example if **Compatibility — Unlocked Subraces → Use Unlocked Subraces robotic Queen** is opted in) cannot eat to replenish non-zero birth hunger costs. All birthing rules below apply to standalone Playable Hivers' three native Queens (**Hive Queen**, **Southern Hive Queen**, and **Deadhive Queen**).
 
 ## How to give birth
 
@@ -21,7 +21,7 @@ Organic player Queens can expand your Hive directly into your squad without recr
 4. The game automatically pauses while the **Give birth** modal is open.
 5. Inspect the header and caste cards:
    - **Header:** Shows the Queen's live portrait, name, current hunger bar (`current / 300`), and any remaining cooldown timer (or unconscious warning if she falls unconscious while the modal is open).
-   - **Caste cards:** Lists each enabled caste with a live 3D character preview, its live hunger cost, and either your Queen's hunger remaining **After birth** (in green) or how much more hunger you need (in red).
+   - **Caste cards:** Lists each enabled caste with a character portrait preview, its live hunger cost, and either your Queen's hunger remaining **After birth** (in green) or how much more hunger you need (in red).
 6. Click **one** caste card to select it, then click **Give birth** to confirm (confirm stays disabled if the Queen is unconscious, on cooldown, or lacks hunger — or click **Cancel**, **X**, or **Escape** to close without spending hunger).
 
 :::tip Mixed squads & multiple Queens
@@ -32,14 +32,14 @@ The **Give birth** menu verb only appears when the Queen you hold right-click on
 
 | Caste | Western & Southern Hive Default Cost | Deadhive Default Cost | Visibility Requirement |
 | --- | --- | --- | --- |
-| **Worker Drone** | `100` | `50` | Always listed when **Allow Queen births** is On |
+| **Drone** (Worker Drone) | `100` | `50` | Always listed when **Allow Queen births** is On |
 | **Soldier Drone** | `180` | `90` | Always listed when **Allow Queen births** is On |
 | **Prince** | `230` | `115` | Always listed when **Allow Queen births** is On |
 | **Queen** | `230` | `115` | Listed when **Allow Queen offspring** is On (default) |
 
 All hunger costs are configurable per Hive from `0` to `300` (step `5`) and apply live to both the birth modal and the next birth.
 
-*(If an optional compatibility mod adds a giant **Praetorian** caste to that Queen's lineage, a fifth **Praetorian** card appears automatically when **Queen Praetorian births** is On — see [Compatibility](../compatibility/overview.md).)*
+*(If an optional compatibility mod adds a giant **Praetorian** caste to that Queen's lineage, a fifth **Praetorian** card appears automatically above **Queen** when **Queen Praetorian births** is On — see [Compatibility](../compatibility/overview.md).)*
 
 ## Birth lifecycle & recovery
 
@@ -53,7 +53,7 @@ When you confirm a birth, the simulation runs authoritative validation before sp
    - The Queen's birth timestamp is recorded for cooldown tracking (persisted in saves).
    - The newborn starts with hunger set to **Newborn starting hunger** (`50`–`300`, default **`175`**).
 3. **Queen recovery knockout:**
-   - If **Queen unconscious after birth** is **On** (default **Off**), the Queen is knocked out for **Queen recovery duration (s)** (`1`–`300 s`, default **`10 s`**). When **Off**, the Queen stays conscious after giving birth.
+   - If **Queen unconscious after birth** is **On** (default **Off**), the Queen is knocked out for **Queen recovery duration (s)** (`1`–`300 s`, default **`10 s`**). When **Off**, Playable Hivers does not apply a birth recovery knockout (though the Queen can still fall unconscious from Kenshi's native malnutrition/starvation if birth hunger spending drops her hunger too low).
 4. **Character Editor handoff & newborn recovery:**
    - The **Character Editor** opens automatically on the newborn so you can customize their name and body sliders.
    - While the editor is open, the newborn stands cleanly on the editor platform even though they are recovering from birth.

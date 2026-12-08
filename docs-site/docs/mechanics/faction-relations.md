@@ -45,6 +45,8 @@ When **On** (default):
 - Unprovoked NPCs of a Hive lineage spare player-faction Hivers of the **exact same Hive** — they will not attack, target, kidnap, or eat your matching Hivers, and the hover cursor/outline will not flag unprovoked wild same-Hive NPCs as hostile.
 - **Right-click talking & hostile-faction same-Hive trade/services:** Recognized unprovoked same-Hive NPCs can be talked to directly (useful for [Same-Hive Recruitment](./recruitment.md)), and recognized same-Hive player Hivers can trade and access ally-gated merchant/surgeon dialogues on hostile-faction same-Hive NPCs (such as UWE's `Fog Bone Merchant`, `Fog Shaman`, and Southern Hive armor shopkeepers) without needing a `+50` faction alliance or triggering hostile trader attack redirects.
 - **Provocation:** Attacking or provoking a recognized same-Hive squad marks you as a temporary enemy (`TempEnemy`) and they will fight back normally.
+- **Player auto-targeting restraint:** Player Hivers also refrain from auto-targeting unprovoked recognized same-Hive NPCs; explicit manual attack orders, defensive retaliation, or active pending crimes still engage normally.
+- **Non-Hive & hostile rogue/bandit factions excluded:** Hiver-race NPCs belonging to **non-Hive factions** (such as Bandits, Slavers, or United Cities guards) and **hostile rogue/bandit Hive factions** (such as UWE's *Savage Hive* and Dark Hive's *Dark Reavers*, *Steel Raiders*, and *Traitors*) are explicitly excluded from recognition and remain hostile according to normal faction relations.
 - **Mixed squads stay realistic:** Faction relations are not modified, so non-matching squadmates — including Humans, Shek, Skeletons, or Hivers from a *different* Hive — remain normal faction targets for wild patrols.
 
 When **Off**:
@@ -53,4 +55,4 @@ When **Off**:
 
 ## Racial dialogue recognition
 
-Independently of trade or hostility toggles, Playable Hivers fixes Kenshi's `/RACENAME/` and `/RACENAMEHIVE/` dialogue word swaps so NPCs throughout the world recognize Southern Hivers, Deadhive, and Queens as **Hive** (and **Hiveless** / **no-hive** where applicable) instead of mistakenly addressing them as **Human**.
+Independently of trade or hostility toggles, Playable Hivers fixes Kenshi's `/RACENAME/` and `/RACENAMEHIVE/` dialogue word swaps so NPCs throughout the world recognize Southern Hivers, Deadhive, Queens, and enabled external Hive mods as **Hive** (and **Hiveless** / **no-hive** where applicable) instead of mistakenly addressing them as **Human**.

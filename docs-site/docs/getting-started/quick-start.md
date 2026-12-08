@@ -9,7 +9,7 @@ Once [installed and enabled](./installation.md), you can start a Playable Hivers
 
 From **New Game**, Playable Hivers offers four custom starts plus an expanded version of vanilla **The Hive Exile**:
 
-- **[Exiled Queen](../scenarios/exiled-queen-and-troupe.md#exiled-queen):** Start at The Hub with an organic Hive Queen and one attendant Worker Drone (`0` Cats). You can pick any adult Western, Southern, or Deadhive form in character creation.
+- **[Exiled Queen](../scenarios/exiled-queen-and-troupe.md#exiled-queen):** Start at The Hub with a Hive Queen (robotic with active hunger by default, or organic via **Races → Organic Queens**) and one attendant Worker Drone (`0` Cats). You can pick any adult Western, Southern, or Deadhive form in character creation.
 - **[Exiled Troupe](../scenarios/exiled-queen-and-troupe.md#exiled-troupe):** Start at The Hub with a Worker Drone, Soldier Drone, and Prince (`0` Cats).
 - **[Deadhive Queen](../scenarios/deadhive-queen.md):** Start deep in the Fog Islands with a Deadhive Queen, a veteran Deadhive Soldier, and three Deadhive Workers (`0` Cats) — ready for immediate survival, predation, and expansion.
 - **[Fog Prince](../scenarios/deadhive-queen.md#fog-prince):** Start deep in the Fog Islands as a Deadhive Prince leading three Deadhive Workers (`0` Cats) — a lean non-Queen Fogman pack.
@@ -23,7 +23,7 @@ Any new game whose starting party includes at least one Hiver unlocks **Hive Bui
 2. **Select** the Queen, then **hold right-click** directly on her and choose **Give birth**.
 3. The game pauses automatically and opens the **Give birth** picker showing the Queen's current hunger, cooldown status, and each caste card with its hunger cost and hunger remaining after birth.
 4. Click one caste card to select it, then click **Give birth** to confirm.
-5. The newborn spawns right next to the Queen and opens the **Character Editor** so you can customize their name and appearance. After you close the editor, newborn recovery unconsciousness applies (unless turned off in settings).
+5. The newborn spawns right next to the Queen and opens the **Character Editor** so you can customize their name and appearance. After you close the editor, newborn recovery unconsciousness applies (unless turned off in settings). **Birth → Queen unconscious after birth** defaults to **Off**, though a Queen can still pass out from malnutrition if birth drops her hunger too low.
 
 Read the full mechanics, cooldown rules, and recovery timers in [Hive Birth & Reproduction](../mechanics/hive-birth.md).
 

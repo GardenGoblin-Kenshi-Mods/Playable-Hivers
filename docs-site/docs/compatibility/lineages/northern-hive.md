@@ -30,13 +30,13 @@ For the **Northern Hive Praetorian** caste specifically, priority order is: `Nor
 
 ### Preserved from Northern Hive sources
 
-- **`Animal Teeth` special food** (alongside per-Hive raw foods), custom severed limbs, and Northern Hive caravan / Queen Rescue NPC campaigns remain untouched.
-- If sourced from UHM, preserves UHM's `DustStorm` immunity and `self healing` traits.
+- **`Animal Teeth` special food** (restored when live player-only `ModifierTable` **`Northern Hive → Consume all raw foods (meat, teeth, fish)`** is turned Off), custom severed limbs, and Northern Hive caravan / Queen Rescue NPC campaigns remain untouched.
+- If sourced from UHM, preserves UHM's `DustStorm` immunity, `self healing` traits, and `Northern Hive Titan` (`22-Ultimate Hive Mod.mod`)'s flat `275` HP self-healing profile (preserved untouched in both On and Off states of UHM Praetorian HP normalization).
 
 ### Added & integrated by Playable Hivers
 
-- **Organic Queen birthing:** Whenever a Northern Queen is provided (by `Northern Hive Race.mod` or `UWE`), Northern Queens gain full **Give birth** support (including birthing Northern Praetorians whenever any Northern Praetorian/Titan source is loaded).
-- **Cross-mod gear, starts & dialogue:** Automatic armor/equipment propagation, Exile start + mod start support, racial dialogue recognition, and generalized same-Hive NPC recognition/recruitment across all correlated Northern NPC factions.
+- **Queen birthing:** Whenever a Northern Queen is provided (by `Northern Hive Race.mod` or `UWE`), Northern Queens gain full **Give birth** support (including birthing Northern Praetorians whenever any Northern Praetorian/Titan source is loaded). By default (**Races → Organic Queens = Off**), Playable Hivers preserves the active Northern Queen's mod-authored `is robot` physiology (e.g., UWE's robotic `2759081` stays robotic while organic-authored Queens stay organic), keeps valid robotic heal stats (repairing invalid ones to `Robotics`), and ensures `hunger rate > 0` with a `60/90` speed floor; turning **Races → Organic Queens** **On** converts the Queen to organic (`is robot = false`).
+- **Cross-mod gear, headgear rules, UWE harmonization & correlated dialogue/factions:** Automatic armor/equipment propagation (with `HiverHeadgearRegistry` keeping UWE/UHM/HE Worker-intended multi-caste Hive Helmets excluded from Soldiers & Praetorians, and ACP's `Northern Hive Berserker Plate Armor` `88` / `90`–`91` overrides reverted when **Apply ACP Hiver armor overrides** is Off), default-On external harmonization when UWE is loaded (`Extend UWE universal mechanics to external Hive mods`), live player-only `ModifierTable` controls for **`Northern Hive → Acid immunity`** and **`Consume all raw foods (meat, teeth, fish)`**, Exile start + mod start support, correlated `RaceGroup` unification, racial dialogue recognition, and generalized same-Hive NPC recognition/recruitment across all correlated Northern NPC factions.
 - **Standardized Northern Hive settings:** Collapsible **Northern Hive** SubGroup with **`Enable Northern Hive compatibility`** (`On`, Restart) and standard external Hive defaults ([Per-Hive Settings](../../settings/reference.md#per-hive-settings)).
 
 ## Related guides

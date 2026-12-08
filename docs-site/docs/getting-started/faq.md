@@ -21,9 +21,11 @@ No. Playable Hivers' compatibility layer runs in two passes (`EditData` and `Edi
 
 ### Why is my Queen hungry? Aren't vanilla Hive Queens robots?
 
-In vanilla Kenshi, the unplayable NPC Hive Queen record has `is robot = true` and no hunger bar. Playable Hivers converts playable Queens to **organic** (`is robot = false`, default `hunger rate = 3.0`) so Queens have a visible hunger bar to pay birth costs and eat normally.
+In vanilla Kenshi, the unplayable NPC Hive Queen (`57335-Newwworld.mod`) actually defines `is robot = true` **with** `hunger rate = 3.0`, though vanilla Kenshi hid the hunger bar on robotic races. Playable Hivers' native Queens (`33`/`37`/`41-PlayableHivers.mod`) keep **robotic physiology by default** (`is robot = true` — Skeleton Repair Kits, Skeleton Repair Beds, Oil) with that active `3.0` hunger rate rendered natively in Meitou Client `>=0.27.0`'s medical panel so they eat food to fuel births (and robotic Deadhive Queens can still use predatory feeding).
 
-*(If you also install **Unlocked Subraces**, an opt-in compatibility toggle lets you use its robotic zero-hunger Queen on vanilla-derived Queens — see [Race Unlockers](../compatibility/unlockers/race-unlockers.md#unlocked-subraces).)*
+Players who prefer organic Queens (First Aid Kits, normal beds, organic blood) can enable **Races → Organic Queens** (default **Off**, restart required), which converts all native and external playable Queens to `is robot = false`.
+
+*(If you also install **Unlocked Subraces**, the opt-in **Compatibility — Unlocked Subraces → Use Unlocked Subraces robotic Queen** toggle (default **Off**, restart) specifically applies Unlocked Subraces' **zero-hunger** robotic Queen (`hunger rate = 0`, speed `50–100`) to vanilla-derived Queens — and is automatically hidden and ignored when **Races → Organic Queens** is On. See [Race Unlockers](../compatibility/unlockers/race-unlockers.md#unlocked-subraces).)*
 
 ### Why doesn't the `Give birth` option appear when I right-click my Queen?
 
@@ -36,7 +38,7 @@ Check all five requirements:
 
 ### Why are my newborns unconscious after I close the Character Editor?
 
-By default, **Newborn unconscious after birth** is **On** (`600 s` for Western/Southern Hivers, `300 s` for Deadhive). While the Character Editor is open, the newborn stands cleanly on the platform so you can customize their look; once you close the editor, the recovery timer is re-applied. You can shorten or disable this live in [Birth Settings](../settings/reference.md#birth) and [Per-Hive Settings](../settings/reference.md#per-hive-settings).
+By default, **Newborn unconscious after birth** is **On** (`600 s` for Western/Southern Hivers, `300 s` for Deadhive). While the Character Editor is open, the newborn stands cleanly on the platform so you can customize their look; once you close the editor, the recovery timer is re-applied. **Birth → Queen unconscious after birth** defaults to **Off**, though leaving it Off does not prevent a Queen from going unconscious from malnutrition if birth drains her hunger too low. You can shorten or disable birth recovery live in [Birth Settings](../settings/reference.md#birth) and [Per-Hive Settings](../settings/reference.md#per-hive-settings).
 
 ### Where are Praetorians? Why don't I see them in character creation or the birth menu?
 
@@ -56,6 +58,7 @@ Every Hive (including Western Hive, matching vanilla exile behavior) defaults to
 
 Common causes:
 - The feeder is already full (`>= 298 / 300` effective hunger including food currently digesting in their stomach), carrying someone, in combat, or imprisoned.
+- The feeder is a **zero-hunger robotic race** (`is robot = true` with `hunger rate <= 0`, such as Unlocked Subraces' zero-hunger Queen). Playable Hivers' default robotic Deadhive Queen (`hunger rate = 3.0`) **can** feed normally.
 - The target is a robot (Skeletons / robotic races), being carried, or a living player-faction squadmate.
 - The matching per-Hive toggle (**Consume corpses** or **Feed on incapacitated**) is **Off** for that character's Hive.
 
@@ -73,7 +76,7 @@ Most settings apply **live** mid-campaign without restarting. Settings marked **
 
 ### What happens if I remove a compatible Hive race mod mid-campaign?
 
-Playable Hivers automatically detects missing race IDs (including retired clone IDs from older Playable Hivers versions, external races, `Pearl Hive Executor`, and broken embedded stubs) and missing character templates during save load. Legacy clone saves migrate seamlessly onto direct base/external race IDs without warnings; removed or disabled mods recover affected characters onto their original source race or a matching surviving built-in Hiver caste while preserving 100% of stats, medical injuries, fitted prosthetics, and inventory. See [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md).
+Playable Hivers automatically detects missing race IDs (including retired clone IDs from older Playable Hivers versions, external races, `Pearl Hive Executor`, and broken embedded stubs) and missing character templates during save load. Legacy clone saves migrate seamlessly onto direct base/external race IDs (posting a distinct one-time informational migration notice on load); removed or disabled mods recover affected characters onto their original source race or a matching surviving built-in Hiver caste while preserving 100% of stats, medical injuries, fitted prosthetics, and inventory. See [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md).
 
 ### Can I remove Playable Hivers itself from an existing save?
 
