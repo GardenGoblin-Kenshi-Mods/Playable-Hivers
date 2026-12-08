@@ -79,7 +79,12 @@ public sealed class HiveSettingsAndCreationTests
         Assert.False(settings.UseUnlockedSubracesRoboticQueen);
         Assert.False(settings.QueenUnconsciousAfterBirth);
         Assert.False(settings.ShowQueenRecoveryDuration);
-        Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.QueenUnconsciousAfterBirth) && s.SubGroup == "Birth" && s.Visible);
+        Assert.Contains(
+            group.Settings,
+            s => s.Key == nameof(HiveSettings.QueenUnconsciousAfterBirth)
+                && s.SubGroup == "Birth"
+                && s.Visible
+                && s.Hint.Contains("malnutrition", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(group.Settings, s => s.Key == nameof(HiveSettings.QueenKnockOutSeconds) && s.SubGroup == "Birth" && !s.Visible);
         Assert.True(settings.PlayableHivesExpandedPraetorians);
         Assert.True(settings.AllowHivesExpandedPraetorianBirths);

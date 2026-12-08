@@ -8,7 +8,7 @@ Playable Hivers is a native **Meitou Client** C# code + data mod (`PlayableHiver
 ## Requirements
 
 - **Kenshi:** A legal local installation of Kenshi.
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient):** Version `>=0.25.0` (API v4). Check [GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases) if you need a release targeting an older Meitou Client version.
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient):** Version `>=0.27.0` (API v4). Check [GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases) if you need a release targeting an older Meitou Client version.
 - **Recommended visual mod (optional):** [Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536) (`QueenRetexture.mod`, Workshop `1737749536`) gives Southern Hive and Deadhive Queens distinct meshes and textures. Without it, all three native Queens cleanly use the Western Hive Queen appearance. See the [Queen Retexture compatibility guide](../compatibility/equipment-visuals/queen-retexture.md).
 
 ## Installing from GitHub Releases

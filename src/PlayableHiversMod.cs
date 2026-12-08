@@ -23,7 +23,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     /// incompatible RE_Kenshi mod detection, built-in Hiver/Queen race population, external Hiver lineage
     /// direct in-place configuration, <c>Hives Expanded</c> Praetorians,
     /// <c>QueenRetexture</c>, <c>Playable Races Unlocked</c>, <c>Unlocked Subraces</c>, <c>Just a Hiver Mod</c>,
-    /// <c>Universal Wasteland Expansion</c>, <c>Ultimate Hive Mod</c>, and standardized raw foods diet.
+    /// <c>Universal Wasteland Expansion</c>, and <c>Ultimate Hive Mod</c>.
     /// Each compatibility pass is fault-isolated so one malformed external mod never aborts loading.
     /// </summary>
     public void EditData(ModDataContext context)
@@ -68,9 +68,6 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         session.TryRunPass("UhmPraetorianHealthCompat", () => UhmPraetorianHealthCompat.EditData(session, useUhmPraetorianHealth));
         session.TryRunPass("HiverEquipmentSlots", () => CompatRaceMechanics.ReconcileHiverEquipmentSlots(session));
         session.TryRunPass("HiverPhysiologyAndAi", () => CompatRaceMechanics.ReconcileHiverPhysiologyAndAi(session));
-        session.TryRunPass("RawFoodsDiet", () => CompatRaceMechanics.ApplyRawFoodsDiet(
-            session,
-            legacyGlobalOverride: allowRawMeatDietOverride == false ? false : null));
     }
 
     /// <summary>
@@ -125,7 +122,6 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         var bridge = new SettingsBridge(settings);
         VendorBlueprintPatch.Bind(bridge);
         HiveCreationAndStartsRuntime.Bind(bridge, translator);
-        FogmenAcidImmunityPatch.Bind(bridge);
         FogmenAggroRuntime.Bind(bridge, context.Population);
         FogmenCaptiveSpareRuntime.Bind(bridge, context.Population);
         FogmenTalkRuntime.Bind(bridge, log, translator);
@@ -182,20 +178,9 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
                 cooldowns: null,
                 birthUi.RequestCloseFromWorldReady),
             SystemAnchor.AfterPart(StandardParts.Player));
-        if (!settings.OrganicQueens)
-        {
-            try
-            {
-                var hungerMeter = context.AddMedicalMeter("Hunger");
-                context.AddSystem("robotic-queen-hunger-meter",
-                    _ => new RoboticQueenHungerMeterSystem(hungerMeter),
-                    SystemAnchor.AfterPart(StandardParts.Player));
-            }
-            catch (ArgumentException ex)
-            {
-                context.LogError($"Robotic Queen Hunger medical meter skipped ({ex.Message})");
-            }
-        }
+        context.AddSystem("player-modifiers",
+            _ => new HiverModifierSystem(context.Data, bridge),
+            SystemAnchor.AfterPart(StandardParts.Player));
         context.AddSystem("fogmen-feed",
             build => new FogmenFeedSystem(
                 build.Data,
@@ -236,6 +221,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     {
         _offspring.Unregister(modId);
         FogmenRaces.UnregisterOwner(modId);
+        HiverHeadgearRegistry.UnregisterOwner(modId);
     }
 
     static void VerifyHarmonyPatches(ModContext context)
@@ -247,7 +233,6 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("NewGameStart.LoadAll", typeof(HiveStartsFilterPatch), HiveStartsFilterPatch.TargetMethod()),
             ("FrontendScreens.BindNewGame", typeof(FrontendScreensRefreshStartsPatch), FrontendScreensRefreshStartsPatch.TargetMethod()),
             ("CharacterEditorPanel.BindEditor", typeof(CharacterEditorCreationNamePatch), CharacterEditorCreationNamePatch.TargetMethod()),
-            ("RaceData.ImmuneTo", typeof(FogmenAcidImmunityPatch), FogmenAcidImmunityPatch.TargetMethod()),
             ("LookCensus.Begin", typeof(FogmenCensusBeginPatch), FogmenCensusBeginPatch.TargetMethod()),
             ("LookCensus.Add", typeof(FogmenCensusAddPatch), FogmenCensusAddPatch.TargetMethod()),
             ("LookCensus.HasEnemy", typeof(FogmenCensusHasEnemyPatch), FogmenCensusHasEnemyPatch.TargetMethod()),

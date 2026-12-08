@@ -1,5 +1,4 @@
 using System.Numerics;
-using HarmonyLib;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
@@ -9,6 +8,7 @@ using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Data.World;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
@@ -105,24 +105,32 @@ public sealed class PerHiveBehaviorAndGeneralRecruitmentTests
     }
 
     [Fact]
-    public void AcidImmunityPatchIsBidirectionalPerHive()
+    public void AcidImmunityModifierIsBidirectionalPerHive()
     {
         var settings = new HiveSettings { SouthernAcidImmunity = true, WesternAcidImmunity = false };
         var bridge = new SettingsBridge(settings);
-        using var patches = new HarmonyTestScope("ph-bidir-acid");
-        FogmenAcidImmunityPatch.Bind(bridge);
-        patches.Patch(FogmenAcidImmunityPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+        var modifierSystem = new HiverModifierSystem(database: null, bridge);
+        using var testWorld = new MeitouTestWorld(modSystems: [modifierSystem]);
 
         // Southern Worker with NO Acid in base WeatherImmunity still gets Acid immunity when SouthernAcidImmunity=On!
         var southernNoAcid = new RaceData { StringId = HiverRaceRegistry.SouthernWorkerId, Name = "Southern Worker", WeatherImmunity = [] };
-        Assert.True(southernNoAcid.ImmuneTo(WeatherAffecting.Acid));
-
-        settings.SouthernAcidImmunity = false;
-        Assert.False(southernNoAcid.ImmuneTo(WeatherAffecting.Acid));
+        var southern = testWorld.SpawnPlayer("Southern", Vector3.Zero, race: southernNoAcid);
+        southern.Cold.Stats = new CharacterStats();
 
         // Western Worker with Acid in base WeatherImmunity loses Acid immunity when WesternAcidImmunity=Off!
         var westernWithAcid = new RaceData { StringId = HiveLineageRegistry.VanillaHiveWorkerId, Name = "Western Worker", WeatherImmunity = [WeatherAffecting.Acid] };
-        Assert.False(westernWithAcid.ImmuneTo(WeatherAffecting.Acid));
+        var western = testWorld.SpawnPlayer("Western", new Vector3(2f, 0f, 0f), race: westernWithAcid);
+        western.Cold.Stats = new CharacterStats();
+
+        modifierSystem.Ready(testWorld.World, fromSave: false);
+        testWorld.RunTicks(1);
+
+        Assert.True(southern.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
+        Assert.False(western.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
+
+        settings.SouthernAcidImmunity = false;
+        testWorld.RunTicks(2);
+        Assert.False(southern.Cold.Race.ImmuneTo(WeatherAffecting.Acid));
     }
 
     [Fact]

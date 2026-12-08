@@ -39,6 +39,6 @@ See exact nutrition formulas, stealth/crime rules, and strategies in [Predatory 
 
 ## 4. Tune settings live in-game
 
-Open **Settings → Mods → Playable Hivers** at any time. Almost all gameplay settings — Queen birth costs, cooldowns, recovery durations, feeding speed and efficiency, **Attacked on sight**, **Western Hivers trade with this Hive**, **Acid immunity**, **NPC Hives recognize matching player Hivers**, and **Allow NPC Hive recruitment** — apply **live** without restarting.
+Open **Settings → Mods → Playable Hivers** at any time. Almost all gameplay settings — Queen birth costs, cooldowns, recovery durations, feeding speed and efficiency, **Attacked on sight**, **Western Hivers trade with this Hive**, **Acid immunity**, **Consume all raw foods (meat, teeth, fish)**, **NPC Hives recognize matching player Hivers**, and **Allow NPC Hive recruitment** — apply **live** without restarting.
 
-Only data-phase settings (such as **Consume all raw foods (meat, teeth, fish)** and external mod compatibility toggles) require a game restart. See the complete [Settings Reference](../settings/reference.md).
+Only data-phase settings (such as **Races → Organic Queens** and external mod compatibility toggles) require a game restart. See the complete [Settings Reference](../settings/reference.md).

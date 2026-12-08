@@ -15,7 +15,7 @@ namespace PlayableHivers.Compatibility;
 /// </summary>
 public static class HiverRaceSwap
 {
-    /// <summary>Safe hunger assigned when converting a starved robot Queen to an organic Queen.</summary>
+    /// <summary>Safe hunger assigned when converting a starved zero-hunger robot Queen onto a hunger-enabled Queen.</summary>
     const float RobotToOrganicDefaultHunger = 2.5f;
 
     /// <summary>

@@ -43,7 +43,7 @@ ph-fcs [list | all | selected | <filter...> | <recordId>] [--diff] [--export [pa
 
 ### Mod does not load or fails version check
 
-- Verify you are running **Meitou Client `>=0.25.0`** (API v4).
+- Verify you are running **Meitou Client `>=0.27.0`** (API v4).
 - Confirm the extracted folder structure is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod` with `PlayableHivers.dll`, `meitou.json`, and `locale/` sitting directly beside `PlayableHivers.mod`.
 - Confirm `PlayableHivers.mod` is enabled in your launcher or `mods.cfg`.
 
@@ -71,7 +71,7 @@ If you see **`Load order warning: Animation - Collection Pack.mod is loaded afte
 ### Settings changes did not take effect
 
 - Settings marked **Live** in the [Settings Reference](../settings/reference.md) apply immediately (or on next New Game for `Starts`, or next vendor restock for `Blueprints`).
-- Settings marked **Restart** (such as **Consume all raw foods (meat, teeth, fish)** and all **Compatibility — ...** toggles) are data-phase settings read from `meitou.user.json` on startup — **restart Meitou Client** after changing them.
+- Settings marked **Restart** (such as **Races → Organic Queens**, external Hive **Enable `<Hive>` compatibility**, and all **Compatibility — ...** toggles) are data-phase settings read from `meitou.user.json` on startup — **restart Meitou Client** after changing them.
 
 ### Duplicate Hiver races or missing compatibility features
 

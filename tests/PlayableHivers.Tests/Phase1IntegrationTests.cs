@@ -7,7 +7,6 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
-using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Packaging;
@@ -311,72 +310,6 @@ public sealed class Phase1IntegrationTests
     }
 
     [Fact]
-    public void RoboticQueenHungerMeterSystemUpdatesPlayerRoboticQueensOnReadyInputsAndSlowWorld()
-    {
-        var hungerMeter = ModMeters.All.FirstOrDefault(static m => string.Equals(m.Label, "Hunger", StringComparison.OrdinalIgnoreCase));
-        if (hungerMeter is null)
-        {
-            hungerMeter = new ModMeter("Hunger");
-            ModMeters.Add(hungerMeter);
-        }
-
-        var meterSystem = new RoboticQueenHungerMeterSystem(hungerMeter);
-        using var testWorld = new MeitouTestWorld(modSystems: [meterSystem], publishSnapshots: true);
-        testWorld.World.Player.Faction = 0;
-
-        var robotQueen = testWorld.SpawnPlayer(
-            "Western Queen",
-            Vector3.Zero,
-            race: new RaceData { StringId = HiverRaceRegistry.WesternQueenId, Name = "Hive Queen", IsRobot = true, HungerRate = 3f });
-        robotQueen.Cold.Faction = 0;
-        robotQueen.Cold.Medical!.Hunger = 2.4f;
-
-        var zeroHungerSkeleton = testWorld.SpawnPlayer(
-            "Skeleton",
-            new Vector3(2f, 0f, 0f),
-            race: new RaceData { StringId = CompatTestHarness.VanillaSkeletonMk2Id, Name = "Skeleton", IsRobot = true, HungerRate = 0f });
-        zeroHungerSkeleton.Cold.Faction = 0;
-
-        var organicWorker = testWorld.SpawnPlayer(
-            "Worker",
-            new Vector3(4f, 0f, 0f),
-            race: new RaceData { StringId = CompatTestHarness.VanillaHiveWorkerId, Name = "Hive Worker", IsRobot = false, HungerRate = 0.5f });
-        organicWorker.Cold.Faction = 0;
-
-        var npcRobotQueen = testWorld.SpawnNpc("NPC Queen", new Vector3(10f, 0f, 0f));
-        npcRobotQueen.Cold.Faction = 2;
-        npcRobotQueen.Cold.Race = new RaceData { StringId = HiverRaceRegistry.VanillaHiveQueenId, Name = "Boss Queen", IsRobot = true, HungerRate = 3f };
-        npcRobotQueen.Cold.Medical = new MedicalState([]) { Hunger = 2.5f };
-
-        // 1. Ready (PauseOnLoad / New Game) populates player robotic Queen immediately, leaves others cleared.
-        meterSystem.Ready(testWorld.World, fromSave: true);
-        var initialReading = hungerMeter.Of(robotQueen.Cold);
-        Assert.NotNull(initialReading);
-        Assert.Equal("240", initialReading.Value.Value);
-        Assert.Equal("<   ", initialReading.Value.Arrows);
-        Assert.Null(hungerMeter.Of(zeroHungerSkeleton.Cold));
-        Assert.Null(hungerMeter.Of(organicWorker.Cold));
-        Assert.Null(hungerMeter.Of(npcRobotQueen.Cold));
-
-        // 2. Paused Inputs step (e.g., after Queen birth while paused) updates reading immediately.
-        robotQueen.Cold.Medical.Hunger = 1.5f;
-        meterSystem.Inputs(testWorld.World, [new FogmenFeedCommand(robotQueen.Id, robotQueen.Id) { Tick = testWorld.World.Tick }]);
-        var starvingReading = hungerMeter.Of(robotQueen.Cold);
-        Assert.NotNull(starvingReading);
-        Assert.Equal("150", starvingReading.Value.Value);
-        Assert.Equal("<!   ", starvingReading.Value.Arrows);
-
-        // 3. SlowWorld updates bed/digesting arrow states.
-        robotQueen.Cold.Medical.Hunger = 2.6f;
-        robotQueen.Cold.InSomething = HeldState.Bed;
-        meterSystem.SlowWorld(testWorld.World);
-        var bedReading = hungerMeter.Of(robotQueen.Cold);
-        Assert.NotNull(bedReading);
-        Assert.Equal("260", bedReading.Value.Value);
-        Assert.Equal("", bedReading.Value.Arrows);
-    }
-
-    [Fact]
     public void HiverHeadgearRegistryCustomRegistrationAndAcpQueenPollutionIsolation()
     {
         const string customQueenCrownId = "9001-CustomCodeMod.mod";
@@ -602,6 +535,254 @@ public sealed class Phase1IntegrationTests
         Assert.Equal("Organic Queens", organicQueens.Label);
         Assert.Equal("Races", organicQueens.SubGroup);
         Assert.True(organicQueens.Visible);
+    }
+
+    [Fact]
+    public void OrganicQueensTakesPrecedenceOverUnlockedSubracesRoboticQueen()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = PlayableHiversModBuilder.Build();
+        var us = new FcsFile { Author = "US", NextId = 2000000 };
+        var usQueen = MakeRace(UnlockedSubraces.CompetingQueenId, "Hive Queen", isRobot: true, hungerRate: 0f);
+        usQueen.Ints["speed min skill"] = 50;
+        usQueen.Ints["speed max skill"] = 100;
+        us.Records.Add(usQueen);
+
+        var db = harness.Load(
+            ("gamedata.base", vanilla),
+            ("PlayableHivers.mod", ph),
+            ("UnlockedSubraces.mod", us));
+
+        CompatTestHarness.RunDataPhase(
+            db,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.OrganicQueens)] = true,
+                [nameof(HiveSettings.UseUnlockedSubracesRoboticQueen)] = true,
+            });
+
+        foreach (string queenId in new[]
+                 {
+                     HiverRaceRegistry.WesternQueenId,
+                     HiverRaceRegistry.SouthernQueenId,
+                     HiverRaceRegistry.DeadhiveQueenId,
+                 })
+        {
+            var queen = db.Find(queenId);
+            Assert.NotNull(queen);
+            Assert.False(queen.GetBool("is robot"));
+            Assert.Equal(3.0f, queen.GetFloat("hunger rate", 0f));
+        }
+
+        // Settings visibility also hides UseUnlockedSubracesRoboticQueen when OrganicQueens is On.
+        var settings = new HiveSettings { UnlockedSubracesAvailable = true, OrganicQueens = true };
+        var groupType = typeof(Meitou.Modding.ModSettingsGroup);
+        var ctor = groupType.GetConstructor(
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public,
+            [typeof(string), typeof(string), typeof(object)]);
+        Assert.NotNull(ctor);
+        var group = (Meitou.Modding.ModSettingsGroup)ctor.Invoke(["playable-hivers", "Playable Hivers", settings]);
+        var usSetting = Assert.Single(group.Settings, s => s.Key == nameof(HiveSettings.UseUnlockedSubracesRoboticQueen));
+        Assert.False(usSetting.Visible);
+    }
+
+    [Fact]
+    public void UseAcpArmourOverridesTrueKeepsQueensOnHivesExpandedBoneHelmets()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = PlayableHiversModBuilder.Build();
+
+        var he = new FcsFile { Author = "HE", NextId = 1600000 };
+        var heHiveHelm = new FcsRecord { StringId = "1535129-Hiver_Expansion.mod", RecordType = FcsRecordType.Armour, Name = "Hive Helmet" };
+        heHiveHelm.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
+        heHiveHelm.References["races"] = [new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0)];
+        he.Records.Add(heHiveHelm);
+
+        var pelvisHelm = new FcsRecord { StringId = "1535115-Hiver_Expansion.mod", RecordType = FcsRecordType.Armour, Name = "Pelvis Helmet" };
+        pelvisHelm.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
+        pelvisHelm.References["races"] =
+        [
+            new FcsReference("15-gamedata.base", 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+        ];
+        he.Records.Add(pelvisHelm);
+
+        var boneRoninHelm = new FcsRecord { StringId = "1535252-Hiver_Expansion.mod", RecordType = FcsRecordType.Armour, Name = "Bone Ronin Helmet" };
+        boneRoninHelm.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
+        boneRoninHelm.References["races"] =
+        [
+            new FcsReference("15-gamedata.base", 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+        ];
+        he.Records.Add(boneRoninHelm);
+
+        var uhm = new FcsFile { Author = "UHM", NextId = 1700000 };
+        uhm.Records.Add(new FcsRecord { StringId = "1535555-UltimateHiveMod.mod", RecordType = FcsRecordType.Armour, Name = "UHM Marker" });
+
+        var acp = new FcsFile { Author = "ACP", NextId = 1800000 };
+        var acpHiveHelm = new FcsRecord { StringId = "1535129-Hiver_Expansion.mod", RecordType = FcsRecordType.Armour, Flags = 1 };
+        acpHiveHelm.References["races"] = [new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0)];
+        acp.Records.Add(acpHiveHelm);
+
+        var acpPelvis = new FcsRecord { StringId = "1535115-Hiver_Expansion.mod", RecordType = FcsRecordType.Armour, Flags = 1 };
+        acpPelvis.References["races"] = [new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0)];
+        acp.Records.Add(acpPelvis);
+
+        var acpBoneRonin = new FcsRecord { StringId = "1535252-Hiver_Expansion.mod", RecordType = FcsRecordType.Armour, Flags = 1 };
+        acpBoneRonin.References["races"] = [new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0)];
+        acp.Records.Add(acpBoneRonin);
+
+        var db = harness.Load(
+            ("gamedata.base", vanilla),
+            ("Hiver_Expansion.mod", he),
+            ("Ultimate Hive Mod.mod", uhm),
+            ("Animation - Collection Pack.mod", acp),
+            ("PlayableHivers.mod", ph));
+
+        CompatTestHarness.RunDataPhase(
+            db,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.UseAcpArmourOverrides)] = true,
+            });
+
+        foreach (string boneHelmId in new[] { "1535115-Hiver_Expansion.mod", "1535252-Hiver_Expansion.mod" })
+        {
+            var helm = db.Find(boneHelmId);
+            Assert.NotNull(helm);
+            var races = helm.GetReferences("races").Select(static r => r.TargetStringId).ToHashSet(StringComparer.Ordinal);
+            Assert.Contains(HiverRaceRegistry.WesternQueenId, races);
+            Assert.Contains(HiverRaceRegistry.SouthernQueenId, races);
+            Assert.Contains(HiverRaceRegistry.DeadhiveQueenId, races);
+        }
+    }
+
+    [Fact]
+    public void SavedHiverRecoveryDoesNotDoubleCountMigratedCharacterAndDrainsStaleCountersInSlowWorld()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var ph = PlayableHiversModBuilder.Build();
+        var db = harness.Load(("gamedata.base", vanilla), ("PlayableHivers.mod", ph));
+        CompatTestHarness.RunDataPhase(db);
+
+        _ = SavedHiverRecoveryRuntime.ConsumePendingMigratedCount();
+        _ = SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount();
+        try
+        {
+            // A character whose legacy clone race 34-PlayableHivers.mod migrates cleanly AND whose PH template
+            // 260-PlayableHivers.mod is missing must count ONLY as migrated (not double-counted as both).
+            var savedChar = TestFixtures.CreateSavedCharacter(
+                "Legacy Test South Worker",
+                recordId: "260-PlayableHivers.mod",
+                raceId: "34-PlayableHivers.mod");
+
+            Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(savedChar, db, null));
+            Assert.Equal(1, SavedHiverRecoveryRuntime.ConsumePendingMigratedCount());
+            Assert.Equal(0, SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount());
+
+            // Simulate a mid-campaign roaming lazy load adding a pending counter after Ready() has run:
+            // SlowWorld must drain and discard it so a later unrelated save does not receive a bogus toast.
+            var norm = new HiverCompatNormalizationSystem(PopulationData.Create(db, []), _ => { });
+            using var testWorld = new MeitouTestWorld(modSystems: [norm]);
+            norm.Ready(testWorld.World, fromSave: false);
+
+            var strayChar = TestFixtures.CreateSavedCharacter(
+                "Stray Roaming Legacy",
+                recordId: "12-PlayableHivers.mod",
+                raceId: "38-PlayableHivers.mod");
+            Assert.True(SavedHiverRecoveryRuntime.TryRecoverSavedCharacter(strayChar, db, null));
+
+            norm.SlowWorld(testWorld.World);
+            Assert.Equal(0, SavedHiverRecoveryRuntime.ConsumePendingMigratedCount());
+            Assert.Equal(0, SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount());
+        }
+        finally
+        {
+            _ = SavedHiverRecoveryRuntime.ConsumePendingMigratedCount();
+            _ = SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount();
+        }
+    }
+
+    [Fact]
+    public void UseUweHiverCosmeticsAndAiFalseStripsForwardedUweHeadsAndBodyMaskFromVanillaDerivedQueens()
+    {
+        using var harness = new CompatTestHarness();
+        var vanilla = CompatTestHarness.BuildVanillaBase();
+        var cleanBase = harness.Load(("gamedata.base", vanilla));
+
+        var ph = PlayableHiversModBuilder.Build();
+        var uwe = new FcsFile { Author = "UWE", NextId = 6000000 };
+        var uweHead = new FcsRecord { StringId = "5099001-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.Head, Name = "UWE Queen Head" };
+        uwe.Records.Add(uweHead);
+        var uweVanillaQueen = new FcsRecord { StringId = HiverRaceRegistry.VanillaHiveQueenId, RecordType = FcsRecordType.Race, Flags = 1 };
+        uweVanillaQueen.Filenames["body mask male"] = "data/character/textures/stick_people_body_mask.dds";
+        uweVanillaQueen.References["heads male"] = [new FcsReference(uweHead.StringId, 0, 0, 0)];
+        uwe.Records.Add(uweVanillaQueen);
+
+        var db = harness.Load(
+            ("gamedata.base", vanilla),
+            ("Universal Wasteland Expansion.mod", uwe),
+            ("PlayableHivers.mod", ph));
+
+        CompatTestHarness.RunDataPhase(
+            db,
+            cleanBase: cleanBase,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.UseUweHiverCosmeticsAndAi)] = false,
+            });
+
+        foreach (string queenId in new[]
+                 {
+                     HiverRaceRegistry.WesternQueenId,
+                     HiverRaceRegistry.SouthernQueenId,
+                     HiverRaceRegistry.DeadhiveQueenId,
+                 })
+        {
+            var queen = db.Find(queenId);
+            Assert.NotNull(queen);
+            Assert.DoesNotContain(queen.GetReferences("heads male"), r => r.TargetStringId == uweHead.StringId);
+            Assert.DoesNotContain("stick_people_body_mask.dds", queen.GetPath("body mask male"), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void HiverHeadgearRegistryUnregisterOwnerCleansUpFailedDependentRegistrations()
+    {
+        const string ownerId = "test.failed-headgear-dependent";
+        const string customHelmId = "999201-FailedMod.mod";
+        try
+        {
+            HiverHeadgearRegistry.Register(ownerId, customHelmId, HiverHeadgearScope.Queens);
+            Assert.True(HiverHeadgearRegistry.SnapshotRegistrations().ContainsKey(customHelmId));
+
+            var mod = new PlayableHiversMod();
+            mod.DependentFailed(ownerId);
+
+            Assert.False(HiverHeadgearRegistry.SnapshotRegistrations().ContainsKey(customHelmId));
+        }
+        finally
+        {
+            HiverHeadgearRegistry.UnregisterOwner(ownerId);
+        }
+    }
+
+    [Fact]
+    public void SaveMigrationPipelineReadSchemaCheckpointRejectsUnknownFutureFormatVersion()
+    {
+        using var ms = new MemoryStream();
+        using (var writer = new BinaryWriter(ms, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write(SaveMigrationPipeline.SaveMagic);
+            writer.Write(99); // unknown future format version
+            writer.Write(2);
+        }
+
+        ms.Position = 0;
+        Assert.Equal(0, SaveMigrationPipeline.ReadSchemaCheckpoint(ms));
     }
 
     static FcsRecord MakeRace(string id, string name, bool isRobot, float hungerRate)

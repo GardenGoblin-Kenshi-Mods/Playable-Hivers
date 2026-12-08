@@ -133,8 +133,8 @@ internal static class PlayableHiversModBuilder
         mod.Records.Add(DeadhiveQueenStart());
         mod.Records.Add(HiveExileStartUnlock());
         mod.Records.Add(HiveBuildingsResearch());
-        // Fallback build materials = 16 for Hive Commune Hut (40599) and Hive Queen Throne (62859) runs in
-        // BuildingModsCompat.EditLateData only when unset so third-party building mods always keep their own costs.
+        // Fallback build materials = 16 for Hive Commune Hut (40599) runs in BuildingModsCompat.EditLateData
+        // only when no third-party cost override is present (leaving Hive Queen Throne 62859 at vanilla 4).
         // Rare weights: common building BPs sit at 25; adventure tents at 6–8; rare BPs at 100.
         mod.Records.Add(VendorListAddBlueprint(VendorConstructionGoods, "construction goods", Id(HiveBuildings), 5));
         mod.Records.Add(VendorListAddBlueprint(VendorAdventureShop, "adventure shop", Id(HiveBuildings), 4));
@@ -385,7 +385,7 @@ internal static class PlayableHiversModBuilder
         record.Ints.Add("start pos X", 4000);
         record.Ints.Add("start pos Z", 4000);
         record.Strings.Add("description",
-            "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish.");
+            "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish.");
         record.Strings.Add("difficulty", "Default");
         record.Strings.Add("style", "RPG");
         record.References.Add("force race", AdultHiveForceRaces());
@@ -502,7 +502,7 @@ internal static class PlayableHiversModBuilder
         record.Ints.Add("start pos X", FogIslandsStartX);
         record.Ints.Add("start pos Z", FogIslandsStartZ);
         record.Strings.Add("description",
-            "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands.");
+            "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun.");
         record.Strings.Add("difficulty", "Default");
         record.Strings.Add("style", "RPG");
         record.References.Add("force race", DeadhiveForceRaces());

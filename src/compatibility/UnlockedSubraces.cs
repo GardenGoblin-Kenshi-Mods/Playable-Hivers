@@ -46,9 +46,13 @@ static class UnlockedSubraces
         if (!IsPresent(session.Data))
             return;
 
-        bool useRoboticQueen = useRoboticQueenOverride ?? session.UserSettings.ReadBoolOrDefault(
+        bool organicQueens = session.UserSettings.ReadBoolOrDefault(
+            nameof(HiveSettings.OrganicQueens),
+            defaultValue: false);
+        bool requestedRoboticQueen = useRoboticQueenOverride ?? session.UserSettings.ReadBoolOrDefault(
             nameof(HiveSettings.UseUnlockedSubracesRoboticQueen),
             defaultValue: false);
+        bool useRoboticQueen = requestedRoboticQueen && !organicQueens;
 
         int roboticQueensApplied = 0;
         if (useRoboticQueen && session.Data.Find(CompetingQueenId) is { Type: FcsRecordType.Race } donorQueen)
@@ -72,7 +76,10 @@ static class UnlockedSubraces
             }
         }
 
+        string precedenceNote = requestedRoboticQueen && organicQueens
+            ? " (skipped: Races -> Organic Queens takes precedence)"
+            : "";
         session.Log(FormattableString.Invariant(
-            $"compat UnlockedSubraces: detected (roboticQueen={useRoboticQueen}:{roboticQueensApplied}); duplicate unlocks/acid/raw-food/AI goals auto-ignored"));
+            $"compat UnlockedSubraces: detected (roboticQueen={useRoboticQueen}:{roboticQueensApplied}{precedenceNote}); duplicate unlocks/acid/raw-food/AI goals auto-ignored"));
     }
 }

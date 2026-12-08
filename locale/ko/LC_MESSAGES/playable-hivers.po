@@ -64,8 +64,8 @@ msgstr "켜짐(기본값)일 때 여왕은 일꾼, 병사, 왕자 외에 새 여
 msgid "Queen unconscious after birth"
 msgstr "출산 후 여왕 기절"
 
-msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth."
-msgstr "꺼짐(기본값)일 때 출산 후에도 여왕이 의식을 유지합니다. 켜짐일 때 출산에 성공하면 설정된 회복 시간 동안 기절합니다. 다음 출산부터 즉시 적용."
+msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth. Does not prevent Queens from going unconscious due to malnutrition after giving birth."
+msgstr "꺼짐(기본값)일 때 출산 후에도 여왕이 의식을 유지합니다. 켜짐일 때 출산에 성공하면 설정된 회복 시간 동안 기절합니다. 다음 출산부터 즉시 적용. 출산 후 영양실조로 여왕이 기절하는 것은 막지 못합니다."
 
 msgid "Queen recovery duration (s)"
 msgstr "여왕 회복 시간 (초)"
@@ -139,8 +139,8 @@ msgstr "호환성 — Animation Collection Pack"
 msgid "Apply ACP Hiver armor overrides"
 msgstr "ACP 하이브 방어구 덮어쓰기 적용"
 
-msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) and restores Queen access to Karuta/Kusari Zukin to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
-msgstr "Animation - Collection Pack.mod(ACP)용 선택적 방어구 호환 덮어쓰기(기본값 끔): 끄면 Playable Hivers가 Hives Expanded, Pearl Hive 및 UHM 판금 방어구와 투구(Northern Hive Berserker Plate Armor 포함)에 대한 ACP의 여왕/왕자 추가를 되돌리고, 바닐라 및 원본 모드에 맞춰 여왕의 카루타/쿠사리 두건 착용을 복원합니다. 켜면 ACP의 하이브 방어구 덮어쓰기를 유지하고 활성화된 모든 여왕에게 일관되게 확장합니다. 변경 후 게임을 재시작해야 합니다."
+msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
+msgstr "Animation - Collection Pack.mod(ACP)용 선택적 방어구 호환 덮어쓰기(기본값 끔): 끄면 Playable Hivers가 바닐라 및 원본 모드에 맞춰 Hives Expanded, Pearl Hive 및 UHM 판금 방어구와 투구(Northern Hive Berserker Plate Armor 포함)에 대한 ACP의 여왕/왕자 추가를 되돌립니다. 켜면 ACP의 하이브 방어구 덮어쓰기를 유지하고 활성화된 모든 여왕에게 일관되게 확장합니다. 변경 후 게임을 재시작해야 합니다."
 
 msgid "Compatibility — Queen Retexture"
 msgstr "호환성 — Queen Retexture"
@@ -310,8 +310,8 @@ msgstr "하이브 왕자"
 msgid "Exiled Queen"
 msgstr "추방된 여왕"
 
-msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
-msgstr "단 한 마리의 수행 드론과 함께 무리에서 추방되어 황무지에 버려졌습니다. 새 제국을 세우거나 멸망하십시오."
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish."
+msgstr "단 한 마리의 수행 드론과 함께 무리에서 추방되어 황무지에 버려졌습니다. 새 하이브를 세우거나 멸망하십시오."
 
 msgid "Exiled Troupe"
 msgstr "추방된 무리"
@@ -319,8 +319,8 @@ msgstr "추방된 무리"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "일꾼, 병사 드론, 왕자 세 하이브 추방자가 황무지에서 새 군체를 일구려 합니다."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
-msgstr "안개 제도에서 데드하이브 여왕 1명, 데드하이브 병사 1명, 데드하이브 일꾼 3명으로 시작합니다."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
+msgstr "안개 제도에서 데드하이브 여왕 1명, 데드하이브 병사 1명, 데드하이브 일꾼 3명으로 시작합니다. 로어에 맞느냐고요? 전혀 아니지만 재밌습니다."
 
 msgctxt "start difficulty"
 msgid "Default"
@@ -356,8 +356,8 @@ msgstr "발견 시 즉시 공격"
 msgid "Compatibility — Just a Hiver Mod"
 msgstr "호환성 — Just a Hiver Mod"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen): when On, applies Unlocked Subraces' zero-hunger robotic Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
-msgstr "Unlocked Subraces 충돌 동작(Playable Hivers의 허기 기반 출산 여왕을 유지하기 위해 기본 꺼짐): 켜면 Unlocked Subraces의 기계식 무허기 여왕 생리(로봇 = 참, 허기율 = 0, 속도 50–100)를 Playable Hivers 바닐라 기반 여왕에 적용합니다. 무허기 여왕은 출산 허기 비용을 정상적으로 채울 수 없습니다. 변경 후 재시작이 필요합니다."
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen; hidden and ignored when Races → Organic Queens is On): when On, applies Unlocked Subraces' zero-hunger robotic Queen stats (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
+msgstr "Unlocked Subraces 충돌 동작(Playable Hivers의 허기 기반 출산 여왕을 유지하기 위해 기본 꺼짐; 종족 → 유기체 여왕이 켜져 있으면 숨겨지고 무시됨): 켜면 Unlocked Subraces의 기계식 무허기 여왕 능력치(로봇 = 참, 허기율 = 0, 속도 50–100)를 Playable Hivers 바닐라 기반 여왕에 적용합니다. 무허기 여왕은 출산 허기 비용을 정상적으로 채울 수 없습니다. 변경 후 재시작이 필요합니다."
 
 msgid "Dark Hive"
 msgstr "다크 하이브"
@@ -513,8 +513,8 @@ msgstr "켜짐(기본값)일 때 이 하이브의 플레이어블 하이브는 �
 msgid "Consume all raw foods (meat, teeth, fish)"
 msgstr "모든 날음식 섭취 (고기, 이빨, 생선)"
 
-msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
-msgstr "켬(기본값)일 때 각 종족의 기본 생고기/FCS 식단만이 아니라 모든 생특수 식량(생고기, 상한 생고기, 사람의 이빨, UWE/모드의 날생선인 대어·세어 및 모드가 추가한 기타 생특수 식량)을 이 하이브의 섭취 가능 식량으로 추가합니다. 끄면 로드 순서에 따른 각 종족의 FCS 특수 식량 기본값(Playable Hivers의 표준화된 FCS 편집 및 호환 모드 하이브 종족 기본값 포함)을 변경하지 않고 그대로 유지합니다. 변경 후 게임 재시작이 필요합니다."
+msgid "When On (default), adds all raw special foods as edible sources for player Hivers of this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Applies live midgame."
+msgstr "켬(기본값)일 때 각 종족의 기본 생고기/FCS 식단만이 아니라 모든 생특수 식량(생고기, 상한 생고기, 사람의 이빨, UWE/모드의 날생선인 대어·세어 및 모드가 추가한 기타 생특수 식량)을 이 하이브의 플레이어 캐릭터가 섭취할 수 있도록 추가합니다. 끄면 로드 순서에 따른 각 종족의 FCS 특수 식량 기본값(Playable Hivers의 표준화된 FCS 편집 및 호환 모드 하이브 종족 기본값 포함)을 변경하지 않고 그대로 유지합니다. 게임 중 즉시 적용됩니다."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "켜짐(기본값)일 때 활성화된 모든 하이브의 플레이어블 여왕을 캐릭터 생성에서 선택할 수 있으며 여왕 시작(추방된 여왕, 데드하이브 여왕)이 표시됩니다. 끄면 기존 저장 파일에 영향을 주지 않고 숨겨집니다. 즉시 적용됩니다."
@@ -592,8 +592,8 @@ msgstr "켬(기본값)일 때 라디언트 원시 하이브 고유의 3.0배 수
 msgid "Use Queen Retexture stats & traits"
 msgstr "Queen Retexture 능력치 및 특성 사용"
 
-msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
-msgstr "켬(기본값)일 때 QueenRetexture.mod의 유기체 여왕 능력치(허기율 1.5, 속도 70–140, 출혈 0.1, 최대 혈액 75), 혈액 색상, 절단 사지를 Playable Hivers 남부/데드하이브 여왕에 전파합니다. 변경 후 게임 재시작이 필요합니다."
+msgid "When On (default), propagates QueenRetexture.mod's custom Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
+msgstr "켬(기본값)일 때 QueenRetexture.mod의 고유 여왕 능력치(허기율 1.5, 속도 70–140, 출혈 0.1, 최대 혈액 75), 혈액 색상, 절단 사지를 Playable Hivers 남부/데드하이브 여왕에 전파합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "Apply Hive Queen natural armour"
 msgstr "하이브 여왕 자연 갑옷 적용"
@@ -658,8 +658,8 @@ msgstr "Universal Wasteland Expansion 기능: 켬(기본값)일 때 UWE의 확�
 msgid "Extend UWE universal mechanics to external Hive mods"
 msgstr "UWE 공통 메커니즘을 외부 하이브 모드로 확장"
 
-msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
-msgstr "선택적 모드 간 조화 옵션(기본값 끔): 켜면 활성화된 UWE 공통 전투, 애니메이션 및 AI 메커니즘(FISTS- hiver, Leisure Objects 애니메이션, 침대 탈출 AI 목표, 프레토리안 추가 공격 슬롯)을 계통 능력치를 변경하지 않고 다른 외부 플레이 가능 하이브 모드에도 확장합니다. 변경 후 게임 재시작이 필요합니다."
+msgid "Cross-mod harmonization (On by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
+msgstr "모드 간 조화 옵션(기본값 켬): 켜면 활성화된 UWE 공통 전투, 애니메이션 및 AI 메커니즘(FISTS- hiver, Leisure Objects 애니메이션, 침대 탈출 AI 목표, 프레토리안 추가 공격 슬롯)을 계통 능력치를 변경하지 않고 다른 외부 플레이 가능 하이브 모드에도 확장합니다. 변경 후 게임 재시작이 필요합니다."
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "여왕이 기절한 상태에서는 출산할 수 없습니다."

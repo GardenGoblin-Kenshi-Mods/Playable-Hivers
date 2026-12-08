@@ -36,13 +36,14 @@ public sealed class HiveSettings
     const string AcidImmunityLabel = "Acid immunity";
     const string AcidImmunityHint = "When On (default), playable Hivers of this Hive are immune to acid rain, acid water, and acid ground. When Off, they take vanilla acid damage. Applies live midgame.";
     const string ConsumeRawFoodsLabel = "Consume all raw foods (meat, teeth, fish)";
-    const string ConsumeRawFoodsHint = "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing.";
+    const string ConsumeRawFoodsHint = "When On (default), adds all raw special foods as edible sources for player Hivers of this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Applies live midgame.";
     const string ExternalMasterHint = "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing.";
 
     // Runtime availability flags populated during IMod.Initialize (drive VisibleWhen; never persisted settings).
     public bool AnimationCollectionPackAvailable { get; set; }
     public bool QueenRetextureAvailable { get; set; }
     public bool UnlockedSubracesAvailable { get; set; }
+    public bool ShowUnlockedSubracesRoboticQueen => UnlockedSubracesAvailable && !OrganicQueens;
     public bool HivesExpandedAvailable { get; set; }
     public bool JustAHiverModAvailable { get; set; }
     public bool PraetorianFixAvailable { get; set; }
@@ -360,7 +361,7 @@ public sealed class HiveSettings
     public bool AllowHivesExpandedPraetorianBirths { get; set; } = true;
 
     [Setting("Queen unconscious after birth",
-        Hint = "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth.",
+        Hint = "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth. Does not prevent Queens from going unconscious due to malnutrition after giving birth.",
         SubGroup = "Birth",
         VisibleWhen = nameof(AllowQueenBirths))]
     public bool QueenUnconsciousAfterBirth { get; set; } = false;
@@ -1086,7 +1087,7 @@ public sealed class HiveSettings
     // ==================== Non-race Compatibility SubGroups ====================
 
     [Setting("Apply ACP Hiver armor overrides",
-        Hint = "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) and restores Queen access to Karuta/Kusari Zukin to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing.",
+        Hint = "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing.",
         SubGroup = "Compatibility — Animation Collection Pack",
         VisibleWhen = nameof(AnimationCollectionPackAvailable))]
     public bool UseAcpArmourOverrides { get; set; }
@@ -1098,15 +1099,15 @@ public sealed class HiveSettings
     public bool UseAlternateQueenMeshes { get; set; } = true;
 
     [Setting("Use Queen Retexture stats & traits",
-        Hint = "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing.",
+        Hint = "When On (default), propagates QueenRetexture.mod's custom Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing.",
         SubGroup = "Compatibility — Queen Retexture",
         VisibleWhen = nameof(QueenRetextureAvailable))]
     public bool UseQueenRetextureStatsAndTraits { get; set; } = true;
 
     [Setting("Use Unlocked Subraces robotic Queen",
-        Hint = "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen): when On, applies Unlocked Subraces' zero-hunger robotic Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing.",
+        Hint = "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen; hidden and ignored when Races → Organic Queens is On): when On, applies Unlocked Subraces' zero-hunger robotic Queen stats (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing.",
         SubGroup = "Compatibility — Unlocked Subraces",
-        VisibleWhen = nameof(UnlockedSubracesAvailable))]
+        VisibleWhen = nameof(ShowUnlockedSubracesRoboticQueen))]
     public bool UseUnlockedSubracesRoboticQueen { get; set; }
 
     [Setting("Apply Hive Queen natural armour",
@@ -1176,10 +1177,10 @@ public sealed class HiveSettings
     public bool UseUweTradeAndFactionHooks { get; set; } = true;
 
     [Setting("Extend UWE universal mechanics to external Hive mods",
-        Hint = "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing.",
+        Hint = "Cross-mod harmonization (On by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing.",
         SubGroup = "Compatibility — Universal Wasteland Expansion",
         VisibleWhen = nameof(UniversalWastelandExpansionAvailable))]
-    public bool ExtendUweMechanicsToExternalHives { get; set; }
+    public bool ExtendUweMechanicsToExternalHives { get; set; } = true;
 
     [Setting("Include Hive Buildings mod in Hive Buildings tech",
         Hint = "When On (default), adds HiveBuildings.mod's hive dwellings, furniture, and campfire cooking into Playable Hivers' Hive Buildings research so Hive starts begin with them unlocked and the Hive Buildings blueprint grants them. When Off, leaves them on HiveBuildings.mod's own research tree. Requires a game restart after changing.",

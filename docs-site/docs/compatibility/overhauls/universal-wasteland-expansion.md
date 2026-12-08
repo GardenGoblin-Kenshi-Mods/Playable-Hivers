@@ -48,7 +48,7 @@ Every propagated mechanic below is gated under **Settings → Mods → Playable 
   - Gates UWE's expanded Hive traders, barmen, animal bosses, and bribe traders with each Hive's live **Western Hivers trade with this Hive** toggle.
   - Registers UWE's **`The Southern Hive Exile`** (`5037173`) and **`Wrath of the Fog`** (`5030384`) starts for **Starts → Starter Hive Buildings research**.
   - Aligns Deadhive race-group parity for UWE's **`Wrath of the Fog`** start and recruitment (`DC 65 == 1`) regardless of load order.
-- **Optional extension to non-UWE external Hive mods:** **Extend UWE universal mechanics to external Hive mods** (default **Off**) optionally extends enabled universal UWE combat/animation/AI mechanics (`FISTS- hiver`, `Leisure Objects`, `get out of bed`, Praetorian `extra attack slots = 2`) to other loaded external Hive mods without altering their unique lineage stats.
+- **Extension to non-UWE external Hive mods:** **Extend UWE universal mechanics to external Hive mods** (default **On**) extends enabled universal UWE combat/animation/AI mechanics (`FISTS- hiver`, `Leisure Objects`, `get out of bed`, Praetorian `extra attack slots = 2`) to other loaded external Hive mods without altering their unique lineage stats.
 
 ### Running UWE + Ultimate Hive Mod (UHM) together
 
@@ -60,7 +60,7 @@ Both mega-overhauls can run side-by-side in any load order:
 ### Redundant UWE overlaps handled automatically
 
 - **Duplicate `Dead Hive` group (`5022194`) and vanilla Southern/Deadhive playable unlocks:** Auto-suppressed in character creation so you see one clean entry per caste.
-- **UWE raw fish & Human Teeth diets (`Grand Fish`, `Thinfish`, `Human Teeth`):** Handled natively and expansively per Hive via Playable Hivers' built-in `<Hive> → Consume all raw foods (meat, teeth, fish)` (**On** by default, restart).
+- **UWE raw fish & Human Teeth diets (`Grand Fish`, `Thinfish`, `Human Teeth`):** Handled natively and expansively per Hive via Playable Hivers' built-in `<Hive> → Consume all raw foods (meat, teeth, fish)` (**On** by default, live midgame).
 
 ## Related guides
 

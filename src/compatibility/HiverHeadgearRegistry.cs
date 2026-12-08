@@ -19,7 +19,7 @@ public enum HiverHeadgearScope
 
 /// <summary>
 /// Generalized data-phase Hiver headgear registration and post-ACP FCS auto-discovery registry.
-/// Third-party code mods may call <see cref="Register"/> during <c>IModDataPhase.EditData</c> (regardless of
+/// Third-party code mods may call <see cref="Register(string, string, HiverHeadgearScope)"/> during <c>IModDataPhase.EditData</c> (regardless of
 /// <c>mods.cfg</c> order), or pure-FCS mods may author explicit Hiver-only <c>races</c> whitelists on
 /// <c>slot == 3</c> <c>Armour</c> records. Consumed authoritatively in <c>IModDataPhase.EditLateData</c> by
 /// <see cref="CompatRaceMechanics.ReconcileHiverHeadAndShirtRules"/> after ACP Queen-pollution cleanup.
@@ -34,41 +34,92 @@ public static class HiverHeadgearRegistry
         [CompatRaceMechanics.HiverShellId] = HiverHeadgearScope.AllHivers,
     };
 
-    static readonly Dictionary<string, HiverHeadgearScope> s_customRegistrations = new(StringComparer.Ordinal);
+    static readonly Dictionary<string, Dictionary<string, HiverHeadgearScope>> s_customRegistrationsByOwner = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Registers an explicit Hiver headgear <c>Armour</c> StringId and target caste scope for
-    /// <c>EditLateData</c> reconciliation. Call during <c>IModDataPhase.EditData</c>.
+    /// <c>EditLateData</c> reconciliation under a default anonymous owner. Prefer
+    /// <see cref="Register(string, string, HiverHeadgearScope)"/> when registering from a dependent code mod
+    /// so <see cref="UnregisterOwner"/> cleans up automatically if the dependent fails.
     /// </summary>
-    public static void Register(string armourStringId, HiverHeadgearScope scope)
+    public static void Register(string armourStringId, HiverHeadgearScope scope) =>
+        Register(ownerModId: "", armourStringId, scope);
+
+    /// <summary>
+    /// Registers an explicit Hiver headgear <c>Armour</c> StringId and target caste scope scoped to
+    /// <paramref name="ownerModId"/> for <c>EditLateData</c> reconciliation. Call during <c>IModDataPhase.EditData</c>;
+    /// registrations are automatically cleared via <see cref="UnregisterOwner"/> if <paramref name="ownerModId"/>
+    /// fails in <c>IModDependents.DependentFailed</c>.
+    /// </summary>
+    public static void Register(string ownerModId, string armourStringId, HiverHeadgearScope scope)
     {
         if (string.IsNullOrWhiteSpace(armourStringId) || scope == HiverHeadgearScope.None)
             return;
 
+        string ownerKey = ownerModId ?? "";
         lock (s_sync)
         {
-            if (s_customRegistrations.TryGetValue(armourStringId, out var existing))
-                s_customRegistrations[armourStringId] = existing | scope;
+            if (!s_customRegistrationsByOwner.TryGetValue(ownerKey, out var owned))
+            {
+                owned = new Dictionary<string, HiverHeadgearScope>(StringComparer.Ordinal);
+                s_customRegistrationsByOwner[ownerKey] = owned;
+            }
+
+            if (owned.TryGetValue(armourStringId, out var existing))
+                owned[armourStringId] = existing | scope;
             else
-                s_customRegistrations[armourStringId] = scope;
+                owned[armourStringId] = scope;
         }
     }
 
-    /// <summary>Removes a previously added custom headgear registration (primarily for tests).</summary>
+    /// <summary>Removes all headgear registrations belonging to <paramref name="ownerModId"/>.</summary>
+    public static bool UnregisterOwner(string ownerModId)
+    {
+        if (ownerModId is null)
+            return false;
+
+        lock (s_sync)
+            return s_customRegistrationsByOwner.Remove(ownerModId);
+    }
+
+    /// <summary>Removes a previously added custom headgear registration across all owners (primarily for tests).</summary>
     public static bool Unregister(string armourStringId)
     {
         if (string.IsNullOrWhiteSpace(armourStringId))
             return false;
 
         lock (s_sync)
-            return s_customRegistrations.Remove(armourStringId);
+        {
+            bool removed = false;
+            List<string>? emptyOwners = null;
+            foreach (var (owner, owned) in s_customRegistrationsByOwner)
+            {
+                if (owned.Remove(armourStringId))
+                {
+                    removed = true;
+                    if (owned.Count == 0)
+                    {
+                        emptyOwners ??= [];
+                        emptyOwners.Add(owner);
+                    }
+                }
+            }
+
+            if (emptyOwners is not null)
+            {
+                foreach (string owner in emptyOwners)
+                    s_customRegistrationsByOwner.Remove(owner);
+            }
+
+            return removed;
+        }
     }
 
     /// <summary>Clears all custom headgear registrations while preserving built-in defaults (tests).</summary>
     internal static void ResetCustomRegistrationsForTests()
     {
         lock (s_sync)
-            s_customRegistrations.Clear();
+            s_customRegistrationsByOwner.Clear();
     }
 
     /// <summary>Snapshot of all built-in + custom registered headgear items and their scopes.</summary>
@@ -77,12 +128,15 @@ public static class HiverHeadgearRegistry
         lock (s_sync)
         {
             var merged = new Dictionary<string, HiverHeadgearScope>(s_builtInRegistrations, StringComparer.Ordinal);
-            foreach (var (id, scope) in s_customRegistrations)
+            foreach (var owned in s_customRegistrationsByOwner.Values)
             {
-                if (merged.TryGetValue(id, out var existing))
-                    merged[id] = existing | scope;
-                else
-                    merged[id] = scope;
+                foreach (var (id, scope) in owned)
+                {
+                    if (merged.TryGetValue(id, out var existing))
+                        merged[id] = existing | scope;
+                    else
+                        merged[id] = scope;
+                }
             }
 
             return merged;
@@ -151,6 +205,9 @@ public static class HiverHeadgearRegistry
 
                     if (effectiveAllow.Any(allQueenIds.Contains))
                         scope |= HiverHeadgearScope.Queens;
+
+                    if (scope != HiverHeadgearScope.None && includesWorkerOrPrince)
+                        scope |= HiverHeadgearScope.WorkersAndPrinces;
                 }
             }
 

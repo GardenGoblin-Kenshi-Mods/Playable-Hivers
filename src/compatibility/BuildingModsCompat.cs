@@ -104,6 +104,7 @@ static class BuildingModsCompat
 
     static bool HasThirdPartyBuildingCostOverride(CompatEditSession session, GameRecord building)
     {
+        _ = session;
         if (building.GetReferences("materials").Count > 0)
             return true;
 
@@ -111,11 +112,7 @@ static class BuildingModsCompat
         if (currentMaterials == CommuneHutBuildMaterials)
             return false;
 
-        int vanillaMaterials = session.BaseGameData?.Find(building.StringId) is { Type: FcsRecordType.Building } baseBuilding
-            ? baseBuilding.GetInt("build materials", VanillaCommuneHutBuildMaterials)
-            : VanillaCommuneHutBuildMaterials;
-
-        return currentMaterials > 0 && currentMaterials != vanillaMaterials;
+        return currentMaterials > 0 && currentMaterials != VanillaCommuneHutBuildMaterials;
     }
 
     static (int Buildings, int Items) MergeModOwnedResearchUnlocksIntoHiveBuildingsTech(

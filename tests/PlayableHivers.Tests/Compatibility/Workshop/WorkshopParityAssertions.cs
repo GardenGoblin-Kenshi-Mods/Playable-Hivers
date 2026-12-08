@@ -48,7 +48,6 @@ internal static class WorkshopParityAssertions
 
         var bridge = new SettingsBridge(settings);
         HiveCreationAndStartsRuntime.Bind(bridge);
-        FogmenAcidImmunityPatch.Bind(bridge);
         VendorBlueprintPatch.Bind(bridge);
 
         if (settings.HivesExpandedAvailable)
@@ -118,6 +117,14 @@ internal static class WorkshopParityAssertions
         bool anyQueenShirtUnlock = CompatRaceMechanics.HasQueenShirtUnlockMod(db, lineages);
         bool hasHiverShell = CompatRaceMechanics.HasHiverShellItem(db);
 
+        if (expectRawFoodsDefaultOn)
+        {
+            var rawFoodIds = CompatRaceMechanics.CollectRawFoodItemIds(db);
+            Assert.Contains(CompatTestHarness.RawMeatId, rawFoodIds);
+            Assert.Contains(CompatTestHarness.FoulRawMeatId, rawFoodIds);
+            Assert.Contains(CompatTestHarness.HumanTeethId, rawFoodIds);
+        }
+
         // 3. Every active playable Hiver race decodes cleanly through RaceData.From and satisfies core invariants.
         foreach (string raceId in activeRaces)
         {
@@ -128,13 +135,6 @@ internal static class WorkshopParityAssertions
             Assert.True(record!.GetBool("playable", true), $"Active playable race '{raceId}' has playable=false in {contextLabel}.");
             Assert.False(string.IsNullOrWhiteSpace(record.GetPath("editor limits")), $"Active playable race '{raceId}' missing editor limits in {contextLabel}.");
             Assert.True(decoded.ImmuneTo(WeatherAffecting.Acid), $"Active playable race '{raceId}' lacks Acid immunity in {contextLabel}.");
-
-            if (expectRawFoodsDefaultOn)
-            {
-                Assert.Contains(CompatTestHarness.RawMeatId, decoded.SpecialFood);
-                Assert.Contains(CompatTestHarness.FoulRawMeatId, decoded.SpecialFood);
-                Assert.Contains(CompatTestHarness.HumanTeethId, decoded.SpecialFood);
-            }
 
             bool hasCaste = lineages.TryGetPlayableCaste(raceId, out var caste);
             bool isQueen = hasCaste && caste == HiveCaste.Queen;

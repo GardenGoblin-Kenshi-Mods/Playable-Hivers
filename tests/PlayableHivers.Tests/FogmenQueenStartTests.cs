@@ -34,6 +34,15 @@ public sealed class FogmenQueenStartTests
         var start = NewGameStart.From(startRecord);
 
         Assert.Equal("Deadhive Queen", start.Name);
+        Assert.Equal(
+            "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun.",
+            start.Description);
+
+        var exiledQueenRecord = db.Find("15-PlayableHivers.mod");
+        Assert.NotNull(exiledQueenRecord);
+        Assert.Equal(
+            "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish.",
+            NewGameStart.From(exiledQueenRecord).Description);
         Assert.True(start.ForceStartPos);
         Assert.Equal(new Vector2(-71560f, -40153f), start.StartPosition);
         Assert.Equal(0, start.Money);

@@ -265,7 +265,7 @@ public sealed class CompanionAndOverhaulUpliftTests
     {
         var settings = new HiveSettings();
 
-        // All propagated mechanic toggles default true; ExtendUweMechanicsToExternalHives defaults false.
+        // All propagated mechanic toggles (including ExtendUweMechanicsToExternalHives) default true.
         Assert.True(settings.UseQueenRetextureStatsAndTraits);
         Assert.True(settings.ApplyHiverQueenNaturalArmour);
         Assert.True(settings.ApplyPraetorianFixBodyMorph);
@@ -280,7 +280,7 @@ public sealed class CompanionAndOverhaulUpliftTests
         Assert.True(settings.UseUweTradeAndFactionHooks);
         Assert.True(settings.PropagatePearlTraitsToCompanions);
         Assert.True(settings.PropagatePrimordialSwimToPraetorian);
-        Assert.False(settings.ExtendUweMechanicsToExternalHives);
+        Assert.True(settings.ExtendUweMechanicsToExternalHives);
 
         // Visibility flags stay hidden when compat mods are absent.
         var emptyLineages = new HiveLineageData();

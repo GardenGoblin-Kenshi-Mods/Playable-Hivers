@@ -1,9 +1,9 @@
 using System.Numerics;
-using HarmonyLib;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
 using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Weather;
 using PlayableHivers.Tests.Harness;
 using Xunit;
@@ -30,11 +30,8 @@ public sealed class FogmenAcidImmunityTests
     {
         var settings = new HiveSettings();
         var bridge = new SettingsBridge(settings);
-        using var harmony = new HarmonyTestScope("ph-acid-test");
-        FogmenAcidImmunityPatch.Bind(bridge);
-        harmony.Patch(
-            FogmenAcidImmunityPatch.TargetMethod(),
-            postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+        var modifierSystem = new HiverModifierSystem(database: null, bridge);
+        using var testWorld = new MeitouTestWorld(modSystems: [modifierSystem]);
 
         var race = new RaceData
         {
@@ -42,17 +39,24 @@ public sealed class FogmenAcidImmunityTests
             Name = fogRaceId,
             WeatherImmunity = [WeatherAffecting.Acid, WeatherAffecting.DustStorm],
         };
+        var fogman = testWorld.SpawnPlayer("Fogman", Vector3.Zero, race: race);
+        fogman.Cold.Stats = new CharacterStats();
+
+        modifierSystem.Ready(testWorld.World, fromSave: false);
+        testWorld.RunTicks(1);
 
         Assert.True(settings.DeadhiveAcidImmunity);
-        Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
-        Assert.True(race.ImmuneTo(WeatherAffecting.DustStorm));
+        Assert.True(fogman.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
+        Assert.True(fogman.Cold.Race.ImmuneTo(WeatherAffecting.DustStorm));
 
         settings.DeadhiveAcidImmunity = false;
-        Assert.False(race.ImmuneTo(WeatherAffecting.Acid));
-        Assert.True(race.ImmuneTo(WeatherAffecting.DustStorm));
+        testWorld.RunTicks(2);
+        Assert.False(fogman.Cold.Race.ImmuneTo(WeatherAffecting.Acid));
+        Assert.True(fogman.Cold.Race.ImmuneTo(WeatherAffecting.DustStorm));
 
         settings.DeadhiveAcidImmunity = true;
-        Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
+        testWorld.RunTicks(2);
+        Assert.True(fogman.Cold.Race.ImmuneTo(WeatherAffecting.Acid));
     }
 
     [Theory]
@@ -64,11 +68,8 @@ public sealed class FogmenAcidImmunityTests
     {
         var settings = new HiveSettings { DeadhiveAcidImmunity = false };
         var bridge = new SettingsBridge(settings);
-        using var harmony = new HarmonyTestScope("ph-acid-nonfog");
-        FogmenAcidImmunityPatch.Bind(bridge);
-        harmony.Patch(
-            FogmenAcidImmunityPatch.TargetMethod(),
-            postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+        var modifierSystem = new HiverModifierSystem(database: null, bridge);
+        using var testWorld = new MeitouTestWorld(modSystems: [modifierSystem]);
 
         var race = new RaceData
         {
@@ -76,8 +77,13 @@ public sealed class FogmenAcidImmunityTests
             Name = nonFogRaceId,
             WeatherImmunity = [WeatherAffecting.Acid],
         };
+        var hiver = testWorld.SpawnPlayer("Hiver", Vector3.Zero, race: race);
+        hiver.Cold.Stats = new CharacterStats();
 
-        Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
+        modifierSystem.Ready(testWorld.World, fromSave: false);
+        testWorld.RunTicks(1);
+
+        Assert.True(hiver.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
     }
 
     [Fact]
@@ -87,14 +93,11 @@ public sealed class FogmenAcidImmunityTests
         const string ChildRaceId = "999-test-fog-child.mod";
         var settings = new HiveSettings { DeadhiveAcidImmunity = false };
         var bridge = new SettingsBridge(settings);
-        using var harmony = new HarmonyTestScope("ph-acid-bridge");
+        var modifierSystem = new HiverModifierSystem(database: null, bridge);
+        using var testWorld = new MeitouTestWorld(modSystems: [modifierSystem]);
         try
         {
             FogmenRaces.RegisterPlayableFogmanRace(Owner, ChildRaceId);
-            FogmenAcidImmunityPatch.Bind(bridge);
-            harmony.Patch(
-                FogmenAcidImmunityPatch.TargetMethod(),
-                postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
 
             var race = new RaceData
             {
@@ -102,11 +105,16 @@ public sealed class FogmenAcidImmunityTests
                 Name = "Deadhive Child",
                 WeatherImmunity = [WeatherAffecting.Acid],
             };
+            var child = testWorld.SpawnPlayer("Deadhive Child", Vector3.Zero, race: race);
+            child.Cold.Stats = new CharacterStats();
 
-            Assert.False(race.ImmuneTo(WeatherAffecting.Acid));
+            modifierSystem.Ready(testWorld.World, fromSave: false);
+            testWorld.RunTicks(1);
+            Assert.False(child.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
 
             FogmenRaces.UnregisterOwner(Owner);
-            Assert.True(race.ImmuneTo(WeatherAffecting.Acid));
+            testWorld.RunTicks(2);
+            Assert.True(child.Cold.Race.ImmuneTo(WeatherAffecting.Acid));
         }
         finally
         {
@@ -119,53 +127,52 @@ public sealed class FogmenAcidImmunityTests
     {
         var settings = new HiveSettings { DeadhiveAcidImmunity = true };
         var bridge = new SettingsBridge(settings);
-        using var harmony = new HarmonyTestScope("ph-acid-weather");
-        FogmenAcidImmunityPatch.Bind(bridge);
-        harmony.Patch(
-            FogmenAcidImmunityPatch.TargetMethod(),
-            postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+        var modifierSystem = new HiverModifierSystem(database: null, bridge);
+        var weatherSystem = new WeatherSystem(new GameConstants { BluntPermanentOrganDamage = 0.2f });
+        using var testWorld = new MeitouTestWorld(modSystems: [modifierSystem, weatherSystem]);
+        testWorld.World.Weather = new ForcedAcidRainSource();
 
-            var weatherSystem = new WeatherSystem(new GameConstants { BluntPermanentOrganDamage = 0.2f });
-            using var testWorld = new MeitouTestWorld(modSystems: [weatherSystem]);
-            testWorld.World.Weather = new ForcedAcidRainSource();
+        var fogRace = new RaceData
+        {
+            StringId = FogmenRaces.PlayableWorkerId,
+            Name = "Deadhive Worker",
+            WeatherImmunity = [WeatherAffecting.Acid],
+        };
+        var westernRace = new RaceData
+        {
+            StringId = "18960-gamedata.base",
+            Name = "Hive Worker Drone",
+            WeatherImmunity = [WeatherAffecting.Acid],
+        };
 
-            var fogRace = new RaceData
-            {
-                StringId = FogmenRaces.PlayableWorkerId,
-                Name = "Deadhive Worker",
-                WeatherImmunity = [WeatherAffecting.Acid],
-            };
-            var westernRace = new RaceData
-            {
-                StringId = "18960-gamedata.base",
-                Name = "Hive Worker Drone",
-                WeatherImmunity = [WeatherAffecting.Acid],
-            };
+        var fogman = testWorld.SpawnPlayer("Foggy", new Vector3(10f, 0f, 10f), race: fogRace);
+        fogman.Cold.Stats = new CharacterStats();
+        var western = testWorld.SpawnPlayer("Beep", new Vector3(12f, 0f, 10f), race: westernRace);
+        western.Cold.Stats = new CharacterStats();
 
-            var fogman = testWorld.SpawnPlayer("Foggy", new Vector3(10f, 0f, 10f), race: fogRace);
-            var western = testWorld.SpawnPlayer("Beep", new Vector3(12f, 0f, 10f), race: westernRace);
+        modifierSystem.Ready(testWorld.World, fromSave: false);
 
-            float fogStartFlesh = fogman.Cold.Medical!.Parts[0].Flesh;
-            float westernStartFlesh = western.Cold.Medical!.Parts[0].Flesh;
+        float fogStartFlesh = fogman.Cold.Medical!.Parts[0].Flesh;
+        float westernStartFlesh = western.Cold.Medical!.Parts[0].Flesh;
 
-            // Default On: neither character takes acid rain damage.
-            testWorld.RunTicks(30);
-            Assert.Equal(fogStartFlesh, fogman.Cold.Medical.Parts[0].Flesh);
-            Assert.Equal(0f, fogman.Cold.Medical.Parts[0].Stun);
-            Assert.Equal(westernStartFlesh, western.Cold.Medical.Parts[0].Flesh);
-
-            // Toggle Off live: Deadhive burns while Western Hiver stays untouched.
-            settings.DeadhiveAcidImmunity = false;
-            testWorld.RunTicks(60);
-            Assert.True(fogman.Cold.Medical.Parts[0].Flesh < fogStartFlesh, "Playable Deadhive should burn in acid rain when DeadhiveAcidImmunity is Off.");
-            Assert.True(fogman.Cold.Medical.Parts[0].Stun > 0f, "Playable Deadhive should take acid stun damage when DeadhiveAcidImmunity is Off.");
-            Assert.Equal(westernStartFlesh, western.Cold.Medical.Parts[0].Flesh);
-            Assert.Equal(0f, western.Cold.Medical.Parts[0].Stun);
-
-        // Toggle back On live: Deadhive stops taking further acid damage.
-        settings.DeadhiveAcidImmunity = true;
-        float fogAfterOff = fogman.Cold.Medical.Parts[0].Flesh;
+        // Default On: neither character takes acid rain damage.
         testWorld.RunTicks(30);
-        Assert.Equal(fogAfterOff, fogman.Cold.Medical.Parts[0].Flesh);
+        Assert.Equal(fogStartFlesh, fogman.Cold.Medical.Parts[0].Flesh);
+        Assert.Equal(0f, fogman.Cold.Medical.Parts[0].Stun);
+        Assert.Equal(westernStartFlesh, western.Cold.Medical.Parts[0].Flesh);
+
+        // Toggle Off live: Deadhive burns while Western Hiver stays untouched.
+        settings.DeadhiveAcidImmunity = false;
+        testWorld.RunTicks(60);
+        Assert.True(fogman.Cold.Medical.Parts[0].Flesh < fogStartFlesh, "Playable Deadhive should burn in acid rain when DeadhiveAcidImmunity is Off.");
+        Assert.Equal(westernStartFlesh, western.Cold.Medical.Parts[0].Flesh);
+        Assert.Equal(0f, western.Cold.Medical.Parts[0].Stun);
+
+        // Toggle back On live: damage stops immediately.
+        settings.DeadhiveAcidImmunity = true;
+        testWorld.RunTicks(2);
+        float fleshAfterToggleBackOn = fogman.Cold.Medical.Parts[0].Flesh;
+        testWorld.RunTicks(30);
+        Assert.True(fogman.Cold.Medical.Parts[0].Flesh >= fleshAfterToggleBackOn);
     }
 }

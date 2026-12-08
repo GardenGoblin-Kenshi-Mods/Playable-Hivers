@@ -7,7 +7,7 @@ description: Frequently asked questions about Playable Hivers mechanics, setting
 
 ### Does Playable Hivers work on vanilla Kenshi (without Meitou Client)?
 
-No. Playable Hivers is a Meitou Client `apiVersion: 4` (`>=0.25.0`) C# code + data mod. It uses Meitou's native modding API instead of RE_Kenshi native DLL hooks.
+No. Playable Hivers is a Meitou Client `apiVersion: 4` (`>=0.27.0`) C# code + data mod. It uses Meitou's native modding API instead of RE_Kenshi native DLL hooks.
 
 ### Do I need `QueenRetexture.mod` (`Southern Hive Queen and Fog Queen`)?
 

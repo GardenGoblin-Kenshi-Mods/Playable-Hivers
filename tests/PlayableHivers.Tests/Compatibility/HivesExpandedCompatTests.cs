@@ -8,6 +8,7 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
 using Xunit;
@@ -57,8 +58,27 @@ public sealed class HivesExpandedCompatTests
             Assert.False(prae.GetBool("no shirts", true));
             Assert.True(prae.GetBool("no shoes", false));
             Assert.Equal("data/character/praetorian.limits", prae.GetPath("editor limits"));
-            Assert.Contains(prae.GetReferences("special food"), r => r.TargetStringId == CompatTestHarness.RawMeatId);
-            Assert.Contains(prae.GetReferences("special food"), r => r.TargetStringId == CompatTestHarness.FoulRawMeatId);
+        }
+
+        // Live per-character raw foods grant Raw Meat & Foul Raw Meat to player Praetorians via HiverModifierSystem.
+        var praeModifiers = new HiverModifierSystem(db, new SettingsBridge(new HiveSettings()));
+        using (var praeWorld = new MeitouTestWorld(modSystems: [praeModifiers]))
+        {
+            var spawnedPraes = new[] { westernPrae, southernPrae, deadhivePrae }
+                .Select((r, i) =>
+                {
+                    var actor = praeWorld.SpawnPlayer(r.Name, new System.Numerics.Vector3(i * 2f, 0f, 0f), race: RaceData.From(r, db));
+                    actor.Cold.Stats = new CharacterStats();
+                    return actor;
+                })
+                .ToList();
+            praeModifiers.Ready(praeWorld.World, fromSave: false);
+            praeWorld.RunTicks(1);
+            foreach (var actor in spawnedPraes)
+            {
+                Assert.Contains(CompatTestHarness.RawMeatId, actor.Cold.Race!.SpecialFood);
+                Assert.Contains(CompatTestHarness.FoulRawMeatId, actor.Cold.Race.SpecialFood);
+            }
         }
 
         Assert.NotNull(db.Find(HivesExpanded.WesternPraetorianSpawnCharId));
@@ -242,11 +262,9 @@ public sealed class HivesExpandedCompatTests
             Assert.True(FogmenRaces.TryMapNpcToPlayable(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId, out string? mapped));
             Assert.Equal(HiverRaceRegistry.DeadhivePraetorianId, mapped);
 
-            // Acid immunity toggle applies live to Deadhive Praetorian, never to Western Praetorian.
-            FogmenAcidImmunityPatch.Bind(bridge);
-            patches.Patch(
-                FogmenAcidImmunityPatch.TargetMethod(),
-                postfix: new HarmonyMethod(typeof(FogmenAcidImmunityPatch), "Postfix"));
+            // Acid immunity toggle applies live to Deadhive Praetorian via ModifierTable, never to Western Praetorian.
+            var modifierSystem = new HiverModifierSystem(db, bridge);
+            using var testWorld = new MeitouTestWorld(modSystems: [modifierSystem]);
 
             var deadhivePraeRace = new RaceData
             {
@@ -260,12 +278,20 @@ public sealed class HivesExpandedCompatTests
                 Name = "Hive Praetorian",
                 WeatherImmunity = [WeatherAffecting.Acid],
             };
+            var deadPrae = testWorld.SpawnPlayer("Dead Prae", System.Numerics.Vector3.Zero, race: deadhivePraeRace);
+            deadPrae.Cold.Stats = new CharacterStats();
+            var westPrae = testWorld.SpawnPlayer("West Prae", new System.Numerics.Vector3(2f, 0f, 0f), race: westernPraeRace);
+            westPrae.Cold.Stats = new CharacterStats();
 
-            Assert.False(deadhivePraeRace.ImmuneTo(WeatherAffecting.Acid));
-            Assert.True(westernPraeRace.ImmuneTo(WeatherAffecting.Acid));
+            modifierSystem.Ready(testWorld.World, fromSave: false);
+            testWorld.RunTicks(1);
+
+            Assert.False(deadPrae.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
+            Assert.True(westPrae.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
 
             settings.DeadhiveAcidImmunity = true;
-            Assert.True(deadhivePraeRace.ImmuneTo(WeatherAffecting.Acid));
+            testWorld.RunTicks(2);
+            Assert.True(deadPrae.Cold.Race.ImmuneTo(WeatherAffecting.Acid));
         }
         finally
         {

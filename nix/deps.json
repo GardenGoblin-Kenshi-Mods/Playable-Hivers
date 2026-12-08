@@ -1,5 +1,10 @@
 [
   {
+    "pname": "AndanteSoft.CoreMathSharp",
+    "version": "1.0.0",
+    "hash": "sha256-ygAP+hzi1n1UmOZHQaqnqXMuJfaSm+bk+mlp2X94XNM="
+  },
+  {
     "pname": "BepuPhysics",
     "version": "2.4.0",
     "hash": "sha256-SDr9TB7k7T+1sYXl35fAzV33tG2EUGYgwDqN88tQSjo="
@@ -31,8 +36,8 @@
   },
   {
     "pname": "Meitou.References",
-    "version": "0.24.5",
-    "hash": "sha256-Ow4rbqj8WZ87ZWl0fXIntmyCyxq7GC9TEK8aqqsfYpc="
+    "version": "0.26.2",
+    "hash": "sha256-9a1Z2W79tS/fgMLlWn8ZXNEddGpMYHurRsw/E5DHoDw="
   },
   {
     "pname": "Microsoft.CodeAnalysis.Analyzers",

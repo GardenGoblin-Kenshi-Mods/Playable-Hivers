@@ -6,7 +6,7 @@ slug: /
 
 ![Playable Hivers](../_assets/Playable_Hivers_readme_banner.png)
 
-**Playable Hivers** is a [Meitou Client](https://github.com/VlcekM/MeitouClient) mod (`>=0.25.0`, API v4) for Kenshi that makes the **Western Hive**, **Southern Hive**, and **Deadhive (Fogmen)** playable across separate race groups — including organic **Queens** who can give birth directly into your squad, custom Hive starts, Hive building construction, per-Hive predatory feeding, hostility, recognition, and recruitment mechanics, plus built-in compatibility for 26 popular Hiver Steam Workshop mods.
+**Playable Hivers** is a [Meitou Client](https://github.com/VlcekM/MeitouClient) mod (`>=0.27.0`, API v4) for Kenshi that makes the **Western Hive**, **Southern Hive**, and **Deadhive (Fogmen)** playable across separate race groups — including playable **Queens** (robotic with active hunger by default, with an optional **Organic Queens** toggle) who can give birth directly into your squad, custom Hive starts, Hive building construction, per-Hive predatory feeding, hostility, recognition, and recruitment mechanics, plus built-in compatibility for 26 popular Hiver Steam Workshop mods.
 
 ## What Playable Hivers adds
 

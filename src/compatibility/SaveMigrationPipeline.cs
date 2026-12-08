@@ -178,7 +178,7 @@ internal static class SaveMigrationPipeline
                 return 0;
 
             int formatVersion = reader.ReadInt32();
-            if (formatVersion < 1)
+            if (formatVersion < 1 || formatVersion > SaveFormatVersion)
                 return 0;
 
             int schemaVersion = reader.ReadInt32();

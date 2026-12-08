@@ -4,12 +4,12 @@ _src_path: gh:GardenGoblin-Kenshi-Mods/mod-template
 api_version: 4
 assembly_name: PlayableHivers
 author: Garden Goblin
-description: 'Play as Western Hive, Southern Hive, and Deadhive — including organic Queens
-    who give birth directly into your squad, with built-in compatibility for major
-    Hiver Workshop mods.
+description: 'Play as Western Hive, Southern Hive, and Deadhive — including playable
+    Queens who give birth directly into your squad, with built-in compatibility for
+    major Hiver Workshop mods.
 
     '
-game_version: '>=0.25.0'
+game_version: '>=0.27.0'
 has_wiki: true
 include_agents_md: true
 include_ci: true
@@ -39,9 +39,9 @@ readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playab
     → Playable Queens**, **Playable Praetorians**, and creation-screen-only **Standardize
     Hiver race names in character creation** toggles).
 
-    - Converts playable Queens to organic (`is robot = false`, hunger bar, `60–90`
-    speed range) so they match other Hivers and have a proper hunger mechanic to fuel
-    birthing.
+    - Playable Western, Southern, and Deadhive Queens default to robotic with active
+    hunger bars (`is robot = true`, `60–90` speed) with a top-level **Races → Organic
+    Queens** toggle (`is robot = false`) for organic Queens.
 
     - Hold right-click a selected Queen for `Give birth` to open a single-select birth
     picker with 3D caste portraits, live per-Hive hunger costs (`Drone`, `Soldier
@@ -49,10 +49,10 @@ readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playab
     to 50% costs and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger
     (`50`–`300`), recruit editor handoff, and recovery KO timers.
 
-    - Adds `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen` (Fog Islands), and `Fog
-    Prince` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles,
-    `Hive Buildings` starter research with `Hive Commune Hut` & `Hive Queen Throne`
-    plus default-On Hive building mod integration, and an optional vendor blueprint roll).
+    - Adds `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen`, and `Fog Prince` starts
+    alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` research
+    with `Hive Commune Hut` & `Hive Queen Throne`, Hive building mod integration,
+    and optional blueprint roll).
 
     - Built-in, load-order-independent compatibility for **26 Hiver Workshop mods
     & companion patches** (external Hive lineages, `Hives Expanded`, `UWE`, `Ultimate
@@ -60,11 +60,10 @@ readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playab
     unlockers, and Hive building mods) with collapsible per-Hive toggles and automatic
     mid-save recovery ([Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
 
-    - Grants per-Hive raw foods diets (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`,
-    modded fish/raw foods) and live bidirectional acid immunity, with racial dialogue
-    recognition, automatic non-Queen Hiver shirt & `Hiver Shell` headgear support
-    (preserving vanilla/mod-author exclusions), and live per-Hive **Western Hivers
-    trade with this Hive** toggles (including Western robotics shopkeepers).
+    - Live midgame per-Hive raw foods (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`,
+    modded raw foods; Off restores FCS defaults) and acid immunity via `ModifierTable`,
+    racial dialogue recognition, non-Queen Hiver shirt & registered Hiver headgear
+    support, and live per-Hive **Western Hivers trade with this Hive** toggles.
 
     - Standardized live per-Hive gameplay toggles (**Deadhive** defaults to **Attacked
     on sight = On** and **Feeding = On**; others **Off**) and **Hive Factions** toggles

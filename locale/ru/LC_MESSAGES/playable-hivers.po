@@ -64,8 +64,8 @@ msgstr "Если Вкл. (по умолчанию), Королевы могут 
 msgid "Queen unconscious after birth"
 msgstr "Королева теряет сознание после родов"
 
-msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth."
-msgstr "Если Выкл (по умолчанию), после родов Королева остаётся в сознании. Если Вкл, после успешных родов она теряет сознание на заданное время восстановления. Применяется к следующим родам."
+msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth. Does not prevent Queens from going unconscious due to malnutrition after giving birth."
+msgstr "Если Выкл (по умолчанию), после родов Королева остаётся в сознании. Если Вкл, после успешных родов она теряет сознание на заданное время восстановления. Применяется к следующим родам. Не предотвращает потерю сознания Королевами от недоедания после родов."
 
 msgid "Queen recovery duration (s)"
 msgstr "Время восстановления Королевы (с)"
@@ -139,8 +139,8 @@ msgstr "Совместимость — Animation Collection Pack"
 msgid "Apply ACP Hiver armor overrides"
 msgstr "Применять переопределения брони улья от ACP"
 
-msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) and restores Queen access to Karuta/Kusari Zukin to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
-msgstr "Необязательное переопределение совместимости брони для Animation - Collection Pack.mod (ACP) (по умолчанию выкл.): при отключении Playable Hivers отменяет добавления Королев/Принцев от ACP в латной броне и шлемах из Hives Expanded, Pearl Hive и UHM (включая Northern Hive Berserker Plate Armor) и возвращает Королевам доступ к Карута/Кусари-дзукин в соответствии с базовой игрой и исходными модами. При включении сохраняет переопределения брони улья от ACP и единообразно распространяет их на всех активных Королев. После изменения требуется перезапуск игры."
+msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
+msgstr "Необязательное переопределение совместимости брони для Animation - Collection Pack.mod (ACP) (по умолчанию выкл.): при отключении Playable Hivers отменяет добавления Королев/Принцев от ACP в латной броне и шлемах из Hives Expanded, Pearl Hive и UHM (включая Northern Hive Berserker Plate Armor) в соответствии с базовой игрой и исходными модами. При включении сохраняет переопределения брони улья от ACP и единообразно распространяет их на всех активных Королев. После изменения требуется перезапуск игры."
 
 msgid "Compatibility — Queen Retexture"
 msgstr "Совместимость — Queen Retexture"
@@ -310,8 +310,8 @@ msgstr "Принц Улья"
 msgid "Exiled Queen"
 msgstr "Изгнанная Королева"
 
-msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
-msgstr "Изгнанная из выводка с единственным трутнем-сопровождающим и брошенная в пустоши. Постройте новую империю или погибните."
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish."
+msgstr "Изгнанная из выводка с единственным трутнем-сопровождающим и брошенная в пустоши. Постройте новый улей или погибните."
 
 msgid "Exiled Troupe"
 msgstr "Изгнанная труппа"
@@ -319,8 +319,8 @@ msgstr "Изгнанная труппа"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "Трое изгнанников Улья — Рабочий, Солдат-трутень и Принц — брошены в пустошах, чтобы создать новый выводок."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
-msgstr "Королева Мёртвого Улья, Солдат Мёртвого Улья и три Рабочих Мёртвого Улья начинают в Островах Тумана."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
+msgstr "Королева Мёртвого Улья, Солдат Мёртвого Улья и три Рабочих Мёртвого Улья начинают в Островах Тумана. Соответствует ли это лору? Ни капли, но это весело."
 
 msgctxt "start difficulty"
 msgid "Default"
@@ -356,8 +356,8 @@ msgstr "Атакуют при виде"
 msgid "Compatibility — Just a Hiver Mod"
 msgstr "Совместимость — Just a Hiver Mod"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen): when On, applies Unlocked Subraces' zero-hunger robotic Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
-msgstr "Конфликтное поведение Unlocked Subraces (выключено по умолчанию для сохранения рожающей Королевы с голодом Playable Hivers): при включении применяет роботизированную физиологию без голода из Unlocked Subraces (робот = да, голод = 0, скорость 50–100) к ванильно-производным Королевам Playable Hivers. Королевы без голода не могут обычным образом восполнять затраты голода на роды. Требуется перезапуск."
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen; hidden and ignored when Races → Organic Queens is On): when On, applies Unlocked Subraces' zero-hunger robotic Queen stats (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
+msgstr "Конфликтное поведение Unlocked Subraces (выключено по умолчанию для сохранения рожающей Королевы с голодом Playable Hivers; скрыто и игнорируется, когда Расы → Органические Королевы вкл.): при включении применяет роботизированные характеристики без голода из Unlocked Subraces (робот = да, голод = 0, скорость 50–100) к ванильно-производным Королевам Playable Hivers. Королевы без голода не могут обычным образом восполнять затраты голода на роды. Требуется перезапуск."
 
 msgid "Dark Hive"
 msgstr "Тёмный Улей"
@@ -513,8 +513,8 @@ msgstr "При включении (по умолчанию) играбельны
 msgid "Consume all raw foods (meat, teeth, fish)"
 msgstr "Поедать всю сырую пищу (мясо, зубы, рыбу)"
 
-msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
-msgstr "При включении (по умолчанию) добавляет всю особую сырую пищу как съедобные источники для этого Улья (Сырое мясо, Тухлое сырое мясо, Человеческие зубы, сырую рыбу из UWE/модов вроде Крупной и Мелкой рыбы, а также любую другую особую сырую пищу из модов) вместо базового рациона из Сырого мяса/FCS каждой расы. При выключении оставляет без изменений стандартный список особой пищи FCS каждой расы согласно вашему порядку загрузки (включая стандартизированные правки FCS от Playable Hivers и значения по умолчанию совместимых модовых рас Улья). После изменения требуется перезапуск игры."
+msgid "When On (default), adds all raw special foods as edible sources for player Hivers of this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Applies live midgame."
+msgstr "При включении (по умолчанию) добавляет всю особую сырую пищу как съедобные источники для персонажей игрока этого Улья (Сырое мясо, Тухлое сырое мясо, Человеческие зубы, сырую рыбу из UWE/модов вроде Крупной и Мелкой рыбы, а также любую другую особую сырую пищу из модов) вместо базового рациона из Сырого мяса/FCS каждой расы. При выключении оставляет без изменений стандартный список особой пищи FCS каждой расы согласно вашему порядку загрузки (включая стандартизированные правки FCS от Playable Hivers и значения по умолчанию совместимых модовых рас Улья). Применяется сразу в игре."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "При включении (по умолчанию) играбельные Королевы всех включённых Ульев доступны в создании персонажа, а старты Королев (Изгнанная Королева, Королева Мёртвого Улья) отображаются. При выключении скрываются без влияния на сохранения. Применяется сразу."
@@ -592,8 +592,8 @@ msgstr "При включении (по умолчанию) переносит �
 msgid "Use Queen Retexture stats & traits"
 msgstr "Использовать характеристики и черты Queen Retexture"
 
-msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
-msgstr "При включении (по умолчанию) переносит органические характеристики Королев из QueenRetexture.mod (голод 1.5, скорость 70–140, кровотечение 0.1, макс. кровь 75), цвет крови и отсечённые конечности на Южную и Мёртвую Королев Playable Hivers. После изменения требуется перезапуск игры."
+msgid "When On (default), propagates QueenRetexture.mod's custom Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
+msgstr "При включении (по умолчанию) переносит особые характеристики Королев из QueenRetexture.mod (голод 1.5, скорость 70–140, кровотечение 0.1, макс. кровь 75), цвет крови и отсечённые конечности на Южную и Мёртвую Королев Playable Hivers. После изменения требуется перезапуск игры."
 
 msgid "Apply Hive Queen natural armour"
 msgstr "Применять природную броню Королевы Улья"
@@ -658,8 +658,8 @@ msgstr "Функция Universal Wasteland Expansion: при включении 
 msgid "Extend UWE universal mechanics to external Hive mods"
 msgstr "Распространять общие механики UWE на внешние моды Ульев"
 
-msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
-msgstr "Необязательная межмодовая унификация (по умолчанию выкл.): при включении распространяет активные общие механики боя, анимаций и ИИ из UWE (FISTS- hiver, анимации Leisure Objects, цель ИИ вставания с кровати и доп. слоты атаки преторианцев) на другие загруженные внешние моды Ульев без изменения их базовых характеристик. После изменения требуется перезапуск игры."
+msgid "Cross-mod harmonization (On by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
+msgstr "Межмодовая унификация (по умолчанию вкл.): при включении распространяет активные общие механики боя, анимаций и ИИ из UWE (FISTS- hiver, анимации Leisure Objects, цель ИИ вставания с кровати и доп. слоты атаки преторианцев) на другие загруженные внешние моды Ульев без изменения их базовых характеристик. После изменения требуется перезапуск игры."
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "Королева не может рожать, пока находится без сознания."

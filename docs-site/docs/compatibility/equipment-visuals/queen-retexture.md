@@ -16,12 +16,12 @@ All custom Southern Hive Queen and Fog Queen meshes, textures, heads, blood colo
 ## What happens with vs. without `QueenRetexture.mod`
 
 - **Without `QueenRetexture.mod`:** Playable Hivers works completely normally — Southern Hive Queen and Deadhive Queen fall back cleanly to Western Hive Queen visuals, and **Compatibility — Queen Retexture** stays hidden in Settings.
-- **With `QueenRetexture.mod` (in any load order):** Playable Hivers borrows its distinct visuals and optional traits onto Playable Hivers' organic Southern Hive Queen (`37`) and Deadhive Queen (`41`) while suppressing its competing duplicate Queen entries (`1535101`, `1535099`) from character creation.
+- **With `QueenRetexture.mod` (in any load order):** Playable Hivers borrows its distinct visuals and optional traits onto Playable Hivers' Southern Hive Queen (`37`) and Deadhive Queen (`41`) while suppressing its competing duplicate Queen entries (`1535101`, `1535099`) from character creation.
 
 ## Preserved from `QueenRetexture.mod` vs. Playable Hivers integration
 
 - **Alternate Queen meshes & heads** (**Compatibility — Queen Retexture → Use alternate Queen meshes**, default **On**, **Restart**): Copies Southern Hive Queen and Fog Queen body meshes, textures, and heads onto Playable Hivers' Southern Hive Queen and Deadhive Queen. Turn Off to keep all three native Queens on the Western Hive Queen mesh.
-- **Queen Retexture stats, blood & severed limbs** (**Compatibility — Queen Retexture → Use Queen Retexture stats & traits**, default **On**, **Restart**): Propagates `QueenRetexture.mod`'s organic Queen stats (`hunger rate = 1.5`, speed `70–140`, bleed `0.1`, max blood `75`), lineage blood colours, and Southern/Deadhive `severed limbs` onto Southern and Deadhive Queens.
+- **Queen Retexture stats, blood & severed limbs** (**Compatibility — Queen Retexture → Use Queen Retexture stats & traits**, default **On**, **Restart**): Propagates `QueenRetexture.mod`'s custom Queen stats (`hunger rate = 1.5`, speed `70–140`, bleed `0.1`, max blood `75`), lineage blood colours, and Southern/Deadhive `severed limbs` onto Southern and Deadhive Queens (while keeping `is robot` governed by **Races → Organic Queens**).
 - **`"QUEENIE!"` dialogue (`4999116`):** Automatically propagated to Playable Hivers' Southern and Deadhive Queens.
 - **Competing race & group suppression:** Playable Hivers hides `1535101-QueenRetexture.mod`, `1535099-QueenRetexture.mod`, and `QueenRetexture.mod`'s duplicate `Dead Hive` race group (`1535103-QueenRetexture.mod`) from character creation so Western, Southern, and Deadhive Queens all appear once under their canonical groups and obey **Races → Playable Queens** identically in any load order, without mutating `QueenRetexture.mod`'s own records.
 

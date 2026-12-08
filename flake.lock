@@ -3,16 +3,16 @@
     "meitou-client": {
       "flake": false,
       "locked": {
-        "lastModified": 1796109881,
-        "narHash": "sha256-JBTVW6VTKxAal90Pj2Ftshufh9+XWQqaZF8tkKwbhiU=",
+        "lastModified": 1796601425,
+        "narHash": "sha256-nEs/8m5pAwi4XxJGSz7M2ko7+rDcgNbkrXZFLd9YjQw=",
         "owner": "VlcekM",
         "repo": "MeitouClient",
-        "rev": "449397806f9a5d7fa2ff58873d6be47e8015bb65",
+        "rev": "4a0e98b44c2ca8ecc6125d168a53d76655247aeb",
         "type": "github"
       },
       "original": {
         "owner": "VlcekM",
-        "ref": "v0.25.0",
+        "ref": "v0.27.0",
         "repo": "MeitouClient",
         "type": "github"
       }

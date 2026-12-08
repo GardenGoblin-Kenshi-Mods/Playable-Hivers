@@ -1,6 +1,7 @@
 using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
 using PlayableHivers.Compatibility;
 using Xunit;
@@ -509,36 +510,58 @@ public sealed class DuplicateAndFallbackProviderTests
         using var cleanHarness = new CompatTestHarness();
         var cleanBase = cleanHarness.Load(("gamedata.base", CompatTestHarness.BuildVanillaBase()));
 
-        var settings = new Dictionary<string, bool>
-        {
-            [nameof(HiveSettings.SouthernConsumeRawFoods)] = southernRawFoods,
-            [nameof(HiveSettings.DeadhiveConsumeRawFoods)] = deadhiveRawFoods,
-        };
-
-        var result = CompatTestHarness.RunDataPhase(db, userSettings: settings, cleanBase: cleanBase);
+        var result = CompatTestHarness.RunDataPhase(db, cleanBase: cleanBase);
         Assert.Empty(result.Errors);
 
-        // When ConsumeRawFoods is On, Playable Hivers adds Human Teeth + Grand Fish onto all castes (including Queens).
-        // When Off, Playable Hivers leaves pure FCS special food untouched (Queens have no Human Teeth / Grand Fish in FCS,
-        // while UWE/UnlockedSubraces FCS edits on Workers/Soldiers/Princes remain respected according to load order).
-        int expectedSouthQueen = southernRawFoods ? 1 : 0;
-        int expectedDeadQueen = deadhiveRawFoods ? 1 : 0;
+        // Live per-Hive ConsumeRawFoods via HiverModifierSystem:
+        // When On, player Hivers of that Hive get Human Teeth + Grand Fish (when UWE loaded).
+        // When Off, Playable Hivers removes only its additive key, preserving pure FCS special food defaults
+        // according to load order (Queens have no Human Teeth / Grand Fish in FCS).
+        var liveSettings = new HiveSettings
+        {
+            SouthernConsumeRawFoods = southernRawFoods,
+            DeadhiveConsumeRawFoods = deadhiveRawFoods,
+        };
+        var modifierSystem = new HiverModifierSystem(db, new SettingsBridge(liveSettings));
+        using var testWorld = new Harness.MeitouTestWorld(modSystems: [modifierSystem]);
 
-        Assert.Equal(expectedSouthQueen, CountReferences(db.Find(HiverRaceRegistry.SouthernQueenId)!, "special food", CompatTestHarness.HumanTeethId));
-        if (includeUwe)
-            Assert.Equal(expectedSouthQueen, CountReferences(db.Find(HiverRaceRegistry.SouthernQueenId)!, "special food", CompatRaceMechanics.GrandFishId));
+        string[] checkIds =
+        [
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            HiverRaceRegistry.SouthernWorkerId,
+            HiverRaceRegistry.SouthernSoldierId,
+            HiverRaceRegistry.SouthernPrinceId,
+            HiverRaceRegistry.DeadhiveWorkerId,
+            HiverRaceRegistry.DeadhiveSoldierId,
+            HiverRaceRegistry.DeadhivePrinceId,
+        ];
+        var actors = new Dictionary<string, Harness.SpawnedCharacter>(StringComparer.Ordinal);
+        for (int i = 0; i < checkIds.Length; i++)
+        {
+            var actor = testWorld.SpawnPlayer(checkIds[i], new System.Numerics.Vector3(i * 2f, 0f, 0f), race: RaceData.From(db.Find(checkIds[i])!, db));
+            actor.Cold.Stats = new Meitou.Simulation.Bodies.CharacterStats();
+            actors[checkIds[i]] = actor;
+        }
 
-        Assert.Equal(expectedDeadQueen, CountReferences(db.Find(HiverRaceRegistry.DeadhiveQueenId)!, "special food", CompatTestHarness.HumanTeethId));
+        modifierSystem.Ready(testWorld.World, fromSave: false);
+        testWorld.RunTicks(1);
+
+        Assert.Equal(southernRawFoods, actors[HiverRaceRegistry.SouthernQueenId].Cold.Race!.SpecialFood.Contains(CompatTestHarness.HumanTeethId));
         if (includeUwe)
-            Assert.Equal(expectedDeadQueen, CountReferences(db.Find(HiverRaceRegistry.DeadhiveQueenId)!, "special food", CompatRaceMechanics.GrandFishId));
+            Assert.Equal(southernRawFoods, actors[HiverRaceRegistry.SouthernQueenId].Cold.Race!.SpecialFood.Contains(CompatRaceMechanics.GrandFishId));
+
+        Assert.Equal(deadhiveRawFoods, actors[HiverRaceRegistry.DeadhiveQueenId].Cold.Race!.SpecialFood.Contains(CompatTestHarness.HumanTeethId));
+        if (includeUwe)
+            Assert.Equal(deadhiveRawFoods, actors[HiverRaceRegistry.DeadhiveQueenId].Cold.Race!.SpecialFood.Contains(CompatRaceMechanics.GrandFishId));
 
         if (southernRawFoods)
         {
             foreach (string southId in new[] { HiverRaceRegistry.SouthernWorkerId, HiverRaceRegistry.SouthernSoldierId, HiverRaceRegistry.SouthernPrinceId })
             {
-                Assert.Equal(1, CountReferences(db.Find(southId)!, "special food", CompatTestHarness.HumanTeethId));
+                Assert.Contains(CompatTestHarness.HumanTeethId, actors[southId].Cold.Race!.SpecialFood);
                 if (includeUwe)
-                    Assert.Equal(1, CountReferences(db.Find(southId)!, "special food", CompatRaceMechanics.GrandFishId));
+                    Assert.Contains(CompatRaceMechanics.GrandFishId, actors[southId].Cold.Race!.SpecialFood);
             }
         }
 
@@ -546,9 +569,9 @@ public sealed class DuplicateAndFallbackProviderTests
         {
             foreach (string deadId in new[] { HiverRaceRegistry.DeadhiveWorkerId, HiverRaceRegistry.DeadhiveSoldierId, HiverRaceRegistry.DeadhivePrinceId })
             {
-                Assert.Equal(1, CountReferences(db.Find(deadId)!, "special food", CompatTestHarness.HumanTeethId));
+                Assert.Contains(CompatTestHarness.HumanTeethId, actors[deadId].Cold.Race!.SpecialFood);
                 if (includeUwe)
-                    Assert.Equal(1, CountReferences(db.Find(deadId)!, "special food", CompatRaceMechanics.GrandFishId));
+                    Assert.Contains(CompatRaceMechanics.GrandFishId, actors[deadId].Cold.Race!.SpecialFood);
             }
         }
     }

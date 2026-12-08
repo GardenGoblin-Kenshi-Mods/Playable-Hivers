@@ -178,7 +178,8 @@ static class SavedHiverRecoveryRuntime
                 string missingCharId = savedCharacter.RecordId;
                 savedCharacter.RecordId = casteFallbackCharId;
                 isChanged = true;
-                isFallbackRecovery = true;
+                if (!isMigratedLegacy || !missingCharId.EndsWith("-PlayableHivers.mod", StringComparison.OrdinalIgnoreCase))
+                    isFallbackRecovery = true;
                 string msg = FormattableString.Invariant(
                     $"save recovery: character '{savedCharacter.Name}' template '{missingCharId}' is missing; recovered using '{casteFallbackCharId}'");
                 s_logError?.Invoke(msg);
@@ -191,8 +192,7 @@ static class SavedHiverRecoveryRuntime
             lock (s_sync)
                 s_pendingRecoveredCount++;
         }
-
-        if (isMigratedLegacy)
+        else if (isMigratedLegacy)
         {
             lock (s_sync)
                 s_pendingMigratedCount++;

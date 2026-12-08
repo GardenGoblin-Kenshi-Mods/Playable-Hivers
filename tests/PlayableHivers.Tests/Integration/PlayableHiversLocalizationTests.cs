@@ -90,10 +90,10 @@ public sealed class PlayableHiversLocalizationTests
         "Hive Soldier Drone",
         "Hive Prince",
         "Exiled Queen",
-        "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish.",
+        "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish.",
         "Exiled Troupe",
         "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes.",
-        "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands.",
+        "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun.",
         "Fog Prince",
         "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands.",
         "Hive Buildings",
@@ -359,7 +359,7 @@ public sealed class PlayableHiversLocalizationTests
                 string shownStartName = ShownText.Record("15-PlayableHivers.mod", "Exiled Queen");
                 string shownStartDesc = ShownText.Record(
                     "15-PlayableHivers.mod",
-                    "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish.",
+                    "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish.",
                     "description");
                 string shownResearchName = ShownText.Record("47-PlayableHivers.mod", "Hive Buildings");
 
@@ -369,7 +369,7 @@ public sealed class PlayableHiversLocalizationTests
                     Assert.NotEqual("Hive Queen", shownQueenRace);
                     Assert.NotEqual("Exiled Queen", shownStartName);
                     Assert.NotEqual(
-                        "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish.",
+                        "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish.",
                         shownStartDesc);
                     Assert.NotEqual("Hive Buildings", shownResearchName);
                 }

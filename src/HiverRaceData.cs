@@ -75,8 +75,15 @@ static class HiverRaceData
         var baseDb = session.BaseGameData;
         if (baseDb is null)
         {
-            var install = GameInstall.Locate();
-            baseDb = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
+            try
+            {
+                var install = GameInstall.Locate();
+                baseDb = install is not null ? GameDatabase.Load(LoadOrder.BaseGame(install)) : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                session.Log($"hiver races: BaseGameData fallback skipped ({ex.GetType().Name}: {ex.Message}) — falling back to merged data");
+            }
         }
 
         var sourceDb = baseDb ?? session.Data;

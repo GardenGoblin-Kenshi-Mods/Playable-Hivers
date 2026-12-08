@@ -64,8 +64,8 @@ msgstr "Se Attivo (predefinito), le Regine possono partorire nuove Regine oltre 
 msgid "Queen unconscious after birth"
 msgstr "Regina priva di sensi dopo il parto"
 
-msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth."
-msgstr "Se disattivo (predefinito), la Regina resta cosciente dopo il parto. Se attivo, un parto riuscito le fa perdere i sensi per la durata di recupero configurata. Si applica subito al parto successivo."
+msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth. Does not prevent Queens from going unconscious due to malnutrition after giving birth."
+msgstr "Se disattivo (predefinito), la Regina resta cosciente dopo il parto. Se attivo, un parto riuscito le fa perdere i sensi per la durata di recupero configurata. Si applica subito al parto successivo. Non impedisce alle Regine di perdere i sensi per malnutrizione dopo il parto."
 
 msgid "Queen recovery duration (s)"
 msgstr "Durata recupero della Regina (s)"
@@ -139,8 +139,8 @@ msgstr "Compatibilità — Animation Collection Pack"
 msgid "Apply ACP Hiver armor overrides"
 msgstr "Applica modifiche armature Hiver di ACP"
 
-msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) and restores Queen access to Karuta/Kusari Zukin to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
-msgstr "Opzione facoltativa di compatibilità armature per Animation - Collection Pack.mod (ACP) (disattivata per impostazione predefinita): quando disattivata, Playable Hivers annulla le aggiunte di Regine/Principi di ACP su armature a piastre ed elmi di Hives Expanded, Pearl Hive e UHM (inclusa Northern Hive Berserker Plate Armor) e ripristina l'accesso delle Regine a Karuta/Kusari Zukin in linea con il gioco base e le mod originali. Quando attivata, mantiene le modifiche alle armature Hiver di ACP e le estende in modo coerente a tutte le Regine attive. Richiede il riavvio del gioco dopo la modifica."
+msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
+msgstr "Opzione facoltativa di compatibilità armature per Animation - Collection Pack.mod (ACP) (disattivata per impostazione predefinita): quando disattivata, Playable Hivers annulla le aggiunte di Regine/Principi di ACP su armature a piastre ed elmi di Hives Expanded, Pearl Hive e UHM (inclusa Northern Hive Berserker Plate Armor) in linea con il gioco base e le mod originali. Quando attivata, mantiene le modifiche alle armature Hiver di ACP e le estende in modo coerente a tutte le Regine attive. Richiede il riavvio del gioco dopo la modifica."
 
 msgid "Compatibility — Queen Retexture"
 msgstr "Compatibilità — Queen Retexture"
@@ -310,8 +310,8 @@ msgstr "Principe dell'Alveare"
 msgid "Exiled Queen"
 msgstr "Regina esiliata"
 
-msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
-msgstr "Scacciata dalla tua covata con un solo drone al seguito e abbandonata nelle terre desolate. Costruisci un nuovo impero o perisci."
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish."
+msgstr "Scacciata dalla tua covata con un solo drone al seguito e abbandonata nelle terre desolate. Costruisci un nuovo alveare o perisci."
 
 msgid "Exiled Troupe"
 msgstr "Compagnia esiliata"
@@ -319,8 +319,8 @@ msgstr "Compagnia esiliata"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "Tre reietti dell'Alveare — Operaio, Drone soldato e Principe — abbandonati a mettere insieme una nuova covata nelle terre desolate."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
-msgstr "Regina dell'Alveare Morto, Soldato dell'Alveare Morto e tre Operai dell'Alveare Morto con partenza nelle Isole della Nebbia."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
+msgstr "Regina dell'Alveare Morto, Soldato dell'Alveare Morto e tre Operai dell'Alveare Morto con partenza nelle Isole della Nebbia. È fedele alla lore? Per niente, ma è divertente."
 
 msgctxt "start difficulty"
 msgid "Default"
@@ -356,8 +356,8 @@ msgstr "Attaccati a vista"
 msgid "Compatibility — Just a Hiver Mod"
 msgstr "Compatibilità — Just a Hiver Mod"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen): when On, applies Unlocked Subraces' zero-hunger robotic Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
-msgstr "Comportamento in conflitto di Unlocked Subraces (disattivato per impostazione predefinita per preservare la Regina con fame di Playable Hivers): se attivo, applica la fisiologia robotica senza fame di Unlocked Subraces (robot = sì, fame = 0, velocità 50–100) alle Regine derivate dal gioco base di Playable Hivers. Le Regine senza fame non possono compensare normalmente i costi di fame del parto. Richiede il riavvio."
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen; hidden and ignored when Races → Organic Queens is On): when On, applies Unlocked Subraces' zero-hunger robotic Queen stats (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
+msgstr "Comportamento in conflitto di Unlocked Subraces (disattivato per impostazione predefinita per preservare la Regina con fame di Playable Hivers; nascosto e ignorato quando Razze → Regine organiche è attivo): se attivo, applica le statistiche robotiche senza fame di Unlocked Subraces (robot = sì, fame = 0, velocità 50–100) alle Regine derivate dal gioco base di Playable Hivers. Le Regine senza fame non possono compensare normalmente i costi di fame del parto. Richiede il riavvio."
 
 msgid "Dark Hive"
 msgstr "Alveare Oscuro"
@@ -513,8 +513,8 @@ msgstr "Se attivo (predefinito), gli Alveari giocabili di questo Alveare sono im
 msgid "Consume all raw foods (meat, teeth, fish)"
 msgstr "Consuma tutti i cibi crudi (carne, denti, pesce)"
 
-msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
-msgstr "Quando attiva (predefinito), aggiunge tutti i cibi speciali crudi come fonti commestibili per questo Alveare (Carne cruda, Carne cruda marcia, Denti umani, pesce crudo di UWE/mod come Pesce grande e Pesce sottile e qualsiasi altro cibo speciale crudo aggiunto da mod) invece della sola dieta base di Carne cruda/FCS di ciascuna razza. Quando disattiva, lascia invariati i cibi speciali FCS predefiniti di ciascuna razza in base al tuo ordine di caricamento (incluse le modifiche FCS standardizzate di Playable Hivers e i valori predefiniti delle razze Alveare compatibili delle mod). Richiede il riavvio del gioco."
+msgid "When On (default), adds all raw special foods as edible sources for player Hivers of this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Applies live midgame."
+msgstr "Quando attiva (predefinito), aggiunge tutti i cibi speciali crudi come fonti commestibili per i personaggi giocatore di questo Alveare (Carne cruda, Carne cruda marcia, Denti umani, pesce crudo di UWE/mod come Pesce grande e Pesce sottile e qualsiasi altro cibo speciale crudo aggiunto da mod) invece della sola dieta base di Carne cruda/FCS di ciascuna razza. Quando disattiva, lascia invariati i cibi speciali FCS predefiniti di ciascuna razza in base al tuo ordine di caricamento (incluse le modifiche FCS standardizzate di Playable Hivers e i valori predefiniti delle razze Alveare compatibili delle mod). Si applica dal vivo durante la partita."
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "Se attivo (predefinito), le Regine giocabili di tutti gli Alveari abilitati sono selezionabili nella creazione del personaggio e compaiono gli inizi Regina (Regina Esiliata, Regina dell'Alveare Morto). Se disattivato, vengono nascoste senza influenzare Regine o parti nei salvataggi. Si applica subito."
@@ -592,8 +592,8 @@ msgstr "Quando attivo (predefinito), propaga la velocità di nuoto anfibia 3,0×
 msgid "Use Queen Retexture stats & traits"
 msgstr "Usa statistiche e tratti di Queen Retexture"
 
-msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
-msgstr "Quando attivo (predefinito), propaga le statistiche organiche di Regina di QueenRetexture.mod (fame 1.5, velocità 70–140, sanguinamento 0.1, sangue max 75), i colori del sangue e gli arti mozzati alle Regine del Sud e dell'Alveare Morto di Playable Hivers. Richiede il riavvio del gioco."
+msgid "When On (default), propagates QueenRetexture.mod's custom Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
+msgstr "Quando attivo (predefinito), propaga le statistiche personalizzate di Regina di QueenRetexture.mod (fame 1.5, velocità 70–140, sanguinamento 0.1, sangue max 75), i colori del sangue e gli arti mozzati alle Regine del Sud e dell'Alveare Morto di Playable Hivers. Richiede il riavvio del gioco."
 
 msgid "Apply Hive Queen natural armour"
 msgstr "Applica armatura naturale della Regina dell'Alveare"
@@ -658,8 +658,8 @@ msgstr "Funzione di Universal Wasteland Expansion: quando attiva (predefinito), 
 msgid "Extend UWE universal mechanics to external Hive mods"
 msgstr "Estendi meccaniche universali di UWE alle mod Alveare esterne"
 
-msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
-msgstr "Armonizzazione opzionale tra mod (disattivata di default): quando attiva, estende le meccaniche universali abilitate di combattimento, animazione e IA di UWE (FISTS- hiver, animazioni Leisure Objects, obiettivo IA per alzarsi dal letto e slot d'attacco extra dei Pretoriani) alle altre mod Alveare esterne caricate senza alterarne le statistiche di lignaggio. Richiede il riavvio del gioco."
+msgid "Cross-mod harmonization (On by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
+msgstr "Armonizzazione tra mod (attiva di default): quando attiva, estende le meccaniche universali abilitate di combattimento, animazione e IA di UWE (FISTS- hiver, animazioni Leisure Objects, obiettivo IA per alzarsi dal letto e slot d'attacco extra dei Pretoriani) alle altre mod Alveare esterne caricate senza alterarne le statistiche di lignaggio. Richiede il riavvio del gioco."
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "La Regina non può partorire mentre è priva di sensi."

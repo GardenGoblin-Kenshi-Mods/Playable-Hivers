@@ -25,7 +25,7 @@ In vanilla Kenshi, the NPC Hive Queen (`57335-Newwworld.mod`) is a **robotic** H
 | Movement speed skill range | `20–30` | **`60` min – `90` max** | **`60` min – `90` max** |
 | Headgear (`no hats`) | Restricted | **`no hats = true`** by default; automatically unlocks when explicit Queen or All-Hiver headgear (such as *Hiver Shell*) is loaded | Same generalized headgear rule |
 | External Queens | — | Preserves each external mod's authored `is robot` setting | Converts all playable Queens (native & external) to organic |
-| Shared Hiver traits | — | Acid immunity (live toggle), raw foods diet (restart toggle) | Same |
+| Shared Hiver traits | — | Acid immunity (live player-only toggle), raw foods diet (live player-only toggle) | Same |
 | Visual appearance | Western Hive Queen | Western Hive Queen *(optional distinct Southern/Fog Queen visuals via [Queen Retexture](../compatibility/equipment-visuals/queen-retexture.md))* | Same |
 
 Because playable Queens keep a `3.0` hunger rate regardless of robotic or organic physiology, they consume food substantially faster than ordinary Hivers — making food logistics a central strategic pillar of any Queen-led colony or roaming brood. Deadhive Queens remain eligible for predatory feeding whenever their `hunger rate > 0`.

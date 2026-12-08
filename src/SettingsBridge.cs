@@ -384,6 +384,28 @@ public sealed class SettingsBridge(HiveSettings settings)
     /// <summary>Legacy convenience method reading Deadhive's acid immunity toggle.</summary>
     public bool LiveDeadhiveAcidImmunity() => settings.DeadhiveAcidImmunity;
 
+    /// <summary>Returns whether playable Hivers of <paramref name="hive"/> add all discovered raw/special foods via <see cref="HiverModifierSystem"/> (live midgame toggle).</summary>
+    public bool LiveConsumeRawFoods(HiveId hive) => hive switch
+    {
+        HiveId.Western => settings.WesternConsumeRawFoods,
+        HiveId.Southern => settings.SouthernConsumeRawFoods,
+        HiveId.Deadhive => settings.DeadhiveConsumeRawFoods,
+        HiveId.Pearl => settings.PearlConsumeRawFoods,
+        HiveId.Primordial => settings.PrimordialConsumeRawFoods,
+        HiveId.Northern => settings.NorthernConsumeRawFoods,
+        HiveId.Dark => settings.DarkConsumeRawFoods,
+        HiveId.Veil => settings.VeilConsumeRawFoods,
+        HiveId.Eastern => settings.EasternConsumeRawFoods,
+        HiveId.Ashland => settings.AshlandConsumeRawFoods,
+        HiveId.Feral => settings.FeralConsumeRawFoods,
+        HiveId.Sandstorm => settings.SandstormConsumeRawFoods,
+        HiveId.Swampland => settings.SwamplandConsumeRawFoods,
+        HiveId.Ashen => settings.AshenConsumeRawFoods,
+        HiveId.Visceral => settings.VisceralConsumeRawFoods,
+        HiveId.Midland => settings.MidlandConsumeRawFoods,
+        _ => true,
+    };
+
     /// <summary>Returns whether NPC Hives recognize and spare matching-Hive player Hivers unless provoked.</summary>
     public bool LiveNpcDeadhiveRecognizePlayerDeadhive() => settings.NpcDeadhiveRecognizePlayerDeadhive;
 

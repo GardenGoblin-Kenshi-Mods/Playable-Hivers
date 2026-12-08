@@ -64,8 +64,8 @@ msgstr "オン（既定）の場合、クイーンはドローン、兵隊ドロ
 msgid "Queen unconscious after birth"
 msgstr "出産後にクイーンが気絶"
 
-msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth."
-msgstr "オフ（既定）の場合、出産後もクイーンは意識を保ちます。オンの場合、出産に成功すると設定された回復時間だけ気絶します。プレイ中に切替可能で次回出産から適用。"
+msgid "When Off (default), the Queen stays conscious after giving birth. When On, a successful birth knocks the Queen out for the configured Queen recovery duration. Toggle midgame; applies to the next birth. Does not prevent Queens from going unconscious due to malnutrition after giving birth."
+msgstr "オフ（既定）の場合、出産後もクイーンは意識を保ちます。オンの場合、出産に成功すると設定された回復時間だけ気絶します。プレイ中に切替可能で次回出産から適用。出産後の栄養失調による気絶は防ぎません。"
 
 msgid "Queen recovery duration (s)"
 msgstr "クイーンの回復時間（秒）"
@@ -139,8 +139,8 @@ msgstr "互換性 — Animation Collection Pack"
 msgid "Apply ACP Hiver armor overrides"
 msgstr "ACPのハイブ防具上書きを適用"
 
-msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) and restores Queen access to Karuta/Kusari Zukin to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
-msgstr "Animation - Collection Pack.mod (ACP) 用の任意防具互換オプション（デフォルトはオフ）：オフの場合、Hives Expanded・Pearl Hive・UHM のプレート防具および兜（Northern Hive Berserker Plate Armor を含む）に対する ACP のクイーン／プリンス追加を元に戻し、バニラおよび元MODに合わせてクイーンのカルタ頭巾／鎖頭巾の装備を復元します。オンの場合、ACP のハイブ防具上書きを維持し、すべての有効なクイーンに一貫して適用します。変更後はゲームの再起動が必要です。"
+msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
+msgstr "Animation - Collection Pack.mod (ACP) 用の任意防具互換オプション（デフォルトはオフ）：オフの場合、バニラおよび元MODに合わせて Hives Expanded・Pearl Hive・UHM のプレート防具および兜（Northern Hive Berserker Plate Armor を含む）に対する ACP のクイーン／プリンス追加を元に戻します。オンの場合、ACP のハイブ防具上書きを維持し、すべての有効なクイーンに一貫して適用します。変更後はゲームの再起動が必要です。"
 
 msgid "Compatibility — Queen Retexture"
 msgstr "互換性 — Queen Retexture"
@@ -310,8 +310,8 @@ msgstr "ハイブ・プリンス"
 msgid "Exiled Queen"
 msgstr "追放されたクイーン"
 
-msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new empire or perish."
-msgstr "従者となるワーカー1体だけと共に巣から追放され、荒野に捨てられた。新たな帝国を築くか、滅びるか。"
+msgid "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish."
+msgstr "従者となるワーカー1体だけと共に巣から追放され、荒野に捨てられた。新たなハイブを築くか、滅びるか。"
 
 msgid "Exiled Troupe"
 msgstr "追放された一団"
@@ -319,8 +319,8 @@ msgstr "追放された一団"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "ワーカー、ソルジャー、プリンスの3体の追放ハイブが荒野で新たな群れを築き上げる。"
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands."
-msgstr "デッドハイブ・クイーン1体、デッドハイブ・ソルジャー1体、デッドハイブ・ワーカー3体でフォグアイランドから開始します。"
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
+msgstr "デッドハイブ・クイーン1体、デッドハイブ・ソルジャー1体、デッドハイブ・ワーカー3体でフォグアイランドから開始します。ロアに沿っているか？全くそんなことはない、でも楽しい。"
 
 msgctxt "start difficulty"
 msgid "Default"
@@ -356,8 +356,8 @@ msgstr "視認即攻撃"
 msgid "Compatibility — Just a Hiver Mod"
 msgstr "互換性 — Just a Hiver Mod"
 
-msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen): when On, applies Unlocked Subraces' zero-hunger robotic Queen physiology (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
-msgstr "Unlocked Subraces の競合仕様（Playable Hivers の空腹あり出産クイーンを維持するため既定でオフ）：オンのとき、Unlocked Subraces の機械式・空腹ゼロのクイーン体質（ロボット＝真、空腹率＝0、速度50–100）を Playable Hivers のバニラ由来クイーンに適用します。空腹ゼロのクイーンは出産コストを通常どおり回復できません。変更後は再起動が必要です。"
+msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen; hidden and ignored when Races → Organic Queens is On): when On, applies Unlocked Subraces' zero-hunger robotic Queen stats (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
+msgstr "Unlocked Subraces の競合仕様（Playable Hivers の空腹あり出産クイーンを維持するため既定でオフ；種族 → 有機クイーンがオンのときは非表示・無効）：オンのとき、Unlocked Subraces の機械式・空腹ゼロのクイーン能力値（ロボット＝真、空腹率＝0、速度50–100）を Playable Hivers のバニラ由来クイーンに適用します。空腹ゼロのクイーンは出産コストを通常どおり回復できません。変更後は再起動が必要です。"
 
 msgid "Dark Hive"
 msgstr "ダークハイブ"
@@ -513,8 +513,8 @@ msgstr "オン（既定）のとき、このハイブのプレイアブル・ハ
 msgid "Consume all raw foods (meat, teeth, fish)"
 msgstr "すべての生食を食べる（肉・歯・魚）"
 
-msgid "When On (default), adds all raw special foods as edible sources for this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Requires a game restart after changing."
-msgstr "オン（既定）のとき、各種族の基本となる生肉／FCS の食性だけでなく、すべての生食系スペシャル食料（生肉、腐った生肉、人間の歯、UWE／Mod の生魚である大魚・細魚、および他の Mod が追加する生食系スペシャル食料）をこのハイブの食べられる食料として追加します。オフのとき、ロード順に応じた各種族の FCS スペシャル食料の既定値（Playable Hivers の標準化 FCS 編集や互換 Mod ハイブ種族の既定値を含む）を変更せずそのまま維持します。変更後はゲームの再起動が必要です。"
+msgid "When On (default), adds all raw special foods as edible sources for player Hivers of this Hive (Raw Meat, Foul Raw Meat, Human Teeth, UWE/modded raw fish such as Grand Fish and Thinfish, and any other mod-added raw special foods) instead of just each race's baseline Raw Meat/FCS diet. When Off, leaves each race's FCS special food defaults untouched according to your load order (including Playable Hivers' standardized FCS edits and compatible modded Hive race defaults). Applies live midgame."
+msgstr "オン（既定）のとき、各種族の基本となる生肉／FCS の食性だけでなく、すべての生食系スペシャル食料（生肉、腐った生肉、人間の歯、UWE／Mod の生魚である大魚・細魚、および他の Mod が追加する生食系スペシャル食料）をこのハイブのプレイヤーキャラクターが食べられる食料として追加します。オフのとき、ロード順に応じた各種族の FCS スペシャル食料の既定値（Playable Hivers の標準化 FCS 編集や互換 Mod ハイブ種族の既定値を含む）を変更せずそのまま維持します。プレイ中に即時適用されます。"
 
 msgid "When On (default), playable Queens across all enabled Hives are selectable in character creation and Queen starts (Exiled Queen, Deadhive Queen) are listed. When Off, Queens are removed from character creation and Queen starts are hidden without affecting existing Queens or birth actions in active saves. Applies live."
 msgstr "オン（既定）のとき、有効化された全ハイブのプレイアブル・クイーンがキャラ作成で選択でき、クイーン開始（追放されたクイーン、デッドハイブ・クイーン）が表示されます。オフにすると既存セーブに影響せず非表示になります。即時反映されます。"
@@ -592,8 +592,8 @@ msgstr "オン（既定）時、ラディアント原初ハイブ特有の両生
 msgid "Use Queen Retexture stats & traits"
 msgstr "Queen Retextureのステータス・特性を使用"
 
-msgid "When On (default), propagates QueenRetexture.mod's organic Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
-msgstr "オン（既定）時、QueenRetexture.modの有機的なクイーンステータス（空腹率1.5、速度70〜140、出血0.1、最大血液75）、系統別の血色、切断肢をPlayable Hiversの南部・デッドハイブクイーンへ適用します。変更後は再起動が必要です。"
+msgid "When On (default), propagates QueenRetexture.mod's custom Queen stats (hunger rate 1.5, speed 70–140, bleed 0.1, max blood 75), lineage blood colours, and severed limbs onto Playable Hivers' Southern and Deadhive Queens. Requires a game restart after changing."
+msgstr "オン（既定）時、QueenRetexture.modの独自クイーンステータス（空腹率1.5、速度70〜140、出血0.1、最大血液75）、系統別の血色、切断肢をPlayable Hiversの南部・デッドハイブクイーンへ適用します。変更後は再起動が必要です。"
 
 msgid "Apply Hive Queen natural armour"
 msgstr "ハイブクイーンの自然装甲を適用"
@@ -658,8 +658,8 @@ msgstr "Universal Wasteland Expansion機能：オン（既定）時、UWEの追�
 msgid "Extend UWE universal mechanics to external Hive mods"
 msgstr "UWE共通メカニクスを外部ハイブMODへ拡張"
 
-msgid "Optional cross-mod harmonization (Off by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
-msgstr "任意のMOD間調和オプション（既定オフ）：オン時、有効なUWEの共通戦闘・アニメ・AIメカニクス（FISTS- hiver、Leisure Objectsアニメ、危険時離床AI、プレトリアン追加攻撃スロット）を、各系統ステータスを変更せずに他の外部プレイ可能ハイブMODへも適用します。変更後は再起動が必要です。"
+msgid "Cross-mod harmonization (On by default): when On, extends enabled UWE universal combat, animation, and AI mechanics (FISTS- hiver, Leisure Objects animations, get-out-of-bed AI goal, and Praetorian extra attack slots) to other loaded external playable Hive mods without altering their lineage stats. Requires a game restart after changing."
+msgstr "MOD間調和オプション（既定オン）：オン時、有効なUWEの共通戦闘・アニメ・AIメカニクス（FISTS- hiver、Leisure Objectsアニメ、危険時離床AI、プレトリアン追加攻撃スロット）を、各系統ステータスを変更せずに他の外部プレイ可能ハイブMODへも適用します。変更後は再起動が必要です。"
 
 msgid "The Queen cannot give birth while unconscious."
 msgstr "気絶中のクイーンは出産できません。"

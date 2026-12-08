@@ -12,7 +12,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// <summary>
 /// Red-Green TDD tests for <c>Universal Wasteland Expansion</c> (<c>Universal Wasteland Expansion.mod</c>,
 /// Workshop <c>2142406806</c>) race mechanic propagation, per-mechanic toggles, optional external Hive
-/// extension (<c>ExtendUweMechanicsToExternalHives</c>, default Off), and campaign/faction/dialogue/start hooks.
+/// extension (<c>ExtendUweMechanicsToExternalHives</c>, default On), and campaign/faction/dialogue/start hooks.
 /// </summary>
 [Collection("HarmonyTests")]
 public sealed class UniversalWastelandExpansionCompatTests
@@ -74,19 +74,33 @@ public sealed class UniversalWastelandExpansionCompatTests
             Assert.Contains(race.GetReferences("fists lv100"), r => r.TargetStringId == UweFistsId);
         }
 
-        // 2. Standardized base PH raw foods (default On): all Hives (Southern, Deadhive, etc.) receive UWE raw fish + Human Teeth
-        foreach (string hiveRaceId in new[]
+        // 2. Standardized base PH raw foods (default On via HiverModifierSystem): all player Hives receive UWE raw fish + Human Teeth live
+        var uweModifierSystem = new HiverModifierSystem(db, new SettingsBridge(new HiveSettings()));
+        using (var modWorld = new Harness.MeitouTestWorld(modSystems: [uweModifierSystem]))
         {
-            HiverRaceRegistry.SouthernWorkerId,
-            HiverRaceRegistry.SouthernSoldierId,
-            HiverRaceRegistry.SouthernPrinceId,
-            HiverRaceRegistry.DeadhiveWorkerId,
-        })
-        {
-            var race = db.Find(hiveRaceId)!;
-            Assert.Contains(race.GetReferences("special food"), r => r.TargetStringId == GrandFishId);
-            Assert.Contains(race.GetReferences("special food"), r => r.TargetStringId == ThinfishId);
-            Assert.Contains(race.GetReferences("special food"), r => r.TargetStringId == CompatTestHarness.HumanTeethId);
+            string[] checkRaces =
+            [
+                HiverRaceRegistry.SouthernWorkerId,
+                HiverRaceRegistry.SouthernSoldierId,
+                HiverRaceRegistry.SouthernPrinceId,
+                HiverRaceRegistry.DeadhiveWorkerId,
+            ];
+            var spawned = new List<Harness.SpawnedCharacter>();
+            for (int i = 0; i < checkRaces.Length; i++)
+            {
+                var actor = modWorld.SpawnPlayer(checkRaces[i], new System.Numerics.Vector3(i * 2f, 0f, 0f), race: RaceData.From(db.Find(checkRaces[i])!, db));
+                actor.Cold.Stats = new Meitou.Simulation.Bodies.CharacterStats();
+                spawned.Add(actor);
+            }
+
+            uweModifierSystem.Ready(modWorld.World, fromSave: false);
+            modWorld.RunTicks(1);
+            foreach (var actor in spawned)
+            {
+                Assert.Contains(GrandFishId, actor.Cold.Race!.SpecialFood);
+                Assert.Contains(ThinfishId, actor.Cold.Race.SpecialFood);
+                Assert.Contains(CompatTestHarness.HumanTeethId, actor.Cold.Race.SpecialFood);
+            }
         }
 
         // 3. Gas immunity (WeatherAffecting.Gas = 4) on Southern Soldier & Deadhive non-Queens, Acid preserved
@@ -204,29 +218,12 @@ public sealed class UniversalWastelandExpansionCompatTests
     }
 
     [Fact]
-    public void ExtendUweMechanicsToExternalHivesDefaultsFalseAndAppliesUniversalMechanicsWhenOptedOn()
+    public void ExtendUweMechanicsToExternalHivesDefaultsTrueAndSkipsExternalHivesWhenOptedOff()
     {
         using var harness = new CompatTestHarness();
         var cleanBase = harness.Load(("gamedata.base", BuildRichVanillaBase()));
 
-        // Default Off: Pearl Hive does NOT receive UWE universal mechanics
-        var dbOff = harness.Load(
-            ("gamedata.base", BuildRichVanillaBase()),
-            ("PlayableHivers.mod", BuildPlayableHiversWithRejectCond()),
-            ("Pearl Hive.mod", BuildMinimalPearlMod()),
-            ("Pearl Hive Praetorian.mod", BuildMinimalPearlPraetorianMod()),
-            ("Universal Wasteland Expansion.mod", BuildUweMod()));
-
-        CompatTestHarness.RunDataPhase(dbOff, cleanBase: cleanBase);
-
-        var pearlWorkerOff = dbOff.Find("5007282-Pearl Hive.mod")!;
-        var pearlPraeOff = dbOff.Find("10-Pearl Hive Praetorian.mod")!;
-        Assert.DoesNotContain(pearlWorkerOff.GetReferences("fists lv1"), r => r.TargetStringId == UweFistsId);
-        Assert.DoesNotContain(pearlWorkerOff.GetReferences("animation files"), r => r.TargetStringId == LeisureAnimId);
-        Assert.DoesNotContain(pearlWorkerOff.GetReferences("AI Goals"), r => r.TargetStringId == BedEscapeGoalId);
-        Assert.Equal(0, pearlPraeOff.GetInt("extra attack slots"));
-
-        // Opted On: Pearl Hive receives universal UWE mechanics while preserving Pearl's DustStorm + heal rate
+        // Default On: Pearl Hive receives universal UWE mechanics while preserving Pearl's DustStorm + heal rate
         var dbOn = harness.Load(
             ("gamedata.base", BuildRichVanillaBase()),
             ("PlayableHivers.mod", BuildPlayableHiversWithRejectCond()),
@@ -234,10 +231,7 @@ public sealed class UniversalWastelandExpansionCompatTests
             ("Pearl Hive Praetorian.mod", BuildMinimalPearlPraetorianMod()),
             ("Universal Wasteland Expansion.mod", BuildUweMod()));
 
-        CompatTestHarness.RunDataPhase(
-            dbOn,
-            userSettings: new Dictionary<string, bool> { ["ExtendUweMechanicsToExternalHives"] = true },
-            cleanBase: cleanBase);
+        CompatTestHarness.RunDataPhase(dbOn, cleanBase: cleanBase);
 
         var pearlWorkerOn = dbOn.Find("5007282-Pearl Hive.mod")!;
         var pearlPraeOn = dbOn.Find("10-Pearl Hive Praetorian.mod")!;
@@ -248,6 +242,26 @@ public sealed class UniversalWastelandExpansionCompatTests
         // Pearl's signature lineage stats stay intact
         Assert.Equal(4.0f, pearlWorkerOn.GetFloat("heal rate"));
         Assert.True(RaceData.From(pearlWorkerOn, dbOn).ImmuneTo(WeatherAffecting.DustStorm));
+
+        // Opted Off: Pearl Hive does NOT receive UWE universal mechanics
+        var dbOff = harness.Load(
+            ("gamedata.base", BuildRichVanillaBase()),
+            ("PlayableHivers.mod", BuildPlayableHiversWithRejectCond()),
+            ("Pearl Hive.mod", BuildMinimalPearlMod()),
+            ("Pearl Hive Praetorian.mod", BuildMinimalPearlPraetorianMod()),
+            ("Universal Wasteland Expansion.mod", BuildUweMod()));
+
+        CompatTestHarness.RunDataPhase(
+            dbOff,
+            userSettings: new Dictionary<string, bool> { ["ExtendUweMechanicsToExternalHives"] = false },
+            cleanBase: cleanBase);
+
+        var pearlWorkerOff = dbOff.Find("5007282-Pearl Hive.mod")!;
+        var pearlPraeOff = dbOff.Find("10-Pearl Hive Praetorian.mod")!;
+        Assert.DoesNotContain(pearlWorkerOff.GetReferences("fists lv1"), r => r.TargetStringId == UweFistsId);
+        Assert.DoesNotContain(pearlWorkerOff.GetReferences("animation files"), r => r.TargetStringId == LeisureAnimId);
+        Assert.DoesNotContain(pearlWorkerOff.GetReferences("AI Goals"), r => r.TargetStringId == BedEscapeGoalId);
+        Assert.Equal(0, pearlPraeOff.GetInt("extra attack slots"));
     }
 
     [Theory]

@@ -162,7 +162,6 @@ internal static class CompatRaceMechanics
     public const string HumanTeethId = "51372-rebirth.mod";
     public const string GrandFishId = "50514-Newwworld.mod";
     public const string ThinfishId = "50517-Newwworld.mod";
-    const string LegacyRawMeatDietSettingKey = "PlayableHiversRawMeatDiet";
 
     static readonly string[] KnownRawFoodIds =
     [
@@ -195,58 +194,6 @@ internal static class CompatRaceMechanics
         }
 
         return [.. ids.OrderBy(static id => id, StringComparer.Ordinal)];
-    }
-
-    /// <summary>
-    /// Unified data-phase pass (runs at the end of <c>EditData</c>): applies each Hive's standardized
-    /// <c>Consume all raw foods (meat, teeth, fish)</c> setting (default <c>true</c>) across every playable race
-    /// belonging to that Hive (built-in Western/Southern/Deadhive, Praetorians, and all loaded external
-    /// Hives). When On, appends every discovered raw/special food item; when Off, leaves each race's FCS
-    /// <c>special food</c> list completely untouched so vanilla defaults, Playable Hivers' static FCS edits,
-    /// and the player's mod load order are respected verbatim.
-    /// </summary>
-    public static int ApplyRawFoodsDiet(CompatEditSession session, bool? legacyGlobalOverride = null)
-    {
-        var rawFoodIds = CollectRawFoodItemIds(session.Data);
-        if (rawFoodIds.Count == 0)
-            return 0;
-
-        int updated = 0;
-        foreach (HiveId hive in HiveLineageRegistry.AllHives)
-        {
-            bool allowAllRawFoods = ResolveHiveRawFoodsSetting(session.UserSettings, hive, legacyGlobalOverride);
-            if (!allowAllRawFoods)
-                continue;
-
-            var raceIds = session.Lineages.GetPlayableRaceIdsForHive(hive);
-            foreach (string raceId in raceIds)
-            {
-                if (!session.HasRace(raceId))
-                    continue;
-
-                foreach (string foodId in rawFoodIds)
-                {
-                    if (session.TryAppendReference(raceId, "special food", foodId))
-                        updated++;
-                }
-            }
-        }
-
-        session.Log(FormattableString.Invariant(
-            $"compat RawFoodsDiet: reconciled {rawFoodIds.Count} raw food item(s) across enabled Hives ({updated} ref edit(s))"));
-        return updated;
-    }
-
-    static bool ResolveHiveRawFoodsSetting(UserSettingsSnapshot settings, HiveId hive, bool? legacyGlobalOverride)
-    {
-        string propName = HiveLineageRegistry.ConsumeRawFoodsSettingProperty(hive);
-        if (settings.TryGetBool(propName, out bool explicitValue))
-            return explicitValue;
-
-        if (legacyGlobalOverride.HasValue)
-            return legacyGlobalOverride.Value;
-
-        return settings.ReadBoolOrDefault(LegacyRawMeatDietSettingKey, defaultValue: true);
     }
 
     static readonly string[] HeadCategories = ["heads male", "heads female"];
@@ -411,22 +358,19 @@ internal static class CompatRaceMechanics
     }
 
     /// <summary>
-    /// Late data-phase pass (runs after <see cref="EquipmentCompat.EditLateData"/>):
+    /// Late data-phase 4-pass reconciliation (runs after <see cref="EquipmentCompat.EditLateData"/>):
     /// <list type="number">
-    ///   <item><b>Hiver Shell head rules (<c>slot == 3</c>):</b> whenever any loaded mod provides <c>Hiver Shell</c>
-    ///   (<c>1532526-Hiver Shell Experiment.mod</c>), allows all active playable Hivers (Workers, Soldiers, Princes,
-    ///   Praetorians, Queens) to wear <c>Hiver Shell</c> while excluding Soldiers and Praetorians from all other
-    ///   non-Soldier-only helmets.</item>
-    ///   <item><b>Hiver shirt rules (<c>slot == 8</c>):</b> extends Hiver-whitelisted shirts
-    ///   (vanilla Hiver shirts, Hives Expanded shirts, <c>Hiver Exoskeleton</c>, etc.) to all active playable
-    ///   non-Queen Hivers — and to all active playable Queens as well whenever <see cref="HasQueenShirtUnlockMod(CompatEditSession)"/>
-    ///   is <see langword="true"/> (or the shirt explicitly whitelists vanilla <c>Hive Queen</c>) — while propagating
-    ///   vanilla Hiver <c>races exclude</c> blacklists (e.g. Human shirts) onto Praetorians, Deadhive, Queens, and
-    ///   external Hives so vanilla and mod-author exclusions remain intact.</item>
-    ///   <item><b>Hive Soldier Plate Armor (<c>HiveSoldierChest.mesh</c>):</b> restricts all Hives Expanded / UWE / UHM
-    ///   Soldier Plate Armors strictly to active playable Soldiers and Praetorians — allowing all active soldier-caste
-    ///   Hivers and removing/excluding all Workers, Princes, and Queens (correcting <c>Animation - Collection Pack.mod</c>
-    ///   whitelists that include Princes/Queens and partial <c>races exclude</c> patches).</item>
+    ///   <item><b>Pass 1 (Soldier Plate, ACP cleanup, Shirts):</b> restricts Soldier Plate Armors strictly to Soldiers
+    ///   and Praetorians, strips ACP Queen pollution (or extends ACP overrides when <c>UseAcpArmourOverrides</c> is On)
+    ///   before headgear discovery, and reconciles <c>slot == 8</c> Hiver shirts and <c>races exclude</c> blacklists.</item>
+    ///   <item><b>Pass 2 (Generalized headgear discovery):</b> collects registered headgear from
+    ///   <see cref="HiverHeadgearRegistry"/> (including built-in <c>Hiver Shell</c> and dependent code-mod registrations)
+    ///   and post-ACP Hiver-only FCS <c>slot == 3</c> headgear whitelists.</item>
+    ///   <item><b>Pass 3 (<c>no hats</c> reconciliation):</b> authoritatively keeps <c>no hats = true</c> on Soldiers,
+    ///   Praetorians, and Queens until active headgear explicitly targets their caste, while keeping Workers/Princes
+    ///   at <c>no hats = false</c>.</item>
+    ///   <item><b>Pass 4 (Headgear allowlist &amp; exclusion pass):</b> propagates active Hiver headgear allowlists
+    ///   across matching castes and excludes unlocked Soldiers/Praetorians and Queens from all non-matching helmets.</item>
     /// </list>
     /// </summary>
     public static int ReconcileHiverHeadAndShirtRules(CompatEditSession session)
@@ -553,6 +497,7 @@ internal static class CompatRaceMechanics
         int shirtEdits = 0;
         int soldierPlateEdits = 0;
         int acpOverrideEdits = 0;
+        HashSet<string>? acpOptedInQueenHeadgear = null;
 
         // Pass 1: Soldier Plate Armor, ACP Queen-pollution cleanup, and Shirt (slot == 8) reconciliation.
         // Running ACP cleanup BEFORE headgear discovery ensures ACP's polluted Queen references never
@@ -665,6 +610,14 @@ internal static class CompatRaceMechanics
                                     acpOverrideEdits++;
                                 }
                             }
+
+                            // Preserve ACP-opted-in multi-race bone helmets (e.g. Pelvis / Bone Ronin Helmet)
+                            // through Pass 4's Queen headgear filter so Pass 4 does not strip what Pass 1b just added.
+                            if (slot == HeadArmourSlot)
+                            {
+                                acpOptedInQueenHeadgear ??= new HashSet<string>(StringComparer.Ordinal);
+                                acpOptedInQueenHeadgear.Add(armour.StringId);
+                            }
                         }
                     }
                 }
@@ -747,6 +700,8 @@ internal static class CompatRaceMechanics
             allSoldierAndPraetorianSet,
             allQueenSet,
             armour => BuildEffectiveReferenceSet(session, armour, "races"));
+        if (acpOptedInQueenHeadgear is not null)
+            headgear.QueenAllowedIds.UnionWith(acpOptedInQueenHeadgear);
 
         // Pass 3: Reconcile no hats authoritatively on all active playable Hivers in EditLateData.
         bool soldierNoHats = !headgear.HasSoldierHeadgear;
@@ -840,7 +795,7 @@ internal static class CompatRaceMechanics
                         }
                     }
 
-                    if (excludeQueens)
+                    if (excludeQueens && effectiveAllow.Any(id => !allQueenSet.Contains(id)))
                     {
                         foreach (string queenId in allQueenCleanupIds)
                         {

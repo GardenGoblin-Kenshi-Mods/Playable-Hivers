@@ -2,6 +2,7 @@ using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
+using Meitou.Simulation.Bodies;
 using Meitou.Data.Gameplay.Construction;
 using Meitou.Data.World;
 using PlayableHivers.Compatibility;
@@ -367,7 +368,7 @@ public sealed class RealWorkshopModOptionsTests
             env.FreshPlayableHiversEntry,
         ];
 
-        // 1. Default On (ExtendUweMechanicsToExternalHives = false): UWE features active on vanilla/UWE Hivers, NOT extended to Pearl.
+        // 1. Default On (ExtendUweMechanicsToExternalHives = true): UWE features active on vanilla/UWE Hivers AND extended to Pearl.
         using (var patches = new HarmonyTestScope("ph-opt-uwe-default"))
         {
             var dbDefault = env.LoadWithBaseGame(uweEntries);
@@ -391,30 +392,30 @@ public sealed class RealWorkshopModOptionsTests
             Assert.Contains(westQueen.GetReferences("animation files"), r => r.TargetStringId == UniversalWastelandExpansionCompat.LeisureAnimationFileId);
             Assert.True(HiveLineageRegistry.ForDatabase(dbDefault).IsHiveStart(UniversalWastelandExpansionCompat.UweSouthernExileStartId));
 
-            // ExtendUweMechanicsToExternalHives is OFF by default -> Pearl is untouched.
-            Assert.DoesNotContain(pearlWorker.GetReferences("fists lv1"), r => r.TargetStringId == UniversalWastelandExpansionCompat.FistsHiverWeaponId);
-            Assert.NotEqual(2, pearlPrae.GetInt("extra attack slots"));
-        }
-
-        // 2. ExtendUweMechanicsToExternalHives = true -> Pearl receives FISTS- hiver, Leisure anims, bed AI, and 2 attack slots.
-        using (var patches = new HarmonyTestScope("ph-opt-uwe-extend"))
-        {
-            var dbExtend = env.LoadWithBaseGame(uweEntries);
-            var runExtend = CompatTestHarness.RunDataPhase(
-                dbExtend,
-                userSettings: new Dictionary<string, bool>(StringComparer.Ordinal)
-                {
-                    [nameof(HiveSettings.ExtendUweMechanicsToExternalHives)] = true,
-                },
-                cleanBase: cleanBase);
-            WorkshopParityAssertions.AssertCleanDataPhaseRun(runExtend, "UWE-Extend");
-
-            var pearlWorker = dbExtend.Find("5007282-Pearl Hive.mod")!;
-            var pearlPrae = dbExtend.Find("10-Pearl Hive Praetorian.mod")!;
+            // ExtendUweMechanicsToExternalHives is ON by default -> Pearl receives FISTS- hiver, Leisure anims, and 2 attack slots.
             Assert.Contains(pearlWorker.GetReferences("fists lv1"), r => r.TargetStringId == UniversalWastelandExpansionCompat.FistsHiverWeaponId);
             Assert.Contains(pearlWorker.GetReferences("fists lv100"), r => r.TargetStringId == UniversalWastelandExpansionCompat.FistsHiverWeaponId);
             Assert.Contains(pearlWorker.GetReferences("animation files"), r => r.TargetStringId == UniversalWastelandExpansionCompat.LeisureAnimationFileId);
             Assert.Equal(2, pearlPrae.GetInt("extra attack slots"));
+        }
+
+        // 2. ExtendUweMechanicsToExternalHives = false -> Pearl stays untouched.
+        using (var patches = new HarmonyTestScope("ph-opt-uwe-no-extend"))
+        {
+            var dbNoExtend = env.LoadWithBaseGame(uweEntries);
+            var runNoExtend = CompatTestHarness.RunDataPhase(
+                dbNoExtend,
+                userSettings: new Dictionary<string, bool>(StringComparer.Ordinal)
+                {
+                    [nameof(HiveSettings.ExtendUweMechanicsToExternalHives)] = false,
+                },
+                cleanBase: cleanBase);
+            WorkshopParityAssertions.AssertCleanDataPhaseRun(runNoExtend, "UWE-NoExtend");
+
+            var pearlWorker = dbNoExtend.Find("5007282-Pearl Hive.mod")!;
+            var pearlPrae = dbNoExtend.Find("10-Pearl Hive Praetorian.mod")!;
+            Assert.DoesNotContain(pearlWorker.GetReferences("fists lv1"), r => r.TargetStringId == UniversalWastelandExpansionCompat.FistsHiverWeaponId);
+            Assert.NotEqual(2, pearlPrae.GetInt("extra attack slots"));
         }
 
         // 3. All 6 UWE feature toggles OFF in BOTH [UWE, PH] and [PH, UWE] orders:
@@ -643,40 +644,60 @@ public sealed class RealWorkshopModOptionsTests
 
         using var patches = new HarmonyTestScope($"ph-opt-rawfoods-{targetHive}");
         var db = env.LoadWithBaseGame(entries);
-        var run = CompatTestHarness.RunDataPhase(
-            db,
-            userSettings: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                [settingProp] = false,
-            },
-            cleanBase: env.CleanBaseDatabase);
+        var run = CompatTestHarness.RunDataPhase(db, cleanBase: env.CleanBaseDatabase);
         WorkshopParityAssertions.AssertCleanDataPhaseRun(run, $"RawFoodsOff-{targetHive}");
 
         var lineages = HiveLineageRegistry.ForDatabase(db);
         Assert.True(lineages.IsHiveEnabled(targetHive));
 
-        // Target Hive (Off): every race keeps its exact FCS-merged special food list untouched (no additions or removals).
+        var settings = new HiveSettings();
+        typeof(HiveSettings).GetProperty(settingProp)!.SetValue(settings, false);
+        var bridge = new SettingsBridge(settings);
+        var modifierSystem = new HiverModifierSystem(db, bridge);
+        using var testWorld = new MeitouTestWorld(modSystems: [modifierSystem]);
+
+        var targetActors = new List<(string RaceId, SpawnedCharacter Actor)>();
+        int idx = 0;
         foreach (string raceId in lineages.GetPlayableRaceIdsForHive(targetHive))
+        {
+            var actor = testWorld.SpawnPlayer(raceId, new System.Numerics.Vector3(idx++ * 2f, 0f, 0f), race: RaceData.From(db.Find(raceId)!, db));
+            actor.Cold.Stats = new CharacterStats();
+            targetActors.Add((raceId, actor));
+        }
+
+        var controlHive = targetHive == HiveId.Western ? HiveId.Southern : HiveId.Western;
+        var controlActors = new List<(string RaceId, SpawnedCharacter Actor)>();
+        foreach (string controlRaceId in lineages.GetPlayableRaceIdsForHive(controlHive))
+        {
+            var actor = testWorld.SpawnPlayer(controlRaceId, new System.Numerics.Vector3(idx++ * 2f, 0f, 0f), race: RaceData.From(db.Find(controlRaceId)!, db));
+            actor.Cold.Stats = new CharacterStats();
+            controlActors.Add((controlRaceId, actor));
+        }
+
+        modifierSystem.Ready(testWorld.World, fromSave: false);
+        testWorld.RunTicks(1);
+
+        // Target Hive (Off): every player character keeps its exact FCS-merged special food list untouched (no additions or removals).
+        foreach (var (raceId, actor) in targetActors)
         {
             var expectedFcsFoods = RaceData.From(fcsOnlyDb.Find(raceId)!, fcsOnlyDb).SpecialFood
                 .OrderBy(static id => id, StringComparer.Ordinal)
                 .ToArray();
-            var actualFoods = RaceData.From(db.Find(raceId)!, db).SpecialFood
+            var actualFoods = actor.Cold.Race!.SpecialFood
                 .OrderBy(static id => id, StringComparer.Ordinal)
                 .ToArray();
             Assert.Equal(expectedFcsFoods, actualFoods);
         }
 
-        // Control Hive (Western when target != Western, else Southern; On by default) receives all vanilla & UWE raw foods!
-        var controlHive = targetHive == HiveId.Western ? HiveId.Southern : HiveId.Western;
-        foreach (string controlRaceId in lineages.GetPlayableRaceIdsForHive(controlHive))
+        // Control Hive (Western when target != Western, else Southern; On by default) receives all vanilla & UWE raw foods live!
+        foreach (var (_, actor) in controlActors)
         {
-            var decoded = RaceData.From(db.Find(controlRaceId)!, db);
-            Assert.Contains(CompatTestHarness.RawMeatId, decoded.SpecialFood);
-            Assert.Contains(CompatTestHarness.FoulRawMeatId, decoded.SpecialFood);
-            Assert.Contains(CompatTestHarness.HumanTeethId, decoded.SpecialFood);
-            Assert.Contains("50514-Newwworld.mod", decoded.SpecialFood);
-            Assert.Contains("50517-Newwworld.mod", decoded.SpecialFood);
+            var foods = actor.Cold.Race!.SpecialFood;
+            Assert.Contains(CompatTestHarness.RawMeatId, foods);
+            Assert.Contains(CompatTestHarness.FoulRawMeatId, foods);
+            Assert.Contains(CompatTestHarness.HumanTeethId, foods);
+            Assert.Contains("50514-Newwworld.mod", foods);
+            Assert.Contains("50517-Newwworld.mod", foods);
         }
     }
 
@@ -824,17 +845,35 @@ public sealed class RealWorkshopModOptionsTests
         }
         settings.StarterHiveBuildingsResearch = true;
 
-        // 6. Per-Hive AcidImmunity live toggle via real Harmony-patched RaceData.ImmuneTo.
+        // 6. Per-Hive AcidImmunity live toggle via HiverModifierSystem (ModifierTable, player-only).
         var pearlWorkerData = RaceData.From(db.Find("5007282-Pearl Hive.mod")!, db);
         var southWorkerData = RaceData.From(db.Find(HiverRaceRegistry.SouthernWorkerId)!, db);
-        Assert.True(pearlWorkerData.ImmuneTo(WeatherAffecting.Acid));
-        Assert.True(southWorkerData.ImmuneTo(WeatherAffecting.Acid));
+        var modifierSystem = new HiverModifierSystem(db, bridge);
+        using (var modWorld = new MeitouTestWorld(modSystems: [modifierSystem]))
+        {
+            var pearlPlayer = modWorld.SpawnPlayer("Pearl", System.Numerics.Vector3.Zero, race: pearlWorkerData);
+            pearlPlayer.Cold.Stats = new CharacterStats();
+            var southPlayer = modWorld.SpawnPlayer("South", new System.Numerics.Vector3(2f, 0f, 0f), race: southWorkerData);
+            southPlayer.Cold.Stats = new CharacterStats();
+            var pearlWildNpc = modWorld.SpawnNpc("Wild Pearl", new System.Numerics.Vector3(10f, 0f, 0f));
+            pearlWildNpc.Cold.Race = pearlWorkerData;
+            pearlWildNpc.Cold.Stats = new CharacterStats();
 
-        settings.PearlAcidImmunity = false;
-        Assert.False(pearlWorkerData.ImmuneTo(WeatherAffecting.Acid));
-        Assert.True(southWorkerData.ImmuneTo(WeatherAffecting.Acid));
-        settings.PearlAcidImmunity = true;
-        Assert.True(pearlWorkerData.ImmuneTo(WeatherAffecting.Acid));
+            modifierSystem.Ready(modWorld.World, fromSave: false);
+            modWorld.RunTicks(1);
+            Assert.True(pearlPlayer.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
+            Assert.True(southPlayer.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
+
+            settings.PearlAcidImmunity = false;
+            modWorld.RunTicks(2);
+            Assert.False(pearlPlayer.Cold.Race.ImmuneTo(WeatherAffecting.Acid));
+            Assert.True(southPlayer.Cold.Race.ImmuneTo(WeatherAffecting.Acid));
+            Assert.True(pearlWildNpc.Cold.Race!.ImmuneTo(WeatherAffecting.Acid));
+
+            settings.PearlAcidImmunity = true;
+            modWorld.RunTicks(2);
+            Assert.True(pearlPlayer.Cold.Race.ImmuneTo(WeatherAffecting.Acid));
+        }
 
         // 7. StandardizeHiverRaceNames live toggle via TryApplyToEditorBindings (On vs Off).
         var stdOnBindings = new Meitou.Data.Ui.UiBindings();

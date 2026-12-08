@@ -6,22 +6,22 @@
 
 # Playable Hivers - A Meitou Client mod for Kenshi
 
-Play as Western Hive, Southern Hive, and Deadhive — including organic Queens who give birth directly into your squad, with built-in compatibility for major Hiver Workshop mods.
+Play as Western Hive, Southern Hive, and Deadhive — including playable Queens who give birth directly into your squad, with built-in compatibility for major Hiver Workshop mods.
 
 ## Features
 
 - Makes `Western Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races → Playable Queens**, **Playable Praetorians**, and creation-screen-only **Standardize Hiver race names in character creation** toggles).
-- Converts playable Queens to organic (`is robot = false`, hunger bar, `60–90` speed range) so they match other Hivers and have a proper hunger mechanic to fuel birthing.
+- Playable Western, Southern, and Deadhive Queens default to robotic with active hunger bars (`is robot = true`, `60–90` speed) with a top-level **Races → Organic Queens** toggle (`is robot = false`) for organic Queens.
 - Hold right-click a selected Queen for `Give birth` to open a single-select birth picker with 3D caste portraits, live per-Hive hunger costs (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus giant `Praetorian` when loaded; Deadhive defaults to 50% costs and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), recruit editor handoff, and recovery KO timers.
-- Adds `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen` (Fog Islands), and `Fog Prince` (Fog Islands) starts alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` starter research with `Hive Commune Hut` & `Hive Queen Throne` plus default-On Hive building mod integration, and an optional vendor blueprint roll).
+- Adds `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen`, and `Fog Prince` starts alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` research with `Hive Commune Hut` & `Hive Queen Throne`, Hive building mod integration, and optional blueprint roll).
 - Built-in, load-order-independent compatibility for **26 Hiver Workshop mods & companion patches** (external Hive lineages, `Hives Expanded`, `UWE`, `Ultimate Hive Mod`, `QueenRetexture.mod`, equipment, animation/compatibility packs, race unlockers, and Hive building mods) with collapsible per-Hive toggles and automatic mid-save recovery ([Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
-- Grants per-Hive raw foods diets (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, modded fish/raw foods) and live bidirectional acid immunity, with racial dialogue recognition, automatic non-Queen Hiver shirt & `Hiver Shell` headgear support (preserving vanilla/mod-author exclusions), and live per-Hive **Western Hivers trade with this Hive** toggles (including Western robotics shopkeepers).
+- Live midgame per-Hive raw foods (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, modded raw foods; Off restores FCS defaults) and acid immunity via `ModifierTable`, racial dialogue recognition, non-Queen Hiver shirt & registered Hiver headgear support, and live per-Hive **Western Hivers trade with this Hive** toggles.
 - Standardized live per-Hive gameplay toggles (**Deadhive** defaults to **Attacked on sight = On** and **Feeding = On**; others **Off**) and **Hive Factions** toggles (**NPC Hive recognition** and **guarded same-Hive NPC recruitment** default to **On**): predatory feeding on corpses and incapacitated/restrained victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay sliders and rain/water wash-off, efficiency/speed sliders, stealth/crime rules), and per-character attack-on-sight.
 - Full localization across all 9 non-English Kenshi languages (settings, menus, notices, races, starts, and research).
 
 ## Requirements
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.25.0`, API v4; for older Meitou Client compatibility versions, see GitHub Releases)
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.27.0`, API v4; for older Meitou Client compatibility versions, see GitHub Releases)
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent; falls back to Western Queen visuals if absent).
 
 ### Optional Compatibility Layers

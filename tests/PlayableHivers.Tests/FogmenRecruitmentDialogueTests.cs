@@ -536,7 +536,7 @@ public sealed class FogmenRecruitmentDialogueTests
             var walkability = new FlatWalkability();
             _paths = new PathService(walkability, synchronous: true);
             _movement = new MovementSystem(_paths);
-            Dialogue = new DialogueSystem(Data) { Extensions = extensions };
+            Dialogue = new DialogueSystem(Data, new DialogueSettings { AmbientEvents = true }) { Extensions = extensions };
 
             FogmenTalkRuntime.Bind(Bridge);
             FogmenTalkRuntime.BindRelations(Data.Relations);
@@ -785,6 +785,7 @@ public sealed class FogmenRecruitmentDialogueTests
 
             var uweSeeEnemyDialogue = new FcsRecord { StringId = "5054693-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.Dialogue, Name = "Fogman sees enemy player" };
             uweSeeEnemyDialogue.Bools["for enemies"] = true;
+            uweSeeEnemyDialogue.Bools["monologue"] = true;
             uweSeeEnemyDialogue.Floats["chance permanent"] = 100;
             uweSeeEnemyDialogue.Floats["chance temporary"] = 100;
             uweSeeEnemyDialogue.References["lines"] = [new FcsReference("5054694-Universal Wasteland Expansion.mod", 0, 0, 0)];
@@ -806,6 +807,7 @@ public sealed class FogmenRecruitmentDialogueTests
 
             var westernGreetDlg = new FcsRecord { StringId = "test-western-greet-dlg", RecordType = FcsRecordType.Dialogue, Name = "Western greet" };
             westernGreetDlg.Bools["for enemies"] = false;
+            westernGreetDlg.Bools["monologue"] = true;
             westernGreetDlg.Floats["chance permanent"] = 100;
             westernGreetDlg.Floats["chance temporary"] = 100;
             westernGreetDlg.References["lines"] = [new FcsReference("test-western-greet-line", 0, 0, 0)];

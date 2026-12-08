@@ -35,7 +35,7 @@ namespace PlayableHivers.Tests;
 public sealed class HarmonyAndPackageAuditTests
 {
     [Fact]
-    public void AllTwentyFourHarmonyTargetsAndSevenReflectionAccessorsResolveCleanly()
+    public void AllTwentyThreeHarmonyTargetsAndSevenReflectionAccessorsResolveCleanly()
     {
         (string Name, MethodInfo? Method)[] targets =
         [
@@ -44,7 +44,6 @@ public sealed class HarmonyAndPackageAuditTests
             ("NewGameStart.LoadAll", HiveStartsFilterPatch.TargetMethod()),
             ("FrontendScreens.BindNewGame", FrontendScreensRefreshStartsPatch.TargetMethod()),
             ("CharacterEditorPanel.BindEditor", CharacterEditorCreationNamePatch.TargetMethod()),
-            ("RaceData.ImmuneTo", FogmenAcidImmunityPatch.TargetMethod()),
             ("LookCensus.Begin", FogmenCensusBeginPatch.TargetMethod()),
             ("LookCensus.Add", FogmenCensusAddPatch.TargetMethod()),
             ("LookCensus.HasEnemy", FogmenCensusHasEnemyPatch.TargetMethod()),
@@ -59,13 +58,13 @@ public sealed class HarmonyAndPackageAuditTests
             ("TradeSystem.Parties", FogmenTradePartiesPatch.TargetMethod()),
             ("PointerView.Hostile", FogmenPointerHostilePatch.TargetMethod()),
             ("PointerView.StandingHostile", FogmenPointerStandingHostilePatch.TargetMethod()),
-            ("GameHost.Drawn", FogmenFeedBloodDrawnPatch.TargetMethod()),
-            ("GameHost.Drawn (editor pose)", BirthEditorDrawnPatch.TargetMethod()),
+            ("CharacterFeed.Drawn", FogmenFeedBloodDrawnPatch.TargetMethod()),
+            ("CharacterFeed.Drawn (editor pose)", BirthEditorDrawnPatch.TargetMethod()),
             ("CharacterRenderer.WriteMaterials", FogmenFeedBloodMaterialsPatch.TargetMethod()),
             ("SavedCharacters.Read", SavedHiverRecoveryPatch.TargetMethod()),
         ];
 
-        Assert.Equal(24, targets.Length);
+        Assert.Equal(23, targets.Length);
         var declaredPatchTypes = typeof(PlayableHiversMod).Assembly
             .GetTypes()
             .Where(t => t.GetCustomAttributes(typeof(HarmonyLib.HarmonyPatch), inherit: false).Length > 0)

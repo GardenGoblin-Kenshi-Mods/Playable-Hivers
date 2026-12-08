@@ -9,7 +9,7 @@ namespace PlayableHivers.Compatibility;
 /// Workshop <c>2142406806</c>). Propagates UWE's race-specific Hiver mechanics onto Playable Hivers'
 /// vanilla-derived Hivers (<c>33</c>–<c>41</c>) and exposes clean opt-out toggles on UWE-cloned Hivers
 /// (<c>68</c>–<c>70</c>, <c>120</c>–<c>124</c>, <c>220</c>–<c>224</c>), plus an explicit opt-in
-/// (<see cref="HiveSettings.ExtendUweMechanicsToExternalHives"/>, default <c>false</c>) to extend UWE's
+/// (<see cref="HiveSettings.ExtendUweMechanicsToExternalHives"/>, default <c>true</c>) to extend UWE's
 /// universal combat/animation/AI mechanics to other external playable Hive mods.
 /// Never mutates external NPC records.
 /// </summary>
@@ -92,7 +92,7 @@ static class UniversalWastelandExpansionCompat
         bool useAttackSlots = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUwePraetorianAttackSlots), defaultValue: true);
         bool useCosmeticsAndAi = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweHiverCosmeticsAndAi), defaultValue: true);
         bool useTradeAndFactionHooks = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweTradeAndFactionHooks), defaultValue: true);
-        bool extendToExternal = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.ExtendUweMechanicsToExternalHives), defaultValue: false);
+        bool extendToExternal = session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.ExtendUweMechanicsToExternalHives), defaultValue: true);
 
         // Register The Southern Hive Exile start when present for Hive start tracking.
         if (useTradeAndFactionHooks && session.Data.Find(UweSouthernExileStartId) is { Type: FcsRecordType.NewGameStartoff })
@@ -148,7 +148,7 @@ static class UniversalWastelandExpansionCompat
             }
         }
 
-        // 2. Fish & Human Teeth raw-food diet is handled natively by per-Hive ConsumeRawFoods (CompatRaceMechanics.ApplyRawFoodsDiet).
+        // 2. Fish & Human Teeth raw-food diet is handled live per player character by HiverModifierSystem.
 
         // 3. Soldier & Deadhive Gas immunity (vanilla Hivers already carry UWE's direct edits;
         //    propagate onto explicit Deadhive Queen and Hives Expanded Deadhive Praetorian when On so
@@ -400,6 +400,36 @@ static class UniversalWastelandExpansionCompat
                     touched++;
                 if (CompatRaceMechanics.RestoreBodyMasksFromBase(session, raceId))
                     touched++;
+            }
+
+            // Also strip UWE heads and body masks forwarded from 57335-Newwworld.mod onto 33/37/41.
+            var baseVanillaQueen = session.BaseGameData?.Find(HiverRaceRegistry.VanillaHiveQueenId);
+            foreach (string queenId in new[]
+            {
+                HiverRaceRegistry.WesternQueenId,
+                HiverRaceRegistry.SouthernQueenId,
+                HiverRaceRegistry.DeadhiveQueenId,
+            })
+            {
+                if (!session.HasRace(queenId))
+                    continue;
+
+                if (CompatRaceMechanics.RemoveHeadsDefinedByMod(session, queenId, ModFileName))
+                    touched++;
+
+                foreach (string maskField in new[] { "body mask male", "body mask female" })
+                {
+                    string currentMask = session.PendingEdits.TryGetValue(queenId, out var pending)
+                        && pending.Filenames.TryGetValue(maskField, out string? pendingMask)
+                            ? pendingMask ?? ""
+                            : session.Data.Find(queenId)?.GetPath(maskField) ?? "";
+                    if (currentMask.Contains(UweBodyMaskFileName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string baseMask = baseVanillaQueen?.GetPath(maskField) ?? "";
+                        session.GetOrEdit(queenId).Filenames[maskField] = baseMask;
+                        touched++;
+                    }
+                }
             }
 
             if (HivesExpanded.IsPresent(session.Data))

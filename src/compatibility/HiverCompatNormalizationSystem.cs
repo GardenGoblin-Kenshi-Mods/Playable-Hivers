@@ -121,6 +121,7 @@ public sealed class HiverCompatNormalizationSystem(
         }
 
         SeedKnownPlayerCharacters(world);
+        world.SystemOf<HiverModifierSystem>()?.SyncAllPlayerCharacters(world);
     }
 
     /// <summary>
@@ -150,6 +151,11 @@ public sealed class HiverCompatNormalizationSystem(
     /// </summary>
     public void SlowWorld(World world)
     {
+        // Drain any background-streamed PopulationRoaming migration/recovery counters accumulated mid-campaign
+        // so they never leak into a later unrelated save's Ready() toast.
+        _ = SavedHiverRecoveryRuntime.ConsumePendingMigratedCount();
+        _ = SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount();
+
         NormalizeNewPlayerMembers(world);
 
         if (_pendingStarterHiveResearch && !world.Player.InCreation)
@@ -186,7 +192,7 @@ public sealed class HiverCompatNormalizationSystem(
             bool isPlayerMember = cold is not null
                 && (cold.IsPlayer || (playerFaction >= 0 && cold.Faction == playerFaction));
             if (isPlayerMember)
-                _knownPlayerCharacters.Add(characters.IdOf(slot));
+                _knownPlayerCharacters.Add(new CharacterId(slot, characters.Next[slot].Generation));
         }
     }
 
@@ -224,16 +230,21 @@ public sealed class HiverCompatNormalizationSystem(
         if (_newRecruitsBuffer.Count > 1)
             _newRecruitsBuffer.Sort(static (left, right) => left.Slot.CompareTo(right.Slot));
 
+        bool anySwapped = false;
         foreach (var (slot, memberId) in _newRecruitsBuffer)
         {
             if (!_knownPlayerCharacters.Add(memberId))
                 continue;
 
-            HiverRaceSwap.TrySwapPlayerCharacter(world, populationData, slot, _log);
+            if (HiverRaceSwap.TrySwapPlayerCharacter(world, populationData, slot, _log))
+                anySwapped = true;
             FogmenTalkRuntime.InvalidateRecruitSenseTags(world, slot);
         }
 
         _newRecruitsBuffer.Clear();
+
+        if (anySwapped)
+            world.SystemOf<HiverModifierSystem>()?.SyncAllPlayerCharacters(world);
     }
 
     /// <summary>

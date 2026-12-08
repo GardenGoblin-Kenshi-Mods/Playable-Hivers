@@ -356,7 +356,7 @@ static class ExternalHiveCompat
             NormalizeExternalQueen(session, edit, source);
 
         // Non-destructive Acid immunity append (preserves DustStorm, Burning, Gas, etc.).
-        // Raw foods diet is reconciled authoritatively per Hive in CompatRaceMechanics.ApplyRawFoodsDiet.
+        // Raw foods diet is reconciled live per player character in HiverModifierSystem via ModifierTable.
         CompatRaceMechanics.AppendWeatherImmunity(session, sourceRaceId, WeatherAffecting.Acid);
 
         if (session.Data.Find(spawnCharId) is null)
