@@ -95,17 +95,17 @@ internal static class PlayableHiversModBuilder
             NextId = 82,
         };
         mod.Records.Add(Character(10, "Hive Soldier Drone", BaseHiveSoldier));
-        mod.Records.Add(Character(11, "Hive Prince", BaseHivePrince));
+        mod.Records.Add(Character(11, "Hive Prince", BaseHivePrince, isPrince: true));
         mod.Records.Add(Character(12, "Worker Drone", BaseHiveWorker));
         mod.Records.Add(StartQueen());
         mod.Records.Add(QueenCharacter(16, "Southern Hive Queen", Id(SouthernQueen)));
         mod.Records.Add(QueenCharacter(17, "Deadhive Queen", Id(DeadhiveQueen)));
         mod.Records.Add(Character(18, "Southern Hive Worker Drone", BaseSouthernWorker));
         mod.Records.Add(Character(19, "Southern Hive Soldier Drone", BaseSouthernSoldier));
-        mod.Records.Add(Character(20, "Southern Hive Prince", BaseSouthernPrince));
-        mod.Records.Add(Character(22, "Deadhive Worker", BaseDeadhiveWorker));
-        mod.Records.Add(Character(23, "Deadhive Soldier", BaseDeadhiveSoldier));
-        mod.Records.Add(Character(24, "Deadhive Prince", BaseDeadhivePrince));
+        mod.Records.Add(Character(20, "Southern Hive Prince", BaseSouthernPrince, isPrince: true));
+        mod.Records.Add(Character(22, "Deadhive Worker", BaseDeadhiveWorker, isDeadhive: true));
+        mod.Records.Add(Character(23, "Deadhive Soldier", BaseDeadhiveSoldier, isDeadhive: true));
+        mod.Records.Add(Character(24, "Deadhive Prince", BaseDeadhivePrince, isPrince: true, isDeadhive: true));
         // Complete explicit Queen RACE records (full vanilla 57335-Newwworld.mod + rebirth.mod data set with
         // Playable Hivers' organic/speed/acid/diet overrides so FCS inspectors see complete, valid definitions).
         mod.Records.Add(CompleteQueenRace(WesternQueen, "Hive Queen"));
@@ -322,7 +322,7 @@ internal static class PlayableHiversModBuilder
         return record;
     }
 
-    static FcsRecord Character(int id, string name, string race)
+    static FcsRecord Character(int id, string name, string race, bool isPrince = false, bool isDeadhive = false)
     {
         var record = Record(FcsRecordType.Character, id, name);
         record.Bools.Add("assigns bounties", false);
@@ -335,8 +335,8 @@ internal static class PlayableHiversModBuilder
         record.Floats.Add("faction importance", 0.05f);
         record.Floats.Add("money item prob", 0);
         record.Ints.Add("NPC class", 4);
-        References(record, "dialogue package", "18104-Dialogue.mod");
-        References(record, "personality", "48770-Dialogue.mod");
+        References(record, "dialogue package", isDeadhive ? "42043-rebirth.mod" : "18104-Dialogue.mod");
+        References(record, "personality", isPrince ? "17196-Dialogue.mod" : "48770-Dialogue.mod");
         References(record, "race", race, 100);
         return record;
     }
@@ -473,7 +473,7 @@ internal static class PlayableHiversModBuilder
 
     static FcsRecord DeadhiveSoldierStartCharacter()
     {
-        var record = Character(DeadhiveStartSoldier, "Deadhive Soldier", BaseDeadhiveSoldier);
+        var record = Character(DeadhiveStartSoldier, "Deadhive Soldier", BaseDeadhiveSoldier, isDeadhive: true);
         record.Ints.Add("stats randomise", 1);
         record.References.Add("stats", [new FcsReference(Id(DeadhiveStartSoldierStats), 0, 100, 0)]);
         return record;

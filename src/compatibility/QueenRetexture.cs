@@ -105,16 +105,25 @@ static class QueenRetexture
 
             if (useStats)
             {
-                if (theirs.Floats.TryGetValue("hunger rate", out float hunger) && hunger > 0f)
-                    edit.Floats["hunger rate"] = hunger;
-                if (theirs.Floats.TryGetValue("bleed rate", out float bleed) && bleed > 0f)
-                    edit.Floats["bleed rate"] = bleed;
-                if (theirs.Floats.TryGetValue("max blood", out float maxBlood) && maxBlood > 0f)
-                    edit.Floats["max blood"] = maxBlood;
-                if (theirs.Ints.TryGetValue("speed min skill", out int minSpeed) && minSpeed > 0)
-                    edit.Ints["speed min skill"] = Math.Max(minSpeed, 60);
-                if (theirs.Ints.TryGetValue("speed max skill", out int maxSpeed) && maxSpeed > 0)
-                    edit.Ints["speed max skill"] = Math.Max(maxSpeed, 90);
+                bool uhmRebalanceActive = UltimateHiveModCompat.IsPresent(session.Data)
+                    && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUhmHiveRebalance), defaultValue: true);
+
+                // When UHM's Hive & Queen stat rebalance is active, keep uniform UHM Queen stats across 33/37/41
+                // instead of creating hybrid Queen stats, while still inheriting QueenRetexture's lineage blood colour and severed limbs.
+                if (!uhmRebalanceActive)
+                {
+                    if (theirs.Floats.TryGetValue("hunger rate", out float hunger) && hunger > 0f)
+                        edit.Floats["hunger rate"] = hunger;
+                    if (theirs.Floats.TryGetValue("bleed rate", out float bleed) && bleed > 0f)
+                        edit.Floats["bleed rate"] = bleed;
+                    if (theirs.Floats.TryGetValue("max blood", out float maxBlood) && maxBlood > 0f)
+                        edit.Floats["max blood"] = maxBlood;
+                    if (theirs.Ints.TryGetValue("speed min skill", out int minSpeed) && minSpeed > 0)
+                        edit.Ints["speed min skill"] = Math.Max(minSpeed, 60);
+                    if (theirs.Ints.TryGetValue("speed max skill", out int maxSpeed) && maxSpeed > 0)
+                        edit.Ints["speed max skill"] = Math.Max(maxSpeed, 90);
+                }
+
                 if (theirs.Ints.TryGetValue("blood colour", out int bloodColour) && bloodColour != 0)
                     edit.Ints["blood colour"] = bloodColour;
 

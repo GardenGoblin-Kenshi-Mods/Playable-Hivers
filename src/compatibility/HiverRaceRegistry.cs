@@ -301,7 +301,11 @@ public static class HiverRaceRegistry
         }
 
         BindTemplate(HiveLineageRegistry.VanillaHiveWorkerId, HiveCaste.Worker);
-        BindTemplate(HiveLineageRegistry.VanillaHiveSoldierId, HiveCaste.Soldier);
+        var soldierAndPraetorianTargets = session.Lineages.GetAllPlayableSoldierAndPraetorianIds()
+            .Where(id => !string.Equals(id, HiveLineageRegistry.VanillaHiveSoldierId, StringComparison.Ordinal) && session.HasRace(id))
+            .ToList();
+        if (soldierAndPraetorianTargets.Count > 0)
+            map[HiveLineageRegistry.VanillaHiveSoldierId] = soldierAndPraetorianTargets;
         BindTemplate(HiveLineageRegistry.VanillaHivePrinceId, HiveCaste.Prince);
         BindTemplate(VanillaHiveQueenId, HiveCaste.Queen);
         BindTemplate(HivesExpandedWesternPraetorianId, HiveCaste.Praetorian);

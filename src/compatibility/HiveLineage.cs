@@ -81,6 +81,7 @@ public sealed class HiveLineageData
     readonly HashSet<HiveId> _hivesWithQueen = [];
     readonly HashSet<HiveId> _hivesWithPraetorian = [];
     readonly HashSet<string> _hiveStartIds = new(StringComparer.Ordinal);
+    readonly HashSet<string> _queenLedStartIds = new(StringComparer.Ordinal);
     readonly List<string> _incompatibleWarnings = [];
 
     public HiveLineageData()
@@ -143,6 +144,9 @@ public sealed class HiveLineageData
         _hiveStartIds.Add(HiveLineageRegistry.VanillaHiveExileStartId);
         _hiveStartIds.Add(AllHiversTestStart.StartId);
 
+        _queenLedStartIds.Add(HiveCreationAndStartsRuntime.ExiledQueenStartId);
+        _queenLedStartIds.Add(HiveCreationAndStartsRuntime.DeadhiveQueenStartId);
+
         _queenProfiles[HiveId.Western] = QueenProfile.WesternDefault;
         _queenProfiles[HiveId.Southern] = QueenProfile.SouthernDefault;
         _queenProfiles[HiveId.Deadhive] = QueenProfile.DeadhiveDefault;
@@ -154,6 +158,7 @@ public sealed class HiveLineageData
         _playableRaceToCaste[raceId] = caste;
     }
 
+    public bool HasAnimationCollectionPack { get; set; }
     public bool HasHiveBuildingsMod { get; set; }
     public bool HasHoserHiveBuildingsMod { get; set; }
     public bool HasJustAHiverMod { get; set; }
@@ -248,6 +253,22 @@ public sealed class HiveLineageData
             return false;
         lock (_sync)
             return _hiveStartIds.Contains(startId);
+    }
+
+    public void RegisterQueenLedStart(string startId)
+    {
+        if (string.IsNullOrEmpty(startId))
+            return;
+        lock (_sync)
+            _queenLedStartIds.Add(startId);
+    }
+
+    public bool IsQueenLedStart(string? startId)
+    {
+        if (string.IsNullOrEmpty(startId))
+            return false;
+        lock (_sync)
+            return _queenLedStartIds.Contains(startId);
     }
 
     public void SuppressRaceInCreation(string raceId)
@@ -363,14 +384,17 @@ public sealed class HiveLineageData
         }
     }
 
-    public void RegisterUnclonedHiveRace(HiveId hive, HiveCaste caste, string raceId)
+    public void RegisterUnclonedHiveRace(HiveId hive, HiveCaste caste, string raceId, bool includeInPlayableLists = false)
     {
         lock (_sync)
         {
             _playableRaceToHive[raceId] = hive;
             _playableRaceToCaste[raceId] = caste;
             _npcRaceToHive[raceId] = hive;
-            _unclonedThirdPartyRaceIds.Add(raceId);
+            if (includeInPlayableLists)
+                _unclonedThirdPartyRaceIds.Remove(raceId);
+            else
+                _unclonedThirdPartyRaceIds.Add(raceId);
         }
     }
 
@@ -633,7 +657,7 @@ public sealed class HiveLineageData
         }
     }
 
-    public IReadOnlyCollection<string> GetSourceRacesForMod(string modFile)
+    public IReadOnlyCollection<string> GetSourceRacesForMod(string modFile, HiveCaste? casteFilter = null)
     {
         lock (_sync)
         {
@@ -641,7 +665,9 @@ public sealed class HiveLineageData
             foreach (var (cloneId, cloneMod) in _cloneToSourceMod)
             {
                 if (string.Equals(cloneMod, modFile, StringComparison.Ordinal)
-                    && _cloneToSourceRace.TryGetValue(cloneId, out string? sourceId))
+                    && _cloneToSourceRace.TryGetValue(cloneId, out string? sourceId)
+                    && (casteFilter is null
+                        || (_playableRaceToCaste.TryGetValue(cloneId, out var caste) && caste == casteFilter.Value)))
                 {
                     result.Add(sourceId);
                 }
@@ -1056,7 +1082,7 @@ public static class HiveLineageRegistry
             Hive: HiveId.Visceral,
             DisplayName: "Visceral Hive",
             EnableSettingProperty: nameof(HiveSettings.EnableVisceralCompat),
-            PrimaryModFile: "Visceral_hive.mod",
+            PrimaryModFile: "Ashen_Hive.mod",
             PrimaryRaceGroupId: "28-Ashen_Hive.mod",
             AlternateRaceGroupIds: [],
             SourceWorkerId: "12-Ashen_Hive.mod",
@@ -1245,13 +1271,8 @@ public static class HiveLineageRegistry
                 return true;
 
             // Known non-Hive faction (e.g. United Cities, Bandits, Slavers, Tech Hunters):
-            // only fall back to race ID for factionless external Hive mods (e.g. Veil Hive).
-            if (active.TryGetNpcHive(raceId, out var raceHive) && !active.HasRegisteredFactions(raceHive))
-            {
-                hive = raceHive;
-                return true;
-            }
-
+            // never fall back to race ID when an NPC explicitly belongs to a non-Hive faction,
+            // even for factionless external Hive mods (e.g. standalone Primordial / Veil Hive).
             hive = default;
             return false;
         }

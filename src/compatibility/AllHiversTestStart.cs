@@ -28,7 +28,9 @@ static class AllHiversTestStart
 
     const string TheHubTownId = "200-gamedata.base";
     const string HiverDialoguePackageId = "18104-Dialogue.mod";
+    const string FogmanDialoguePackageId = "42043-rebirth.mod";
     const string HiverPersonalityId = "48770-Dialogue.mod";
+    const string RandomPersonalityId = "17196-Dialogue.mod";
     const string ModSuffix = "-PlayableHivers.mod";
 
     const int SquadIdBase = 241;
@@ -128,14 +130,15 @@ static class AllHiversTestStart
                     ch.Floats["faction importance"] = 0.05f;
                     ch.Floats["money item prob"] = 0f;
                     ch.Ints["NPC class"] = 4;
-                    ch.References["dialogue package"] = [new FcsReference(HiverDialoguePackageId, 0, 0, 0)];
-                    ch.References["personality"] = [new FcsReference(HiverPersonalityId, 0, 0, 0)];
+                    string dialoguePkg = hive is HiveId.Deadhive or HiveId.Ashen ? FogmanDialoguePackageId : HiverDialoguePackageId;
+                    string personality = caste == HiveCaste.Prince ? RandomPersonalityId : HiverPersonalityId;
+                    ch.References["dialogue package"] = [new FcsReference(dialoguePkg, 0, 0, 0)];
+                    ch.References["personality"] = [new FcsReference(personality, 0, 0, 0)];
                 }
 
                 if (fixedPraetorianBodyPath is not null
-                    && raceId is HiverRaceRegistry.WesternPraetorianId
-                        or HiverRaceRegistry.SouthernPraetorianId
-                        or HiverRaceRegistry.DeadhivePraetorianId)
+                    && caste == HiveCaste.Praetorian
+                    && PraetorianFixCompat.QualifiesForFixedBodyMorph(session.Data, raceId))
                 {
                     ch.Filenames["body"] = fixedPraetorianBodyPath;
                 }

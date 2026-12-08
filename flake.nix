@@ -51,6 +51,7 @@
             root = ./.;
             fileset = lib.fileset.unions [
               ./src
+              (lib.fileset.maybeMissing ./editor)
               (lib.fileset.maybeMissing ./locale)
               ./tools
               ./meitou.json
@@ -141,6 +142,9 @@ EOF
                   -- "$out_pkg/${packageName}.mod"
 
                 cp "$mod_root/meitou.json" "$out_pkg/meitou.json"
+                if [[ -d "$mod_root/editor" ]]; then
+                  cp -R "$mod_root/editor" "$out_pkg/editor"
+                fi
                 if [[ -d "$mod_root/locale" ]]; then
                   cp -R "$mod_root/locale" "$out_pkg/locale"
                 fi

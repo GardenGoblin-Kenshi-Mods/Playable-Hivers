@@ -148,7 +148,7 @@ public sealed class RealWorkshopModMatrixTests
 
                 var pearlWorker = db.Find("5007282-Pearl Hive.mod");
                 Assert.NotNull(pearlWorker);
-                Assert.True(RaceLimiter.Allows(db.Find(CompatTestHarness.HiveShirt1Id)!, pearlWorker));
+                Assert.True(RaceLimiter.Allows(db.Find(WorkshopParityAssertions.RealHiveShirtId)!, pearlWorker));
                 Assert.False(RaceLimiter.Allows(db.Find(WorkshopParityAssertions.RealHumanShirtId)!, pearlWorker));
 
                 var praeSpawn = db.Find(HivesExpanded.WesternPraetorianSpawnCharId);
@@ -499,11 +499,23 @@ public sealed class RealWorkshopModMatrixTests
                 Assert.True(RaceLimiter.Allows(exo, db.Find(HiverRaceRegistry.SouthernWorkerId)!));
                 Assert.True(RaceLimiter.Allows(exo, db.Find(HiverRaceRegistry.DeadhiveSoldierId)!));
 
-                var westQueen = db.Find(HiverRaceRegistry.WesternQueenId)!;
-                var queenArmourRefs = westQueen.GetReferences("natural armour").Select(r => r.TargetStringId).ToHashSet(StringComparer.Ordinal);
-                Assert.Contains(CompatRaceMechanics.HiverExoskeletonId, queenArmourRefs);
-                Assert.Contains(CompatRaceMechanics.HiverShellId, queenArmourRefs);
-                Assert.False(westQueen.GetBool("no shirts", false));
+                var hiveVest = db.Find(WorkshopParityAssertions.RealHiveShirtId)!;
+                foreach (string queenId in new[]
+                {
+                    HiverRaceRegistry.WesternQueenId,
+                    HiverRaceRegistry.SouthernQueenId,
+                    HiverRaceRegistry.DeadhiveQueenId,
+                })
+                {
+                    var queen = db.Find(queenId)!;
+                    var queenArmourRefs = queen.GetReferences("natural armour").Select(r => r.TargetStringId).ToHashSet(StringComparer.Ordinal);
+                    Assert.Contains(CompatRaceMechanics.HiverExoskeletonId, queenArmourRefs);
+                    Assert.Contains(CompatRaceMechanics.HiverShellId, queenArmourRefs);
+                    Assert.False(queen.GetBool("no shirts", true));
+                    Assert.True(RaceLimiter.Allows(exo, queen));
+                    Assert.True(RaceLimiter.Allows(hiveVest, queen));
+                }
+
                 break;
             }
 
@@ -631,6 +643,7 @@ public sealed class RealWorkshopModMatrixTests
                 // Visceral Apex Soldier Drone (13-Ashen_Hive.mod) preserves its authored extra attack slots = 3.
                 var apex = RaceData.From(db.Find("13-Ashen_Hive.mod")!, db);
                 Assert.Equal(3, apex.ExtraAttackSlots);
+                Assert.True(CompatRaceMechanics.HasQueenShirtUnlockMod(db, lineages));
                 break;
             }
 
@@ -657,6 +670,7 @@ public sealed class RealWorkshopModMatrixTests
                 Assert.Equal(
                     dialogueDb.RaceGroupOf(HiverRaceRegistry.DeadhiveWorkerId)?.Group,
                     dialogueDb.RaceGroupOf(HiverRaceRegistry.DeadhiveQueenId)?.Group);
+                Assert.True(CompatRaceMechanics.HasQueenShirtUnlockMod(db, lineages));
                 break;
             }
 
@@ -671,6 +685,7 @@ public sealed class RealWorkshopModMatrixTests
                 Assert.True(westQueen.ImmuneTo(WeatherAffecting.Gas));
                 Assert.True(westQueen.ImmuneTo(WeatherAffecting.Burning));
                 Assert.True(westQueen.ImmuneTo(WeatherAffecting.DustStorm));
+                Assert.True(CompatRaceMechanics.HasQueenShirtUnlockMod(db, lineages));
                 break;
             }
 

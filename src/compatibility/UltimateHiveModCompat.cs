@@ -66,9 +66,12 @@ static class UltimateHiveModCompat
         int touched = 0;
 
         var darkRaceIds = session.Lineages.GetPlayableRaceIdsForHive(HiveId.Dark);
-        var primordialRaceIds = session.Lineages.GetPlayableRaceIdsForHive(HiveId.Primordial)
+        var primordialWeatherRaceIds = session.Lineages.GetPlayableRaceIdsForHive(HiveId.Primordial);
+        var primordialRebalanceRaceIds = primordialWeatherRaceIds
             .Where(id => session.Lineages.TryGetPlayableCaste(id, out var caste) && caste != HiveCaste.Praetorian)
             .ToList();
+        string? darkQueenId = darkRaceIds.FirstOrDefault(id =>
+            session.Lineages.TryGetPlayableCaste(id, out var caste) && caste == HiveCaste.Queen);
         string? darkPraetorianId = darkRaceIds.FirstOrDefault(id =>
             session.Lineages.TryGetPlayableCaste(id, out var caste) && caste == HiveCaste.Praetorian);
 
@@ -115,7 +118,7 @@ static class UltimateHiveModCompat
                     touched++;
             }
 
-            foreach (string primId in primordialRaceIds)
+            foreach (string primId in primordialWeatherRaceIds)
             {
                 if (CompatRaceMechanics.AppendWeatherImmunity(session, primId, WeatherAffecting.Gas))
                     touched++;
@@ -165,7 +168,7 @@ static class UltimateHiveModCompat
                     touched++;
             }
 
-            foreach (string primId in primordialRaceIds)
+            foreach (string primId in primordialWeatherRaceIds)
             {
                 if (CompatRaceMechanics.RemoveWeatherImmunity(session, primId, WeatherAffecting.Gas))
                     touched++;
@@ -266,7 +269,19 @@ static class UltimateHiveModCompat
                 }
             }
 
-            // Restore source-mod baselines for UHM-mutated external races (Dark, Pearl, Primordial)
+            // Restore source-mod baselines for UHM-mutated external races (Dark Queen/Praetorian, Pearl, Primordial)
+            if (darkQueenId is not null && session.HasRace(darkQueenId))
+            {
+                var darkQueen = session.GetOrEdit(darkQueenId);
+                darkQueen.Floats["heal rate"] = 3.0f;
+                darkQueen.Floats["bleed rate"] = 0.15f;
+                darkQueen.Floats["combat move speed mult"] = 1.35f;
+                darkQueen.Floats["vision range mult"] = 1.0f;
+                darkQueen.Ints["speed min skill"] = 80;
+                darkQueen.Ints["speed max skill"] = 135;
+                touched++;
+            }
+
             if (darkPraetorianId is not null && session.HasRace(darkPraetorianId))
             {
                 var darkPrae = session.GetOrEdit(darkPraetorianId);
@@ -287,7 +302,7 @@ static class UltimateHiveModCompat
                     RestorePearlBaseline(session, pearlId, healRate: 5.0f, hungerRate: 0.6f, ref touched);
             }
 
-            foreach (string primId in primordialRaceIds)
+            foreach (string primId in primordialRebalanceRaceIds)
             {
                 if (!session.Lineages.TryGetPlayableCaste(primId, out var caste))
                     continue;
@@ -296,7 +311,7 @@ static class UltimateHiveModCompat
             }
         }
 
-        // 3. Shared Queen natural armour (Queen shirt-slot mirroring from 57335 is handled unconditionally by HiverRaceData)
+        // 3. Shared Queen natural armour (standardized Queen shirt-slot unlocking runs in CompatRaceMechanics.ReconcileHiverEquipmentSlots)
         touched += CompatRaceMechanics.ApplyQueenNaturalArmourIfEnabled(session);
 
         session.Log(FormattableString.Invariant(

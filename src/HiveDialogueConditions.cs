@@ -31,6 +31,14 @@ public static class HiveDialogueConditions
     /// </summary>
     public const int FogmanSpeakerRecruitmentCode = 400001;
 
+    /// <summary>
+    /// Garden Goblin dialogue condition code (<c>400002</c>): true when the dialogue target (<see cref="DialogueCheck.Subject"/>)
+    /// is specifically a playable Hive Queen (<see cref="QueenProfile.IsQueen(GameDatabase?, GameRecord?)"/>). Used to restrict Queen-only
+    /// greetings (such as <c>QueenRetexture.mod</c>'s <c>"QUEENIE!"</c> line) so they never fire on non-Queen castes
+    /// sharing the same <c>RACE_GROUP</c>.
+    /// </summary>
+    public const int TargetIsHiveQueenCode = 400002;
+
     const string GenericHiveRecruitDialogueId = "79-PlayableHivers.mod";
     const string DeadhiveRecruitDialogueId = "61-PlayableHivers.mod";
 
@@ -63,6 +71,11 @@ public static class HiveDialogueConditions
         {
             isRejected = !bridge.LiveWesternHiversTradeWithHive(hive);
         }
+        else if (check.World is not null)
+        {
+            // Live world with a non-Hive subject (and no nearby Hiver squadmate): Western Hivers do not reject non-Hivers as Hiveless.
+            isRejected = false;
+        }
         else
         {
             // Fallback for headless unit tests invoking condition without a World/Subject:
@@ -71,6 +84,23 @@ public static class HiveDialogueConditions
         }
 
         return check.Matches(isRejected);
+    }
+
+    /// <summary>Evaluates <see cref="TargetIsHiveQueenCode"/> against whether <see cref="DialogueCheck.Subject"/> is a Hive Queen.</summary>
+    public static bool EvaluateTargetIsHiveQueen(GameDatabase? database, DialogueCheck check)
+    {
+        bool isQueen = false;
+        if (check.World is { } world
+            && world.Characters.TryResolveNext(check.Subject, out int subjectSlot)
+            && world.Characters.Cold(subjectSlot) is { } subjectCold
+            && subjectCold.Race is { } race)
+        {
+            isQueen = database is not null
+                ? QueenProfile.IsQueen(database, database.Find(race.StringId))
+                : QueenProfile.IsQueen(race);
+        }
+
+        return check.Matches(isQueen);
     }
 
     static bool TryResolveRelevantHive(SettingsBridge bridge, DialogueCheck check, out HiveId hive)

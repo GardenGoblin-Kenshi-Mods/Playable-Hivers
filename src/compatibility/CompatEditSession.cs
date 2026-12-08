@@ -158,14 +158,14 @@ internal sealed class CompatEditSession
     public static string ResolveRealSourceModFile(GameRecord record, string fallbackModFile) =>
         AnimationCollectionPackCompat.ResolveRealSourceModFile(record, fallbackModFile);
 
-    /// <summary>Returns whether a <see cref="FcsRecordType.Race"/> with <paramref name="raceId"/> exists or was added in this pass.</summary>
+    /// <summary>Returns whether a real (non-phantom-stub) <see cref="FcsRecordType.Race"/> with <paramref name="raceId"/> exists or was added in this pass.</summary>
     public bool HasRace(string raceId) =>
-        Data.Find(raceId) is { Type: FcsRecordType.Race }
+        (Data.Find(raceId) is { Type: FcsRecordType.Race } race && IsRealRecord(race))
         || (_addedRecords.TryGetValue(raceId, out var added) && added.RecordType == FcsRecordType.Race);
 
-    /// <summary>Returns whether a <see cref="FcsRecordType.Character"/> with <paramref name="charId"/> exists or was added in this pass.</summary>
+    /// <summary>Returns whether a real (non-phantom-stub) <see cref="FcsRecordType.Character"/> with <paramref name="charId"/> exists or was added in this pass.</summary>
     public bool HasCharacter(string charId) =>
-        Data.Find(charId) is { Type: FcsRecordType.Character }
+        (Data.Find(charId) is { Type: FcsRecordType.Character } character && IsRealRecord(character))
         || (_addedRecords.TryGetValue(charId, out var added) && added.RecordType == FcsRecordType.Character);
 
     /// <summary>Returns the existing pending added or edited record for <paramref name="stringId"/>, or queues a new edit.</summary>

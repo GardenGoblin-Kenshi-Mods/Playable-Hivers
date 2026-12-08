@@ -93,9 +93,9 @@ public sealed class CreationScreenRaceNameStandardizationTests
         Assert.Equal("Ashen HIve", offBindings.Text["RaceText"]);
         Assert.Equal("Ashen Hive Worker", offBindings.Text["SubRaceText"]);
 
-        // 4. Underlying FCS records remain untouched!
+        // 4. Underlying non-typo FCS records remain untouched (while upstream "Ashen HIve" typo is normalized to "Ashen Hive")!
         Assert.Equal("Fog Praetorian", db.Find(HiverRaceRegistry.DeadhivePraetorianId)!.Name);
-        Assert.Equal("Ashen HIve", db.Find("13-Ashen_HIve.mod")!.Name);
+        Assert.Equal("Ashen Hive", db.Find("13-Ashen_HIve.mod")!.Name);
     }
 
     [Fact]

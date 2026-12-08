@@ -5,10 +5,12 @@ namespace PlayableHivers.Compatibility;
 
 /// <summary>
 /// Compatibility adapter for <c>Just a Hiver Mod</c> (<c>Just a Hiver Mod.mod</c>, Workshop <c>1394434292</c>,
-/// also a dependency of <c>Ultimate Hive Mod</c>). Mirrors <c>57335-Newwworld.mod</c>'s shirt-slot unlock onto
-/// Playable Hivers' explicit Queen records (<c>33</c>, <c>37</c>, <c>41</c>) and propagates Hive Queen
+/// also a dependency of <c>Ultimate Hive Mod</c>). Marks JHM available and propagates Hive Queen
 /// <c>natural armour</c> (<c>Hiver Exoskeleton</c> &amp; <c>Hiver Shell</c>) via
-/// <see cref="HiveSettings.ApplyHiverQueenNaturalArmour"/>.
+/// <see cref="HiveSettings.ApplyHiverQueenNaturalArmour"/>; standardized Queen shirt-slot and Hiver-shirt
+/// unlocking across all built-in and external Queens is reconciled automatically in
+/// <see cref="CompatRaceMechanics.ReconcileHiverEquipmentSlots"/> and
+/// <see cref="CompatRaceMechanics.ReconcileHiverHeadAndShirtRules"/>.
 /// </summary>
 static class JustAHiverModCompat
 {
@@ -23,8 +25,7 @@ static class JustAHiverModCompat
                 && southSoldier.ModifiedBy.Any(m => string.Equals(m, ModFileName, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
-    /// Data-phase: mirrors <c>Just a Hiver Mod.mod</c>'s Queen shirt-slot unlock from <c>57335-Newwworld.mod</c>
-    /// onto Playable Hivers' 3 explicit Queens and propagates Hive Queen <c>natural armour</c>
+    /// Data-phase: marks <c>Just a Hiver Mod</c> available and propagates Hive Queen <c>natural armour</c>
     /// (<c>Hiver Exoskeleton</c> &amp; <c>Hiver Shell</c>) when <see cref="HiveSettings.ApplyHiverQueenNaturalArmour"/>
     /// is On (default).
     /// </summary>

@@ -67,6 +67,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         session.TryRunPass("UltimateHiveModCompat", () => UltimateHiveModCompat.EditData(session));
         session.TryRunPass("UhmPraetorianHealthCompat", () => UhmPraetorianHealthCompat.EditData(session, useUhmPraetorianHealth));
         session.TryRunPass("HiverEquipmentSlots", () => CompatRaceMechanics.ReconcileHiverEquipmentSlots(session));
+        session.TryRunPass("HiverPhysiologyAndAi", () => CompatRaceMechanics.ReconcileHiverPhysiologyAndAi(session));
         session.TryRunPass("RawFoodsDiet", () => CompatRaceMechanics.ApplyRawFoodsDiet(
             session,
             legacyGlobalOverride: allowRawMeatDietOverride == false ? false : null));
@@ -142,6 +143,9 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         context.AddDialogueCondition(
             HiveDialogueConditions.FogmanSpeakerRecruitmentCode,
             check => HiveDialogueConditions.EvaluateFogmanSpeakerRecruitment(bridge, context.Data, check));
+        context.AddDialogueCondition(
+            HiveDialogueConditions.TargetIsHiveQueenCode,
+            check => HiveDialogueConditions.EvaluateTargetIsHiveQueen(context.Data, check));
 
         // Meitou v0.24.4+ translates registered job names through the owning mod's .po catalog natively.
         context.AddJobType(FogmenFeedTypes.FeedTaskType, FogmenFeedTypes.TaskBarCaption);

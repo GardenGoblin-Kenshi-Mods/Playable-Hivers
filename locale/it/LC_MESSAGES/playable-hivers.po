@@ -127,6 +127,15 @@ msgstr "Dissolvenza schizzi di sangue"
 msgid "Multiplier for how quickly feeding bloodspatter dries, fades, and washes off in rain or water (0.25–5.0×, default 1.0×). Lower values make spatter linger longer; higher values clear it faster. Applies live midgame."
 msgstr "Moltiplicatore della velocità con cui gli schizzi di sangue si asciugano, svaniscono e si lavano via sotto la pioggia o in acqua (0,25–5,0×, predefinito 1,0×). Valori più bassi li fanno durare più a lungo; valori più alti li rimuovono prima. Si applica subito."
 
+msgid "Compatibility — Animation Collection Pack"
+msgstr "Compatibilità — Animation Collection Pack"
+
+msgid "Apply ACP Hiver armor overrides"
+msgstr "Applica modifiche armature Hiver di ACP"
+
+msgid "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) and restores Queen access to Karuta/Kusari Zukin to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing."
+msgstr "Opzione facoltativa di compatibilità armature per Animation - Collection Pack.mod (ACP) (disattivata per impostazione predefinita): quando disattivata, Playable Hivers annulla le aggiunte di Regine/Principi di ACP su armature a piastre ed elmi di Hives Expanded, Pearl Hive e UHM (inclusa Northern Hive Berserker Plate Armor) e ripristina l'accesso delle Regine a Karuta/Kusari Zukin in linea con il gioco base e le mod originali. Quando attivata, mantiene le modifiche alle armature Hiver di ACP e le estende in modo coerente a tutte le Regine attive. Richiede il riavvio del gioco dopo la modifica."
+
 msgid "Compatibility — Queen Retexture"
 msgstr "Compatibilità — Queen Retexture"
 
@@ -586,8 +595,8 @@ msgstr "Funzione aggiuntiva di Just a Hiver Mod / Ultimate Hive Mod: quando atti
 msgid "Apply Praetorian fix body morph"
 msgstr "Applica morfologia corporea di Praetorian fix"
 
-msgid "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing."
-msgstr "Funzione aggiuntiva di Praetorian fix: quando attiva (predefinito), applica la morfologia robusta fixed_prae.bod2 di Praetorian fix.mod ai Pretoriani nati dalle Regine di Playable Hivers. Richiede il riavvio del gioco."
+msgid "Additive Praetorian fix feature: when On (default), replaces qualifying Praetorian races' editor limits with Playable Hivers' fixed_prae proportions (persisting across character creation, race selection, Randomise, Reset, and Plastic Surgeon) and applies fixed_prae.bod2 to Queen-born Praetorians. When Off, keeps original Hives Expanded Praetorian proportions. Requires a game restart after changing."
+msgstr "Funzione aggiuntiva di Praetorian fix: quando attiva (predefinito), sostituisce i limiti dell'editor delle razze Pretoriane compatibili con le proporzioni fixed_prae di Playable Hivers (mantenendole in creazione personaggio, selezione razza, Casuale, Ripristina e Chirurgo plastico) e applica fixed_prae.bod2 ai Pretoriani nati dalle Regine. Quando disattivata, mantiene le proporzioni originali di Hives Expanded. Richiede il riavvio del gioco dopo la modifica."
 
 msgid "Apply UHM per-Hive weather immunities"
 msgstr "Applica immunità meteo per Alveare di UHM"

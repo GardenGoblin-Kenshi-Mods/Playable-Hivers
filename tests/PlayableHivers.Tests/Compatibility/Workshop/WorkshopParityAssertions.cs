@@ -18,6 +18,8 @@ namespace PlayableHivers.Tests.Compatibility.Workshop;
 /// </summary>
 internal static class WorkshopParityAssertions
 {
+    public const string RealHiveShirtId = "1534050-Newwworld.mod";
+    public const string RealHiveChainShirtId = "1534053-Newwworld Plus.mod";
     public const string RealHumanShirtId = "2214-gamedata.base";
     public const string RealHumanHelmetId = "2198-gamedata.base";
 
@@ -104,13 +106,17 @@ internal static class WorkshopParityAssertions
         var buildingIds = hiveTech.GetReferences("enable buildings").Select(r => r.TargetStringId).ToList();
         Assert.Equal(buildingIds.Count, buildingIds.Distinct(StringComparer.Ordinal).Count());
 
-        var hiveShirt = db.Find(CompatTestHarness.HiveShirt1Id);
+        var hiveShirt = db.Find(RealHiveShirtId);
         var humanShirt = db.Find(RealHumanShirtId);
-        Assert.NotNull(hiveShirt);
-        Assert.NotNull(humanShirt);
+        Assert.True(hiveShirt is { Type: FcsRecordType.Armour }, $"Expected real vanilla Hive Shirt ({RealHiveShirtId}) Armour record in {contextLabel}.");
+        Assert.True(humanShirt is { Type: FcsRecordType.Armour }, $"Expected real vanilla Human Shirt ({RealHumanShirtId}) Armour record in {contextLabel}.");
 
         var activeRaces = lineages.GetAllActivePlayableRaceIds();
         Assert.NotEmpty(activeRaces);
+
+        // Determine whether any active Queen shirt unlock mod or Hiver Shell is loaded (standardized via CompatRaceMechanics).
+        bool anyQueenShirtUnlock = CompatRaceMechanics.HasQueenShirtUnlockMod(db, lineages);
+        bool hasHiverShell = CompatRaceMechanics.HasHiverShellItem(db);
 
         // 3. Every active playable Hiver race decodes cleanly through RaceData.From and satisfies core invariants.
         foreach (string raceId in activeRaces)
@@ -130,18 +136,67 @@ internal static class WorkshopParityAssertions
                 Assert.Contains(CompatTestHarness.HumanTeethId, decoded.SpecialFood);
             }
 
-            // Equipment baseline: vanilla Hive Shirt allowed and vanilla Human Shirt excluded.
+            bool hasCaste = lineages.TryGetPlayableCaste(raceId, out var caste);
+            bool isQueen = hasCaste && caste == HiveCaste.Queen;
+            bool isSoldierOrPraetorian = hasCaste && caste is HiveCaste.Soldier or HiveCaste.Praetorian;
+
+            // Standardized head-slot invariant:
+            // - Soldiers & Praetorians: no hats = !hasHiverShell.
+            // - Workers, Princes, and Queens: no hats = false (matching vanilla & all other Queens).
+            bool expectedNoHats = isSoldierOrPraetorian && !hasHiverShell;
             Assert.True(
-                RaceLimiter.Allows(hiveShirt!, record),
-                $"Active playable race '{raceId}' should be allowed to wear vanilla Hive Shirt ({CompatTestHarness.HiveShirt1Id}) in {contextLabel}.");
+                decoded.NoHats == expectedNoHats,
+                $"Active playable race '{raceId}' ({caste}) expected NoHats={expectedNoHats} (hasHiverShell={hasHiverShell}) in {contextLabel}, got {decoded.NoHats}.");
+
+            // Standardized shirt-slot & vanilla Hive/Human shirt invariants:
+            // - All non-Queen Hivers have no shirts = false and can wear vanilla Leather Hive Vest.
+            // - All active Queens share standardized no shirts (!anyQueenShirtUnlock) and vanilla Hive Shirt parity.
+            // - Every active Hiver (including Queens) stays excluded from vanilla Human Shirt.
+            if (isQueen)
+            {
+                Assert.Equal(!anyQueenShirtUnlock, decoded.NoShirts);
+                if (anyQueenShirtUnlock)
+                {
+                    Assert.True(
+                        RaceLimiter.Allows(hiveShirt!, record),
+                        $"Active Queen '{raceId}' should be allowed to wear vanilla Leather Hive Vest ({RealHiveShirtId}) when Queen shirts are unlocked in {contextLabel}.");
+                }
+            }
+            else
+            {
+                Assert.False(decoded.NoShirts, $"Active non-Queen Hiver '{raceId}' should have no shirts=false in {contextLabel}.");
+                Assert.True(
+                    RaceLimiter.Allows(hiveShirt!, record),
+                    $"Active non-Queen Hiver '{raceId}' should be allowed to wear vanilla Leather Hive Vest ({RealHiveShirtId}) in {contextLabel}.");
+            }
+
             Assert.False(
                 RaceLimiter.Allows(humanShirt!, record),
                 $"Active playable race '{raceId}' should be excluded from vanilla Human Shirt ({RealHumanShirtId}) in {contextLabel}.");
 
+            // Hive Soldier Plate Armor (Hives Expanded / UWE / ACP): strictly Soldiers & Praetorians only.
+            foreach (string soldierPlateId in new[]
+            {
+                CompatTestHarness.SoldierPlateArmorId,
+                "1535124-Hiver_Expansion.mod",
+                "1535136-Hiver_Expansion.mod",
+                "1535229-Hiver_Expansion.mod",
+                "5022988-Universal Wasteland Expansion.mod",
+            })
+            {
+                if (db.Find(soldierPlateId) is { Type: FcsRecordType.Armour } soldierPlate
+                    && CompatEditSession.IsRealRecord(soldierPlate))
+                {
+                    bool expectAllowed = lineages.TryGetPlayableCaste(raceId, out var plateCaste)
+                        && plateCaste is HiveCaste.Soldier or HiveCaste.Praetorian;
+                    Assert.True(
+                        RaceLimiter.Allows(soldierPlate, record) == expectAllowed,
+                        $"Hive Soldier Plate Armor '{soldierPlate.Name}' ({soldierPlateId}) expected Allows={expectAllowed} for '{raceId}' ({plateCaste}) in {contextLabel}.");
+                }
+            }
+
             // Organic birthing Queen contract (unless UnlockedSubraces robotic Queen opt-in is active).
-            if (expectOrganicQueens
-                && lineages.TryGetPlayableCaste(raceId, out var caste)
-                && caste == HiveCaste.Queen)
+            if (expectOrganicQueens && isQueen)
             {
                 Assert.False(decoded.IsRobot, $"Playable Queen '{raceId}' must be organic (is robot=false) in {contextLabel}.");
                 Assert.True(decoded.HungerRate > 0f, $"Playable Queen '{raceId}' must have hunger rate > 0 in {contextLabel}.");
@@ -320,10 +375,12 @@ internal static class WorkshopParityAssertions
         // Equipment sample across real vanilla & modded items when present.
         string[] sampleItems =
         [
-            CompatTestHarness.HiveShirt1Id,
+            RealHiveShirtId,
+            RealHiveChainShirtId,
             RealHumanShirtId,
             RealHumanHelmetId,
             CompatRaceMechanics.HiverShellId,
+            CompatRaceMechanics.HiverExoskeletonId,
             CompatTestHarness.SoldierPlateArmorId,
             CompatTestHarness.HivePlateChestId,
         ];

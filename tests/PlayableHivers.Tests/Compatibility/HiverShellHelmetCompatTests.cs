@@ -1,5 +1,6 @@
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Bodies;
 using PlayableHivers.Compatibility;
 using Xunit;
 
@@ -18,6 +19,9 @@ public sealed class HiverShellHelmetCompatTests
     const string HeHiveHelmetId = "1535149-Hiver_Expansion.mod";
     const string DarkSamuraiHelmetId = "5131233-Dark Hive.mod";
     const string UweColoredHiveHelmetId = "5022974-Universal Wasteland Expansion.mod";
+    const string HiverChainShirtId = "1534053-Newwworld Plus.mod";
+    const string DarkLeatherShirtId = "2214-gamedata.base";
+    const string SkeletonShirtId = "90099-custom.mod";
 
     [Fact]
     public void BaseStandardizationWithoutJhmOrUhmNormalizesAllSoldiersAndPraetoriansToNoHats()
@@ -275,6 +279,388 @@ public sealed class HiverShellHelmetCompatTests
         Assert.False(RaceLimiter.Allows(chainShirtRec, westQueen));
         Assert.False(RaceLimiter.Allows(heShirtRec, westQueen));
         Assert.False(RaceLimiter.Allows(humanShirtRec, westQueen));
+    }
+
+    [Fact]
+    public void QueenShirtsStayDisabledAndStandardizedAcrossAllQueensWhenNoUnlockModIsLoaded()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = BuildBaseWithShirts();
+        var darkHive = BuildDarkHiveWithHelmet();
+        var veilHive = BuildVeilHiveMod();
+        var pearlHive = BuildPearlHiveMod();
+        var pearlQueenPatch = BuildPearlQueenPatchMod();
+        var shellMod = BuildStandaloneHiverShellAndExoskeletonMod();
+
+        // Simulate a mod forgetting to set no shirts on an external Queen (omitted bool defaults to false in RaceData.From):
+        // standardization must explicitly enforce no shirts = true across ALL Queens when no Queen shirt unlock mod is loaded.
+        darkHive.Records.First(r => r.StringId == "5007287-Dark Hive.mod").Bools.Remove("no shirts");
+        veilHive.Records.First(r => r.StringId == "12-Veil_Hive.mod").Bools["no shirts"] = true;
+        pearlQueenPatch.Records.First(r => r.StringId == "10-Pearl queen patch.mod").Bools["no shirts"] = true;
+
+        var db = harness.Load(
+            ("gamedata.base", baseMod),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            ("Dark Hive.mod", darkHive),
+            ("Veil_Hive.mod", veilHive),
+            ("Pearl Hive.mod", pearlHive),
+            ("Pearl queen patch.mod", pearlQueenPatch),
+            ("Hiver Shell Experiment.mod", shellMod));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        var chainShirt = db.Find(HiverChainShirtId)!;
+        var exo = db.Find(CompatRaceMechanics.HiverExoskeletonId)!;
+        var humanShirt = db.Find(DarkLeatherShirtId)!;
+
+        foreach (string queenId in new[]
+        {
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            "5007287-Dark Hive.mod",
+            "12-Veil_Hive.mod",
+            "10-Pearl queen patch.mod",
+        })
+        {
+            var queen = db.Find(queenId)!;
+            var decoded = RaceData.From(queen, db);
+            Assert.True(queen.GetBool("no shirts", false), $"Expected {queenId} to have no shirts = true without a Queen shirt unlock mod");
+            Assert.True(decoded.NoShirts, $"Expected decoded RaceData.NoShirts = true for {queenId}");
+            Assert.False(RaceLimiter.Allows(chainShirt, queen), $"Expected {queenId} excluded from Hiver Chain Shirt without unlock mod");
+            Assert.False(RaceLimiter.Allows(exo, queen), $"Expected {queenId} excluded from Hiver Exoskeleton without unlock mod");
+            Assert.False(RaceLimiter.Allows(humanShirt, queen), $"Expected {queenId} excluded from Human shirt");
+        }
+    }
+
+    [Theory]
+    [InlineData("jhm")]
+    [InlineData("uhm")]
+    [InlineData("uwe")]
+    public void VanillaQueenShirtUnlockModStandardizesNoShirtsFalseAndHiverShirtsAcrossAllQueens(string unlockProvider)
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = BuildBaseWithShirts();
+        var heMod = BuildHivesExpandedWithHelmetAndShirt();
+        var darkHive = BuildDarkHiveWithHelmet();
+        darkHive.Records.First(r => r.StringId == "5007287-Dark Hive.mod").Bools["no shirts"] = true;
+        var veilHive = BuildVeilHiveMod();
+        veilHive.Records.First(r => r.StringId == "12-Veil_Hive.mod").Bools["no shirts"] = true;
+        var pearlHive = BuildPearlHiveMod();
+        var pearlQueenPatch = BuildPearlQueenPatchMod();
+        pearlQueenPatch.Records.First(r => r.StringId == "10-Pearl queen patch.mod").Bools["no shirts"] = true;
+
+        var providerMod = unlockProvider switch
+        {
+            "jhm" => (JustAHiverModCompat.ModFileName, BuildJhmWithHiverShell()),
+            "uhm" => (UltimateHiveModCompat.ModFileName, BuildUhmWithHiverShell()),
+            "uwe" => (UniversalWastelandExpansionCompat.ModFileName, BuildUweWithQueenShirtUnlock()),
+            _ => throw new ArgumentOutOfRangeException(nameof(unlockProvider)),
+        };
+
+        var db = harness.Load(
+            ("gamedata.base", baseMod),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            (HivesExpanded.ModFileName, heMod),
+            ("Dark Hive.mod", darkHive),
+            ("Veil_Hive.mod", veilHive),
+            ("Pearl Hive.mod", pearlHive),
+            ("Pearl queen patch.mod", pearlQueenPatch),
+            providerMod);
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        var chainShirt = db.Find(HiverChainShirtId)!;
+        var heShirt = db.Find("1535999-Hiver_Expansion.mod")!;
+        var exo = db.Find(CompatRaceMechanics.HiverExoskeletonId);
+        var humanShirt = db.Find(DarkLeatherShirtId)!;
+        var skelShirt = db.Find(SkeletonShirtId)!;
+
+        foreach (string queenId in new[]
+        {
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            "5007287-Dark Hive.mod",
+            "12-Veil_Hive.mod",
+            "10-Pearl queen patch.mod",
+        })
+        {
+            var queen = db.Find(queenId)!;
+            var decoded = RaceData.From(queen, db);
+            Assert.False(queen.GetBool("no shirts", true), $"Expected {queenId} to have no shirts = false with {unlockProvider}");
+            Assert.False(decoded.NoShirts, $"Expected decoded RaceData.NoShirts = false for {queenId} with {unlockProvider}");
+            Assert.True(RaceLimiter.Allows(chainShirt, queen), $"Expected Hiver Chain Shirt to allow {queenId} with {unlockProvider}");
+            Assert.True(RaceLimiter.Allows(heShirt, queen), $"Expected HE Hive Shirt to allow {queenId} with {unlockProvider}");
+            if (exo is not null)
+                Assert.True(RaceLimiter.Allows(exo, queen), $"Expected Hiver Exoskeleton to allow {queenId} with {unlockProvider}");
+            Assert.False(RaceLimiter.Allows(humanShirt, queen), $"Expected Dark Leather Shirt to keep excluding {queenId}");
+            Assert.False(RaceLimiter.Allows(skelShirt, queen), $"Expected Skeleton-only shirt to keep excluding {queenId}");
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ExternalQueenShirtUnlockModKeysStandardizedQueenShirtsAndRespectsDisableToggle(bool enableVisceral)
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = BuildBaseWithShirts();
+        var darkHive = BuildDarkHiveWithHelmet();
+        darkHive.Records.First(r => r.StringId == "5007287-Dark Hive.mod").Bools["no shirts"] = true;
+        var veilHive = BuildVeilHiveMod();
+        veilHive.Records.First(r => r.StringId == "12-Veil_Hive.mod").Bools["no shirts"] = true;
+        var visceralHive = BuildVisceralHiveModWithQueenShirtsEnabled();
+
+        var db = harness.Load(
+            ("gamedata.base", baseMod),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            ("Dark Hive.mod", darkHive),
+            ("Veil_Hive.mod", veilHive),
+            ("Ashen_Hive.mod", visceralHive));
+
+        var result = CompatTestHarness.RunDataPhase(
+            db,
+            externalHiveEnables: new Dictionary<HiveId, bool>
+            {
+                [HiveId.Visceral] = enableVisceral,
+            });
+        Assert.Empty(result.Errors);
+
+        var chainShirt = db.Find(HiverChainShirtId)!;
+        var humanShirt = db.Find(DarkLeatherShirtId)!;
+
+        string[] otherQueenIds =
+        [
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            "5007287-Dark Hive.mod",
+            "12-Veil_Hive.mod",
+        ];
+
+        foreach (string queenId in otherQueenIds)
+        {
+            var queen = db.Find(queenId)!;
+            Assert.Equal(!enableVisceral, queen.GetBool("no shirts", false));
+            Assert.Equal(enableVisceral, RaceLimiter.Allows(chainShirt, queen));
+            Assert.False(RaceLimiter.Allows(humanShirt, queen));
+        }
+
+        if (enableVisceral)
+        {
+            var visceralQueen = db.Find("99-Ashen_Hive.mod")!;
+            Assert.False(visceralQueen.GetBool("no shirts", true));
+            Assert.True(RaceLimiter.Allows(chainShirt, visceralQueen));
+            Assert.False(RaceLimiter.Allows(humanShirt, visceralQueen));
+        }
+    }
+
+    [Fact]
+    public void PhantomStubQueenRecordsDoNotFalselyUnlockQueenShirts()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = BuildBaseWithShirts();
+
+        // ACP-style phantom stub of Visceral Queen (no mesh/body/heads, only no shirts = false) must NOT trigger Queen shirt unlock!
+        var acp = new FcsFile { Author = "ACP", Description = "Synthetic ACP with phantom Queen stub", NextId = 10 };
+        var phantomQueen = new FcsRecord { StringId = "99-Ashen_Hive.mod", RecordType = FcsRecordType.Race, Name = "Visceral Hive Queen" };
+        phantomQueen.Bools["no shirts"] = false;
+        acp.Records.Add(phantomQueen);
+
+        var db = harness.Load(
+            ("gamedata.base", baseMod),
+            ("Animation - Collection Pack.mod", acp),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var result = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(result.Errors);
+
+        foreach (string queenId in new[]
+        {
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveQueenId,
+        })
+        {
+            Assert.True(db.Find(queenId)!.GetBool("no shirts", false), $"Phantom stub must not unlock shirts for {queenId}");
+        }
+    }
+
+    [Fact]
+    public void HiveSoldierPlateArmorAllowsOnlySoldiersAndPraetoriansEvenWhenAcpWhitelistIncludesPrincesAndQueens()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = BuildBaseWithHelmets();
+        var heMod = BuildHivesExpandedWithHelmet();
+        const string HiveSoldierPlateId = "1535124-Hiver_Expansion.mod";
+        var heSoldierPlate2 = new FcsRecord { StringId = HiveSoldierPlateId, RecordType = FcsRecordType.Armour, Name = "Hive Soldier Plate Armor" };
+        heSoldierPlate2.Ints["slot"] = 5;
+        heSoldierPlate2.Filenames["mesh"] = @".\mods\Hiver_Expansion\items\armour\meshes\HiveSoldierChest.mesh";
+        heSoldierPlate2.References["races exclude"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernPrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+        ];
+        heMod.Records.Add(heSoldierPlate2);
+
+        const string UweColoredSoldierPlateId = "5022988-Universal Wasteland Expansion.mod";
+        var uweMod = BuildUweWithColoredHelmet();
+        var uweSoldierPlate = new FcsRecord { StringId = UweColoredSoldierPlateId, RecordType = FcsRecordType.Armour, Name = "Hive Soldier Plate Armor (colored)" };
+        uweSoldierPlate.Ints["slot"] = 5;
+        uweSoldierPlate.Filenames["mesh"] = @".\data\items\armour\meshes\HiveSoldierChest.mesh";
+        uweSoldierPlate.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.HivesExpandedWesternPraetorianId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.HivesExpandedSouthernPraetorianId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId, 0, 0, 0),
+        ];
+        uweMod.Records.Add(uweSoldierPlate);
+
+        // Mirrors real Animation - Collection Pack.mod (3066628535): converts HE & UWE Soldier Plate Armors to
+        // Ref[races] whitelists that erroneously include Princes & Queens while omitting Workers!
+        var acpMod = new FcsFile { Author = "Anrhaa", Description = "Synthetic ACP polluting Soldier Plate", NextId = 10 };
+        foreach (string plateId in new[] { CompatTestHarness.SoldierPlateArmorId, HiveSoldierPlateId, UweColoredSoldierPlateId })
+        {
+            var acpPlate = new FcsRecord { StringId = plateId, RecordType = FcsRecordType.Armour, Name = plateId, Flags = 0x0000BD00 };
+            acpPlate.References["races"] =
+            [
+                new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+                new FcsReference(HiverRaceRegistry.VanillaSouthernSoldierId, 0, 0, 0),
+                new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+                new FcsReference(HiverRaceRegistry.HivesExpandedWesternPraetorianId, 0, 0, 0),
+                new FcsReference(HiverRaceRegistry.HivesExpandedSouthernPraetorianId, 0, 0, 0),
+                new FcsReference(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId, 0, 0, 0),
+                // Erroneous ACP Prince & Queen entries:
+                new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+                new FcsReference(HiverRaceRegistry.VanillaSouthernPrinceId, 0, 0, 0),
+                new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+                new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0),
+                new FcsReference("5007271-Dark Hive.mod", 0, 0, 0),
+                new FcsReference("5007287-Dark Hive.mod", 0, 0, 0),
+                new FcsReference("11-Veil_Hive.mod", 0, 0, 0),
+                new FcsReference("12-Veil_Hive.mod", 0, 0, 0),
+            ];
+            acpMod.Records.Add(acpPlate);
+        }
+
+        // (a) With ACP + HE + UWE + Dark Hive + Veil Hive
+        var dbAcp = harness.Load(
+            ("gamedata.base", baseMod),
+            ("Animation - Collection Pack.mod", acpMod),
+            (HivesExpanded.ModFileName, heMod),
+            (UniversalWastelandExpansionCompat.ModFileName, uweMod),
+            ("Dark Hive.mod", BuildDarkHiveWithHelmet()),
+            ("Veil_Hive.mod", BuildVeilHiveMod()),
+            ("Veil_Hive_Praetorian.mod", BuildVeilPraetorianPatchMod()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var runAcp = CompatTestHarness.RunDataPhase(dbAcp);
+        Assert.Empty(runAcp.Errors);
+
+        string[] allowedSoldierIds =
+        [
+            CompatTestHarness.VanillaHiveSoldierId,
+            HiverRaceRegistry.SouthernSoldierId,
+            HiverRaceRegistry.DeadhiveSoldierId,
+            HiverRaceRegistry.WesternPraetorianId,
+            HiverRaceRegistry.SouthernPraetorianId,
+            HiverRaceRegistry.DeadhivePraetorianId,
+            "5007284-Dark Hive.mod",
+            "5007285-Dark Hive.mod",
+            "13-Veil_Hive.mod",
+            "10-Veil_Hive_Praetorian.mod",
+        ];
+        string[] blockedNonSoldierIds =
+        [
+            CompatTestHarness.VanillaHiveWorkerId,
+            CompatTestHarness.VanillaHivePrinceId,
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernWorkerId,
+            HiverRaceRegistry.SouthernPrinceId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveWorkerId,
+            HiverRaceRegistry.DeadhivePrinceId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            "5007275-Dark Hive.mod",
+            "5007271-Dark Hive.mod",
+            "5007287-Dark Hive.mod",
+            "14-Veil_Hive.mod",
+            "11-Veil_Hive.mod",
+            "12-Veil_Hive.mod",
+        ];
+
+        foreach (string plateId in new[] { CompatTestHarness.SoldierPlateArmorId, HiveSoldierPlateId, UweColoredSoldierPlateId })
+        {
+            var plate = dbAcp.Find(plateId)!;
+            foreach (string id in allowedSoldierIds)
+                Assert.True(RaceLimiter.Allows(plate, dbAcp.Find(id)!), $"Expected {plateId} to ALLOW soldier-caste {id}");
+            foreach (string id in blockedNonSoldierIds)
+                Assert.False(RaceLimiter.Allows(plate, dbAcp.Find(id)!), $"Expected {plateId} to BLOCK non-soldier {id}");
+        }
+
+        // (b) Standalone HE (races exclude) + external Dark Hive with a partial patch that excluded only Dark Worker (omitting Prince & Queen)
+        var partialPatch = new FcsFile { Author = "Partial", NextId = 10 };
+        var partialPlateEdit = new FcsRecord { StringId = HiveSoldierPlateId, RecordType = FcsRecordType.Armour, Name = "Hive Soldier Plate Armor", Flags = 1 };
+        partialPlateEdit.References["races exclude"] = [new FcsReference("5007275-Dark Hive.mod", 0, 0, 0)];
+        partialPatch.Records.Add(partialPlateEdit);
+
+        var dbExclude = harness.Load(
+            ("gamedata.base", baseMod),
+            (HivesExpanded.ModFileName, heMod),
+            ("Dark Hive.mod", BuildDarkHiveWithHelmet()),
+            ("PartialPatch.mod", partialPatch),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var runExclude = CompatTestHarness.RunDataPhase(dbExclude);
+        Assert.Empty(runExclude.Errors);
+
+        var excludePlate = dbExclude.Find(HiveSoldierPlateId)!;
+        Assert.True(RaceLimiter.Allows(excludePlate, dbExclude.Find("5007284-Dark Hive.mod")!));
+        Assert.True(RaceLimiter.Allows(excludePlate, dbExclude.Find("5007285-Dark Hive.mod")!));
+        Assert.False(RaceLimiter.Allows(excludePlate, dbExclude.Find("5007275-Dark Hive.mod")!));
+        Assert.False(RaceLimiter.Allows(excludePlate, dbExclude.Find("5007271-Dark Hive.mod")!));
+        Assert.False(RaceLimiter.Allows(excludePlate, dbExclude.Find("5007287-Dark Hive.mod")!));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExternalQueenWithNoHatsTrueStandardizesToEnabledHeadSlotWithAndWithoutHiverShell(bool includeHiverShell)
+    {
+        using var harness = new CompatTestHarness();
+        var mods = new List<(string, FcsFile)>
+        {
+            ("gamedata.base", BuildBaseWithShirts()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            ("Ashen_Hive.mod", BuildVisceralHiveModWithQueenShirtsEnabled()),
+        };
+        if (includeHiverShell)
+            mods.Add((JustAHiverModCompat.ModFileName, BuildJhmWithHiverShell()));
+
+        var db = harness.Load([.. mods]);
+        var run = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(run.Errors);
+
+        var visceralQueen = db.Find("99-Ashen_Hive.mod")!;
+        Assert.False(visceralQueen.GetBool("no hats", true), "Visceral Hive Queen must be standardized to no hats = false");
+        Assert.False(RaceData.From(visceralQueen, db).NoHats);
+
+        if (includeHiverShell)
+        {
+            var hiverShell = db.Find(CompatRaceMechanics.HiverShellId)!;
+            Assert.True(RaceLimiter.Allows(hiverShell, visceralQueen), "Visceral Hive Queen must be allowed to wear Hiver Shell");
+        }
     }
 
     // ==================== Synthetic Fixtures ====================
@@ -563,6 +949,130 @@ public sealed class HiverShellHelmetCompatTests
             new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
         ];
         mod.Records.Add(shell);
+        return mod;
+    }
+
+    static FcsFile BuildBaseWithShirts()
+    {
+        var baseMod = BuildBaseWithHelmets();
+
+        var chainShirt = new FcsRecord { StringId = HiverChainShirtId, RecordType = FcsRecordType.Armour, Name = "Hiver Chain Shirt" };
+        chainShirt.Ints["slot"] = 8;
+        chainShirt.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+        ];
+        baseMod.Records.Add(chainShirt);
+
+        var darkLeatherShirt = new FcsRecord { StringId = DarkLeatherShirtId, RecordType = FcsRecordType.Armour, Name = "Dark Leather Shirt" };
+        darkLeatherShirt.Ints["slot"] = 8;
+        darkLeatherShirt.References["races exclude"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaSouthernPrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveWorkerId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhiveSoldierId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaDeadhivePrinceId, 0, 0, 0),
+            new FcsReference(HiverRaceRegistry.VanillaHiveQueenId, 0, 0, 0),
+        ];
+        baseMod.Records.Add(darkLeatherShirt);
+
+        var skeletonShirt = new FcsRecord { StringId = SkeletonShirtId, RecordType = FcsRecordType.Armour, Name = "Skeleton Lining" };
+        skeletonShirt.Ints["slot"] = 8;
+        skeletonShirt.References["races"] = [new FcsReference(CompatTestHarness.VanillaSkeletonMk2Id, 0, 0, 0)];
+        baseMod.Records.Add(skeletonShirt);
+
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhiveWorkerId).Bools["no shirts"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhiveSoldierId).Bools["no shirts"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhivePrinceId).Bools["no shirts"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaHiveQueenId).Bools["no shirts"] = true;
+        return baseMod;
+    }
+
+    static FcsFile BuildHivesExpandedWithHelmetAndShirt()
+    {
+        var mod = BuildHivesExpandedWithHelmet();
+        var heShirt = new FcsRecord { StringId = "1535999-Hiver_Expansion.mod", RecordType = FcsRecordType.Armour, Name = "Hive Carapace Undershirt" };
+        heShirt.Ints["slot"] = 8;
+        heShirt.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+        ];
+        mod.Records.Add(heShirt);
+        return mod;
+    }
+
+    static FcsFile BuildStandaloneHiverShellAndExoskeletonMod()
+    {
+        var mod = BuildStandaloneHiverShellMod();
+        var exo = new FcsRecord { StringId = CompatRaceMechanics.HiverExoskeletonId, RecordType = FcsRecordType.Armour, Name = "Hiver Exoskeleton" };
+        exo.Ints["slot"] = 8;
+        exo.References["races"] = [new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0)];
+        mod.Records.Add(exo);
+        return mod;
+    }
+
+    static FcsFile BuildUweWithQueenShirtUnlock()
+    {
+        var mod = BuildUweWithColoredHelmet();
+        var queen = new FcsRecord { StringId = HiverRaceRegistry.VanillaHiveQueenId, RecordType = FcsRecordType.Race, Name = "Hive Queen", Flags = 1 };
+        queen.Bools["no shirts"] = false;
+        mod.Records.Add(queen);
+        return mod;
+    }
+
+    static FcsFile BuildPearlHiveMod()
+    {
+        var mod = new FcsFile { Author = "Pearl", Description = "Synthetic Pearl Hive", NextId = 5007400 };
+        mod.Records.Add(MakeRace("5007282-Pearl Hive.mod", "Pearl Worker", true, noHats: false));
+        mod.Records.Add(MakeRace("5007283-Pearl Hive.mod", "Pearl Soldier", true, noHats: true));
+        mod.Records.Add(MakeRace("5007284-Pearl Hive.mod", "Pearl Prince", true, noHats: false));
+
+        var group = new FcsRecord { StringId = "5007281-Pearl Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Pearl Hive" };
+        group.References["races"] =
+        [
+            new FcsReference("5007282-Pearl Hive.mod", 0, 0, 0),
+            new FcsReference("5007283-Pearl Hive.mod", 0, 0, 0),
+            new FcsReference("5007284-Pearl Hive.mod", 0, 0, 0),
+        ];
+        mod.Records.Add(group);
+        return mod;
+    }
+
+    static FcsFile BuildPearlQueenPatchMod()
+    {
+        var mod = new FcsFile { Author = "PearlQueen", Description = "Synthetic Pearl Queen patch", NextId = 50 };
+        mod.Records.Add(MakeRace("10-Pearl queen patch.mod", "Pearl Hive Queen", true, noHats: false));
+        return mod;
+    }
+
+    static FcsFile BuildVisceralHiveModWithQueenShirtsEnabled()
+    {
+        var mod = new FcsFile { Author = "Visceral", Description = "Synthetic Ashen_Hive.mod (Visceral Hive)", NextId = 200 };
+        mod.Records.Add(MakeRace("10-Ashen_Hive.mod", "Visceral Worker", true, noHats: false));
+        mod.Records.Add(MakeRace("11-Ashen_Hive.mod", "Visceral Soldier", true, noHats: true));
+        mod.Records.Add(MakeRace("12-Ashen_Hive.mod", "Visceral Prince", true, noHats: false));
+        var queen = MakeRace("99-Ashen_Hive.mod", "Visceral Hive Queen", true, noHats: true);
+        queen.Bools["no shirts"] = false;
+        mod.Records.Add(queen);
+
+        var group = new FcsRecord { StringId = "13-Ashen_Hive.mod", RecordType = FcsRecordType.RaceGroup, Name = "Visceral Hive" };
+        group.References["races"] =
+        [
+            new FcsReference("10-Ashen_Hive.mod", 0, 0, 0),
+            new FcsReference("11-Ashen_Hive.mod", 0, 0, 0),
+            new FcsReference("12-Ashen_Hive.mod", 0, 0, 0),
+            new FcsReference("99-Ashen_Hive.mod", 0, 0, 0),
+        ];
+        mod.Records.Add(group);
         return mod;
     }
 

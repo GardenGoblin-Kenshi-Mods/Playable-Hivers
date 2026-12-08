@@ -24,6 +24,7 @@ static class UhmPraetorianHealthCompat
     const string RightLegPartId = "31-gamedata.quack";
 
     const int UhmNerfedHeadThreshold = 400;
+    const string UhmNorthernTitanId = "22-Ultimate Hive Mod.mod";
 
     readonly record struct AnatomyProfile(int Head, int Chest, int Stomach, int Arms, int Legs);
 
@@ -32,6 +33,7 @@ static class UhmPraetorianHealthCompat
     static readonly AnatomyProfile UhmDark = new(Head: 350, Chest: 300, Stomach: 300, Arms: 300, Legs: 300);
 
     static readonly AnatomyProfile FullStandard = new(Head: 600, Chest: 400, Stomach: 350, Arms: 200, Legs: 350);
+    static readonly AnatomyProfile FullUweSouthern = new(Head: 650, Chest: 450, Stomach: 400, Arms: 250, Legs: 400);
     static readonly AnatomyProfile FullDeadhive = new(Head: 400, Chest: 300, Stomach: 250, Arms: 150, Legs: 250);
     static readonly AnatomyProfile FullDark = new(Head: 500, Chest: 400, Stomach: 350, Arms: 300, Legs: 200);
 
@@ -49,10 +51,18 @@ static class UhmPraetorianHealthCompat
             nameof(HiveSettings.UseUhmPraetorianHealth),
             defaultValue: true);
 
+        bool useUweRebalance = UniversalWastelandExpansionCompat.IsPresent(session.Data)
+            && session.UserSettings.ReadBoolOrDefault(nameof(HiveSettings.UseUweHiveRebalance), defaultValue: true);
+
         int normalized = 0;
         foreach (string raceId in session.Lineages.GetAllPlayablePraetorianIds())
         {
             if (!session.HasRace(raceId))
+                continue;
+
+            // Preserve UHM's own Northern Hive Titan (22-Ultimate Hive Mod.mod, native flat 275 HP self-healing)
+            // in both On and Off states so Playable Hivers never mutates UHM's authored Titan balance.
+            if (string.Equals(raceId, UhmNorthernTitanId, StringComparison.Ordinal))
                 continue;
 
             session.Lineages.TryGetPlayableHive(raceId, out var hive);
@@ -79,6 +89,7 @@ static class UhmPraetorianHealthCompat
                 {
                     HiveId.Deadhive => FullDeadhive,
                     HiveId.Dark => FullDark,
+                    HiveId.Southern when useUweRebalance && string.Equals(raceId, HiverRaceRegistry.SouthernPraetorianId, StringComparison.Ordinal) => FullUweSouthern,
                     _ => FullStandard,
                 };
             if (ApplyAnatomy(anatomy, target))

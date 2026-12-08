@@ -1,5 +1,6 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.World;
 
 namespace PlayableHivers.Compatibility;
@@ -13,8 +14,100 @@ internal static class CompatRaceMechanics
 {
     public const string HiverExoskeletonId = "1532525-Hiver Shell Experiment.mod";
     public const string HiverShellId = "1532526-Hiver Shell Experiment.mod";
+    public const string HealCrippledLegsGoalId = "96153-rebirth.mod";
     public const int HeadArmourSlot = 3;
     public const int ShirtArmourSlot = 8;
+    const string HiveSoldierChestMeshSuffix = "HiveSoldierChest.mesh";
+    const string NorthernHiveBerserkerArmourId = "88-Ultimate Hive Mod.mod";
+    const string NorthernHiveBerserkerMeshSuffix = "NorthernHiveBerserkerArmour.mesh";
+
+    static readonly HashSet<string> HiveSoldierPlateArmourIds = new(StringComparer.Ordinal)
+    {
+        "1535099-Hiver_Expansion.mod", // Western Hive Soldier Plate Armor
+        "1535124-Hiver_Expansion.mod", // Hive Soldier Plate Armor
+        "1535136-Hiver_Expansion.mod", // Southern Hive Soldier Plate Armor
+        "1535229-Hiver_Expansion.mod", // Black Carapace Hive Soldier Plate Armor
+    };
+
+    /// <summary>
+    /// 34 Hives Expanded, Pearl Hive, and UHM plate chestplates &amp; helmets that are explicitly Queen-excluded
+    /// by their owning mods but polluted with 15/16 Queens in <c>Animation - Collection Pack.mod</c> (ACP).
+    /// </summary>
+    static readonly HashSet<string> AcpQueenPollutedArmourIds = new(StringComparer.Ordinal)
+    {
+        // 12 Hives Expanded Heavy/Medium/Light Plate chestplates
+        "1535110-Hiver_Expansion.mod",
+        "1535111-Hiver_Expansion.mod",
+        "1535118-Hiver_Expansion.mod",
+        "1535120-Hiver_Expansion.mod",
+        "1535122-Hiver_Expansion.mod",
+        "1535123-Hiver_Expansion.mod",
+        "1535130-Hiver_Expansion.mod",
+        "1535134-Hiver_Expansion.mod",
+        "1535135-Hiver_Expansion.mod",
+        "1535225-Hiver_Expansion.mod",
+        "1535227-Hiver_Expansion.mod",
+        "1535228-Hiver_Expansion.mod",
+        // 13 Hives Expanded Hive Helmets
+        "1535140-Hiver_Expansion.mod",
+        "1535142-Hiver_Expansion.mod",
+        "1535144-Hiver_Expansion.mod",
+        "1535147-Hiver_Expansion.mod",
+        "1535149-Hiver_Expansion.mod",
+        "1535150-Hiver_Expansion.mod",
+        "1535151-Hiver_Expansion.mod",
+        "1535153-Hiver_Expansion.mod",
+        "1535154-Hiver_Expansion.mod",
+        "1535155-Hiver_Expansion.mod",
+        "1535233-Hiver_Expansion.mod",
+        "1535235-Hiver_Expansion.mod",
+        "1535236-Hiver_Expansion.mod",
+        // 7 Pearl Hive custom plate chestplates & helmets
+        "5007360-Pearl Hive.mod",
+        "5007361-Pearl Hive.mod",
+        "5007362-Pearl Hive.mod",
+        "5007363-Pearl Hive.mod",
+        "5007364-Pearl Hive.mod",
+        "5007365-Pearl Hive.mod",
+        "5007366-Pearl Hive.mod",
+        // 2 UHM Northern Hive plate chestplates
+        "90-Ultimate Hive Mod.mod",
+        "91-Ultimate Hive Mod.mod",
+    };
+
+    /// <summary>4 Hives Expanded Bone armors/helmets that UHM &amp; UWE exclude Queens from, overridden by ACP.</summary>
+    static readonly HashSet<string> AcpUhmUweQueenExcludedBoneArmourIds = new(StringComparer.Ordinal)
+    {
+        "1535112-Hiver_Expansion.mod", // Bone Armor
+        "1535145-Hiver_Expansion.mod", // Rib Cage
+        "1535115-Hiver_Expansion.mod", // Pelvis Helmet
+        "1535252-Hiver_Expansion.mod", // Bone Ronin Helmet
+    };
+
+    /// <summary>Vanilla Karuta/Kusari Zukin helmets where vanilla &amp; UHM allow Queens, overridden by ACP's Queen exclusions.</summary>
+    static readonly HashSet<string> AcpQueenExcludedZukinIds = new(StringComparer.Ordinal)
+    {
+        "2228-chris_r.mod", // Karuta Zukin
+        "2229-chris_r.mod", // Kusari Zukin
+    };
+
+    /// <summary>
+    /// Returns whether <paramref name="armour"/> is a Hives Expanded / UWE / UHM Hive Soldier Plate Armor
+    /// (known canonical ID or using <c>HiveSoldierChest.mesh</c>), restricted to Soldier Drones and Praetorians.
+    /// </summary>
+    public static bool IsHiveSoldierPlateArmour(GameRecord armour) =>
+        HiveSoldierPlateArmourIds.Contains(armour.StringId)
+        || armour.GetPath("mesh").EndsWith(HiveSoldierChestMeshSuffix, StringComparison.OrdinalIgnoreCase)
+        || armour.GetPath("mesh female").EndsWith(HiveSoldierChestMeshSuffix, StringComparison.OrdinalIgnoreCase);
+
+    static bool IsNorthernHiveBerserkerArmour(GameRecord armour) =>
+        string.Equals(armour.StringId, NorthernHiveBerserkerArmourId, StringComparison.Ordinal)
+        || armour.GetPath("mesh").EndsWith(NorthernHiveBerserkerMeshSuffix, StringComparison.OrdinalIgnoreCase)
+        || armour.GetPath("mesh female").EndsWith(NorthernHiveBerserkerMeshSuffix, StringComparison.OrdinalIgnoreCase);
+
+    static bool IsTouchedByAcp(GameRecord record) =>
+        string.Equals(record.DefinedBy, AnimationCollectionPackCompat.ModFileName, StringComparison.OrdinalIgnoreCase)
+        || record.ModifiedBy.Any(static m => string.Equals(m, AnimationCollectionPackCompat.ModFileName, StringComparison.OrdinalIgnoreCase));
 
     static readonly string[] VanillaWesternHiverIds =
     [
@@ -23,10 +116,52 @@ internal static class CompatRaceMechanics
         HiveLineageRegistry.VanillaHivePrinceId,
     ];
 
+    static readonly string[] CompetingQueenSourceIds =
+    [
+        HiverRaceRegistry.QueenRetextureSouthernQueenId,
+        HiverRaceRegistry.QueenRetextureDeadhiveQueenId,
+        HiverRaceRegistry.UnlockedSubracesQueenId,
+    ];
+
     /// <summary>Returns whether a real (non-phantom-stub) <c>Hiver Shell</c> (<c>1532526-Hiver Shell Experiment.mod</c>) armour record is loaded in <paramref name="data"/>.</summary>
     public static bool HasHiverShellItem(GameDatabase data) =>
         data.Find(HiverShellId) is { Type: FcsRecordType.Armour } armour
         && CompatEditSession.IsRealRecord(armour);
+
+    /// <summary>
+    /// Returns whether any loaded real mod unlocks the shirt slot (<c>no shirts = false</c>) on vanilla
+    /// <c>Hive Queen</c> (<c>57335-Newwworld.mod</c>), a real competing Queen record, or any active enabled
+    /// Playable Hivers Queen (e.g. <c>Just a Hiver Mod</c>, <c>Ultimate Hive Mod</c>,
+    /// <c>Universal Wasteland Expansion</c>, <c>Ashen_Hive.mod</c> / Visceral Hive, or a custom Queen shirt mod).
+    /// </summary>
+    public static bool HasQueenShirtUnlockMod(GameDatabase data, HiveLineageData lineages)
+    {
+        if (HasExplicitQueenShirtUnlock(data, HiverRaceRegistry.VanillaHiveQueenId))
+            return true;
+
+        foreach (string competingQueenId in CompetingQueenSourceIds)
+        {
+            if (HasExplicitQueenShirtUnlock(data, competingQueenId))
+                return true;
+        }
+
+        foreach (string activeQueenId in lineages.GetPlayableIdsByCaste(HiveCaste.Queen))
+        {
+            if (HasExplicitQueenShirtUnlock(data, activeQueenId))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Convenience overload of <see cref="HasQueenShirtUnlockMod(GameDatabase, HiveLineageData)"/> for an active <see cref="CompatEditSession"/>.</summary>
+    public static bool HasQueenShirtUnlockMod(CompatEditSession session) =>
+        HasQueenShirtUnlockMod(session.Data, session.Lineages);
+
+    static bool HasExplicitQueenShirtUnlock(GameDatabase data, string raceId) =>
+        data.Find(raceId) is { Type: FcsRecordType.Race } race
+        && CompatEditSession.IsRealRecord(race)
+        && !race.GetBool("no shirts", true);
 
     public const int SpecialFoodItemFunction = 15;
     public const string RawMeatId = "42243-rebirth.mod";
@@ -121,13 +256,6 @@ internal static class CompatRaceMechanics
         return settings.ReadBoolOrDefault(LegacyRawMeatDietSettingKey, defaultValue: true);
     }
 
-    static readonly string[] VanillaDerivedQueenIds =
-    [
-        HiverRaceRegistry.WesternQueenId,
-        HiverRaceRegistry.SouthernQueenId,
-        HiverRaceRegistry.DeadhiveQueenId,
-    ];
-
     static readonly string[] HeadCategories = ["heads male", "heads female"];
 
     /// <summary>
@@ -138,20 +266,38 @@ internal static class CompatRaceMechanics
     ///   active playable Soldiers and Praetorians so they can equip <c>Hiver Shell</c> (normal helmets are
     ///   excluded in <see cref="ReconcileHiverHeadAndShirtRules"/>). When <c>Hiver Shell</c> is absent,
     ///   enforces vanilla <c>no hats = true</c> wholesale across all Soldiers and Praetorians.</item>
+    ///   <item><b>Worker, Prince &amp; Queen headgear (<c>no hats</c>):</b> enforces <c>no hats = false</c>
+    ///   across all active playable Workers, Princes, and Queens (e.g. standardizing external Queens such as
+    ///   <c>Visceral Hive Queen</c> <c>99-Ashen_Hive.mod</c> so they match all other Queens and can equip hats
+    ///   and <c>Hiver Shell</c>).</item>
     ///   <item><b>Non-Queen shirts (<c>no shirts</c>):</b> sets <c>no shirts = false</c> on all active
     ///   playable non-Queen Hivers (Workers, Soldiers, Princes, Praetorians) so they can wear Hiver shirts,
     ///   Hives Expanded shirts, and <c>Hiver Exoskeleton</c> while <see cref="ReconcileHiverHeadAndShirtRules"/>
-    ///   preserves vanilla/mod-author exclusions on non-Hiver shirts. Queens keep vanilla/mod-authored flags.</item>
+    ///   preserves vanilla/mod-author exclusions on non-Hiver shirts.</item>
+    ///   <item><b>Standardized Queen shirts (<c>no shirts</c>):</b> keys off <see cref="HasQueenShirtUnlockMod(CompatEditSession)"/>.
+    ///   Whenever any loaded real mod enables the shirt slot on a Queen (<c>no shirts = false</c>, e.g.
+    ///   <c>Just a Hiver Mod</c>, <c>Ultimate Hive Mod</c>, <c>Universal Wasteland Expansion</c>, or
+    ///   <c>Ashen_Hive.mod</c> / Visceral Hive), standardizes <c>no shirts = false</c> across every active
+    ///   playable Queen (Western, Southern, Deadhive, and all enabled external Queens). When no Queen shirt
+    ///   unlocker is loaded, enforces vanilla <c>no shirts = true</c> uniformly across all active Queens.</item>
     /// </list>
     /// </summary>
     public static int ReconcileHiverEquipmentSlots(CompatEditSession session)
     {
         bool hasHiverShell = HasHiverShellItem(session.Data);
         bool soldierNoHats = !hasHiverShell;
+        bool hasQueenShirtUnlock = HasQueenShirtUnlockMod(session);
+        bool queenNoShirts = !hasQueenShirtUnlock;
         int hatUpdated = 0;
-        int shirtUpdated = 0;
+        int nonSoldierHatUpdated = 0;
+        int nonQueenShirtUpdated = 0;
+        int queenShirtUpdated = 0;
+        int shoeUpdated = 0;
 
-        foreach (string raceId in session.Lineages.GetAllPlayableSoldierAndPraetorianIds())
+        var soldierAndPraetorianIds = session.Lineages.GetAllPlayableSoldierAndPraetorianIds();
+        var soldierIdSet = new HashSet<string>(soldierAndPraetorianIds, StringComparer.Ordinal);
+
+        foreach (string raceId in soldierAndPraetorianIds)
         {
             if (!session.HasRace(raceId))
                 continue;
@@ -164,6 +310,28 @@ internal static class CompatRaceMechanics
             }
         }
 
+        foreach (string raceId in session.Lineages.GetAllActivePlayableRaceIds())
+        {
+            if (!session.HasRace(raceId))
+                continue;
+
+            if (!ReadEffectiveBool(session, raceId, "no shoes", false))
+            {
+                session.GetOrEdit(raceId).Bools["no shoes"] = true;
+                shoeUpdated++;
+            }
+
+            if (soldierIdSet.Contains(raceId))
+                continue;
+
+            bool current = ReadEffectiveBool(session, raceId, "no hats", false);
+            if (current)
+            {
+                session.GetOrEdit(raceId).Bools["no hats"] = false;
+                nonSoldierHatUpdated++;
+            }
+        }
+
         foreach (string raceId in session.Lineages.GetAllPlayableNonQueenIds())
         {
             if (!session.HasRace(raceId))
@@ -173,17 +341,119 @@ internal static class CompatRaceMechanics
             if (current)
             {
                 session.GetOrEdit(raceId).Bools["no shirts"] = false;
-                shirtUpdated++;
+                nonQueenShirtUpdated++;
             }
         }
 
-        if (hatUpdated > 0 || shirtUpdated > 0)
+        foreach (string queenId in session.Lineages.GetPlayableIdsByCaste(HiveCaste.Queen))
         {
-            session.Log(FormattableString.Invariant(
-                $"compat HiverEquipmentSlots: hasHiverShell={hasHiverShell}, updated {hatUpdated} Soldier/Praetorian no hats={soldierNoHats} and {shirtUpdated} non-Queen no shirts=false"));
+            if (!session.HasRace(queenId))
+                continue;
+
+            bool current = ReadEffectiveBool(session, queenId, "no shirts", false);
+            if (current != queenNoShirts)
+            {
+                session.GetOrEdit(queenId).Bools["no shirts"] = queenNoShirts;
+                queenShirtUpdated++;
+            }
         }
 
-        return hatUpdated + shirtUpdated;
+        if (hatUpdated > 0 || nonSoldierHatUpdated > 0 || nonQueenShirtUpdated > 0 || queenShirtUpdated > 0 || shoeUpdated > 0)
+        {
+            session.Log(FormattableString.Invariant(
+                $"compat HiverEquipmentSlots: hasHiverShell={hasHiverShell}, hasQueenShirtUnlock={hasQueenShirtUnlock}, updated {hatUpdated} Soldier/Praetorian no hats={soldierNoHats}, {nonSoldierHatUpdated} Worker/Prince/Queen no hats=false, {nonQueenShirtUpdated} non-Queen no shirts=false, {queenShirtUpdated} Queen no shirts={queenNoShirts}, and {shoeUpdated} no shoes=true"));
+        }
+
+        return hatUpdated + nonSoldierHatUpdated + nonQueenShirtUpdated + queenShirtUpdated + shoeUpdated;
+    }
+
+    /// <summary>
+    /// Data-phase physiology, AI goal, and skill-bonus sanitization across all active playable Hivers:
+    /// <list type="bullet">
+    ///   <item>Appends vanilla AI Goal <c>96153-rebirth.mod</c> (<c>Heal my legs when crippled</c>, <c>4/100/0</c>) to any active playable Hiver missing it (Queens, Southern W/S, Deadhive, Ashen Hive).</item>
+    ///   <item>Sanitizes <c>stats good*</c> / <c>stats bad*</c> integer fields on active playable Hivers: clears out-of-range <see cref="StatsEnumerated"/> IDs, removes duplicates, and clears any stat duplicated in both <c>stats good</c> and <c>stats bad</c> (preserving <c>stats bad</c> to match Meitou's precedence).</item>
+    /// </list>
+    /// </summary>
+    public static int ReconcileHiverPhysiologyAndAi(CompatEditSession session)
+    {
+        bool hasHealLegsGoal = session.Data.Find(HealCrippledLegsGoalId) is not null;
+        int goalEdits = 0;
+        int statEdits = 0;
+
+        foreach (string raceId in session.Lineages.GetAllActivePlayableRaceIds())
+        {
+            if (!session.HasRace(raceId))
+                continue;
+
+            if (hasHealLegsGoal
+                && session.TryAppendReference(raceId, "AI Goals", HealCrippledLegsGoalId, value0: 4, value1: 100))
+            {
+                goalEdits++;
+            }
+
+            statEdits += SanitizeRaceStatBonusFields(session, raceId);
+        }
+
+        if (goalEdits > 0 || statEdits > 0)
+        {
+            session.Log(FormattableString.Invariant(
+                $"compat HiverPhysiologyAndAi: added {goalEdits} crippled-leg AI goal(s) and sanitized {statEdits} invalid/conflicting stat bonus field(s)"));
+        }
+
+        return goalEdits + statEdits;
+    }
+
+    static int SanitizeRaceStatBonusFields(CompatEditSession session, string raceId)
+    {
+        if (session.Data.Find(raceId) is not { Type: FcsRecordType.Race } record)
+            return 0;
+
+        var effectiveInts = new Dictionary<string, int>(record.Ints, StringComparer.Ordinal);
+        if (session.PendingEdits.TryGetValue(raceId, out var pending))
+        {
+            foreach (var (k, v) in pending.Ints)
+                effectiveInts[k] = v;
+        }
+
+        var badKeys = effectiveInts.Keys
+            .Where(static k => k.StartsWith("stats bad", StringComparison.Ordinal))
+            .OrderBy(static k => k, StringComparer.Ordinal)
+            .ToList();
+        var goodKeys = effectiveInts.Keys
+            .Where(static k => k.StartsWith("stats good", StringComparison.Ordinal))
+            .OrderBy(static k => k, StringComparer.Ordinal)
+            .ToList();
+
+        int edits = 0;
+        var seenBadStats = new HashSet<int>();
+        foreach (string key in badKeys)
+        {
+            int val = effectiveInts[key];
+            if (val == 0)
+                continue;
+
+            if (val < 0 || val >= (int)StatsEnumerated.End || !seenBadStats.Add(val))
+            {
+                session.GetOrEdit(raceId).Ints[key] = 0;
+                edits++;
+            }
+        }
+
+        var seenGoodStats = new HashSet<int>();
+        foreach (string key in goodKeys)
+        {
+            int val = effectiveInts[key];
+            if (val == 0)
+                continue;
+
+            if (val < 0 || val >= (int)StatsEnumerated.End || seenBadStats.Contains(val) || !seenGoodStats.Add(val))
+            {
+                session.GetOrEdit(raceId).Ints[key] = 0;
+                edits++;
+            }
+        }
+
+        return edits;
     }
 
     /// <summary>
@@ -193,23 +463,60 @@ internal static class CompatRaceMechanics
     ///   (<c>1532526-Hiver Shell Experiment.mod</c>), allows all active playable Hivers (Workers, Soldiers, Princes,
     ///   Praetorians, Queens) to wear <c>Hiver Shell</c> while excluding Soldiers and Praetorians from all other
     ///   non-Soldier-only helmets.</item>
-    ///   <item><b>Non-Queen Hiver shirt rules (<c>slot == 8</c>):</b> extends Hiver-whitelisted shirts
+    ///   <item><b>Hiver shirt rules (<c>slot == 8</c>):</b> extends Hiver-whitelisted shirts
     ///   (vanilla Hiver shirts, Hives Expanded shirts, <c>Hiver Exoskeleton</c>, etc.) to all active playable
-    ///   non-Queen Hivers while propagating vanilla Hiver <c>races exclude</c> blacklists (e.g. Human shirts) onto
-    ///   Praetorians, Deadhive, and external Hives so vanilla and mod-author exclusions remain intact.</item>
+    ///   non-Queen Hivers — and to all active playable Queens as well whenever <see cref="HasQueenShirtUnlockMod(CompatEditSession)"/>
+    ///   is <see langword="true"/> (or the shirt explicitly whitelists vanilla <c>Hive Queen</c>) — while propagating
+    ///   vanilla Hiver <c>races exclude</c> blacklists (e.g. Human shirts) onto Praetorians, Deadhive, Queens, and
+    ///   external Hives so vanilla and mod-author exclusions remain intact.</item>
+    ///   <item><b>Hive Soldier Plate Armor (<c>HiveSoldierChest.mesh</c>):</b> restricts all Hives Expanded / UWE / UHM
+    ///   Soldier Plate Armors strictly to active playable Soldiers and Praetorians — allowing all active soldier-caste
+    ///   Hivers and removing/excluding all Workers, Princes, and Queens (correcting <c>Animation - Collection Pack.mod</c>
+    ///   whitelists that include Princes/Queens and partial <c>races exclude</c> patches).</item>
     /// </list>
     /// </summary>
     public static int ReconcileHiverHeadAndShirtRules(CompatEditSession session)
     {
         bool hasHiverShell = HasHiverShellItem(session.Data);
+        bool hasQueenShirtUnlock = HasQueenShirtUnlockMod(session);
+        bool hasAcp = AnimationCollectionPackCompat.IsPresent(session.Data);
+        bool useAcpArmourOverrides = hasAcp
+            && session.UserSettings.ReadBoolOrDefault(
+                nameof(HiveSettings.UseAcpArmourOverrides),
+                defaultValue: false);
+        bool hasUhmOrUwe = session.Lineages.HasUltimateHiveMod || session.Lineages.HasUniversalWastelandExpansion;
+
         var allPlayableIds = session.Lineages.GetAllActivePlayableRaceIds()
             .Where(session.HasRace)
             .ToList();
         var nonQueenIds = session.Lineages.GetAllPlayableNonQueenIds()
             .Where(session.HasRace)
             .ToList();
+        var activeQueenIds = session.Lineages.GetPlayableIdsByCaste(HiveCaste.Queen)
+            .Where(session.HasRace)
+            .ToList();
+        var activePrinceIds = session.Lineages.GetPlayableIdsByCaste(HiveCaste.Prince)
+            .Where(session.HasRace)
+            .ToList();
         var soldierIds = session.Lineages.GetAllPlayableSoldierAndPraetorianIds()
             .Where(session.HasRace)
+            .ToList();
+        var soldierIdSet = new HashSet<string>(soldierIds, StringComparer.Ordinal);
+        var nonSoldierPlayableIds = allPlayableIds
+            .Where(id => !soldierIdSet.Contains(id))
+            .ToList();
+        var allQueenCleanupIds = activeQueenIds
+            .Concat([HiverRaceRegistry.VanillaHiveQueenId])
+            .Concat(CompetingQueenSourceIds)
+            .Concat(HiveLineageRegistry.ExternalSpecs.Select(static s => s.SourceQueenId).OfType<string>().Where(static id => id.Length > 0))
+            .Concat(HiveLineageRegistry.ExternalSpecs.SelectMany(static s => s.AlternateQueenIds))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static id => id, StringComparer.Ordinal)
+            .ToList();
+        var nonSoldierWhitelistCleanupIds = nonSoldierPlayableIds
+            .Concat(allQueenCleanupIds)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static id => id, StringComparer.Ordinal)
             .ToList();
 
         var allSoldierAndPraetorianSet = new HashSet<string>(soldierIds, StringComparer.Ordinal)
@@ -256,6 +563,8 @@ internal static class CompatRaceMechanics
 
         int headEdits = 0;
         int shirtEdits = 0;
+        int soldierPlateEdits = 0;
+        int acpOverrideEdits = 0;
 
         // 1. When Hiver Shell (1532526) is loaded, allow ALL active playable Hivers to wear it.
         if (hasHiverShell)
@@ -276,7 +585,140 @@ internal static class CompatRaceMechanics
 
             int slot = armour.GetInt("slot", -1);
 
-            // 2. Head slot (slot == 3) when Hiver Shell is loaded: exclude Soldiers & Praetorians from normal helmets.
+            // 2. Hive Soldier Plate Armor (Hives Expanded / UWE / UHM) & Northern Hive Berserker Plate Armor (88-UHM):
+            //    strictly Soldiers & Praetorians only (unless 88-UHM is under ACP with UseAcpArmourOverrides=On).
+            bool isBerserker = IsNorthernHiveBerserkerArmour(armour);
+            if (IsHiveSoldierPlateArmour(armour) || (isBerserker && !(useAcpArmourOverrides && IsTouchedByAcp(armour))))
+            {
+                var effectiveAllow = BuildEffectiveReferenceSet(session, armour, "races");
+                if (effectiveAllow.Count > 0)
+                {
+                    foreach (string soldierId in soldierIds)
+                    {
+                        if (!effectiveAllow.Contains(soldierId)
+                            && session.TryAppendReference(armour.StringId, "races", soldierId))
+                        {
+                            soldierPlateEdits++;
+                        }
+                    }
+
+                    foreach (string nonSoldierId in nonSoldierWhitelistCleanupIds)
+                    {
+                        if (effectiveAllow.Contains(nonSoldierId)
+                            && session.TryRemoveReference(armour.StringId, "races", nonSoldierId))
+                        {
+                            soldierPlateEdits++;
+                        }
+                    }
+                }
+                else
+                {
+                    var effectiveExclude = BuildEffectiveReferenceSet(session, armour, "races exclude");
+                    foreach (string soldierId in soldierIds)
+                    {
+                        if (effectiveExclude.Contains(soldierId)
+                            && session.TryRemoveReference(armour.StringId, "races exclude", soldierId))
+                        {
+                            soldierPlateEdits++;
+                        }
+                    }
+
+                    foreach (string nonSoldierId in nonSoldierPlayableIds)
+                    {
+                        if (!effectiveExclude.Contains(nonSoldierId)
+                            && session.TryAppendReference(armour.StringId, "races exclude", nonSoldierId))
+                        {
+                            soldierPlateEdits++;
+                        }
+                    }
+                }
+
+                continue;
+            }
+
+            // 2b. ACP Hiver armor overrides (gated behind UseAcpArmourOverrides, default Off):
+            //     - When Off: undo ACP's Queen/Prince pollution on 34 HE/Pearl/UHM plate/helmets, 4 UHM/UWE Queen-excluded
+            //       HE Bone armors/helmets, and ACP's Queen exclusions on vanilla Karuta/Kusari Zukin (2228/2229).
+            //     - When On: preserve ACP's overrides and extend them consistently across all active Queens (and Princes on 88-UHM).
+            if (hasAcp && IsTouchedByAcp(armour))
+            {
+                if (isBerserker && useAcpArmourOverrides)
+                {
+                    var effectiveAllow = BuildEffectiveReferenceSet(session, armour, "races");
+                    if (effectiveAllow.Count > 0)
+                    {
+                        foreach (string targetId in soldierIds.Concat(activePrinceIds).Concat(activeQueenIds))
+                        {
+                            if (!effectiveAllow.Contains(targetId)
+                                && session.TryAppendReference(armour.StringId, "races", targetId))
+                            {
+                                acpOverrideEdits++;
+                            }
+                        }
+                    }
+                }
+                else if (AcpQueenPollutedArmourIds.Contains(armour.StringId)
+                    || (hasUhmOrUwe && AcpUhmUweQueenExcludedBoneArmourIds.Contains(armour.StringId)))
+                {
+                    var effectiveAllow = BuildEffectiveReferenceSet(session, armour, "races");
+                    if (effectiveAllow.Count > 0)
+                    {
+                        if (!useAcpArmourOverrides)
+                        {
+                            foreach (string queenId in allQueenCleanupIds)
+                            {
+                                if (effectiveAllow.Contains(queenId)
+                                    && session.TryRemoveReference(armour.StringId, "races", queenId))
+                                {
+                                    acpOverrideEdits++;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            foreach (string queenId in activeQueenIds)
+                            {
+                                if (!effectiveAllow.Contains(queenId)
+                                    && session.TryAppendReference(armour.StringId, "races", queenId))
+                                {
+                                    acpOverrideEdits++;
+                                }
+                            }
+                        }
+                    }
+                }
+                else if (AcpQueenExcludedZukinIds.Contains(armour.StringId))
+                {
+                    var effectiveExclude = BuildEffectiveReferenceSet(session, armour, "races exclude");
+                    if (effectiveExclude.Count > 0)
+                    {
+                        if (!useAcpArmourOverrides)
+                        {
+                            foreach (string queenId in allQueenCleanupIds)
+                            {
+                                if (effectiveExclude.Contains(queenId)
+                                    && session.TryRemoveReference(armour.StringId, "races exclude", queenId))
+                                {
+                                    acpOverrideEdits++;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            foreach (string queenId in activeQueenIds)
+                            {
+                                if (!effectiveExclude.Contains(queenId)
+                                    && session.TryAppendReference(armour.StringId, "races exclude", queenId))
+                                {
+                                    acpOverrideEdits++;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Head slot (slot == 3) when Hiver Shell is loaded: exclude Soldiers & Praetorians from normal helmets.
             if (hasHiverShell && slot == HeadArmourSlot
                 && !string.Equals(armour.StringId, HiverShellId, StringComparison.Ordinal))
             {
@@ -308,8 +750,8 @@ internal static class CompatRaceMechanics
                 continue;
             }
 
-            // 3. Shirt slot (slot == 8): allow all non-Queen Hivers on Hiver shirts & Hiver Exoskeleton,
-            //    while keeping vanilla/mod-author exclusions intact on Human & non-Hiver shirts.
+            // 3. Shirt slot (slot == 8): allow all non-Queen Hivers (and all Queens when Queen shirts are unlocked)
+            //    on Hiver shirts & Hiver Exoskeleton, while keeping vanilla/mod-author exclusions intact on Human & non-Hiver shirts.
             if (slot == ShirtArmourSlot)
             {
                 bool isExoskeleton = string.Equals(armour.StringId, HiverExoskeletonId, StringComparison.Ordinal);
@@ -320,11 +762,11 @@ internal static class CompatRaceMechanics
                         || VanillaWesternHiverIds.All(effectiveAllow.Contains);
                     if (isHiverShirt)
                     {
-                        // When a third-party Hiver shirt explicitly whitelists vanilla Hive Queen (57335),
-                        // include all active playable Hivers (including external Queens); otherwise non-Queens.
-                        bool includesVanillaQueen = !isExoskeleton
-                            && effectiveAllow.Contains(HiverRaceRegistry.VanillaHiveQueenId);
-                        var targetIds = includesVanillaQueen ? allPlayableIds : nonQueenIds;
+                        // When any loaded mod unlocks Queen shirts (or a third-party Hiver shirt explicitly
+                        // whitelists vanilla Hive Queen 57335), include all active playable Hivers (including all Queens).
+                        bool allowQueens = hasQueenShirtUnlock
+                            || (!isExoskeleton && effectiveAllow.Contains(HiverRaceRegistry.VanillaHiveQueenId));
+                        var targetIds = allowQueens ? allPlayableIds : nonQueenIds;
                         foreach (string targetId in targetIds)
                         {
                             if (!effectiveAllow.Contains(targetId)
@@ -344,11 +786,12 @@ internal static class CompatRaceMechanics
                     if (isExoskeleton)
                     {
                         // If a mod authored Hiver Exoskeleton with races exclude instead of races whitelist,
-                        // unblock all active playable non-Queen Hivers.
-                        foreach (string nonQueenId in nonQueenIds)
+                        // unblock all active playable non-Queen Hivers (and all Queens when Queen shirts are unlocked).
+                        var unblockIds = hasQueenShirtUnlock ? allPlayableIds : nonQueenIds;
+                        foreach (string raceId in unblockIds)
                         {
-                            if (effectiveExclude.Contains(nonQueenId)
-                                && session.TryRemoveReference(armour.StringId, "races exclude", nonQueenId))
+                            if (effectiveExclude.Contains(raceId)
+                                && session.TryRemoveReference(armour.StringId, "races exclude", raceId))
                             {
                                 shirtEdits++;
                             }
@@ -376,7 +819,7 @@ internal static class CompatRaceMechanics
                                 // when an external mod excluded its playable castes but omitted its originally
                                 // unplayable NPC Queen; preserve Queen-only shirts defined by the Queen's own mod.
                                 bool overrideQueenSkip = isQueen && !IsArmourDefinedByQueensSourceMod(session, armour, activeId);
-                                if (!overrideQueenSkip && ShouldSkipExternalModExclusion(session, authoredExclude, activeId))
+                                if (!overrideQueenSkip && ShouldSkipExternalModExclusion(session, armour, authoredExclude, activeId))
                                     continue;
 
                                 if (session.TryAppendReference(armour.StringId, "races exclude", activeId))
@@ -388,13 +831,13 @@ internal static class CompatRaceMechanics
             }
         }
 
-        if (headEdits > 0 || shirtEdits > 0)
+        if (headEdits > 0 || shirtEdits > 0 || soldierPlateEdits > 0 || acpOverrideEdits > 0)
         {
             session.Log(FormattableString.Invariant(
-                $"compat HiverEquipmentRules: headEdits={headEdits} (hasHiverShell={hasHiverShell}), shirtEdits={shirtEdits}"));
+                $"compat HiverEquipmentRules: headEdits={headEdits} (hasHiverShell={hasHiverShell}), shirtEdits={shirtEdits} (hasQueenShirtUnlock={hasQueenShirtUnlock}), soldierPlateEdits={soldierPlateEdits}, acpOverrideEdits={acpOverrideEdits} (useAcpArmourOverrides={useAcpArmourOverrides})"));
         }
 
-        return headEdits + shirtEdits;
+        return headEdits + shirtEdits + soldierPlateEdits + acpOverrideEdits;
     }
 
     static bool IsArmourDefinedByQueensSourceMod(CompatEditSession session, GameRecord armour, string queenRaceId)
@@ -403,24 +846,36 @@ internal static class CompatRaceMechanics
         if (string.IsNullOrEmpty(realMod))
             return false;
 
+        // Case-sensitive comparison so Ashen_HIve.mod (Ashen Hive) and Ashen_Hive.mod (Visceral Hive) never collide.
         return session.Lineages.TryGetSourceModForClone(queenRaceId, out string? sourceMod)
-            && string.Equals(realMod, sourceMod, StringComparison.OrdinalIgnoreCase);
+            && string.Equals(realMod, sourceMod, StringComparison.Ordinal);
     }
 
     static bool ShouldSkipExternalModExclusion(
         CompatEditSession session,
+        GameRecord armour,
         HashSet<string> effectiveExclude,
         string candidateRaceId)
     {
         if (!session.Lineages.TryGetSourceModForClone(candidateRaceId, out string? sourceMod))
             return false;
 
-        var sourceRacesFromMod = session.Lineages.GetSourceRacesForMod(sourceMod);
+        bool sourceModDefinedItem = string.Equals(armour.DefinedBy, sourceMod, StringComparison.Ordinal);
+        bool sourceModTouchedItem = sourceModDefinedItem
+            || armour.ModifiedBy.Any(m => string.Equals(m, sourceMod, StringComparison.Ordinal));
+        if (!sourceModTouchedItem)
+            return false;
+
+        HiveCaste? casteFilter = sourceModDefinedItem
+            ? null
+            : session.Lineages.TryGetPlayableCaste(candidateRaceId, out var candidateCaste)
+                ? candidateCaste
+                : null;
+
+        var sourceRacesFromMod = session.Lineages.GetSourceRacesForMod(sourceMod, casteFilter);
         if (sourceRacesFromMod.Count == 0)
             return false;
 
-        // If the item already explicitly references another race from the same external mod in races exclude,
-        // respect that mod author's selective exclusion rather than overriding it.
         foreach (string existingId in effectiveExclude)
         {
             if (sourceRacesFromMod.Contains(existingId))
@@ -449,8 +904,9 @@ internal static class CompatRaceMechanics
 
     /// <summary>
     /// Propagates <c>Hiver Exoskeleton</c> and <c>Hiver Shell</c> natural armour from <c>57335-Newwworld.mod</c>
-    /// onto Playable Hivers' vanilla-derived Queens (<c>33</c>, <c>37</c>, <c>41</c>) when
-    /// <see cref="HiveSettings.ApplyHiverQueenNaturalArmour"/> is On (default). Idempotent across JHM &amp; UHM.
+    /// onto all active playable Queens (Western <c>33</c>, Southern <c>37</c>, Deadhive <c>41</c>, and all
+    /// loaded &amp; enabled external Queens) when <see cref="HiveSettings.ApplyHiverQueenNaturalArmour"/> is On
+    /// (default). Idempotent across JHM &amp; UHM.
     /// </summary>
     public static int ApplyQueenNaturalArmourIfEnabled(CompatEditSession session, bool? applyOverride = null)
     {
@@ -480,7 +936,7 @@ internal static class CompatRaceMechanics
             return 0;
 
         int updated = 0;
-        foreach (string queenId in VanillaDerivedQueenIds)
+        foreach (string queenId in session.Lineages.GetPlayableIdsByCaste(HiveCaste.Queen))
         {
             if (!session.HasRace(queenId))
                 continue;

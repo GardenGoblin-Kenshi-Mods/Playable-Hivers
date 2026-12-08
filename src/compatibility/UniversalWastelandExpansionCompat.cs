@@ -23,6 +23,8 @@ static class UniversalWastelandExpansionCompat
     public const string UweDeadhiveGroupId = "5022194-Universal Wasteland Expansion.mod";
     public const string UweSouthernExileStartId = "5037173-Universal Wasteland Expansion.mod";
     public const string UweFogmanLeaderRecruitDialogueId = "5030388-Universal Wasteland Expansion.mod";
+    public const string UweHiveShopWelcomeLineId = "5063993-Universal Wasteland Expansion.mod";
+    const string UweBodyMaskFileName = "stick_people_body_mask.dds";
 
     /// <summary>UWE expanded Hive trader/barman/animal-boss/bribe-trader rejection lines gated by <c>DC 400000</c>.</summary>
     public static readonly string[] UweHiveShopRejectLineIds =
@@ -149,11 +151,18 @@ static class UniversalWastelandExpansionCompat
         // 2. Fish & Human Teeth raw-food diet is handled natively by per-Hive ConsumeRawFoods (CompatRaceMechanics.ApplyRawFoodsDiet).
 
         // 3. Soldier & Deadhive Gas immunity (vanilla Hivers already carry UWE's direct edits;
-        //    propagate onto explicit Deadhive Queen when On, or restore base-game immunities when Off).
+        //    propagate onto explicit Deadhive Queen and Hives Expanded Deadhive Praetorian when On so
+        //    Hiver_Expansion.mod loading after UWE cannot drop Gas immunity, or restore baselines when Off).
         if (useGasImmunity)
         {
             if (session.HasRace(HiverRaceRegistry.DeadhiveQueenId)
                 && CompatRaceMechanics.AppendWeatherImmunity(session, HiverRaceRegistry.DeadhiveQueenId, WeatherAffecting.Gas))
+            {
+                touched++;
+            }
+
+            if (session.HasRace(HiverRaceRegistry.DeadhivePraetorianId)
+                && CompatRaceMechanics.AppendWeatherImmunity(session, HiverRaceRegistry.DeadhivePraetorianId, WeatherAffecting.Gas))
             {
                 touched++;
             }
@@ -246,6 +255,36 @@ static class UniversalWastelandExpansionCompat
                     if (hasRestored)
                         touched++;
                 }
+
+                // Restore clean Hives Expanded Praetorian baselines (UWE edits vision range mult=1.2 on all 3
+                // and hunger rate=2.0 / strength=1.1 on Deadhive Praetorian 1535116 vs HE's 1.0 / 3.0 / 1.05).
+                if (HivesExpanded.IsPresent(session.Data))
+                {
+                    foreach (string praeId in new[]
+                    {
+                        HiverRaceRegistry.WesternPraetorianId,
+                        HiverRaceRegistry.SouthernPraetorianId,
+                        HiverRaceRegistry.DeadhivePraetorianId,
+                    })
+                    {
+                        if (!session.HasRace(praeId))
+                            continue;
+
+                        bool hasRestoredPrae = false;
+                        if (RestoreFloatIfChanged(session, praeId, "vision range mult", 1.0f))
+                            hasRestoredPrae = true;
+                        if (string.Equals(praeId, HiverRaceRegistry.DeadhivePraetorianId, StringComparison.Ordinal))
+                        {
+                            if (RestoreFloatIfChanged(session, praeId, "hunger rate", 3.0f))
+                                hasRestoredPrae = true;
+                            if (RestoreFloatIfChanged(session, praeId, "strength", 1.05f))
+                                hasRestoredPrae = true;
+                        }
+
+                        if (hasRestoredPrae)
+                            touched++;
+                    }
+                }
             }
         }
 
@@ -311,7 +350,7 @@ static class UniversalWastelandExpansionCompat
 
                 if (hasLeisure && session.TryAppendReference(playableId, "animation files", LeisureAnimationFileId))
                     touched++;
-                if (hasBedGoal && session.TryAppendReference(playableId, "AI Goals", GetOutOfBedGoalId, value0: 1, value1: 100))
+                if (hasBedGoal && session.TryAppendReference(playableId, "AI Goals", GetOutOfBedGoalId, value0: 4, value1: 100))
                     touched++;
             }
 
@@ -327,7 +366,7 @@ static class UniversalWastelandExpansionCompat
 
                 if (hasLeisure && session.TryAppendReference(praeId, "animation files", LeisureAnimationFileId))
                     touched++;
-                if (hasBedGoal && session.TryAppendReference(praeId, "AI Goals", GetOutOfBedGoalId, value0: 1, value1: 100))
+                if (hasBedGoal && session.TryAppendReference(praeId, "AI Goals", GetOutOfBedGoalId, value0: 4, value1: 100))
                     touched++;
             }
 
@@ -337,7 +376,7 @@ static class UniversalWastelandExpansionCompat
                 {
                     if (hasLeisure && session.TryAppendReference(raceId, "animation files", LeisureAnimationFileId))
                         touched++;
-                    if (hasBedGoal && session.TryAppendReference(raceId, "AI Goals", GetOutOfBedGoalId, value0: 1, value1: 100))
+                    if (hasBedGoal && session.TryAppendReference(raceId, "AI Goals", GetOutOfBedGoalId, value0: 4, value1: 100))
                         touched++;
                 }
             }
@@ -361,6 +400,36 @@ static class UniversalWastelandExpansionCompat
                     touched++;
                 if (CompatRaceMechanics.RestoreBodyMasksFromBase(session, raceId))
                     touched++;
+            }
+
+            if (HivesExpanded.IsPresent(session.Data))
+            {
+                foreach (string praeId in new[]
+                {
+                    HiverRaceRegistry.WesternPraetorianId,
+                    HiverRaceRegistry.SouthernPraetorianId,
+                    HiverRaceRegistry.DeadhivePraetorianId,
+                })
+                {
+                    if (!session.HasRace(praeId))
+                        continue;
+
+                    if (CompatRaceMechanics.RemoveHeadsDefinedByMod(session, praeId, ModFileName))
+                        touched++;
+
+                    foreach (string maskField in new[] { "body mask male", "body mask female" })
+                    {
+                        string currentMask = session.PendingEdits.TryGetValue(praeId, out var pending)
+                            && pending.Filenames.TryGetValue(maskField, out string? pendingMask)
+                                ? pendingMask ?? ""
+                                : session.Data.Find(praeId)?.GetPath(maskField) ?? "";
+                        if (currentMask.Contains(UweBodyMaskFileName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            session.GetOrEdit(praeId).Filenames[maskField] = "";
+                            touched++;
+                        }
+                    }
+                }
             }
         }
 
@@ -475,4 +544,17 @@ static class UniversalWastelandExpansionCompat
 
     static int ReadEffectiveExtraAttackSlots(CompatEditSession session, string raceId) =>
         CompatRaceMechanics.ReadEffectiveInt(session, raceId, "extra attack slots", fallback: 0);
+
+    static bool RestoreFloatIfChanged(CompatEditSession session, string raceId, string field, float targetValue)
+    {
+        float current = session.PendingEdits.TryGetValue(raceId, out var pending)
+            && pending.Floats.TryGetValue(field, out float pendingValue)
+                ? pendingValue
+                : session.Data.Find(raceId)?.GetFloat(field, targetValue) ?? targetValue;
+        if (MathF.Abs(current - targetValue) <= 0.0001f)
+            return false;
+
+        session.GetOrEdit(raceId).Floats[field] = targetValue;
+        return true;
+    }
 }

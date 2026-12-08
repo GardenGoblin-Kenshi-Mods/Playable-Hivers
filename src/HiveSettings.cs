@@ -40,6 +40,7 @@ public sealed class HiveSettings
     const string ExternalMasterHint = "When On (default), Playable Hivers integrates this external Hive mod directly with full Queen birthing, dialogue, equipment, and per-Hive behavior support. When Off, this mod's races are left untouched (saved characters recover cleanly). Requires a game restart after changing.";
 
     // Runtime availability flags populated during IMod.Initialize (drive VisibleWhen; never persisted settings).
+    public bool AnimationCollectionPackAvailable { get; set; }
     public bool QueenRetextureAvailable { get; set; }
     public bool UnlockedSubracesAvailable { get; set; }
     public bool HivesExpandedAvailable { get; set; }
@@ -118,70 +119,86 @@ public sealed class HiveSettings
     public bool ShowSouthernPraetorianCost => SouthernPraetorianAvailable && AllowQueenBirths && AllowHivesExpandedPraetorianBirths;
     public bool ShowDeadhivePraetorianCost => DeadhivePraetorianAvailable && AllowQueenBirths && AllowHivesExpandedPraetorianBirths;
 
-    public bool ShowPearlChildren => PearlAvailable && EnablePearlCompat;
+    // Boot-time enabled snapshots for external Hives (default true so direct test construction works; updated in
+    // ApplyAvailability so re-enabling a boot-disabled Hive mid-session does not expose non-functional toggles before restart).
+    public bool PearlBootEnabled { get; set; } = true;
+    public bool PrimordialBootEnabled { get; set; } = true;
+    public bool NorthernBootEnabled { get; set; } = true;
+    public bool DarkBootEnabled { get; set; } = true;
+    public bool VeilBootEnabled { get; set; } = true;
+    public bool EasternBootEnabled { get; set; } = true;
+    public bool AshlandBootEnabled { get; set; } = true;
+    public bool FeralBootEnabled { get; set; } = true;
+    public bool SandstormBootEnabled { get; set; } = true;
+    public bool SwamplandBootEnabled { get; set; } = true;
+    public bool AshenBootEnabled { get; set; } = true;
+    public bool VisceralBootEnabled { get; set; } = true;
+    public bool MidlandBootEnabled { get; set; } = true;
+
+    public bool ShowPearlChildren => PearlAvailable && PearlBootEnabled && EnablePearlCompat;
     public bool ShowPearlBirthCosts => ShowPearlChildren && PearlQueenAvailable && AllowQueenBirths;
     public bool ShowPearlQueenCost => ShowPearlBirthCosts && AllowQueenOffspring;
     public bool ShowPearlPraetorianCost => ShowPearlBirthCosts && PearlPraetorianAvailable && AllowHivesExpandedPraetorianBirths;
     public bool ShowPearlNewbornKo => ShowPearlBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowPrimordialChildren => PrimordialAvailable && EnablePrimordialCompat;
+    public bool ShowPrimordialChildren => PrimordialAvailable && PrimordialBootEnabled && EnablePrimordialCompat;
     public bool ShowPrimordialBirthCosts => ShowPrimordialChildren && PrimordialQueenAvailable && AllowQueenBirths;
     public bool ShowPrimordialQueenCost => ShowPrimordialBirthCosts && AllowQueenOffspring;
     public bool ShowPrimordialPraetorianCost => ShowPrimordialBirthCosts && PrimordialPraetorianAvailable && AllowHivesExpandedPraetorianBirths;
     public bool ShowPrimordialNewbornKo => ShowPrimordialBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowNorthernChildren => NorthernAvailable && EnableNorthernCompat;
+    public bool ShowNorthernChildren => NorthernAvailable && NorthernBootEnabled && EnableNorthernCompat;
     public bool ShowNorthernBirthCosts => ShowNorthernChildren && NorthernQueenAvailable && AllowQueenBirths;
     public bool ShowNorthernQueenCost => ShowNorthernBirthCosts && AllowQueenOffspring;
     public bool ShowNorthernPraetorianCost => ShowNorthernBirthCosts && NorthernPraetorianAvailable && AllowHivesExpandedPraetorianBirths;
     public bool ShowNorthernNewbornKo => ShowNorthernBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowDarkChildren => DarkAvailable && EnableDarkCompat;
+    public bool ShowDarkChildren => DarkAvailable && DarkBootEnabled && EnableDarkCompat;
     public bool ShowDarkBirthCosts => ShowDarkChildren && DarkQueenAvailable && AllowQueenBirths;
     public bool ShowDarkQueenCost => ShowDarkBirthCosts && AllowQueenOffspring;
     public bool ShowDarkPraetorianCost => ShowDarkBirthCosts && DarkPraetorianAvailable && AllowHivesExpandedPraetorianBirths;
     public bool ShowDarkNewbornKo => ShowDarkBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowVeilChildren => VeilAvailable && EnableVeilCompat;
+    public bool ShowVeilChildren => VeilAvailable && VeilBootEnabled && EnableVeilCompat;
     public bool ShowVeilBirthCosts => ShowVeilChildren && VeilQueenAvailable && AllowQueenBirths;
     public bool ShowVeilQueenCost => ShowVeilBirthCosts && AllowQueenOffspring;
     public bool ShowVeilPraetorianCost => ShowVeilBirthCosts && VeilPraetorianAvailable && AllowHivesExpandedPraetorianBirths;
     public bool ShowVeilNewbornKo => ShowVeilBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowEasternChildren => EasternAvailable && EnableEasternCompat;
+    public bool ShowEasternChildren => EasternAvailable && EasternBootEnabled && EnableEasternCompat;
 
-    public bool ShowAshlandChildren => AshlandAvailable && EnableAshlandCompat;
+    public bool ShowAshlandChildren => AshlandAvailable && AshlandBootEnabled && EnableAshlandCompat;
     public bool ShowAshlandBirthCosts => ShowAshlandChildren && AshlandQueenAvailable && AllowQueenBirths;
     public bool ShowAshlandQueenCost => ShowAshlandBirthCosts && AllowQueenOffspring;
     public bool ShowAshlandNewbornKo => ShowAshlandBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowFeralChildren => FeralAvailable && EnableFeralCompat;
+    public bool ShowFeralChildren => FeralAvailable && FeralBootEnabled && EnableFeralCompat;
     public bool ShowFeralBirthCosts => ShowFeralChildren && FeralQueenAvailable && AllowQueenBirths;
     public bool ShowFeralQueenCost => ShowFeralBirthCosts && AllowQueenOffspring;
     public bool ShowFeralNewbornKo => ShowFeralBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowSandstormChildren => SandstormAvailable && EnableSandstormCompat;
+    public bool ShowSandstormChildren => SandstormAvailable && SandstormBootEnabled && EnableSandstormCompat;
     public bool ShowSandstormBirthCosts => ShowSandstormChildren && SandstormQueenAvailable && AllowQueenBirths;
     public bool ShowSandstormQueenCost => ShowSandstormBirthCosts && AllowQueenOffspring;
     public bool ShowSandstormNewbornKo => ShowSandstormBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowSwamplandChildren => SwamplandAvailable && EnableSwamplandCompat;
+    public bool ShowSwamplandChildren => SwamplandAvailable && SwamplandBootEnabled && EnableSwamplandCompat;
     public bool ShowSwamplandBirthCosts => ShowSwamplandChildren && SwamplandQueenAvailable && AllowQueenBirths;
     public bool ShowSwamplandQueenCost => ShowSwamplandBirthCosts && AllowQueenOffspring;
     public bool ShowSwamplandNewbornKo => ShowSwamplandBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowAshenChildren => AshenAvailable && EnableAshenCompat;
+    public bool ShowAshenChildren => AshenAvailable && AshenBootEnabled && EnableAshenCompat;
     public bool ShowAshenBirthCosts => ShowAshenChildren && AshenQueenAvailable && AllowQueenBirths;
     public bool ShowAshenQueenCost => ShowAshenBirthCosts && AllowQueenOffspring;
     public bool ShowAshenNewbornKo => ShowAshenBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowVisceralChildren => VisceralAvailable && EnableVisceralCompat;
+    public bool ShowVisceralChildren => VisceralAvailable && VisceralBootEnabled && EnableVisceralCompat;
     public bool ShowVisceralBirthCosts => ShowVisceralChildren && VisceralQueenAvailable && AllowQueenBirths;
     public bool ShowVisceralQueenCost => ShowVisceralBirthCosts && AllowQueenOffspring;
     public bool ShowVisceralPraetorianCost => ShowVisceralBirthCosts && VisceralPraetorianAvailable && AllowHivesExpandedPraetorianBirths;
     public bool ShowVisceralNewbornKo => ShowVisceralBirthCosts && NewbornUnconsciousAfterBirth;
 
-    public bool ShowMidlandChildren => MidlandAvailable && EnableMidlandCompat;
+    public bool ShowMidlandChildren => MidlandAvailable && MidlandBootEnabled && EnableMidlandCompat;
     public bool ShowMidlandBirthCosts => ShowMidlandChildren && MidlandQueenAvailable && AllowQueenBirths;
     public bool ShowMidlandQueenCost => ShowMidlandBirthCosts && AllowQueenOffspring;
     public bool ShowMidlandPraetorianCost => ShowMidlandBirthCosts && MidlandPraetorianAvailable && AllowHivesExpandedPraetorianBirths;
@@ -190,6 +207,7 @@ public sealed class HiveSettings
     /// <summary>Populates all runtime availability flags from <paramref name="lineages"/> and loaded mod checks.</summary>
     internal void ApplyAvailability(HiveLineageData lineages, bool hasQueenRetexture, bool hasUnlockedSubraces, bool hasHivesExpanded)
     {
+        AnimationCollectionPackAvailable = lineages.HasAnimationCollectionPack;
         QueenRetextureAvailable = hasQueenRetexture;
         UnlockedSubracesAvailable = hasUnlockedSubraces;
         HivesExpandedAvailable = hasHivesExpanded;
@@ -208,47 +226,60 @@ public sealed class HiveSettings
         DeadhivePraetorianAvailable = lineages.HasPraetorian(HiveId.Deadhive);
 
         PearlAvailable = lineages.IsHiveLoaded(HiveId.Pearl);
+        PearlBootEnabled = lineages.IsHiveEnabled(HiveId.Pearl);
         PearlQueenAvailable = lineages.HasQueen(HiveId.Pearl);
         PearlPraetorianAvailable = lineages.HasPraetorian(HiveId.Pearl);
 
         PrimordialAvailable = lineages.IsHiveLoaded(HiveId.Primordial);
+        PrimordialBootEnabled = lineages.IsHiveEnabled(HiveId.Primordial);
         PrimordialQueenAvailable = lineages.HasQueen(HiveId.Primordial);
         PrimordialPraetorianAvailable = lineages.HasPraetorian(HiveId.Primordial);
 
         NorthernAvailable = lineages.IsHiveLoaded(HiveId.Northern);
+        NorthernBootEnabled = lineages.IsHiveEnabled(HiveId.Northern);
         NorthernQueenAvailable = lineages.HasQueen(HiveId.Northern);
         NorthernPraetorianAvailable = lineages.HasPraetorian(HiveId.Northern);
 
         DarkAvailable = lineages.IsHiveLoaded(HiveId.Dark);
+        DarkBootEnabled = lineages.IsHiveEnabled(HiveId.Dark);
         DarkQueenAvailable = lineages.HasQueen(HiveId.Dark);
         DarkPraetorianAvailable = lineages.HasPraetorian(HiveId.Dark);
 
         VeilAvailable = lineages.IsHiveLoaded(HiveId.Veil);
+        VeilBootEnabled = lineages.IsHiveEnabled(HiveId.Veil);
         VeilQueenAvailable = lineages.HasQueen(HiveId.Veil);
         VeilPraetorianAvailable = lineages.HasPraetorian(HiveId.Veil);
 
         EasternAvailable = lineages.IsHiveLoaded(HiveId.Eastern);
+        EasternBootEnabled = lineages.IsHiveEnabled(HiveId.Eastern);
 
         AshlandAvailable = lineages.IsHiveLoaded(HiveId.Ashland);
+        AshlandBootEnabled = lineages.IsHiveEnabled(HiveId.Ashland);
         AshlandQueenAvailable = lineages.HasQueen(HiveId.Ashland);
 
         FeralAvailable = lineages.IsHiveLoaded(HiveId.Feral);
+        FeralBootEnabled = lineages.IsHiveEnabled(HiveId.Feral);
         FeralQueenAvailable = lineages.HasQueen(HiveId.Feral);
 
         SandstormAvailable = lineages.IsHiveLoaded(HiveId.Sandstorm);
+        SandstormBootEnabled = lineages.IsHiveEnabled(HiveId.Sandstorm);
         SandstormQueenAvailable = lineages.HasQueen(HiveId.Sandstorm);
 
         SwamplandAvailable = lineages.IsHiveLoaded(HiveId.Swampland);
+        SwamplandBootEnabled = lineages.IsHiveEnabled(HiveId.Swampland);
         SwamplandQueenAvailable = lineages.HasQueen(HiveId.Swampland);
 
         AshenAvailable = lineages.IsHiveLoaded(HiveId.Ashen);
+        AshenBootEnabled = lineages.IsHiveEnabled(HiveId.Ashen);
         AshenQueenAvailable = lineages.HasQueen(HiveId.Ashen);
 
         VisceralAvailable = lineages.IsHiveLoaded(HiveId.Visceral);
+        VisceralBootEnabled = lineages.IsHiveEnabled(HiveId.Visceral);
         VisceralQueenAvailable = lineages.HasQueen(HiveId.Visceral);
         VisceralPraetorianAvailable = lineages.HasPraetorian(HiveId.Visceral);
 
         MidlandAvailable = lineages.IsHiveLoaded(HiveId.Midland);
+        MidlandBootEnabled = lineages.IsHiveEnabled(HiveId.Midland);
         MidlandQueenAvailable = lineages.HasQueen(HiveId.Midland);
         MidlandPraetorianAvailable = lineages.HasPraetorian(HiveId.Midland);
     }
@@ -1049,6 +1080,12 @@ public sealed class HiveSettings
 
     // ==================== Non-race Compatibility SubGroups ====================
 
+    [Setting("Apply ACP Hiver armor overrides",
+        Hint = "Optional Animation - Collection Pack.mod (ACP) armor compatibility override (Off by default): when Off, Playable Hivers reverts ACP's Queen/Prince additions on Hives Expanded, Pearl Hive, and UHM plate armors and helmets (including Northern Hive Berserker Plate Armor) and restores Queen access to Karuta/Kusari Zukin to match vanilla and owning mods. When On, keeps ACP's Hiver armor overrides and extends them consistently across all active Queens. Requires a game restart after changing.",
+        SubGroup = "Compatibility — Animation Collection Pack",
+        VisibleWhen = nameof(AnimationCollectionPackAvailable))]
+    public bool UseAcpArmourOverrides { get; set; }
+
     [Setting("Use alternate Queen meshes",
         Hint = "When On (default), copy Southern Hive Queen and Fog Queen body textures/heads onto Playable Hivers' matching Queens. Off keeps every Queen on the Western Hive Queen mesh. Requires QueenRetexture.mod in the load order and a game restart after changing.",
         SubGroup = "Compatibility — Queen Retexture",
@@ -1074,7 +1111,7 @@ public sealed class HiveSettings
     public bool ApplyHiverQueenNaturalArmour { get; set; } = true;
 
     [Setting("Apply Praetorian fix body morph",
-        Hint = "Additive Praetorian fix feature: when On (default), applies Praetorian fix.mod's beefier fixed_prae.bod2 body morph to Playable Hivers' Queen-born Praetorian spawn characters. Requires a game restart after changing.",
+        Hint = "Additive Praetorian fix feature: when On (default), replaces qualifying Praetorian races' editor limits with Playable Hivers' fixed_prae proportions (persisting across character creation, race selection, Randomise, Reset, and Plastic Surgeon) and applies fixed_prae.bod2 to Queen-born Praetorians. When Off, keeps original Hives Expanded Praetorian proportions. Requires a game restart after changing.",
         SubGroup = "Compatibility — Praetorian Fix",
         VisibleWhen = nameof(ShowPraetorianFixBodyMorph))]
     public bool ApplyPraetorianFixBodyMorph { get; set; } = true;

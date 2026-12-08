@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Editor>
+ <Config gender="Male">
+  <Category name="Face">
+   <Range max="105" min="85" mid="95" name="Head size"/>
+   <Range max="220" min="110" mid="170" name="Head shape"/>
+   <Range max="90" min="65" mid="75" name="Neck"/>
+   <Range max="100" min="75" mid="85" name="Neck width"/>
+   <Range max="120" min="85" mid="100" name="Neck length"/>
+   <Range target="stick_person004" min="-150" max="150" mid="0" name="Eyes size"/>
+   <Range target="stick_person012" min="175" max="215" mid="195" name="Eyes narrowness"/>
+   <Range target="stick_person013" min="-150" max="180" mid="15" name="Eyes height"/>
+   <Range target="stick_person014" min="-200" max="140" mid="0" name="Mouth width"/>
+   <Range target="stick_person015" min="185" max="230" mid="208" name="Antenna length"/>
+   <Range target="stick_person016" min="105" max="150" mid="125" name="Horns length"/>
+   <Range target="stick_person017" target_opposite="stick_person018" min="-120" max="200" mid="40" name="Jaw width"/>
+   <Range target="stick_person019" min="-200" max="200" mid="-54" name="Face arch"/>
+  </Category>
+  <Category name="Body">
+   <Range max="145" min="130" mid="135" name="Height"/>
+   <Range max="135" min="115" mid="125" name="Frame"/>
+   <Range max="70" min="0" mid="20" name="Posture"/>
+   <Range max="80" min="60" mid="68" name="Shoulder set"/>
+   <Range max="80" min="30" mid="53" name="Neck position"/>
+   <Range max="135" min="115" mid="125" name="Leg length"/>
+   <Range max="130" min="110" mid="120" name="Shoulders"/>
+   <Range max="175" min="145" mid="160" name="Arm bulk"/>
+   <Range max="115" min="90" mid="100" name="Hands"/>
+   <Range max="130" min="110" mid="120" name="Chest"/>
+   <Range max="130" min="95" mid="110" name="Stomach"/>
+   <Range max="115" min="90" mid="100" name="Waist"/>
+   <Range max="155" min="130" mid="140" name="Hips"/>
+   <Range max="155" min="125" mid="140" name="Legs bulk"/>
+   <Range max="110" min="90" mid="100" name="Legs shape"/>
+   <Range max="115" min="85" mid="100" name="Feet"/>
+   <ColourRange name="Skin Tone">
+    <Colour r="255" g="255" b="255" />
+   </ColourRange>
+  </Category>
+ </Config>
+ <Config gender="Female">
+  <Category name="Face">
+   <Range max="105" min="85" mid="95" name="Head size"/>
+   <Range max="220" min="110" mid="170" name="Head shape"/>
+   <Range max="90" min="65" mid="75" name="Neck"/>
+   <Range max="100" min="75" mid="85" name="Neck width"/>
+   <Range max="120" min="85" mid="100" name="Neck length"/>
+   <Range target="stick_person004" min="-150" max="150" mid="0" name="Eyes size"/>
+   <Range target="stick_person012" min="175" max="215" mid="195" name="Eyes narrowness"/>
+   <Range target="stick_person013" min="-150" max="180" mid="15" name="Eyes height"/>
+   <Range target="stick_person014" min="-200" max="140" mid="0" name="Mouth width"/>
+   <Range target="stick_person015" min="185" max="230" mid="208" name="Antenna length"/>
+   <Range target="stick_person016" min="105" max="150" mid="125" name="Horns length"/>
+   <Range target="stick_person017" target_opposite="stick_person018" min="-120" max="200" mid="40" name="Jaw width"/>
+   <Range target="stick_person019" min="-200" max="200" mid="-54" name="Face arch"/>
+  </Category>
+  <Category name="Body">
+   <Range max="145" min="130" mid="135" name="Height"/>
+   <Range max="135" min="115" mid="125" name="Frame"/>
+   <Range max="70" min="0" mid="20" name="Posture"/>
+   <Range max="80" min="60" mid="68" name="Shoulder set"/>
+   <Range max="80" min="30" mid="53" name="Neck position"/>
+   <Range max="135" min="115" mid="125" name="Leg length"/>
+   <Range max="130" min="110" mid="120" name="Shoulders"/>
+   <Range max="175" min="145" mid="160" name="Arm bulk"/>
+   <Range max="115" min="90" mid="100" name="Hands"/>
+   <Range max="130" min="110" mid="120" name="Chest"/>
+   <Range max="130" min="95" mid="110" name="Stomach"/>
+   <Range max="115" min="90" mid="100" name="Waist"/>
+   <Range max="155" min="130" mid="140" name="Hips"/>
+   <Range max="155" min="125" mid="140" name="Legs bulk"/>
+   <Range max="110" min="90" mid="100" name="Legs shape"/>
+   <Range max="115" min="85" mid="100" name="Feet"/>
+   <ColourRange name="Skin Tone">
+    <Colour r="255" g="255" b="255" />
+   </ColourRange>
+  </Category>
+ </Config>
+</Editor>

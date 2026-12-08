@@ -168,6 +168,7 @@ public sealed class RealWorkshopModOptionsTests
             resolved["DarkHive"].ToLoadOrderEntry(),
             resolved["PearlHive"].ToLoadOrderEntry(),
             resolved["RadiantPrimordialHive"].ToLoadOrderEntry(),
+            resolved["RadiantPrimordialPraetorian"].ToLoadOrderEntry(),
             resolved["UltimateHiveMod"].ToLoadOrderEntry(),
             env.FreshPlayableHiversEntry,
         ];
@@ -194,7 +195,11 @@ public sealed class RealWorkshopModOptionsTests
             Assert.True(westQueenOn.ImmuneTo(WeatherAffecting.Burning));
             Assert.True(westQueenOn.ImmuneTo(WeatherAffecting.DustStorm));
             Assert.Contains(westQueenRecordOn.GetReferences("natural armour"), r => r.TargetStringId == CompatRaceMechanics.HiverExoskeletonId);
+            Assert.Contains(dbOn.Find("5007287-Dark Hive.mod")!.GetReferences("natural armour"), r => r.TargetStringId == CompatRaceMechanics.HiverExoskeletonId);
             Assert.True(darkWorkerOn.ImmuneTo(WeatherAffecting.DustStorm));
+            var primPraeOn = RaceData.From(dbOn.Find("10-Radiant Primordial Hive - Praetorian Patch.mod")!, dbOn);
+            Assert.True(primPraeOn.ImmuneTo(WeatherAffecting.Gas));
+            Assert.True(primPraeOn.ImmuneTo(WeatherAffecting.Burning));
             Assert.Equal(300f, westPraeOn.Anatomy.First(a => a.Part.StringId == "32-gamedata.quack").BaseHp, precision: 1);
             Assert.Equal(250f, westPraeOn.Anatomy.First(a => a.Part.StringId == "101-gamedata.quack").BaseHp, precision: 1);
         }
@@ -227,6 +232,18 @@ public sealed class RealWorkshopModOptionsTests
             Assert.False(westQueenOff.SelfHealing);
             Assert.False(westQueenOff.ImmuneTo(WeatherAffecting.Gas));
             Assert.DoesNotContain(westQueenRecordOff.GetReferences("natural armour"), r => r.TargetStringId == CompatRaceMechanics.HiverExoskeletonId);
+            var darkQueenRecordOff = dbOff.Find("5007287-Dark Hive.mod")!;
+            Assert.DoesNotContain(darkQueenRecordOff.GetReferences("natural armour"), r => r.TargetStringId == CompatRaceMechanics.HiverExoskeletonId);
+            var darkQueenOff = RaceData.From(darkQueenRecordOff, dbOff);
+            Assert.Equal(3.0f, darkQueenOff.HealRate, precision: 2);
+            Assert.Equal(0.15f, darkQueenOff.BleedRate, precision: 2);
+            Assert.Equal(1.35f, darkQueenOff.CombatMoveSpeedMult, precision: 2);
+            Assert.Equal(1.0f, darkQueenOff.VisionRangeMult, precision: 2);
+            Assert.Equal(80f, darkQueenOff.SpeedMinSkill, precision: 1);
+            Assert.Equal(135f, darkQueenOff.SpeedMaxSkill, precision: 1);
+            var primPraeOff = RaceData.From(dbOff.Find("10-Radiant Primordial Hive - Praetorian Patch.mod")!, dbOff);
+            Assert.False(primPraeOff.ImmuneTo(WeatherAffecting.Gas));
+            Assert.False(primPraeOff.ImmuneTo(WeatherAffecting.Burning));
             Assert.Equal(cleanSouthWorker.MinBlood, southWorkerOff.MinBlood, precision: 2);
             Assert.Equal(cleanSouthWorker.MaxBlood, southWorkerOff.MaxBlood, precision: 2);
             Assert.Equal(cleanSouthWorker.HealRate, southWorkerOff.HealRate, precision: 2);
@@ -835,5 +852,113 @@ public sealed class RealWorkshopModOptionsTests
         Assert.Equal("RawPearlGroup", stdOffBindings.Text["RaceText"]);
         Assert.Equal("RawPearlQueen", stdOffBindings.Text["SubRaceText"]);
         settings.StandardizeHiverRaceNames = true;
+    }
+
+    [Fact]
+    public void SweepFixesHoldOnRealWorkshopMods()
+    {
+        var env = WorkshopTestEnvironment.Current;
+        var resolved = env.RequireMods(
+            "AnimationCollectionPack",
+            "UltimateHiveMod",
+            "QueenRetexture",
+            "HiveLife",
+            "DarkHive",
+            "PearlHive",
+            "PearlQueenPatch",
+            "PearlPraetorian",
+            "VisceralHive");
+
+        // 1. Standalone UHM (no HE/UWE): registers 1535109/1535117/1535116, preserves Northern Titan 275 HP,
+        //    and includes UHM-unlocked Pearl Hive Executor (5007342) in playable lists.
+        {
+            var dbUhm = env.LoadWithBaseGame([resolved["UltimateHiveMod"].ToLoadOrderEntry(), env.FreshPlayableHiversEntry]);
+            var runUhm = CompatTestHarness.RunDataPhase(dbUhm, cleanBase: env.CleanBaseDatabase);
+            WorkshopParityAssertions.AssertCleanDataPhaseRun(runUhm, "StandaloneUhmSweep");
+
+            Assert.True(HivesExpanded.IsPresent(dbUhm));
+            var lineages = HiveLineageRegistry.ForDatabase(dbUhm);
+            Assert.True(lineages.HasPraetorian(HiveId.Western));
+            Assert.True(lineages.HasPraetorian(HiveId.Southern));
+            Assert.True(lineages.HasPraetorian(HiveId.Deadhive));
+            Assert.Equal("Dead Hive Praetorian", dbUhm.Find(HiverRaceRegistry.HivesExpandedDeadhivePraetorianId)!.Name);
+            Assert.Contains(HiveLineageRegistry.PearlExecutorRaceId, lineages.GetAllActivePlayableRaceIds());
+            Assert.Equal((int)StatsEnumerated.HiveMedic, dbUhm.Find("5007287-Dark Hive.mod")!.GetInt("heal stat", -1));
+
+            var titanAnatomy = dbUhm.Find("22-Ultimate Hive Mod.mod")!.GetReferences("combat anatomy").ToDictionary(r => r.TargetStringId, r => r.Values.Value1);
+            Assert.All(titanAnatomy.Values, hp => Assert.Equal(275, hp));
+        }
+
+        // 2. ACP + UHM + QueenRetexture + HiveLife + Pearl + Visceral: ACP armor overrides Off (default) vs On,
+        //    QUEENIE! gated with DC 400002 + DC 400000, HiveLife Ashland/Swampland/Sandstorm recruitment, Pearl start.
+        LoadOrderEntry[] combined =
+        [
+            resolved["AnimationCollectionPack"].ToLoadOrderEntry(),
+            resolved["UltimateHiveMod"].ToLoadOrderEntry(),
+            resolved["QueenRetexture"].ToLoadOrderEntry(),
+            resolved["HiveLife"].ToLoadOrderEntry(),
+            resolved["PearlHive"].ToLoadOrderEntry(),
+            resolved["PearlQueenPatch"].ToLoadOrderEntry(),
+            resolved["PearlPraetorian"].ToLoadOrderEntry(),
+            resolved["VisceralHive"].ToLoadOrderEntry(),
+            env.FreshPlayableHiversEntry,
+        ];
+
+        {
+            var dbOff = env.LoadWithBaseGame(combined);
+            var runOff = CompatTestHarness.RunDataPhase(dbOff, cleanBase: env.CleanBaseDatabase);
+            WorkshopParityAssertions.AssertCleanDataPhaseRun(runOff, "AcpOverridesOff");
+
+            var westQueen = dbOff.Find(HiverRaceRegistry.WesternQueenId)!;
+            var viscQueen = dbOff.Find("99-Ashen_Hive.mod")!;
+            var prince = dbOff.Find(HiveLineageRegistry.VanillaHivePrinceId)!;
+
+            // Default Off: ACP overrides reverted
+            Assert.False(RaceLimiter.Allows(dbOff.Find("88-Ultimate Hive Mod.mod")!, prince));
+            Assert.False(RaceLimiter.Allows(dbOff.Find("88-Ultimate Hive Mod.mod")!, westQueen));
+            Assert.False(RaceLimiter.Allows(dbOff.Find("1535110-Hiver_Expansion.mod")!, westQueen));
+            Assert.False(RaceLimiter.Allows(dbOff.Find("1535110-Hiver_Expansion.mod")!, viscQueen));
+            Assert.False(RaceLimiter.Allows(dbOff.Find("1535112-Hiver_Expansion.mod")!, westQueen));
+            Assert.True(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, westQueen));
+            Assert.True(RaceLimiter.Allows(dbOff.Find("2228-chris_r.mod")!, viscQueen));
+
+            // QueenRetexture QUEENIE! gated to Queen caste + trade allowed
+            var queenie = dbOff.Find("4999116-QueenRetexture.mod")!;
+            Assert.Contains(queenie.GetReferences("conditions"), r => r.TargetStringId == DialogueCompat.TargetIsHiveQueenConditionId && r.Values.Value0 == 1);
+            Assert.Contains(queenie.GetReferences("conditions"), r => r.TargetStringId == "50-PlayableHivers.mod" && r.Values.Value0 == 0);
+            Assert.Contains(queenie.GetReferences("target race"), r => r.TargetStringId == HiverRaceRegistry.WesternQueenId);
+
+            // HiveLife Ashland/Swampland/Sandstorm generic recruitment attached
+            Assert.Contains(dbOff.Find("5007390-ashketchumfrompallettown.mod")!.GetReferences("dialogue"), r => r.TargetStringId == "79-PlayableHivers.mod");
+            Assert.Contains(dbOff.Find("5007385-shrek.mod")!.GetReferences("dialogue"), r => r.TargetStringId == "79-PlayableHivers.mod");
+            Assert.Contains(dbOff.Find("5007329-this sucks.mod")!.GetReferences("dialogue"), r => r.TargetStringId == "79-PlayableHivers.mod");
+
+            // Pearl Hive Wanderers includes Pearl Queen & Pearl Praetorian
+            var pearlForceRaces = dbOff.Find("5007294-Pearl Hive.mod")!.GetReferences("force race").Select(r => r.TargetStringId).ToHashSet();
+            Assert.Contains("10-Pearl queen patch.mod", pearlForceRaces);
+            Assert.Contains("10-Pearl Hive Praetorian.mod", pearlForceRaces);
+        }
+
+        {
+            var dbOn = env.LoadWithBaseGame(combined);
+            var runOn = CompatTestHarness.RunDataPhase(
+                dbOn,
+                userSettings: new Dictionary<string, bool> { [nameof(HiveSettings.UseAcpArmourOverrides)] = true },
+                cleanBase: env.CleanBaseDatabase);
+            WorkshopParityAssertions.AssertCleanDataPhaseRun(runOn, "AcpOverridesOn");
+
+            var westQueen = dbOn.Find(HiverRaceRegistry.WesternQueenId)!;
+            var viscQueen = dbOn.Find("99-Ashen_Hive.mod")!;
+            var prince = dbOn.Find(HiveLineageRegistry.VanillaHivePrinceId)!;
+
+            // Opt-in On: ACP overrides preserved and extended uniformly to Visceral Queen (99)
+            Assert.True(RaceLimiter.Allows(dbOn.Find("88-Ultimate Hive Mod.mod")!, prince));
+            Assert.True(RaceLimiter.Allows(dbOn.Find("88-Ultimate Hive Mod.mod")!, viscQueen));
+            Assert.True(RaceLimiter.Allows(dbOn.Find("1535110-Hiver_Expansion.mod")!, westQueen));
+            Assert.True(RaceLimiter.Allows(dbOn.Find("1535110-Hiver_Expansion.mod")!, viscQueen));
+            Assert.True(RaceLimiter.Allows(dbOn.Find("1535112-Hiver_Expansion.mod")!, viscQueen));
+            Assert.False(RaceLimiter.Allows(dbOn.Find("2228-chris_r.mod")!, westQueen));
+            Assert.False(RaceLimiter.Allows(dbOn.Find("2228-chris_r.mod")!, viscQueen));
+        }
     }
 }

@@ -682,4 +682,401 @@ public sealed class RaceDataAndCompatGapRegressionTests
         race.Filenames["male mesh"] = "data/character/meshes/hiver.mesh";
         return race;
     }
+
+    [Fact]
+    public void VanillaQueenUpstreamDeltasPropagatePartMapBodyMaskBloodHeadsAndLimbsOntoExplicitQueens()
+    {
+        using var harness = new CompatTestHarness();
+        var cleanBaseFile = CompatTestHarness.BuildVanillaBase();
+        var cleanVanillaQueen = cleanBaseFile.Records.First(r => r.StringId == HiverRaceRegistry.VanillaHiveQueenId);
+        cleanVanillaQueen.Filenames["part map male"] = @".\data\character\skins\masks\MaleMask_Default.png";
+        cleanVanillaQueen.Filenames["part map female"] = @".\data\character\skins\masks\FemaleMask_Default.png";
+        cleanVanillaQueen.Filenames["body mask male"] = "";
+        cleanVanillaQueen.Ints["blood colour"] = 8388608;
+        cleanVanillaQueen.References["heads male"] = [new FcsReference("57336-Newwworld.mod", 100, 0, 0)];
+        cleanVanillaQueen.References["heads female"] = [new FcsReference("57336-Newwworld.mod", 100, 0, 0)];
+        cleanVanillaQueen.References["limb replacement"] = [new FcsReference("96796-Newwworld.mod", 0, 0, 0)];
+
+        var phStub = CompatTestHarness.BuildPlayableHiversStub();
+        foreach (string qid in new[] { HiverRaceRegistry.WesternQueenId, HiverRaceRegistry.SouthernQueenId, HiverRaceRegistry.DeadhiveQueenId })
+        {
+            var q = phStub.Records.First(r => r.StringId == qid);
+            q.Filenames["part map male"] = @".\data\character\skins\masks\MaleMask_Default.png";
+            q.Filenames["part map female"] = @".\data\character\skins\masks\FemaleMask_Default.png";
+            q.Filenames["body mask male"] = "";
+            q.Ints["blood colour"] = qid == HiverRaceRegistry.DeadhiveQueenId ? 14990386 : 8388608;
+            q.References["heads male"] = [new FcsReference("57336-Newwworld.mod", 100, 0, 0)];
+            q.References["heads female"] = [new FcsReference("57336-Newwworld.mod", 100, 0, 0)];
+            q.References["limb replacement"] = [new FcsReference("96796-Newwworld.mod", 0, 0, 0)];
+        }
+
+        // Third-party mods patching vanilla 57335-Newwworld.mod (part map, body mask, blood colour, custom head, custom limb).
+        var thirdParty = new FcsFile { Author = "VisualMod", NextId = 100 };
+        thirdParty.Records.Add(new FcsRecord { StringId = "50-CustomQueen.mod", RecordType = FcsRecordType.Head, Name = "Custom Queen Head" });
+        thirdParty.Records.Add(new FcsRecord { StringId = "51-CustomQueen.mod", RecordType = FcsRecordType.LimbReplacement, Name = "Custom Queen Limb" });
+        var queenEdit = new FcsRecord { StringId = HiverRaceRegistry.VanillaHiveQueenId, RecordType = FcsRecordType.Race, Name = "Hive Queen", Flags = 1 };
+        queenEdit.Filenames["part map male"] = @".\data\character\skins\masks\Hive_Queen_body_MASK.png";
+        queenEdit.Filenames["body mask male"] = @".\mods\Cute Hive\character\skins\stick_person\Hive_Queen_body_mask.dds";
+        queenEdit.Ints["blood colour"] = 16744448;
+        queenEdit.References["heads male"] = [new FcsReference("50-CustomQueen.mod", 100, 0, 0)];
+        queenEdit.References["heads female"] = [new FcsReference("50-CustomQueen.mod", 100, 0, 0)];
+        queenEdit.References["limb replacement"] = [new FcsReference("51-CustomQueen.mod", 0, 0, 0)];
+        thirdParty.Records.Add(queenEdit);
+
+        var cleanBaseDb = harness.Load(("gamedata.base", cleanBaseFile));
+        var db = harness.Load(
+            ("gamedata.base", cleanBaseFile),
+            ("PlayableHivers.mod", phStub),
+            ("CustomQueenFixes.mod", thirdParty));
+
+        var run = CompatTestHarness.RunDataPhase(db, cleanBase: cleanBaseDb);
+        Assert.Empty(run.Errors);
+
+        foreach (string qid in new[] { HiverRaceRegistry.WesternQueenId, HiverRaceRegistry.SouthernQueenId, HiverRaceRegistry.DeadhiveQueenId })
+        {
+            var q = db.Find(qid)!;
+            Assert.Equal(@".\data\character\skins\masks\Hive_Queen_body_MASK.png", q.GetPath("part map male"));
+            Assert.Equal(@".\mods\Cute Hive\character\skins\stick_person\Hive_Queen_body_mask.dds", q.GetPath("body mask male"));
+            Assert.Contains(q.GetReferences("heads male"), r => r.TargetStringId == "50-CustomQueen.mod");
+            Assert.Contains(q.GetReferences("heads female"), r => r.TargetStringId == "50-CustomQueen.mod");
+            Assert.Contains(q.GetReferences("limb replacement"), r => r.TargetStringId == "51-CustomQueen.mod");
+        }
+
+        // Blood colour forwards onto Western (33) and Southern (37), while Deadhive Queen (41) preserves Deadhive purple blood.
+        Assert.Equal(16744448, db.Find(HiverRaceRegistry.WesternQueenId)!.GetInt("blood colour", 0));
+        Assert.Equal(16744448, db.Find(HiverRaceRegistry.SouthernQueenId)!.GetInt("blood colour", 0));
+        Assert.Equal(14990386, db.Find(HiverRaceRegistry.DeadhiveQueenId)!.GetInt("blood colour", 0));
+    }
+
+    [Fact]
+    public void QueenNaturalArmourPropagatesToAllActiveExternalQueensAndRespectsDisableToggle()
+    {
+        using var harness = new CompatTestHarness();
+        var jhm = new FcsFile { Author = "JHM", NextId = 1532600 };
+        var exo = new FcsRecord { StringId = CompatRaceMechanics.HiverExoskeletonId, RecordType = FcsRecordType.Armour, Name = "Hiver Exoskeleton" };
+        exo.Ints["slot"] = 8;
+        var shell = new FcsRecord { StringId = CompatRaceMechanics.HiverShellId, RecordType = FcsRecordType.Armour, Name = "Hiver Shell" };
+        shell.Ints["slot"] = 3;
+        var vanillaQueenEdit = new FcsRecord { StringId = HiverRaceRegistry.VanillaHiveQueenId, RecordType = FcsRecordType.Race, Name = "Hive Queen", Flags = 1 };
+        vanillaQueenEdit.References["natural armour"] =
+        [
+            new FcsReference(CompatRaceMechanics.HiverExoskeletonId, 0, 0, 0),
+            new FcsReference(CompatRaceMechanics.HiverShellId, 0, 0, 0),
+        ];
+        jhm.Records.AddRange([exo, shell, vanillaQueenEdit]);
+
+        var darkHive = BuildExternalModFromSpec(HiveId.Dark);
+        var veilHive = BuildExternalModFromSpec(HiveId.Veil);
+
+        var dbOn = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            ("Dark Hive.mod", darkHive),
+            ("Veil_Hive.mod", veilHive),
+            (JustAHiverModCompat.ModFileName, jhm));
+
+        var runOn = CompatTestHarness.RunDataPhase(dbOn);
+        Assert.Empty(runOn.Errors);
+
+        foreach (string queenId in new[]
+        {
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveQueenId,
+            "5007287-Dark Hive.mod",
+            "12-Veil_Hive.mod",
+        })
+        {
+            var refs = dbOn.Find(queenId)!.GetReferences("natural armour").Select(r => r.TargetStringId).ToHashSet(StringComparer.Ordinal);
+            Assert.Contains(CompatRaceMechanics.HiverExoskeletonId, refs);
+            Assert.Contains(CompatRaceMechanics.HiverShellId, refs);
+        }
+
+        var dbOff = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            ("Dark Hive.mod", darkHive),
+            ("Veil_Hive.mod", veilHive),
+            (JustAHiverModCompat.ModFileName, jhm));
+
+        var runOff = CompatTestHarness.RunDataPhase(
+            dbOff,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.ApplyHiverQueenNaturalArmour)] = false,
+            });
+        Assert.Empty(runOff.Errors);
+
+        foreach (string queenId in new[]
+        {
+            HiverRaceRegistry.WesternQueenId,
+            "5007287-Dark Hive.mod",
+            "12-Veil_Hive.mod",
+        })
+        {
+            var refs = dbOff.Find(queenId)!.GetReferences("natural armour").Select(r => r.TargetStringId).ToHashSet(StringComparer.Ordinal);
+            Assert.DoesNotContain(CompatRaceMechanics.HiverExoskeletonId, refs);
+            Assert.DoesNotContain(CompatRaceMechanics.HiverShellId, refs);
+        }
+    }
+
+    [Fact]
+    public void UhmPrimordialPraetorianInheritsWeatherAndDarkQueenRestoresBaselineWhenOptedOut()
+    {
+        using var harness = new CompatTestHarness();
+        var darkHive = BuildExternalModFromSpec(HiveId.Dark);
+        var darkQueen = darkHive.Records.First(r => r.StringId == "5007287-Dark Hive.mod");
+        darkQueen.Bools["self healing"] = true;
+        darkQueen.Floats["heal rate"] = 3.0f;
+        darkQueen.Floats["bleed rate"] = 0.15f;
+        darkQueen.Floats["combat move speed mult"] = 1.35f;
+        darkQueen.Floats["vision range mult"] = 1.0f;
+        darkQueen.Ints["speed min skill"] = 80;
+        darkQueen.Ints["speed max skill"] = 135;
+
+        var primordialHive = BuildExternalModFromSpec(HiveId.Primordial, includeCompanionPraetorian: false);
+        var primPraeMod = new FcsFile { Author = "PrimPrae", NextId = 50 };
+        var primPrae = MakeRace("10-Radiant Primordial Hive - Praetorian Patch.mod", "Primordial Hive Praetorian", playable: true, hunger: 3.0f, minSpeed: 70, maxSpeed: 110);
+        primPrae.Ints["weather immunity0"] = (int)WeatherAffecting.Acid;
+        primPraeMod.Records.Add(primPrae);
+
+        var uhm = BuildMinimalUhmMod();
+        var uhmDarkQueen = new FcsRecord { StringId = "5007287-Dark Hive.mod", RecordType = FcsRecordType.Race, Name = "Dark Hive Queen", Flags = 1 };
+        uhmDarkQueen.Floats["heal rate"] = 2.5f;
+        uhmDarkQueen.Floats["bleed rate"] = 0.2f;
+        uhmDarkQueen.Floats["combat move speed mult"] = 1.2f;
+        uhmDarkQueen.Floats["vision range mult"] = 1.2f;
+        uhmDarkQueen.Ints["speed min skill"] = 50;
+        uhmDarkQueen.Ints["speed max skill"] = 90;
+        uhm.Records.Add(uhmDarkQueen);
+
+        var cleanBaseDb = harness.Load(("gamedata.base", CompatTestHarness.BuildVanillaBase()));
+
+        var dbOn = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("Dark Hive.mod", darkHive),
+            ("Radiant Ancient Hive.mod", primordialHive),
+            ("Radiant Primordial Hive - Praetorian Patch.mod", primPraeMod),
+            (UltimateHiveModCompat.ModFileName, uhm),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var runOn = CompatTestHarness.RunDataPhase(dbOn, cleanBase: cleanBaseDb);
+        Assert.Empty(runOn.Errors);
+
+        var primPraeOn = RaceData.From(dbOn.Find("10-Radiant Primordial Hive - Praetorian Patch.mod")!, dbOn);
+        Assert.True(primPraeOn.ImmuneTo(WeatherAffecting.Gas), "Primordial Praetorian should inherit UHM Gas immunity.");
+        Assert.True(primPraeOn.ImmuneTo(WeatherAffecting.Burning), "Primordial Praetorian should inherit UHM Burning immunity.");
+
+        var dbOff = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("Dark Hive.mod", darkHive),
+            ("Radiant Ancient Hive.mod", primordialHive),
+            ("Radiant Primordial Hive - Praetorian Patch.mod", primPraeMod),
+            (UltimateHiveModCompat.ModFileName, uhm),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var runOff = CompatTestHarness.RunDataPhase(
+            dbOff,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.UseUhmWeatherImmunities)] = false,
+                [nameof(HiveSettings.UseUhmHiveRebalance)] = false,
+            },
+            cleanBase: cleanBaseDb);
+        Assert.Empty(runOff.Errors);
+
+        var primPraeOff = RaceData.From(dbOff.Find("10-Radiant Primordial Hive - Praetorian Patch.mod")!, dbOff);
+        Assert.False(primPraeOff.ImmuneTo(WeatherAffecting.Gas));
+        Assert.False(primPraeOff.ImmuneTo(WeatherAffecting.Burning));
+        Assert.Equal(3.0f, primPraeOff.HungerRate, precision: 2);
+
+        var darkQueenOff = RaceData.From(dbOff.Find("5007287-Dark Hive.mod")!, dbOff);
+        Assert.Equal(3.0f, darkQueenOff.HealRate, precision: 2);
+        Assert.Equal(0.15f, darkQueenOff.BleedRate, precision: 2);
+        Assert.Equal(1.35f, darkQueenOff.CombatMoveSpeedMult, precision: 2);
+        Assert.Equal(1.0f, darkQueenOff.VisionRangeMult, precision: 2);
+        Assert.Equal(80f, darkQueenOff.SpeedMinSkill, precision: 1);
+        Assert.Equal(135f, darkQueenOff.SpeedMaxSkill, precision: 1);
+    }
+
+    [Fact]
+    public void PraetorianFixAppliesFixedPraeBodyMorphToExternalPraetorianBirthCharacters()
+    {
+        using var harness = new CompatTestHarness();
+        var praeFix = new FcsFile { Author = "PraeFix", NextId = 10 };
+        var npcPrae = new FcsRecord { StringId = "1535204-Hiver_Expansion.mod", RecordType = FcsRecordType.Character, Name = "NPC Prae", Flags = 1 };
+        npcPrae.Filenames["body"] = "./data/character/bodies/fixed_prae.bod2";
+        praeFix.Records.Add(npcPrae);
+
+        var darkHive = BuildExternalModFromSpec(HiveId.Dark);
+        var veilHive = BuildExternalModFromSpec(HiveId.Veil, includeCompanionPraetorian: true);
+
+        var dbOn = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("Hiver_Expansion.mod", CompatTestHarness.BuildHivesExpandedMod()),
+            ("Dark Hive.mod", darkHive),
+            ("Veil_Hive.mod", veilHive),
+            (PraetorianFixCompat.ModFileName, praeFix),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var runOn = CompatTestHarness.RunDataPhase(dbOn);
+        Assert.Empty(runOn.Errors);
+
+        foreach (string spawnCharId in new[]
+        {
+            HivesExpanded.WesternPraetorianSpawnCharId,
+            HivesExpanded.SouthernPraetorianSpawnCharId,
+            HivesExpanded.DeadhivePraetorianSpawnCharId,
+            "139-PlayableHivers.mod", // Dark Praetorian birth char
+            "149-PlayableHivers.mod", // Veil Praetorian birth char
+        })
+        {
+            Assert.Contains("fixed_prae.bod2", dbOn.Find(spawnCharId)!.GetPath("body"), StringComparison.OrdinalIgnoreCase);
+        }
+
+        var dbOff = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("Hiver_Expansion.mod", CompatTestHarness.BuildHivesExpandedMod()),
+            ("Dark Hive.mod", darkHive),
+            ("Veil_Hive.mod", veilHive),
+            (PraetorianFixCompat.ModFileName, praeFix),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var runOff = CompatTestHarness.RunDataPhase(
+            dbOff,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.ApplyPraetorianFixBodyMorph)] = false,
+            });
+        Assert.Empty(runOff.Errors);
+
+        Assert.DoesNotContain("fixed_prae.bod2", dbOff.Find("139-PlayableHivers.mod")!.GetPath("body"), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("fixed_prae.bod2", dbOff.Find("149-PlayableHivers.mod")!.GetPath("body"), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void UweHivesExpandedPraetorianGasLoadOrderParityAndRebalanceCosmeticsOptOut()
+    {
+        using var harness = new CompatTestHarness();
+        var cleanHe = CompatTestHarness.BuildHivesExpandedMod();
+        foreach (string praeId in new[]
+        {
+            HiverRaceRegistry.HivesExpandedWesternPraetorianId,
+            HiverRaceRegistry.HivesExpandedSouthernPraetorianId,
+            HiverRaceRegistry.HivesExpandedDeadhivePraetorianId,
+        })
+        {
+            var prae = cleanHe.Records.First(r => r.StringId == praeId);
+            prae.Floats["vision range mult"] = 1.0f;
+            prae.Floats["hunger rate"] = 3.0f;
+            prae.Floats["strength"] = 1.05f;
+            prae.Filenames["body mask male"] = "";
+            prae.Ints["weather immunity0"] = (int)WeatherAffecting.Acid;
+        }
+
+        var uwe = BuildUweWithMidlandAndNorthern();
+        uwe.Records.Add(new FcsRecord { StringId = "1533930-Faces+.mod", RecordType = FcsRecordType.Head, Name = "UWE Extra Head" });
+        foreach (string praeId in new[]
+        {
+            HiverRaceRegistry.HivesExpandedWesternPraetorianId,
+            HiverRaceRegistry.HivesExpandedSouthernPraetorianId,
+            HiverRaceRegistry.HivesExpandedDeadhivePraetorianId,
+        })
+        {
+            var uwePrae = new FcsRecord { StringId = praeId, RecordType = FcsRecordType.Race, Name = praeId, Flags = 1 };
+            uwePrae.Floats["vision range mult"] = 1.2f;
+            uwePrae.Filenames["body mask male"] = @".\data\character\skins\stick_person\stick_people_body_mask.dds";
+            uwePrae.References["heads male"] = [new FcsReference("1533930-Faces+.mod", 100, 0, 0)];
+            uwePrae.References["heads female"] = [new FcsReference("1533930-Faces+.mod", 100, 0, 0)];
+            if (praeId == HiverRaceRegistry.HivesExpandedDeadhivePraetorianId)
+            {
+                uwePrae.Floats["hunger rate"] = 2.0f;
+                uwePrae.Floats["strength"] = 1.1f;
+                uwePrae.Ints["weather immunity0"] = (int)WeatherAffecting.Gas;
+                uwePrae.Ints["weather immunity1"] = (int)WeatherAffecting.Acid;
+            }
+
+            uwe.Records.Add(uwePrae);
+        }
+
+        var cleanBaseDb = harness.Load(("gamedata.base", CompatTestHarness.BuildVanillaBase()));
+
+        // (a) Hiver_Expansion.mod loaded AFTER UWE: Deadhive Praetorian must still keep UWE Gas immunity when UseUweGasImmunity=true.
+        var dbHeAfterUwe = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            (UniversalWastelandExpansionCompat.ModFileName, uwe),
+            (HivesExpanded.ModFileName, cleanHe),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+        var runHeAfter = CompatTestHarness.RunDataPhase(dbHeAfterUwe, cleanBase: cleanBaseDb);
+        Assert.Empty(runHeAfter.Errors);
+        Assert.True(
+            RaceData.From(dbHeAfterUwe.Find(HiverRaceRegistry.DeadhivePraetorianId)!, dbHeAfterUwe).ImmuneTo(WeatherAffecting.Gas),
+            "Deadhive Praetorian must keep UWE Gas immunity even when Hiver_Expansion.mod loads after UWE.");
+
+        // (b) UWE loaded after HE with UseUweHiveRebalance=false & UseUweHiverCosmeticsAndAi=false:
+        //     HE Praetorians must revert UWE vision/hunger/strength, strip UWE extra heads, and clear UWE body mask.
+        var dbOptOut = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            (HivesExpanded.ModFileName, cleanHe),
+            (UniversalWastelandExpansionCompat.ModFileName, uwe),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+        var runOptOut = CompatTestHarness.RunDataPhase(
+            dbOptOut,
+            userSettings: new Dictionary<string, bool>
+            {
+                [nameof(HiveSettings.UseUweHiveRebalance)] = false,
+                [nameof(HiveSettings.UseUweHiverCosmeticsAndAi)] = false,
+            },
+            cleanBase: cleanBaseDb);
+        Assert.Empty(runOptOut.Errors);
+
+        foreach (string praeId in new[]
+        {
+            HiverRaceRegistry.WesternPraetorianId,
+            HiverRaceRegistry.SouthernPraetorianId,
+            HiverRaceRegistry.DeadhivePraetorianId,
+        })
+        {
+            var praeRec = dbOptOut.Find(praeId)!;
+            var praeData = RaceData.From(praeRec, dbOptOut);
+            Assert.Equal(1.0f, praeData.VisionRangeMult, precision: 2);
+            Assert.Equal("", praeRec.GetPath("body mask male"));
+            Assert.DoesNotContain(praeRec.GetReferences("heads male"), r => r.TargetStringId == "1533930-Faces+.mod");
+        }
+
+        var deadPraeRecOff = dbOptOut.Find(HiverRaceRegistry.DeadhivePraetorianId)!;
+        var deadPraeOff = RaceData.From(deadPraeRecOff, dbOptOut);
+        Assert.Equal(3.0f, deadPraeOff.HungerRate, precision: 2);
+        Assert.Equal(1.05f, deadPraeRecOff.GetFloat("strength", 0f), precision: 2);
+    }
+
+    [Fact]
+    public void EquipmentCompatPropagatesUltimateHiveModCasteTemplateArmourToExternalHives()
+    {
+        using var harness = new CompatTestHarness();
+        var uhm = BuildMinimalUhmMod();
+        var uhmArmor = new FcsRecord { StringId = "888-Ultimate Hive Mod.mod", RecordType = FcsRecordType.Armour, Name = "UHM Hive Carapace" };
+        uhmArmor.Ints["slot"] = 1;
+        uhmArmor.References["races"] =
+        [
+            new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+            new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+        ];
+        uhm.Records.Add(uhmArmor);
+
+        var db = harness.Load(
+            ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+            ("Dark Hive.mod", BuildExternalModFromSpec(HiveId.Dark)),
+            (UltimateHiveModCompat.ModFileName, uhm),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+        var run = CompatTestHarness.RunDataPhase(db);
+        Assert.Empty(run.Errors);
+
+        var armorRec = db.Find("888-Ultimate Hive Mod.mod")!;
+        Assert.True(Meitou.Data.Gameplay.RaceLimiter.Allows(armorRec, db.Find("5007275-Dark Hive.mod")!));
+        Assert.True(Meitou.Data.Gameplay.RaceLimiter.Allows(armorRec, db.Find("5007284-Dark Hive.mod")!));
+        Assert.True(Meitou.Data.Gameplay.RaceLimiter.Allows(armorRec, db.Find("5007271-Dark Hive.mod")!));
+    }
 }

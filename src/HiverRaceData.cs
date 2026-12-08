@@ -14,7 +14,8 @@ namespace PlayableHivers;
 ///   (<c>playable = true</c> and acid weather immunity) without cloning or overwriting their stats/bleed/meshes.</item>
 ///   <item><b>Explicit Queen records (<c>33</c>, <c>37</c>, <c>41-PlayableHivers.mod</c>):</b> shipped complete
 ///   in <c>PlayableHivers.mod</c>; backfilled from vanilla <c>57335-Newwworld.mod</c> only when a synthetic test
-///   fixture omits fields, and configured for organic physiology, speed floors, shirt parity, and acid immunity.</item>
+///   fixture omits fields, and configured for organic physiology, speed floors, and acid immunity (shirt-slot
+///   standardization across all built-in and external Queens runs in <see cref="CompatRaceMechanics.ReconcileHiverEquipmentSlots"/>).</item>
 /// </list>
 /// </summary>
 static class HiverRaceData
@@ -24,6 +25,29 @@ static class HiverRaceData
     const int DeadhivePrinceBloodColour = 14990386;
     const int DeadhivePrinceBloodHorizontal = 1;
     const float DeadhivePrinceBloodVertical = 0.15f;
+    const int VanillaQueenBloodColour = 8388608;
+
+    static readonly string[] QueenVisualDeltaPathFields =
+    [
+        "part map male", "part map female",
+        "body mask male", "body mask female",
+        "male mesh", "female mesh",
+        "body texture male", "body texture female",
+        "nm male", "nm female",
+        "nm male strong", "nm female strong",
+        "nm male skinny", "nm female skinny",
+        "editor limits",
+        "attachment points",
+        "male ragdoll", "female ragdoll",
+        "male carry ragdoll", "female carry ragdoll",
+    ];
+
+    static readonly string[] QueenDeltaAppendRefCategories =
+    [
+        "heads male",
+        "heads female",
+        "limb replacement",
+    ];
 
     static readonly (string RaceId, string Name)[] QueenSpecs =
     [
@@ -74,9 +98,13 @@ static class HiverRaceData
             ?? throw new InvalidOperationException($"Base race not found: {BaseQueenSource}.");
 
         var populated = new Dictionary<string, FcsRecord>(QueenSpecs.Length + DirectVanillaRaceIds.Length, StringComparer.Ordinal);
+        var mergedQueenSource = session.Data.Find(BaseQueenSource);
+        var cleanQueenBaseline = ReferenceEquals(sourceDb, session.Data) ? null : queenSource;
 
         // 1. Explicit Queen definitions (33, 37, 41-PlayableHivers.mod): complete in PlayableHivers.mod;
-        //    backfill only if a synthetic fixture lacks meshes, then apply runtime organic/speed/trait settings.
+        //    backfill only if a synthetic fixture lacks meshes, forward non-conflicting upstream 57335 deltas
+        //    (part maps, body masks, meshes/textures, blood colour, extra heads, limb replacements), then apply
+        //    runtime organic/speed/trait settings.
         foreach (var (queenId, queenName) in QueenSpecs)
         {
             var existingQueen = session.Data.Find(queenId);
@@ -84,15 +112,19 @@ static class HiverRaceData
                 ? session.AddRecord(queenId, FcsRecordType.Race, queenName)
                 : session.GetOrEdit(queenId);
 
-            if (existingQueen is null
+            bool backfilled = existingQueen is null
                 || existingQueen.GetPath("male mesh").Length == 0
-                || existingQueen.GetReferences("heads female").Count == 0)
+                || existingQueen.GetReferences("heads female").Count == 0;
+            if (backfilled)
             {
                 CopyFields(queenSource, edit);
                 ApplyQueenBaselineSpecialFood(edit);
                 if (string.Equals(queenId, HiverRaceRegistry.DeadhiveQueenId, StringComparison.Ordinal))
                     ApplyDeadhivePrinceBloodDefinition(sourceDb, edit);
             }
+
+            if (mergedQueenSource is { Type: FcsRecordType.Race })
+                ForwardVanillaQueenDeltas(session, queenId, existingQueen, edit, cleanQueenBaseline, mergedQueenSource);
 
             edit.Bools["playable"] = true;
             edit.Bools["is robot"] = false;
@@ -105,11 +137,6 @@ static class HiverRaceData
             int existingMaxSpeed = existingQueen?.GetInt("speed max skill", 0) ?? 0;
             edit.Ints["speed min skill"] = Math.Max(existingMinSpeed, 60);
             edit.Ints["speed max skill"] = Math.Max(existingMaxSpeed, 90);
-
-            // Mirror any upstream mod's shirt-slot unlock from vanilla Hive Queen (57335-Newwworld.mod)
-            // onto our 3 explicit Queen records so explicit Queens match shared vanilla race behavior.
-            if (session.Data.Find(BaseQueenSource)?.GetBool("no shirts", true) == false)
-                edit.Bools["no shirts"] = false;
 
             ApplyHiverWeatherImmunities(session, queenId, hiver);
             populated[queenId] = edit;
@@ -136,6 +163,88 @@ static class HiverRaceData
 
     static void ApplyQueenBaselineSpecialFood(FcsRecord edit) =>
         edit.References["special food"] = [new FcsReference(CompatRaceMechanics.RawMeatId, 0, 0, 0)];
+
+    /// <summary>
+    /// Forwards non-conflicting third-party upstream edits authored on vanilla <c>Hive Queen</c>
+    /// (<c>57335-Newwworld.mod</c>) — such as part-map fixes, body masks, retextures, blood colour (on
+    /// Western/Southern Queens; Deadhive Queen preserves Deadhive purple blood), extra heads, and limb
+    /// replacements — onto Playable Hivers' pre-baked explicit Queen records (<c>33</c>, <c>37</c>, <c>41</c>).
+    /// Overhaul-gated mechanics (UWE/UHM stats/weather/fists/animations, QueenRetexture meshes/stats,
+    /// Queen natural armour, and shirt-slot standardization) remain owned by their dedicated compat passes.
+    /// </summary>
+    static void ForwardVanillaQueenDeltas(
+        CompatEditSession session,
+        string queenId,
+        GameRecord? existingQueen,
+        FcsRecord edit,
+        GameRecord? cleanQueenBaseline,
+        GameRecord mergedQueenSource)
+    {
+        if (cleanQueenBaseline is null && mergedQueenSource.ModifiedBy.Count == 0)
+            return;
+
+        // 1. Visual/mesh/mask/part-map/ragdoll path deltas.
+        foreach (string field in QueenVisualDeltaPathFields)
+        {
+            string mergedPath = mergedQueenSource.GetPath(field);
+            if (mergedPath.Length == 0)
+                continue;
+
+            string baselinePath = cleanQueenBaseline is not null
+                ? cleanQueenBaseline.GetPath(field)
+                : existingQueen?.GetPath(field) ?? "";
+            if (string.Equals(mergedPath, baselinePath, StringComparison.Ordinal))
+                continue;
+
+            string currentPath = edit.Filenames.TryGetValue(field, out string? pendingPath)
+                ? pendingPath ?? ""
+                : existingQueen?.GetPath(field) ?? "";
+            if (!string.Equals(currentPath, mergedPath, StringComparison.Ordinal))
+                edit.Filenames[field] = mergedPath;
+        }
+
+        // 2. Blood colour delta (Western & Southern Queens only; preserve Deadhive Queen's Deadhive Prince blood).
+        if (!string.Equals(queenId, HiverRaceRegistry.DeadhiveQueenId, StringComparison.Ordinal))
+        {
+            int mergedBlood = mergedQueenSource.GetInt("blood colour", 0);
+            int baselineBlood = cleanQueenBaseline is not null
+                ? cleanQueenBaseline.GetInt("blood colour", VanillaQueenBloodColour)
+                : VanillaQueenBloodColour;
+            if (mergedBlood != 0 && mergedBlood != baselineBlood)
+            {
+                int currentBlood = edit.Ints.TryGetValue("blood colour", out int pendingBlood)
+                    ? pendingBlood
+                    : existingQueen?.GetInt("blood colour", 0) ?? 0;
+                if (currentBlood != mergedBlood)
+                    edit.Ints["blood colour"] = mergedBlood;
+            }
+        }
+
+        // 3. Added head & limb-replacement references.
+        foreach (string category in QueenDeltaAppendRefCategories)
+        {
+            var baselineIds = (cleanQueenBaseline ?? existingQueen)?
+                .GetReferences(category)
+                .Select(static r => r.TargetStringId)
+                .ToHashSet(StringComparer.Ordinal)
+                ?? new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var reference in mergedQueenSource.GetReferences(category)
+                         .OrderBy(static r => r.TargetStringId, StringComparer.Ordinal))
+            {
+                if (string.IsNullOrEmpty(reference.TargetStringId) || baselineIds.Contains(reference.TargetStringId))
+                    continue;
+
+                session.TryAppendReference(
+                    queenId,
+                    category,
+                    reference.TargetStringId,
+                    reference.Values.Value0,
+                    reference.Values.Value1,
+                    reference.Values.Value2);
+            }
+        }
+    }
 
     static void ApplyDeadhivePrinceBloodDefinition(GameDatabase sourceDb, FcsRecord edit)
     {

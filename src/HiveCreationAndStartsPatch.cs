@@ -73,8 +73,11 @@ static class HiveCreationAndStartsRuntime
         if (!bridge.LiveEnableCustomStarts() && s_customStartIds.Contains(startId))
             return true;
 
-        if (!bridge.LivePlayableQueens() && s_queenStartIds.Contains(startId))
+        if (!bridge.LivePlayableQueens()
+            && (s_queenStartIds.Contains(startId) || HiveLineageRegistry.Active.IsQueenLedStart(startId)))
+        {
             return true;
+        }
 
         return false;
     }

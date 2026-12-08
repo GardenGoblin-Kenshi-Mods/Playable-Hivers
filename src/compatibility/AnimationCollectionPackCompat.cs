@@ -72,6 +72,7 @@ static class AnimationCollectionPackCompat
             "Hive Prosthetics.mod",
             "Hiver Shell Experiment.mod",
             "Ashen_Hive.mod",
+            "Visceral_hive.mod",
         };
 
         foreach (var spec in HiveLineageRegistry.ExternalSpecs)
@@ -147,6 +148,8 @@ static class AnimationCollectionPackCompat
     {
         if (!IsPresent(session.Data))
             return 0;
+
+        session.Lineages.HasAnimationCollectionPack = true;
 
         var clobberedMods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

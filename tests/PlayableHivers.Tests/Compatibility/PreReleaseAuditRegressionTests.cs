@@ -166,27 +166,30 @@ public sealed class PreReleaseAuditRegressionTests
                 $"Disabled external mod source race {sourceId} was mutated by Playable Hivers!");
         }
 
-        // Case 2: EnablePearlCompat = true WITHOUT Pearl Hive Praetorian.mod -> uncloned PearlExecutorRaceId
-        // remains mapped for live Hive queries but its external source RACE record is NEVER mutated.
-        var dbEnabled = harness.Load(
+        // Case 2: EnablePearlCompat = true WITHOUT Pearl Hive Praetorian.mod:
+        // - Unplayable NPC PearlExecutorRaceId (standalone Pearl Hive without UHM) stays unmutated.
+        // - Playable PearlExecutorRaceId (unlocked by UHM) is included in playable Soldier lists so equipment slots reconcile cleanly.
+        var pearlModNpcExec = BuildPearlHiveMod();
+        pearlModNpcExec.Records.Single(r => r.StringId == HiveLineageRegistry.PearlExecutorRaceId).Bools["playable"] = false;
+        var dbEnabledNpc = harness.Load(
             ("vanilla.mod", CompatTestHarness.BuildVanillaBase()),
-            ("Pearl Hive.mod", pearlMod),
+            ("Pearl Hive.mod", pearlModNpcExec),
             ("Just a Hiver Mod.mod", jhmMod),
             ("Universal Wasteland Expansion.mod", uweMod),
             ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
 
-        var runEnabled = CompatTestHarness.RunDataPhase(
-            dbEnabled,
+        var runEnabledNpc = CompatTestHarness.RunDataPhase(
+            dbEnabledNpc,
             userSettings: new Dictionary<string, bool>
             {
                 [nameof(HiveSettings.EnablePearlCompat)] = true,
                 [nameof(HiveSettings.ExtendUweMechanicsToExternalHives)] = true,
             });
-        Assert.Empty(runEnabled.Errors);
-        Assert.True(HiveLineageRegistry.ForDatabase(dbEnabled).TryGetPlayableHive(HiveLineageRegistry.PearlExecutorRaceId, out var pearlHive));
+        Assert.Empty(runEnabledNpc.Errors);
+        Assert.True(HiveLineageRegistry.ForDatabase(dbEnabledNpc).TryGetPlayableHive(HiveLineageRegistry.PearlExecutorRaceId, out var pearlHive));
         Assert.Equal(HiveId.Pearl, pearlHive);
-        Assert.False(runEnabled.Edits.ContainsKey(HiveLineageRegistry.PearlExecutorRaceId),
-            "Uncloned third-party PearlExecutorRaceId source RACE record was mutated by Playable Hivers!");
+        Assert.False(runEnabledNpc.Edits.ContainsKey(HiveLineageRegistry.PearlExecutorRaceId),
+            "Unplayable NPC PearlExecutorRaceId source RACE record was mutated by Playable Hivers!");
     }
 
     [Fact]
@@ -436,7 +439,7 @@ public sealed class PreReleaseAuditRegressionTests
     }
 
     [Fact]
-    public void PlayableHiversDoNotInjectHealCrippledLegsAiGoal()
+    public void PlayableHiversStandardizeHealCrippledLegsAiGoal()
     {
         using var harness = new CompatTestHarness();
         var northernMod = new FcsFile { Author = "test", NextId = 1 };
@@ -469,7 +472,7 @@ public sealed class PreReleaseAuditRegressionTests
         })
         {
             var goals = db.Find(raceId)!.GetReferences("AI Goals");
-            Assert.DoesNotContain(goals, r => r.TargetStringId == CompatTestHarness.HealLegsGoalId);
+            Assert.Contains(goals, r => r.TargetStringId == CompatTestHarness.HealLegsGoalId);
         }
     }
 
