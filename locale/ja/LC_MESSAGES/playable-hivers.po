@@ -319,8 +319,8 @@ msgstr "追放された一団"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "ワーカー、ソルジャー、プリンスの3体の追放ハイブが荒野で新たな群れを築き上げる。"
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
-msgstr "デッドハイブ・クイーン1体、デッドハイブ・ソルジャー1体、デッドハイブ・ワーカー3体でフォグアイランドから開始します。ロアに沿っているか？全くそんなことはない、でも楽しい。"
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "デッドハイブ・クイーン1体、デッドハイブ・ソルジャー1体、デッドハイブ・ワーカー3体でフォグアイランドから開始します。ロアに沿っているか？全くそんなことはない、でも楽しい。デフォルトのMod設定では、文明化されたKenshiと敵対した状態で始まりつつも、仲間のフォグマンとは友好的で勧誘できます。同様に、Kenshiの住人たちをクイーンの糧にして新たなハイブを産み落とし、大陸を覆い尽くすこともできます。"
 
 msgctxt "start difficulty"
 msgid "Default"

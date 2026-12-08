@@ -319,8 +319,8 @@ msgstr "Изгнанная труппа"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "Трое изгнанников Улья — Рабочий, Солдат-трутень и Принц — брошены в пустошах, чтобы создать новый выводок."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
-msgstr "Королева Мёртвого Улья, Солдат Мёртвого Улья и три Рабочих Мёртвого Улья начинают в Островах Тумана. Соответствует ли это лору? Ни капли, но это весело."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "Королева Мёртвого Улья, Солдат Мёртвого Улья и три Рабочих Мёртвого Улья начинают в Островах Тумана. Соответствует ли это лору? Ни капли, но это весело. При стандартных настройках мода вы начинаете враждебно к цивилизованному Kenshi, но дружелюбно к сородичам-туманникам и можете их вербовать. Точно так же вы можете скармливать своей Королеве жителей Kenshi, пока она порождает новый улей, чтобы покрыть весь континент."
 
 msgctxt "start difficulty"
 msgid "Default"

@@ -319,8 +319,8 @@ msgstr "추방된 무리"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "일꾼, 병사 드론, 왕자 세 하이브 추방자가 황무지에서 새 군체를 일구려 합니다."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
-msgstr "안개 제도에서 데드하이브 여왕 1명, 데드하이브 병사 1명, 데드하이브 일꾼 3명으로 시작합니다. 로어에 맞느냐고요? 전혀 아니지만 재밌습니다."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "안개 제도에서 데드하이브 여왕 1명, 데드하이브 병사 1명, 데드하이브 일꾼 3명으로 시작합니다. 로어에 맞느냐고요? 전혀 아니지만 재밌습니다. 기본 모드 설정에서는 문명화된 Kenshi와 적대적인 상태로 시작하지만, 동료 포그맨들과는 우호적이고 영입할 수 있습니다. 마찬가지로 여왕에게 Kenshi의 주민들을 먹여 대륙을 뒤덮을 새로운 군체를 낳게 할 수 있습니다."
 
 msgctxt "start difficulty"
 msgid "Default"

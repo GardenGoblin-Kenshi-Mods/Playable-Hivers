@@ -35,7 +35,7 @@ public sealed class FogmenQueenStartTests
 
         Assert.Equal("Deadhive Queen", start.Name);
         Assert.Equal(
-            "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun.",
+            "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent.",
             start.Description);
 
         var exiledQueenRecord = db.Find("15-PlayableHivers.mod");

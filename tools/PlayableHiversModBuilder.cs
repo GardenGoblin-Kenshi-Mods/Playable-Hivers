@@ -106,7 +106,7 @@ internal static class PlayableHiversModBuilder
         mod.Records.Add(Character(23, "Deadhive Soldier", BaseDeadhiveSoldier, isDeadhive: true));
         mod.Records.Add(Character(24, "Deadhive Prince", BaseDeadhivePrince, isPrince: true, isDeadhive: true));
         // Complete explicit Queen RACE records (full vanilla 57335-Newwworld.mod + rebirth.mod data set with
-        // Playable Hivers' organic/speed/acid/diet overrides so FCS inspectors see complete, valid definitions).
+        // Playable Hivers' physiology/speed/acid/diet baselines so FCS inspectors see complete, valid definitions).
         mod.Records.Add(CompleteQueenRace(WesternQueen, "Hive Queen"));
         mod.Records.Add(CompleteQueenRace(SouthernQueen, "Southern Hive Queen"));
         mod.Records.Add(CompleteQueenRace(DeadhiveQueen, "Deadhive Queen", DeadhivePrinceBloodColour));
@@ -143,7 +143,7 @@ internal static class PlayableHiversModBuilder
         mod.Records.Add(VendorListAddBlueprint(VendorHive, "hive", Id(HiveBuildings), 5));
         mod.Records.Add(VendorListAddBlueprint(VendorCaravanSurvival, "caravan (survival items)", Id(HiveBuildings), 3));
         mod.Records.Add(VendorListAddBlueprint(VendorCaravanMats, "caravan (mats)", Id(HiveBuildings), 3));
-        // Hive = western base forms + organic Queen. Southern and Deadhive keep their own groups.
+        // Hive = western base forms + playable Western Queen. Southern and Deadhive keep their own groups.
         // Original NPC race memberships stay intact for DC_IS_SAME_RACE_AS_ME; PlayableRaces.Of hides duplicates.
         mod.Records.Add(HiveRaceGroup());
         mod.Records.Add(SouthernHiveRaceGroup());
@@ -502,7 +502,7 @@ internal static class PlayableHiversModBuilder
         record.Ints.Add("start pos X", FogIslandsStartX);
         record.Ints.Add("start pos Z", FogIslandsStartZ);
         record.Strings.Add("description",
-            "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun.");
+            "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent.");
         record.Strings.Add("difficulty", "Default");
         record.Strings.Add("style", "RPG");
         record.References.Add("force race", DeadhiveForceRaces());

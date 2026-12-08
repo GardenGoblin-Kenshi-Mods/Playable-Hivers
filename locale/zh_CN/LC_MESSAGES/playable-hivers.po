@@ -319,8 +319,8 @@ msgstr "流亡小队"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "三名蜂巢流放者——工蜂、兵蜂与王子——在荒野中白手起家重建族群。"
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
-msgstr "以一名死蜂巢蜂后、一名死蜂巢兵蜂和三名死蜂巢工蜂在迷雾群岛开局。符合背景设定吗？完全不符合，但很好玩。"
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "以一名死蜂巢蜂后、一名死蜂巢兵蜂和三名死蜂巢工蜂在迷雾群岛开局。符合背景设定吗？完全不符合，但很好玩。在默认模组设置下，你开局即与文明的 Kenshi 为敌，却与迷雾人同胞保持友好并可招募他们。同样，你也可以将 Kenshi 的居民喂给你的蜂后，让她繁育出覆盖整片大陆的新蜂巢。"
 
 msgctxt "start difficulty"
 msgid "Default"

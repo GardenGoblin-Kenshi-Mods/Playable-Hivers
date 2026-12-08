@@ -319,8 +319,8 @@ msgstr "Trupe Exilada"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "Três exilados da Colmeia — Operário, Zangão Soldado e Príncipe — abandonados para erguer uma nova ninhada nos ermos."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
-msgstr "Rainha da Colmeia Morta, Soldado da Colmeia Morta e três Operários da Colmeia Morta começando nas Ilhas da Névoa. É fiel ao lore? Nem um pouco, mas é divertido."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "Rainha da Colmeia Morta, Soldado da Colmeia Morta e três Operários da Colmeia Morta começando nas Ilhas da Névoa. É fiel ao lore? Nem um pouco, mas é divertido. Com as configurações padrão do mod, você começa hostil à Kenshi civilizada, porém amigável com outros Homens da Névoa e capaz de recrutá-los. Da mesma forma, você pode alimentar sua Rainha com os habitantes de Kenshi enquanto ela gera uma nova colmeia para cobrir o continente."
 
 msgctxt "start difficulty"
 msgid "Default"

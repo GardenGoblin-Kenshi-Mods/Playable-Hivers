@@ -319,8 +319,8 @@ msgstr "Troupe exilée"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "Trois parias de la Ruche — Ouvrier, Soldat et Prince — livrés à eux-mêmes pour rebâtir une couvée dans les terres désolées."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
-msgstr "Reine de la Ruche morte, Soldat de la Ruche morte et trois Ouvriers de la Ruche morte débutant dans les Îles de Brume. Est-ce fidèle au lore ? Pas du tout, mais c'est amusant."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "Reine de la Ruche morte, Soldat de la Ruche morte et trois Ouvriers de la Ruche morte débutant dans les Îles de Brume. Est-ce fidèle au lore ? Pas du tout, mais c'est amusant. Avec les paramètres par défaut du mod, vous débutez hostile au Kenshi civilisé, mais amical envers les autres Hommes de Brume et capable de les recruter. De même, vous pouvez nourrir votre Reine avec les habitants de Kenshi tandis qu'elle engendre une nouvelle ruche pour recouvrir le continent."
 
 msgctxt "start difficulty"
 msgid "Default"

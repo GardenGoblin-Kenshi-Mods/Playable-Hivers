@@ -93,7 +93,7 @@ public sealed class PlayableHiversLocalizationTests
         "Cast out from your brood with a single attendant drone and abandoned to the wastes. Build a new hive or perish.",
         "Exiled Troupe",
         "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes.",
-        "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun.",
+        "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent.",
         "Fog Prince",
         "A Deadhive Prince and three Deadhive Workers starting in the Fog Islands.",
         "Hive Buildings",

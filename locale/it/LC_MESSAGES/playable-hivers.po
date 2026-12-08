@@ -319,8 +319,8 @@ msgstr "Compagnia esiliata"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "Tre reietti dell'Alveare — Operaio, Drone soldato e Principe — abbandonati a mettere insieme una nuova covata nelle terre desolate."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
-msgstr "Regina dell'Alveare Morto, Soldato dell'Alveare Morto e tre Operai dell'Alveare Morto con partenza nelle Isole della Nebbia. È fedele alla lore? Per niente, ma è divertente."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "Regina dell'Alveare Morto, Soldato dell'Alveare Morto e tre Operai dell'Alveare Morto con partenza nelle Isole della Nebbia. È fedele alla lore? Per niente, ma è divertente. Con le impostazioni predefinite della mod, inizi ostile al Kenshi civilizzato, ma amichevole con gli altri Uomini della Nebbia e capace di reclutarli. Allo stesso modo puoi nutrire la tua Regina con gli abitanti di Kenshi mentre genera un nuovo alveare per ricoprire il continente."
 
 msgctxt "start difficulty"
 msgid "Default"

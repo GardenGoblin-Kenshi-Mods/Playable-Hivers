@@ -319,8 +319,8 @@ msgstr "Verbannte Truppe"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "Drei Verstoßene des Schwarms — Arbeiter, Soldatendrohne und Prinz — auf sich allein gestellt, um in der Ödnis eine neue Brut aufzubauen."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
-msgstr "Königin des Toten Schwarms, Soldat des Toten Schwarms und drei Arbeiter des Toten Schwarms mit Start in den Nebelinseln. Ist es lore-freundlich? Überhaupt nicht, aber es macht Spaß."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "Königin des Toten Schwarms, Soldat des Toten Schwarms und drei Arbeiter des Toten Schwarms mit Start in den Nebelinseln. Ist es lore-freundlich? Überhaupt nicht, aber es macht Spaß. Mit den Standard-Modeinstellungen startest du feindlich gegenüber dem zivilisierten Kenshi, jedoch freundlich gegenüber anderen Nebelmenschen und kannst sie rekrutieren. Ebenso kannst du die Bewohner Kenshis an deine Königin verfüttern, während sie einen neuen Schwarm gebiert, der den gesamten Kontinent überzieht."
 
 msgctxt "start difficulty"
 msgid "Default"

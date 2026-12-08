@@ -319,8 +319,8 @@ msgstr "Compañía exiliada"
 msgid "Three Hive castaways — Worker, Soldier Drone and Prince — left to scrap together a new brood in the wastes."
 msgstr "Tres parias de la Colmena — Obrero, Zángano soldado y Príncipe — abandonados a levantar una nueva prole en el yermo."
 
-msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun."
-msgstr "Reina de la Colmena Muerta, Soldado de la Colmena Muerta y tres Obreros de la Colmena Muerta empezando en las Islas de la Niebla. ¿Es fiel al lore? Para nada, pero es divertido."
+msgid "Deadhive Queen, Deadhive Soldier, and three Deadhive Workers starting in the Fog Islands. Is it lore-friendly? Not at all, but it's fun. With default mod settings, you start hostile to civilized Kenshi yet friendly with, and capable of recruiting, fellow Fogmen. Likewise you can feed your Queen the residents of Kenshi as she births a new hive to cover the continent."
+msgstr "Reina de la Colmena Muerta, Soldado de la Colmena Muerta y tres Obreros de la Colmena Muerta empezando en las Islas de la Niebla. ¿Es fiel al lore? Para nada, pero es divertido. Con los ajustes predeterminados del mod, comienzas siendo hostil al Kenshi civilizado, pero amistoso con otros Hombres de la Niebla y capaz de reclutarlos. Del mismo modo, puedes alimentar a tu Reina con los habitantes de Kenshi mientras da a luz a una nueva colmena para cubrir el continente."
 
 msgctxt "start difficulty"
 msgid "Default"
