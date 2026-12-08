@@ -357,7 +357,7 @@ msgid "Compatibility — Just a Hiver Mod"
 msgstr "互換性 — Just a Hiver Mod"
 
 msgid "Conflicting Unlocked Subraces behavior (Off by default to preserve Playable Hivers' hunger-enabled birthing Queen; hidden and ignored when Races → Organic Queens is On): when On, applies Unlocked Subraces' zero-hunger robotic Queen stats (is robot = true, hunger rate = 0, speed 50–100) to Playable Hivers vanilla-derived Queens. Zero-hunger Queens cannot replenish non-zero birth hunger costs normally. Requires a game restart after changing."
-msgstr "Unlocked Subraces の競合仕様（Playable Hivers の空腹あり出産クイーンを維持するため既定でオフ；種族 → 有機クイーンがオンのときは非表示・無効）：オンのとき、Unlocked Subraces の機械式・空腹ゼロのクイーン能力値（ロボット＝真、空腹率＝0、速度50–100）を Playable Hivers のバニラ由来クイーンに適用します。空腹ゼロのクイーンは出産コストを通常どおり回復できません。変更後は再起動が必要です。"
+msgstr "Unlocked Subraces の競合仕様（Playable Hivers の空腹あり出産クイーンを維持するため既定でオフ；種族 → 生体クイーンがオンのときは非表示・無効）：オンのとき、Unlocked Subraces の機械式・空腹ゼロのクイーン能力値（ロボット＝真、空腹率＝0、速度50–100）を Playable Hivers のバニラ由来クイーンに適用します。空腹ゼロのクイーンは出産コストを通常どおり回復できません。変更後は再起動が必要です。"
 
 msgid "Dark Hive"
 msgstr "ダークハイブ"

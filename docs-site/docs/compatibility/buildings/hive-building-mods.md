@@ -14,7 +14,7 @@ Playable Hivers already includes its own native **[Hive Buildings research](../.
 
 All custom structures, meshes, interiors, and research trees belong to their original authors.
 
-> **Native building-cost fallback:** During `EditLateData` (`BuildingModsCompat`), Playable Hivers lowers `Hive Commune Hut` (`40599-gamedata.base`) from vanilla `50` to `16` Building Materials only as a non-destructive fallback when no third-party cost/materials override is present; `Hive Queen Throne` (`62859-Newwworld.mod`) is left untouched at its vanilla `4` Building Materials.
+> **Native building-cost fallback:** During `EditLateData` (`BuildingModsCompat`), Playable Hivers lowers `Hive Commune Hut` (`40599-Newwworld.mod`) from vanilla `50` to `16` Building Materials only as a non-destructive fallback when no third-party cost/materials override is present; `Hive Queen Throne` (`62859-Newwworld.mod`) is left untouched at its vanilla `4` Building Materials.
 
 ---
 

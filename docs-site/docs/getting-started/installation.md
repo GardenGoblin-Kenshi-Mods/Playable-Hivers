@@ -18,6 +18,7 @@ Playable Hivers is a native **Meitou Client** C# code + data mod (`PlayableHiver
    - `PlayableHivers.mod`
    - `PlayableHivers.dll`
    - `meitou.json`
+   - `editor/`
    - `locale/`
 3. *(Recommended)* Verify the downloaded archive and extracted files using the SHA-256 manifests or GitHub build provenance attestations attached to the release (see [Verifying a release](#verifying-a-release) below).
 4. Place or symlink `PlayableHivers/` inside your Kenshi `mods/` directory so the final path is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod`:

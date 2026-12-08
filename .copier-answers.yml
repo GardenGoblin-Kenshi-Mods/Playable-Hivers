@@ -41,7 +41,7 @@ readme_features: '- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playab
 
     - Playable Western, Southern, and Deadhive Queens default to robotic with active
     hunger bars (`is robot = true`, `60–90` speed), while **Races → Organic Queens**
-    (default Off, preserving external mod Queens' authored physiology) converts all
+    (default Off, preserving external mod Queens'' authored physiology) converts all
     playable Queens to organic (`is robot = false`) when On.
 
     - Hold right-click a selected Queen for `Give birth` to open a single-select birth

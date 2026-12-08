@@ -89,14 +89,15 @@ public sealed class FogmenRecognitionSystem(
 
         var memory = dialogue.Memory;
         var characters = world.Characters;
-        int highWater = Math.Min(characters.HighWater, characters.Next.Length);
+        int highWater = Math.Min(characters.HighWater, characters.Previous.Length);
 
-        List<(CharacterId Id, HiveId Hive)>? playerHivers = null;
+        Dictionary<CharacterId, HiveId>? playerHivers = null;
+        Dictionary<int, SquadMemoryData?>? squadMemories = null;
         HashSet<(CharacterId Npc, CharacterId Player)>? provokedPairs = null;
 
         for (int npcSlot = 0; npcSlot < highWater; npcSlot++)
         {
-            if (!characters.Next[npcSlot].Alive)
+            if (!characters.Previous[npcSlot].Alive)
                 continue;
 
             var npcCold = characters.Cold(npcSlot);
@@ -113,16 +114,28 @@ public sealed class FogmenRecognitionSystem(
             if (playerHivers.Count == 0)
                 return null;
 
-            var npcId = characters.IdOf(npcSlot);
-            foreach (var (playerId, playerHive) in playerHivers)
+            squadMemories ??= [];
+            if (!squadMemories.TryGetValue(npcCold.SquadId, out var squadMemory))
             {
-                if (playerHive != npcHive)
+                // Read SquadMemory.Snapshot instead of HasShort: Publish runs after EndTick() swaps
+                // Previous <-> Next, where HasShort's TryResolveNext would miss characters spawned on tick T.
+                squadMemory = memory.Snapshot(npcCold.SquadId);
+                squadMemories[npcCold.SquadId] = squadMemory;
+            }
+
+            if (squadMemory is null)
+                continue;
+
+            var npcId = characters.IdOf(npcSlot);
+            foreach (var entry in squadMemory.Entries)
+            {
+                if ((entry.Short >> MemoryTag.TempEnemy & 1) == 0)
                     continue;
 
-                if (memory.HasShort(world, npcCold.SquadId, playerId, MemoryTag.TempEnemy))
+                if (playerHivers.TryGetValue(entry.Who, out var playerHive) && playerHive == npcHive)
                 {
                     provokedPairs ??= [];
-                    provokedPairs.Add((npcId, playerId));
+                    provokedPairs.Add((npcId, entry.Who));
                 }
             }
         }
@@ -130,20 +143,20 @@ public sealed class FogmenRecognitionSystem(
         return provokedPairs is null ? null : new SameHiveProvocationSnapshot(provokedPairs);
     }
 
-    static List<(CharacterId Id, HiveId Hive)> CollectLivingPlayerHivers(
+    static Dictionary<CharacterId, HiveId> CollectLivingPlayerHivers(
         World world,
         CharacterTable characters,
         int highWater)
     {
-        var result = new List<(CharacterId Id, HiveId Hive)>();
+        var result = new Dictionary<CharacterId, HiveId>();
         for (int slot = 0; slot < highWater; slot++)
         {
-            if (!characters.Next[slot].Alive)
+            if (!characters.Previous[slot].Alive)
                 continue;
 
             var cold = characters.Cold(slot);
             if (FogmenAggroPolicy.TryGetPlayerFactionHive(world, cold, out var hive))
-                result.Add((characters.IdOf(slot), hive));
+                result[characters.IdOf(slot)] = hive;
         }
 
         return result;

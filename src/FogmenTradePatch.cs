@@ -144,7 +144,8 @@ static class FogmenTradePartiesPatch
         if (relations is null || !AggroSystem.IsEnemy(relations, customerCold.Faction, traderCold.Faction))
             return;
 
-        if (FogmenTradeRuntime.ShouldSpareSameHiveTrade(world, relations, characters.IdOf(c), customerCold, traderCold))
+        var customerId = new CharacterId(c, characters.Next[c].Generation);
+        if (FogmenTradeRuntime.ShouldSpareSameHiveTrade(world, relations, customerId, customerCold, traderCold))
             __result = true;
     }
 }

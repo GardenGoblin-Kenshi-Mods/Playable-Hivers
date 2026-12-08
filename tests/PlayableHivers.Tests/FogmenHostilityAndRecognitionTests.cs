@@ -332,6 +332,49 @@ public sealed class FogmenHostilityAndRecognitionTests
         }
     }
 
+    [Fact]
+    public void RecognitionPublishReadsCommittedPreviousBufferAfterEndTick()
+    {
+        var settings = new HiveSettings { NpcDeadhiveRecognizePlayerDeadhive = true };
+        var bridge = new SettingsBridge(settings);
+        using var env = new HostilityEnvironment(bridge);
+
+        // Simulate a mid-tick spawn (such as Queen birth or roaming squad spawn during SlowWorld):
+        // Spawn() writes to Next while _inTick == true (leaving Previous.Alive == false), then EndTick()
+        // swaps Previous <-> Next right before ISnapshotSource.Publish(world) runs.
+        SpawnedCharacter? playerFogman = null;
+        SpawnedCharacter? deadhiveNpc = null;
+        env.World.AddSystem(new OneShotSpawnSystem(() =>
+        {
+            playerFogman = env.SpawnPlayer("Player Fogman", FogmenRaces.PlayableWorkerId, new Vector3(0f, 0f, 0f));
+            deadhiveNpc = env.SpawnNpc("Wild Fogman", env.DeadhiveFaction, FogmenRaces.NpcWorkerId, new Vector3(3f, 0f, 0f));
+            env.Dialogue.Memory.Flag(env.World, deadhiveNpc.Cold.SquadId, playerFogman.Id, MemoryTag.TempEnemy);
+        }));
+
+        env.World.RunTicks(1);
+
+        Assert.NotNull(playerFogman);
+        Assert.NotNull(deadhiveNpc);
+        Assert.True(env.World.Characters.Previous[playerFogman.Slot].Alive);
+        Assert.False(env.World.Characters.Next[playerFogman.Slot].Alive);
+
+        var published = env.Recognition.Publish(env.World) as SameHiveProvocationSnapshot;
+        Assert.NotNull(published);
+        Assert.True(published.Contains(deadhiveNpc.Id, playerFogman.Id));
+    }
+
+    sealed class OneShotSpawnSystem(Action spawn) : ITickSystem
+    {
+        bool _ran;
+        public void SlowWorld(World world)
+        {
+            if (_ran)
+                return;
+            _ran = true;
+            spawn();
+        }
+    }
+
     static SpawnedCharacter SpawnForSnapshot(
         World world,
         GameDatabase db,
