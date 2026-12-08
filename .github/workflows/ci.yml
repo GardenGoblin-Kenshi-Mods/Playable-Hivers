@@ -53,6 +53,16 @@ jobs:
           ./tools/check-binlog-secrets.sh out/PlayableHivers.binlog
           ./tools/verify-reproducibility.sh
           version="$(tr -d '[:space:]' < version.txt)"
+          python3 .github/scripts/release_artifact.py verify-zip \
+            --zip "out/PlayableHivers-${version}.zip" \
+            --zip-sha "out/PlayableHivers-${version}.zip.sha256" \
+            --expected-tag "v${version}"
+          zip_sha="$(awk '{print $1}' "out/PlayableHivers-${version}.zip.sha256")"
+          python3 .github/scripts/release_artifact.py stage-steam \
+            --zip "out/PlayableHivers-${version}.zip" \
+            --zip-sha256 "$zip_sha" \
+            --contents-sha "out/PlayableHivers-${version}.contents.sha256" \
+            --staging-dir "$RUNNER_TEMP/ci-steam-stage"
           echo "version=$version" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4

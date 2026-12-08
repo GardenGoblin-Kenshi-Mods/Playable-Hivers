@@ -877,6 +877,22 @@ class ReleaseArtifactTests(unittest.TestCase):
         self.assertEqual(str(ctx.exception), "Nexus API PATCH HTTP error 403: Forbidden")
         self.assertNotIn("DO_NOT_LEAK", str(ctx.exception))
 
+    def test_extra_archive_files_matches_repo_packaged_extras(self) -> None:
+        repo_root = SCRIPTS_DIR.parent.parent
+        expected_extras: set[str] = set()
+        for subdir in ("editor", "locale"):
+            base = repo_root / subdir
+            if base.is_dir():
+                for path in base.rglob("*"):
+                    if path.is_file():
+                        expected_extras.add(f"{PKG}/{path.relative_to(repo_root).as_posix()}")
+
+        self.assertEqual(
+            release_artifact.EXTRA_ARCHIVE_FILES,
+            frozenset(expected_extras),
+            "EXTRA_ARCHIVE_FILES in release_artifact.py must stay in 1-to-1 sync with packaged editor/ and locale/ files",
+        )
+
 
 class NexusPreflightTests(unittest.TestCase):
     def test_extract_web_mod_id_handles_v3_and_game_scoped_ids(self) -> None:

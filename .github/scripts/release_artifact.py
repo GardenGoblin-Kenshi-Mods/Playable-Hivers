@@ -26,6 +26,7 @@ KENSHI_APP_ID = "233860"
 REPO_URL = "https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers"
 EXTRA_ARCHIVE_FILES: frozenset[str] = frozenset(
     {
+        f"{PACKAGE_NAME}/editor/editor_data_stick_praetorian_fixed.xml",
         f"{PACKAGE_NAME}/locale/de/LC_MESSAGES/playable-hivers.po",
         f"{PACKAGE_NAME}/locale/es/LC_MESSAGES/playable-hivers.po",
         f"{PACKAGE_NAME}/locale/fr/LC_MESSAGES/playable-hivers.po",
