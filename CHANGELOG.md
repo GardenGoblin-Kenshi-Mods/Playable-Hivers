@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/compare/v0.1.1...v0.2.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* GameData Overhaul, Robotic Queens, bug fixes and extended compatibility ([#21](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues/21))
+
+### Features
+
+* GameData Overhaul, Robotic Queens, bug fixes and extended compatibility ([#21](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues/21)) ([5105a02](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/commit/5105a026f0a534432b0a793e1ef643cf6418c2cc))
+
 ## [0.1.1](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/compare/v0.1.0...v0.1.1) (2026-12-03)
 
 
