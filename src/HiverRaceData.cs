@@ -14,7 +14,8 @@ namespace PlayableHivers;
 ///   (<c>playable = true</c> and acid weather immunity) without cloning or overwriting their stats/bleed/meshes.</item>
 ///   <item><b>Explicit Queen records (<c>33</c>, <c>37</c>, <c>41-PlayableHivers.mod</c>):</b> shipped complete
 ///   in <c>PlayableHivers.mod</c>; backfilled from vanilla <c>57335-Newwworld.mod</c> only when a synthetic test
-///   fixture omits fields, and configured for organic physiology, speed floors, and acid immunity (shirt-slot
+///   fixture omits fields, and configured with lore-authentic robotic physiology by default (or optional organic
+///   physiology via <see cref="HiveSettings.OrganicQueens"/>), speed floors, and acid immunity (shirt-slot
 ///   standardization across all built-in and external Queens runs in <see cref="CompatRaceMechanics.ReconcileHiverEquipmentSlots"/>).</item>
 /// </list>
 /// </summary>

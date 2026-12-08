@@ -978,6 +978,100 @@ public sealed class Phase1IntegrationTests
         Assert.True(dbCustom.Find(HiverRaceRegistry.WesternQueenId)!.GetBool("no hats", false));
     }
 
+    [Fact]
+    public void UhmEmbeddedAndPearlMultiCasteWorkerHelmetsStayExcludedFromSoldiersAcrossLoadOrders()
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = CompatTestHarness.BuildVanillaBase();
+        baseMod.Records.First(r => r.StringId == CompatTestHarness.VanillaHiveSoldierId).Bools["no hats"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaSouthernSoldierId).Bools["no hats"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaDeadhiveSoldierId).Bools["no hats"] = true;
+        baseMod.Records.First(r => r.StringId == HiverRaceRegistry.VanillaHiveQueenId).Bools["no hats"] = true;
+
+        var samuraiHelm = new FcsRecord { StringId = "2145-gamedata.base", RecordType = FcsRecordType.Armour, Name = "Samurai Helmet" };
+        samuraiHelm.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
+        baseMod.Records.Add(samuraiHelm);
+
+        static FcsRecord MakeMultiCasteHelmet(string id, string name)
+        {
+            var helm = new FcsRecord { StringId = id, RecordType = FcsRecordType.Armour, Name = name };
+            helm.Ints["slot"] = CompatRaceMechanics.HeadArmourSlot;
+            helm.References["races"] =
+            [
+                new FcsReference(CompatTestHarness.VanillaHiveWorkerId, 0, 0, 0),
+                new FcsReference(CompatTestHarness.VanillaHiveSoldierId, 0, 0, 0),
+                new FcsReference(CompatTestHarness.VanillaHivePrinceId, 0, 0, 0),
+            ];
+            return helm;
+        }
+
+        const string heHelmId = "1535140-Hiver_Expansion.mod";
+        const string pearlHelmId = "5007360-Pearl Hive.mod";
+        const string uhmHelmId = "9900-Ultimate Hive Mod.mod";
+
+        // 1. Standalone UHM with embedded HE/Pearl helmets + UHM helmet + Hiver Shell:
+        //    Hiver Shell unlocks Soldiers/Queens, while Worker-intended Hive Helmets stay excluded from Soldiers.
+        var uhmWithShell = new FcsFile { Author = "UHM", Description = "UHM", NextId = 10000 };
+        uhmWithShell.Records.AddRange(
+        [
+            MakeMultiCasteHelmet(heHelmId, "Hive Heavy Helmet"),
+            MakeMultiCasteHelmet(pearlHelmId, "Pearl Hive Helmet"),
+            MakeMultiCasteHelmet(uhmHelmId, "Eastern Hive Helmet"),
+            MakeMultiCasteHelmet(CompatRaceMechanics.HiverShellId, "Hiver Shell"),
+        ]);
+
+        var dbUhmShell = harness.Load(
+            ("gamedata.base", baseMod),
+            ("Ultimate Hive Mod.mod", uhmWithShell),
+            ("PlayableHivers.mod", PlayableHiversModBuilder.Build()));
+        CompatTestHarness.RunDataPhase(dbUhmShell);
+
+        var soldierWithShell = dbUhmShell.Find(CompatTestHarness.VanillaHiveSoldierId)!;
+        Assert.False(soldierWithShell.GetBool("no hats", true));
+        Assert.True(RaceLimiter.Allows(dbUhmShell.Find(CompatRaceMechanics.HiverShellId)!, soldierWithShell));
+        Assert.False(RaceLimiter.Allows(dbUhmShell.Find(heHelmId)!, soldierWithShell));
+        Assert.False(RaceLimiter.Allows(dbUhmShell.Find(pearlHelmId)!, soldierWithShell));
+        Assert.False(RaceLimiter.Allows(dbUhmShell.Find(uhmHelmId)!, soldierWithShell));
+        Assert.False(RaceLimiter.Allows(dbUhmShell.Find("2145-gamedata.base")!, soldierWithShell));
+
+        // 2. HE -> UHM and UHM -> HE load-order parity without Hiver Shell:
+        //    Soldiers must remain no hats = true regardless of whether UHM or HE defines 1535140-Hiver_Expansion.mod first.
+        var heOnly = new FcsFile { Author = "HE", Description = "Hives Expanded", NextId = 100 };
+        heOnly.Records.Add(MakeMultiCasteHelmet(heHelmId, "Hive Heavy Helmet"));
+
+        var uhmNoShell = new FcsFile { Author = "UHM", Description = "UHM", NextId = 10000 };
+        uhmNoShell.Records.Add(MakeMultiCasteHelmet(heHelmId, "Hive Heavy Helmet"));
+
+        var dbHeFirst = harness.Load(
+            ("gamedata.base", baseMod),
+            ("Hiver_Expansion.mod", heOnly),
+            ("Ultimate Hive Mod.mod", uhmNoShell),
+            ("PlayableHivers.mod", PlayableHiversModBuilder.Build()));
+        CompatTestHarness.RunDataPhase(dbHeFirst);
+
+        var dbUhmFirst = harness.Load(
+            ("gamedata.base", baseMod),
+            ("Ultimate Hive Mod.mod", uhmNoShell),
+            ("Hiver_Expansion.mod", heOnly),
+            ("PlayableHivers.mod", PlayableHiversModBuilder.Build()));
+        CompatTestHarness.RunDataPhase(dbUhmFirst);
+
+        Assert.True(dbHeFirst.Find(CompatTestHarness.VanillaHiveSoldierId)!.GetBool("no hats", false));
+        Assert.True(dbUhmFirst.Find(CompatTestHarness.VanillaHiveSoldierId)!.GetBool("no hats", false));
+
+        // 3. Standalone Pearl Hive multi-caste Worker helmet must also stay excluded from Soldiers.
+        var pearlMod = new FcsFile { Author = "Pearl", Description = "Pearl Hive", NextId = 100 };
+        pearlMod.Records.Add(MakeMultiCasteHelmet(pearlHelmId, "Pearl Hive Helmet"));
+
+        var dbPearl = harness.Load(
+            ("gamedata.base", baseMod),
+            ("Pearl Hive.mod", pearlMod),
+            ("PlayableHivers.mod", PlayableHiversModBuilder.Build()));
+        CompatTestHarness.RunDataPhase(dbPearl);
+
+        Assert.True(dbPearl.Find(CompatTestHarness.VanillaHiveSoldierId)!.GetBool("no hats", false));
+    }
+
     static FcsRecord MakeRace(string id, string name, bool isRobot, float hungerRate)
     {
         var rec = new FcsRecord { StringId = id, RecordType = FcsRecordType.Race, Name = name };

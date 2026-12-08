@@ -30,10 +30,14 @@ public static class HiverHeadgearRegistry
 
     static readonly HashSet<string> s_workerIntendedMultiCasteHelmetMods = new(StringComparer.OrdinalIgnoreCase)
     {
-        // UWE colored Hive Helmets and Hives Expanded Hive Helmets list Workers/Soldiers/Princes together
-        // while relying on vanilla Soldier `no hats = true` to keep Soldiers out of them.
+        // UWE, Hives Expanded, Ultimate Hive Mod (which also embeds HE/Pearl helmets), and Pearl Hive
+        // Worker-intended Hive Helmets list Workers/Soldiers/Princes together while relying on vanilla
+        // Soldier `no hats = true` to keep Soldiers out of them. (`Hiver Shell` matches
+        // s_builtInRegistrations first, so it remains AllHivers.)
         UniversalWastelandExpansionCompat.ModFileName,
         HivesExpanded.ModFileName,
+        UltimateHiveModCompat.ModFileName,
+        "Pearl Hive.mod",
     };
 
     static readonly Dictionary<string, HiverHeadgearScope> s_builtInRegistrations = new(StringComparer.Ordinal)
@@ -206,12 +210,19 @@ public static class HiverHeadgearRegistry
                         !allSoldierAndPraetorianIds.Contains(id) && !allQueenIds.Contains(id));
 
                     // Allow third-party multi-caste Hiver-only FCS helmets (e.g. [Worker, Soldier, Prince]) to
-                    // unlock Soldiers/Praetorians automatically, while keeping known UWE / Hives Expanded
-                    // Worker-intended helmets (which list all Hivers while relying on vanilla Soldier `no hats = true`)
-                    // from falsely unlocking Soldiers/Praetorians.
+                    // unlock Soldiers/Praetorians automatically, while keeping known UWE / Hives Expanded /
+                    // Ultimate Hive Mod / Pearl Hive Worker-intended helmets (which list all Hivers while relying
+                    // on vanilla Soldier `no hats = true`) from falsely unlocking Soldiers/Praetorians — matching
+                    // both defining source mod and StringId origin suffix so embedded copies behave identically
+                    // across load orders.
                     string sourceMod = CompatEditSession.ResolveRealSourceModFile(armour, "");
+                    int dash = armour.StringId.IndexOf('-');
+                    string originMod = dash >= 0 && dash + 1 < armour.StringId.Length
+                        ? armour.StringId[(dash + 1)..]
+                        : "";
                     bool isKnownWorkerIntendedOverhaulHelmet = includesWorkerOrPrince
-                        && s_workerIntendedMultiCasteHelmetMods.Contains(sourceMod);
+                        && (s_workerIntendedMultiCasteHelmetMods.Contains(sourceMod)
+                            || (originMod.Length > 0 && s_workerIntendedMultiCasteHelmetMods.Contains(originMod)));
                     if (!isKnownWorkerIntendedOverhaulHelmet && effectiveAllow.Any(allSoldierAndPraetorianIds.Contains))
                         scope |= HiverHeadgearScope.SoldiersAndPraetorians;
 
