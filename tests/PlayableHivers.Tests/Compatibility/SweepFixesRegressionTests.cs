@@ -763,8 +763,9 @@ public sealed class SweepFixesRegressionTests
                 HiveCreationAndStartsRuntime.Reset();
             }
 
-            // L-6: no shoes = true enforced even when external race authored false
-            Assert.True(db.Find("12-Ashen_HIve.mod")!.GetBool("no shoes", false));
+            // Merged FCS no shoes = false on an external Hiver race is preserved (never defensively clobbered to true).
+            Assert.False(db.Find("12-Ashen_HIve.mod")!.GetBool("no shoes", true));
+            Assert.False(RaceData.From(db.Find("12-Ashen_HIve.mod")!, db).NoShoes);
         }
         finally
         {
@@ -954,6 +955,137 @@ public sealed class SweepFixesRegressionTests
         {
             if (Directory.Exists(fakeInstall))
                 Directory.Delete(fakeInstall, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void NoShoesPreservesMergedFcsValuesAcrossVanillaQueensAndSynthesizedCastes()
+    {
+        string[] vanillaNonQueenIds =
+        [
+            HiveLineageRegistry.VanillaHiveWorkerId,
+            HiveLineageRegistry.VanillaHiveSoldierId,
+            HiveLineageRegistry.VanillaHivePrinceId,
+            HiverRaceRegistry.VanillaSouthernWorkerId,
+            HiverRaceRegistry.VanillaSouthernSoldierId,
+            HiverRaceRegistry.VanillaSouthernPrinceId,
+            HiverRaceRegistry.VanillaDeadhiveWorkerId,
+            HiverRaceRegistry.VanillaDeadhiveSoldierId,
+            HiverRaceRegistry.VanillaDeadhivePrinceId,
+        ];
+        string[] nativeQueenIds =
+        [
+            HiverRaceRegistry.WesternQueenId,
+            HiverRaceRegistry.SouthernQueenId,
+            HiverRaceRegistry.DeadhiveQueenId,
+        ];
+
+        // 1. Vanilla default preservation: without any shoe-unlock mod, all 9 vanilla Hivers & 3 native Queens keep no shoes = true.
+        using (var harness = new CompatTestHarness())
+        {
+            var db = harness.Load(
+                ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+                ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+            var run = CompatTestHarness.RunDataPhase(db);
+            Assert.Empty(run.Errors);
+
+            foreach (string id in vanillaNonQueenIds.Concat(nativeQueenIds))
+                Assert.True(RaceData.From(db.Find(id)!, db).NoShoes, $"Expected vanilla default NoShoes=true on {id}");
+        }
+
+        // 2. Pure-FCS non-Queen shoe unlock (like [standalone] Hiver boots.mod) survives both load orders & idempotent re-run.
+        foreach (bool bootModBeforePh in new[] { true, false })
+        {
+            using var harness = new CompatTestHarness();
+            var bootMod = new FcsFile { Author = "Marawder", NextId = 10 };
+            foreach (string id in vanillaNonQueenIds)
+            {
+                var edit = new FcsRecord { StringId = id, RecordType = FcsRecordType.Race, Name = id };
+                edit.Bools["no shoes"] = false;
+                bootMod.Records.Add(edit);
+            }
+
+            var db = bootModBeforePh
+                ? harness.Load(
+                    ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+                    ("[standalone] Hiver boots.mod", bootMod),
+                    ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()))
+                : harness.Load(
+                    ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+                    ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+                    ("[standalone] Hiver boots.mod", bootMod));
+
+            var firstRun = CompatTestHarness.RunDataPhase(db);
+            Assert.Empty(firstRun.Errors);
+            var secondRun = CompatTestHarness.RunDataPhase(db);
+            Assert.Empty(secondRun.Errors);
+
+            foreach (string id in vanillaNonQueenIds.Concat(nativeQueenIds))
+                Assert.False(RaceData.From(db.Find(id)!, db).NoShoes, $"Expected merged NoShoes=false preserved/propagated on {id} (bootModBeforePh={bootModBeforePh})");
+        }
+
+        // 3. Explicit 57335-Newwworld.mod Queen no shoes = false delta forwards onto cloned native Queens (33/37/41) in both load orders.
+        foreach (bool queenShoeModBeforePh in new[] { true, false })
+        {
+            using var harness = new CompatTestHarness();
+            var queenShoeMod = new FcsFile { Author = "QueenShoes", NextId = 10 };
+            var queenEdit = new FcsRecord { StringId = HiverRaceRegistry.VanillaHiveQueenId, RecordType = FcsRecordType.Race, Name = "Hive Queen" };
+            queenEdit.Bools["no shoes"] = false;
+            queenShoeMod.Records.Add(queenEdit);
+
+            var db = queenShoeModBeforePh
+                ? harness.Load(
+                    ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+                    ("QueenShoes.mod", queenShoeMod),
+                    ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()))
+                : harness.Load(
+                    ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+                    ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+                    ("QueenShoes.mod", queenShoeMod));
+
+            var run = CompatTestHarness.RunDataPhase(db);
+            Assert.Empty(run.Errors);
+
+            foreach (string queenId in nativeQueenIds)
+                Assert.False(RaceData.From(db.Find(queenId)!, db).NoShoes, $"Expected 57335 NoShoes=false delta forwarded to {queenId}");
+        }
+
+        // 4. Synthesized missing external Hive caste inherits donor's effective NoShoes across all 3 states (true, false, omitted).
+        var pearlSpec = HiveLineageRegistry.ExternalSpecs.Single(static s => s.Hive == HiveId.Pearl);
+        Assert.NotNull(pearlSpec.SourceWorkerId);
+        string donorWorkerId = pearlSpec.SourceWorkerId;
+        foreach (bool? donorNoShoes in new bool?[] { true, false, null })
+        {
+            using var harness = new CompatTestHarness();
+            var pearl = new FcsFile { Author = "Pearl", NextId = 10 };
+            var donorWorker = new FcsRecord
+            {
+                StringId = donorWorkerId,
+                RecordType = FcsRecordType.Race,
+                Name = "Pearl Hive Worker Drone",
+            };
+            donorWorker.Bools["playable"] = true;
+            donorWorker.Bools["is robot"] = false;
+            if (donorNoShoes.HasValue)
+                donorWorker.Bools["no shoes"] = donorNoShoes.Value;
+            donorWorker.Filenames["male mesh"] = "data/character/meshes/hiver.mesh";
+            donorWorker.Filenames["editor limits"] = "data/character/hive.limits";
+            pearl.Records.Add(donorWorker);
+
+            var db = harness.Load(
+                ("gamedata.base", CompatTestHarness.BuildVanillaBase()),
+                (pearlSpec.PrimaryModFile, pearl),
+                ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()));
+
+            var run = CompatTestHarness.RunDataPhase(db);
+            Assert.Empty(run.Errors);
+
+            var donor = db.Find(donorWorkerId)!;
+            var synthesizedSoldier = db.Find(pearlSpec.CloneSoldierId);
+            Assert.NotNull(synthesizedSoldier);
+            bool expectedNoShoes = donorNoShoes ?? false;
+            Assert.Equal(expectedNoShoes, RaceData.From(donor, db).NoShoes);
+            Assert.Equal(expectedNoShoes, RaceData.From(synthesizedSoldier, db).NoShoes);
         }
     }
 }

@@ -34,7 +34,7 @@ Playable Hivers is a native **Meitou Client** C# code + data mod (`PlayableHiver
 
 ## Load order
 
-Playable Hivers' compatibility layer runs in two passes (`EditData` and `EditLateData`) and is **load-order-independent** with all 26 supported Workshop mods. You can place `PlayableHivers.mod` above or below supported Hiver race, overhaul, equipment, visual, animation, unlocker, and building mods without needing manual compatibility patches.
+Playable Hivers' compatibility layer runs in two passes (`EditData` and `EditLateData`) and is **load-order-independent** with all 27 supported Workshop mods. You can place `PlayableHivers.mod` above or below supported Hiver race, overhaul, equipment, visual, animation, unlocker, and building mods without needing manual compatibility patches.
 
 :::tip Using `MEGA All-In-One Compatibility Pack` (`Animation - Collection Pack.mod`)
 If you use [MEGA All-In-One Compatibility Pack](../compatibility/equipment-visuals/animation-collection-pack.md) (`3066628535`), keep `Animation - Collection Pack.mod` near the **top** of your load order (above external race, armor, and overhaul mods per Anrhaa's guide). Playable Hivers warns you automatically if it is misordered below a Hiver mod.

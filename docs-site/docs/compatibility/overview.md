@@ -1,11 +1,11 @@
 ---
 title: Compatibility Overview & Supported Mods Matrix
-description: Canonical directory of all 26 supported Steam Workshop mods and companion patches, plus overlapping and incompatible mods in Playable Hivers.
+description: Canonical directory of all 27 supported Steam Workshop mods and companion patches, plus overlapping and incompatible mods in Playable Hivers.
 ---
 
 ![Playable Hivers compatible Hive races lineup](../_assets/screenshots/ph_compat_races_lineup_2.webp)
 
-Playable Hivers includes built-in, **load-order-independent** two-pass compatibility (`EditData` + `EditLateData`) for **26 Hiver Steam Workshop mods and companion patches** — spanning external Hive lineages, major overhauls, equipment/visual/caste/animation packs, Hive building mods, and race unlockers.
+Playable Hivers includes built-in, **load-order-independent** two-pass compatibility (`EditData` + `EditLateData`) for **27 Hiver Steam Workshop mods and companion patches** — spanning external Hive lineages, major overhauls, equipment/visual/caste/animation packs, Hive building mods, and race unlockers.
 
 - Want to understand how direct in-place integration, duplicate suppression, and per-Hive header switches work? Read [How Compatibility Works](./how-compatibility-works.md).
 - Removing or toggling off a mod mid-campaign? Read [Save Safety & Mid-Campaign Mod Removal](./save-safety.md).
@@ -21,9 +21,9 @@ Don't see a Hiver race, equipment, overhaul, or building mod listed below? Check
 
 ---
 
-## Supported Mods Matrix (26 Workshop mods & patches)
+## Supported Mods Matrix (27 Workshop mods & patches)
 
-All 26 mods and companion patches below work in **any load order** relative to `PlayableHivers.mod` *(note: **`Animation - Collection Pack.mod`** must still be placed **above** external race, armor, and overhaul mods per its author's upstream load-order instructions)*:
+All 27 mods and companion patches below work in **any load order** relative to `PlayableHivers.mod` *(note: **`Animation - Collection Pack.mod`** must still be placed **above** external race, armor, and overhaul mods per its author's upstream load-order instructions)*:
 
 | Mod | Workshop Link | `.mod` File | Category | Detailed Guide |
 | --- | --- | --- | --- | --- |
@@ -32,6 +32,7 @@ All 26 mods and companion patches below work in **any load order** relative to `
 | **Praetorian fix for Hives expanded ENG** | [Workshop `3645062602`](https://steamcommunity.com/sharedfiles/filedetails/?id=3645062602) | `Praetorian fix.mod` | Visual / Slot Patch | [Hives Expanded & Praetorian Fix](./equipment-visuals/hives-expanded.md#praetorian-fix) |
 | **Hive Prosthetics** | [Workshop `1820566492`](https://steamcommunity.com/sharedfiles/filedetails/?id=1820566492) | `Hive Prosthetics.mod` | Equipment / Prosthetics | [Hive Prosthetics](./equipment-visuals/hive-prosthetics.md) |
 | **Just a Hiver Mod** | [Workshop `1394434292`](https://steamcommunity.com/sharedfiles/filedetails/?id=1394434292) | `Just a Hiver Mod.mod` | Equipment / Slots | [Just a Hiver Mod](./equipment-visuals/just-a-hiver-mod.md) |
+| **[standalone] Hiver boots** | [Workshop `3776863139`](https://steamcommunity.com/sharedfiles/filedetails/?id=3776863139) | `[standalone] Hiver boots.mod` | Equipment / Footwear | [How Compatibility Works](./how-compatibility-works.md) |
 | **Playable Races Unlocked** | [Workshop `1701635693`](https://steamcommunity.com/sharedfiles/filedetails/?id=1701635693) | `pru.mod` | Race Unlocker | [Race Unlockers & Overlaps](./unlockers/race-unlockers.md#playable-races-unlocked) |
 | **Unlocked Subraces** | [Workshop `1704271042`](https://steamcommunity.com/sharedfiles/filedetails/?id=1704271042) | `UnlockedSubraces.mod` | Race Unlocker | [Race Unlockers & Overlaps](./unlockers/race-unlockers.md#unlocked-subraces) |
 | **MEGA All-In-One Compatibility Pack** | [Workshop `3066628535`](https://steamcommunity.com/sharedfiles/filedetails/?id=3066628535) | `Animation - Collection Pack.mod` | Animations / Mega-Compat Pack | [MEGA All-In-One Compatibility Pack](./equipment-visuals/animation-collection-pack.md) |

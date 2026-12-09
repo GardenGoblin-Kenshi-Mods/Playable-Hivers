@@ -14,7 +14,7 @@ Authoritative player-visible behaviors, edge cases, and the verification matrix 
 - **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: requires `gameVersion` `>=0.27.0`.
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent with `PlayableHivers.mod`; falls back to Western Queen visuals if absent).
 ### Optional Compatibility Layers
-- Built-in, load-order-independent compatibility for **26 Hiver Workshop mods & companion patches** — see [`docs/wiki/mod-compatibility.md`](wiki/mod-compatibility.md).
+- Built-in, load-order-independent compatibility for **27 Hiver Workshop mods & companion patches** — see [`docs/wiki/mod-compatibility.md`](wiki/mod-compatibility.md).
 - **[Playable Hivers × Kenshi Kids Patch](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers-Kenshi-Kids-Patch)** — optional compatibility patch; provides Southern/Fog/Queen child counterparts and child births when Kenshi Kids is also installed.
 
 Staging load order (`tools/stage.sh` defaults to `-dev` — writing `out/staging/mods.cfg` with `PlayableHivers-dev.mod` and symlinking only `PlayableHivers-dev`, never `QueenRetexture`; pass `--canonical` for unsuffixed `PlayableHivers` / `PlayableHivers.mod`):

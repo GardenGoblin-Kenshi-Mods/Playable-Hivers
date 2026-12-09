@@ -231,14 +231,32 @@ static class HiverRaceData
             }
         }
 
-        // 2b. External pure-FCS hat-unlocking delta on vanilla Hive Queen (57335-Newwworld.mod):
-        //     vanilla Hive Queen authors no hats = true; if a third-party mod explicitly unlocks hats
-        //     (no hats = false) on 57335, forward that unlock onto 33/37/41.
-        bool baselineNoHats = cleanQueenBaseline is not null
+        // 2b. External pure-FCS hat/shoe-unlocking deltas on vanilla Hive Queen (57335-Newwworld.mod):
+        //     vanilla Hive Queen authors no hats = true and no shoes = true; if a third-party mod explicitly
+        //     unlocks either slot (= false) on 57335, forward that unlock onto 33/37/41.
+        bool isBaselineNoHats = cleanQueenBaseline is not null
             ? cleanQueenBaseline.GetBool("no hats", true)
             : true;
-        if (baselineNoHats && !mergedQueenSource.GetBool("no hats", true))
-            edit.Bools["no hats"] = false;
+        if (isBaselineNoHats && !mergedQueenSource.GetBool("no hats", true))
+        {
+            bool currentNoHats = edit.Bools.TryGetValue("no hats", out bool pendingNoHats)
+                ? pendingNoHats
+                : existingQueen?.GetBool("no hats", true) ?? true;
+            if (currentNoHats)
+                edit.Bools["no hats"] = false;
+        }
+
+        bool isBaselineNoShoes = cleanQueenBaseline is not null
+            ? cleanQueenBaseline.GetBool("no shoes", true)
+            : true;
+        if (isBaselineNoShoes && !mergedQueenSource.GetBool("no shoes", true))
+        {
+            bool currentNoShoes = edit.Bools.TryGetValue("no shoes", out bool pendingNoShoes)
+                ? pendingNoShoes
+                : existingQueen?.GetBool("no shoes", true) ?? true;
+            if (currentNoShoes)
+                edit.Bools["no shoes"] = false;
+        }
 
         // 3. Added head & limb-replacement references.
         foreach (string category in QueenDeltaAppendRefCategories)

@@ -2,6 +2,7 @@ using Meitou.Data;
 using Meitou.Data.Characters;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Bodies;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
 using Xunit;
@@ -19,7 +20,7 @@ namespace PlayableHivers.Tests.Compatibility.Workshop;
 ///   <item>3-way &amp; 2-way Northern chains, Pearl with &amp; without Praetorian patch (Executor retention), case-sensitive Ashen vs Visceral in both orders, and HiveBuildings edge cases.</item>
 ///   <item>Mid-campaign removal recovery with real phantom stubs AND active-mod negative controls.</item>
 ///   <item>Dialogue recruitment guards protecting real Workshop unique/named/trader/diplomat NPCs.</item>
-///   <item>26-mod mega-stack deep parity (early vs late PH) AND clean 24-mod single-unlocker mega-stack full-group reachability for every active Hiver race.</item>
+///   <item>27-mod mega-stack deep parity (early vs late PH) AND clean 25-mod single-unlocker mega-stack full-group reachability for every active Hiver race.</item>
 /// </list>
 /// </summary>
 [Collection("HarmonyTests")]
@@ -880,26 +881,26 @@ public sealed class RealWorkshopLoadOrderAndEdgeCaseTests
             .Select(k => resolved[k].ToLoadOrderEntry())
             .ToList();
 
-        // 1. Full 26-mod mega stack: exact deep DatabaseParitySnapshot equality between early and late Playable Hivers!
-        var earlySnapshot = RunMegaStack(env, "early-26", [acpEntry, env.FreshPlayableHiversEntry, .. otherEntries], assertUnfilteredFullReachability: false);
-        var lateSnapshot = RunMegaStack(env, "late-26", [acpEntry, .. otherEntries, env.FreshPlayableHiversEntry], assertUnfilteredFullReachability: false);
+        // 1. Full 27-mod mega stack: exact deep DatabaseParitySnapshot equality between early and late Playable Hivers!
+        var earlySnapshot = RunMegaStack(env, "early-27", [acpEntry, env.FreshPlayableHiversEntry, .. otherEntries], assertUnfilteredFullReachability: false);
+        var lateSnapshot = RunMegaStack(env, "late-27", [acpEntry, .. otherEntries, env.FreshPlayableHiversEntry], assertUnfilteredFullReachability: false);
 
-        WorkshopParityAssertions.AssertSnapshotsEqual(earlySnapshot.Snapshot, lateSnapshot.Snapshot, "26-mod Mega Stack (early vs late PH)");
+        WorkshopParityAssertions.AssertSnapshotsEqual(earlySnapshot.Snapshot, lateSnapshot.Snapshot, "27-mod Mega Stack (early vs late PH)");
         Assert.Equal(earlySnapshot.ReachableHivers, lateSnapshot.ReachableHivers);
 
-        // 2. Clean realistic 24-mod single-unlocker mega stack (ACP + Juryrigged + ALL race/overhaul/equipment/building mods,
+        // 2. Clean realistic 25-mod single-unlocker mega stack (ACP + Juryrigged + ALL race/overhaul/equipment/building mods,
         //    without conflicting multi-unlockers PRU + UnlockedSubraces): EVERY single active playable Hiver race (~75+)
         //    must be reachable through UNFILTERED PlayableRaces.Of(db) forward AND backward!
-        var clean24Others = megaStack.RequiredMods
+        var clean25Others = megaStack.RequiredMods
             .Where(k => !string.Equals(k, "AnimationCollectionPack", StringComparison.Ordinal)
                 && !string.Equals(k, "PlayableRacesUnlocked", StringComparison.Ordinal)
                 && !string.Equals(k, "UnlockedSubraces", StringComparison.Ordinal))
             .Select(k => resolved[k].ToLoadOrderEntry())
             .ToList();
 
-        var cleanEarly = RunMegaStack(env, "clean-24-early", [acpEntry, env.FreshPlayableHiversEntry, .. clean24Others], assertUnfilteredFullReachability: true);
-        var cleanLate = RunMegaStack(env, "clean-24-late", [acpEntry, .. clean24Others, env.FreshPlayableHiversEntry], assertUnfilteredFullReachability: true);
-        WorkshopParityAssertions.AssertSnapshotsEqual(cleanEarly.Snapshot, cleanLate.Snapshot, "24-mod Clean Mega Stack (early vs late PH)");
+        var cleanEarly = RunMegaStack(env, "clean-25-early", [acpEntry, env.FreshPlayableHiversEntry, .. clean25Others], assertUnfilteredFullReachability: true);
+        var cleanLate = RunMegaStack(env, "clean-25-late", [acpEntry, .. clean25Others, env.FreshPlayableHiversEntry], assertUnfilteredFullReachability: true);
+        WorkshopParityAssertions.AssertSnapshotsEqual(cleanEarly.Snapshot, cleanLate.Snapshot, "25-mod Clean Mega Stack (early vs late PH)");
         Assert.Equal(cleanEarly.ReachableHivers, cleanLate.ReachableHivers);
     }
 
@@ -955,7 +956,7 @@ public sealed class RealWorkshopLoadOrderAndEdgeCaseTests
             {
                 Assert.True(
                     reachableForward.Contains(activeId),
-                    $"Active Hiver race '{activeId}' unreachable in unfiltered 24-mod mega stack ({label}).");
+                    $"Active Hiver race '{activeId}' unreachable in unfiltered 25-mod mega stack ({label}).");
             }
 
             reachableHivers = reachableForward.Where(id => allActiveHiverRaces.Contains(id, StringComparer.Ordinal)).ToHashSet(StringComparer.Ordinal);
@@ -975,7 +976,7 @@ public sealed class RealWorkshopLoadOrderAndEdgeCaseTests
             {
                 Assert.True(
                     reachableHivers.Contains(activeId),
-                    $"Active Hiver race '{activeId}' unreachable in 26-mod mega stack ({label}).");
+                    $"Active Hiver race '{activeId}' unreachable in 27-mod mega stack ({label}).");
             }
         }
 
@@ -986,6 +987,80 @@ public sealed class RealWorkshopLoadOrderAndEdgeCaseTests
 
         var snapshot = WorkshopParityAssertions.CaptureSnapshot(db, lineages);
         return new MegaStackResult(snapshot, reachableHivers);
+    }
+
+    [Fact]
+    public void StandaloneHiverBootsPropagatesToExternalHivesAndPraetoriansAcrossLoadOrders()
+    {
+        var env = WorkshopTestEnvironment.Current;
+        var stack = WorkshopTestEnvironment.GetStack("HiverBootsCrossHive");
+        var resolved = env.RequireMods([.. stack.RequiredMods]);
+
+        LoadOrderEntry[] thirdParty =
+        [
+            resolved["HivesExpanded"].ToLoadOrderEntry(),
+            resolved["PearlHive"].ToLoadOrderEntry(),
+            resolved["PearlQueenPatch"].ToLoadOrderEntry(),
+            resolved["UniversalWastelandExpansion"].ToLoadOrderEntry(),
+            resolved["StandaloneHiverBoots"].ToLoadOrderEntry(),
+        ];
+
+        DatabaseParitySnapshot RunOrder(bool phFirst)
+        {
+            string tag = phFirst ? "phFirst" : "thirdPartyFirst";
+            using var patches = new HarmonyTestScope($"ph-workshop-hiver-boots-{tag}");
+            LoadOrderEntry[] order = phFirst
+                ? [env.FreshPlayableHiversEntry, .. thirdParty]
+                : [.. thirdParty, env.FreshPlayableHiversEntry];
+
+            var db = env.LoadWithBaseGame(order);
+            var firstRun = CompatTestHarness.RunDataPhase(db, cleanBase: env.CleanBaseDatabase);
+            WorkshopParityAssertions.AssertCleanDataPhaseRun(firstRun, $"HiverBoots:{tag}:firstRun");
+
+            var lineages = HiveLineageRegistry.ForDatabase(db);
+            var firstSnapshot = WorkshopParityAssertions.CaptureSnapshot(db, lineages);
+
+            var secondRun = CompatTestHarness.RunDataPhase(db, cleanBase: env.CleanBaseDatabase);
+            WorkshopParityAssertions.AssertCleanDataPhaseRun(secondRun, $"HiverBoots:{tag}:secondRun");
+            var (_, _, boundLineages) = WorkshopParityAssertions.BindLiveRuntime(patches, db);
+            var secondSnapshot = WorkshopParityAssertions.CaptureSnapshot(db, boundLineages);
+            WorkshopParityAssertions.AssertSnapshotsEqual(firstSnapshot, secondSnapshot, $"HiverBoots:{tag}:idempotency");
+
+            WorkshopParityAssertions.AssertUniversalHiverInvariants(db, boundLineages, $"HiverBoots:{tag}");
+
+            // Every active playable Hiver (including native & external Queens, Praetorians, Pearl, Midland, and UWE Northern) is unlocked.
+            foreach (string activeId in boundLineages.GetAllActivePlayableRaceIds())
+                Assert.False(RaceData.From(db.Find(activeId)!, db).NoShoes, $"Expected NoShoes=false on {activeId} ({tag})");
+
+            // All 6 custom Hiver boots allow external Hivers, Praetorians, and Queens; explicit vanilla-boot exclusions mirror onto them.
+            var pearlWorker = db.Find("5007282-Pearl Hive.mod")!;
+            var pearlQueen = db.Find("10-Pearl queen patch.mod")!;
+            var westQueen = db.Find(HiverRaceRegistry.WesternQueenId)!;
+            var westPraetorian = db.Find(HiverRaceRegistry.HivesExpandedWesternPraetorianId)!;
+            var midlandSoldier = db.Find("1533844-Midland Hivers.mod")!;
+            for (int bootNum = 10; bootNum <= 15; bootNum++)
+            {
+                var boot = db.Find($"{bootNum}-[standalone] Hiver boots.mod")!;
+                Assert.True(RaceLimiter.Allows(boot, pearlWorker), $"Expected {boot.StringId} to allow Pearl Worker ({tag})");
+                Assert.True(RaceLimiter.Allows(boot, pearlQueen), $"Expected {boot.StringId} to allow Pearl Queen ({tag})");
+                Assert.True(RaceLimiter.Allows(boot, westQueen), $"Expected {boot.StringId} to allow Western Queen ({tag})");
+                Assert.True(RaceLimiter.Allows(boot, westPraetorian), $"Expected {boot.StringId} to allow Western Praetorian ({tag})");
+                Assert.True(RaceLimiter.Allows(boot, midlandSoldier), $"Expected {boot.StringId} to allow Midland Soldier ({tag})");
+            }
+
+            var samuraiBoots = db.Find("549-gamedata.base")!;
+            Assert.False(RaceLimiter.Allows(samuraiBoots, pearlWorker));
+            Assert.False(RaceLimiter.Allows(samuraiBoots, pearlQueen));
+            Assert.False(RaceLimiter.Allows(samuraiBoots, westQueen));
+            Assert.False(RaceLimiter.Allows(samuraiBoots, westPraetorian));
+            Assert.False(RaceLimiter.Allows(samuraiBoots, midlandSoldier));
+
+            return secondSnapshot;
+        }
+
+        var phFirstSnap = RunOrder(phFirst: true);
+        var thirdPartyFirstSnap = RunOrder(phFirst: false);
+        WorkshopParityAssertions.AssertSnapshotsEqual(phFirstSnap, thirdPartyFirstSnap, "HiverBootsCrossHive (phFirst vs thirdPartyFirst)");
     }
 
     sealed record MegaStackResult(
