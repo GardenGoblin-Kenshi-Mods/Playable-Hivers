@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/compare/v0.2.0...v0.2.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **compat:** fixed Hiver footwear compatibility ([#23](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues/23)) ([1c4c911](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/commit/1c4c9116677b1f1a5b742af58595eb88d26a9bab))
+
 ## [0.2.0](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/compare/v0.1.1...v0.2.0) (2026-12-08)
 
 
