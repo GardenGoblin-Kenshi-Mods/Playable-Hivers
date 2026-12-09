@@ -14,8 +14,8 @@ Play as Western Hive, Southern Hive, and Deadhive — including playable Queens 
 - Native Queens default to robotic with active hunger (`is robot = true`, `60–90` speed), while **Races → Organic Queens** (default Off, preserving external Queens' authored physiology) converts all Queens to organic (`is robot = false`).
 - Hold right-click a Queen for `Give birth` to open a birth picker with caste portraits, live per-Hive hunger costs (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus `Praetorian`; Deadhive defaults to 50% costs and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), editor handoff, and recovery KO timers.
 - Adds `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen`, and `Fog Prince` starts alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` research, Hive building mod integration, and optional blueprint roll).
-- Load-order-independent compatibility for **26 Hiver Workshop mods & companion patches** (external Hives, `Hives Expanded`, `UWE`, `Ultimate Hive Mod`, `QueenRetexture.mod`, equipment, animation packs, race unlockers, building mods) with per-Hive toggles and automatic mid-save recovery ([Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
-- Live midgame per-Hive raw foods (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, modded raw foods; Off restores FCS defaults) and acid immunity via `ModifierTable`, racial dialogue, Hiver shirt & generalized headgear support, and live Western Hive trade toggles.
+- Load-order-independent compatibility for **27 Hiver Workshop mods & companion patches** (external Hives, `Hives Expanded`, `UWE`, `Ultimate Hive Mod`, `QueenRetexture.mod`, equipment, animation packs, race unlockers, building mods) with per-Hive toggles and automatic mid-save recovery ([Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
+- Live midgame per-Hive raw foods (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, modded raw foods; Off restores FCS defaults) and acid immunity via `ModifierTable`, racial dialogue, Hiver shirt, generalized headgear & additive footwear mod support, and live Western Hive trade toggles.
 - Standardized live per-Hive toggles (**Deadhive** defaults to **Attacked on sight = On** and **Feeding = On**; others **Off**) and **Hive Factions** toggles (**NPC Hive recognition** and **guarded same-Hive recruitment** default **On**): predatory feeding on corpses and incapacitated victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay & rain wash-off, efficiency/speed sliders, stealth/crime rules), and per-character attack-on-sight.
 - Full localization across all 9 non-English Kenshi languages (settings, menus, notices, races, starts, and research).
 
@@ -26,7 +26,7 @@ Play as Western Hive, Southern Hive, and Deadhive — including playable Queens 
 
 ### Optional Compatibility Layers
 
-- Built-in, load-order-independent compatibility for **26 Hiver Workshop mods & companion patches** (external Hiver races, Praetorian/Queen patches, UWE, equipment, animation/compatibility packs, race unlockers, and Hive building mods) — see the full [Mod Compatibility Guide](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/blob/main/docs/wiki/mod-compatibility.md).
+- Built-in, load-order-independent compatibility for **27 Hiver Workshop mods & companion patches** (external Hiver races, Praetorian/Queen patches, UWE, equipment, animation/compatibility packs, race unlockers, and Hive building mods) — see the full [Mod Compatibility Guide](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/blob/main/docs/wiki/mod-compatibility.md).
 
 ## Installation
 

@@ -22,7 +22,7 @@ Playable Hivers is designed, architected, and reviewed by Garden Goblin, with mu
 
 Playable Hivers does **not** bundle, copy, or redistribute any assets, meshes, textures, or `.mod` files from third-party Steam Workshop mods. All compatibility layers inspect the player's own installed mods at runtime and credit the original creators for their races, visuals, equipment, overhauls, and buildings:
 
-- Full links to all 26 supported Workshop mods and companion patches (plus credited authors where verified, such as CamelSpyd3r for `HiveBuildings.mod`, Anrhaa for `Animation - Collection Pack.mod`, and Wirlocke for `Juryrigged - All Races Playable.mod`) are maintained in the [Compatibility Overview & Supported Mods Matrix](../compatibility/overview.md) and on each individual integration guide.
+- Full links to all 27 supported Workshop mods and companion patches (plus credited authors where verified, such as CamelSpyd3r for `HiveBuildings.mod`, Anrhaa for `Animation - Collection Pack.mod`, and Wirlocke for `Juryrigged - All Races Playable.mod`) are maintained in the [Compatibility Overview & Supported Mods Matrix](../compatibility/overview.md) and on each individual integration guide.
 - Please visit each mod's linked Steam Workshop page to view full creator credits, subscribe, and support the original authors.
 
 ## Translations

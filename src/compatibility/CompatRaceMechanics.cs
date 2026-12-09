@@ -17,6 +17,7 @@ internal static class CompatRaceMechanics
     public const string HealCrippledLegsGoalId = "96153-rebirth.mod";
     public const int HeadArmourSlot = 3;
     public const int ShirtArmourSlot = 8;
+    public const int BootsArmourSlot = 9;
     const string HiveSoldierChestMeshSuffix = "HiveSoldierChest.mesh";
     const string NorthernHiveBerserkerArmourId = "88-Ultimate Hive Mod.mod";
     const string NorthernHiveBerserkerMeshSuffix = "NorthernHiveBerserkerArmour.mesh";
@@ -109,11 +110,69 @@ internal static class CompatRaceMechanics
         HiveLineageRegistry.VanillaHivePrinceId,
     ];
 
+    static readonly string[] VanillaWorkerIds =
+    [
+        HiveLineageRegistry.VanillaHiveWorkerId,
+        HiverRaceRegistry.VanillaSouthernWorkerId,
+        HiverRaceRegistry.VanillaDeadhiveWorkerId,
+    ];
+
+    static readonly string[] VanillaSoldierIds =
+    [
+        HiveLineageRegistry.VanillaHiveSoldierId,
+        HiverRaceRegistry.VanillaSouthernSoldierId,
+        HiverRaceRegistry.VanillaDeadhiveSoldierId,
+    ];
+
+    static readonly string[] VanillaPrinceIds =
+    [
+        HiveLineageRegistry.VanillaHivePrinceId,
+        HiverRaceRegistry.VanillaSouthernPrinceId,
+        HiverRaceRegistry.VanillaDeadhivePrinceId,
+    ];
+
+    static readonly string[] HivesExpandedPraetorianIds =
+    [
+        HiverRaceRegistry.HivesExpandedWesternPraetorianId,
+        HiverRaceRegistry.HivesExpandedSouthernPraetorianId,
+        HiverRaceRegistry.HivesExpandedDeadhivePraetorianId,
+    ];
+
     static readonly string[] CompetingQueenSourceIds =
     [
         HiverRaceRegistry.QueenRetextureSouthernQueenId,
         HiverRaceRegistry.QueenRetextureDeadhiveQueenId,
         HiverRaceRegistry.UnlockedSubracesQueenId,
+    ];
+
+    static readonly string[] NativeQueenIds =
+    [
+        HiverRaceRegistry.VanillaHiveQueenId,
+        HiverRaceRegistry.WesternQueenId,
+        HiverRaceRegistry.SouthernQueenId,
+        HiverRaceRegistry.DeadhiveQueenId,
+    ];
+
+    static readonly string[] QueenRetextureQueenIds =
+    [
+        HiverRaceRegistry.QueenRetextureSouthernQueenId,
+        HiverRaceRegistry.QueenRetextureDeadhiveQueenId,
+    ];
+
+    static readonly string[] UnlockedSubracesQueenIds =
+    [
+        HiverRaceRegistry.UnlockedSubracesQueenId,
+    ];
+
+    static readonly string[] NativeAndCompetingQueenIds =
+    [
+        HiverRaceRegistry.VanillaHiveQueenId,
+        HiverRaceRegistry.QueenRetextureSouthernQueenId,
+        HiverRaceRegistry.QueenRetextureDeadhiveQueenId,
+        HiverRaceRegistry.UnlockedSubracesQueenId,
+        HiverRaceRegistry.WesternQueenId,
+        HiverRaceRegistry.SouthernQueenId,
+        HiverRaceRegistry.DeadhiveQueenId,
     ];
 
     /// <summary>Returns whether a real (non-phantom-stub) <c>Hiver Shell</c> (<c>1532526-Hiver Shell Experiment.mod</c>) armour record is loaded in <paramref name="data"/>.</summary>
@@ -199,11 +258,12 @@ internal static class CompatRaceMechanics
     static readonly string[] HeadCategories = ["heads male", "heads female"];
 
     /// <summary>
-    /// Post-FCS-merge data-phase pass reconciling shoe and shirt equipment slots across all active playable Hivers
+    /// Post-FCS-merge data-phase pass reconciling shirt equipment slots across all active playable Hivers
     /// (headgear <c>no hats</c> flags are reconciled authoritatively in <see cref="ReconcileHiverHeadAndShirtRules"/>
     /// during <c>EditLateData</c> after ACP cleanup and <see cref="HiverHeadgearRegistry"/> discovery):
     /// <list type="bullet">
-    ///   <item><b>All Hivers (<c>no shoes</c>):</b> enforces <c>no shoes = true</c>.</item>
+    ///   <item><b>Shoes (<c>no shoes</c>):</b> preserved as merged from FCS (never defensively forced to
+    ///   <c>true</c>), so third-party Hiver boot/shoe mods work without being clobbered.</item>
     ///   <item><b>Non-Queen shirts (<c>no shirts</c>):</b> sets <c>no shirts = false</c> on all active
     ///   playable non-Queen Hivers (Workers, Soldiers, Princes, Praetorians) so they can wear Hiver shirts,
     ///   Hives Expanded shirts, and <c>Hiver Exoskeleton</c> while <see cref="ReconcileHiverHeadAndShirtRules"/>
@@ -219,19 +279,6 @@ internal static class CompatRaceMechanics
         bool queenNoShirts = !hasQueenShirtUnlock;
         int nonQueenShirtUpdated = 0;
         int queenShirtUpdated = 0;
-        int shoeUpdated = 0;
-
-        foreach (string raceId in session.Lineages.GetAllActivePlayableRaceIds())
-        {
-            if (!session.HasRace(raceId))
-                continue;
-
-            if (!ReadEffectiveBool(session, raceId, "no shoes", false))
-            {
-                session.GetOrEdit(raceId).Bools["no shoes"] = true;
-                shoeUpdated++;
-            }
-        }
 
         foreach (string raceId in session.Lineages.GetAllPlayableNonQueenIds())
         {
@@ -259,13 +306,13 @@ internal static class CompatRaceMechanics
             }
         }
 
-        if (nonQueenShirtUpdated > 0 || queenShirtUpdated > 0 || shoeUpdated > 0)
+        if (nonQueenShirtUpdated > 0 || queenShirtUpdated > 0)
         {
             session.Log(FormattableString.Invariant(
-                $"compat HiverEquipmentSlots: hasQueenShirtUnlock={hasQueenShirtUnlock}, updated {nonQueenShirtUpdated} non-Queen no shirts=false, {queenShirtUpdated} Queen no shirts={queenNoShirts}, and {shoeUpdated} no shoes=true"));
+                $"compat HiverEquipmentSlots: hasQueenShirtUnlock={hasQueenShirtUnlock}, updated {nonQueenShirtUpdated} non-Queen no shirts=false, {queenShirtUpdated} Queen no shirts={queenNoShirts}"));
         }
 
-        return nonQueenShirtUpdated + queenShirtUpdated + shoeUpdated;
+        return nonQueenShirtUpdated + queenShirtUpdated;
     }
 
     /// <summary>
@@ -844,6 +891,193 @@ internal static class CompatRaceMechanics
         }
 
         return headEdits + hatSlotEdits + shirtEdits + soldierPlateEdits + acpOverrideEdits;
+    }
+
+    /// <summary>
+    /// Late data-phase strictly additive footwear reconciliation (runs in <c>EditLateData</c> after
+    /// <see cref="EquipmentCompat.EditLateData"/> so both pure-FCS mods and code mods loaded below
+    /// Playable Hivers are honored):
+    /// <list type="number">
+    ///   <item><b>Per-caste <c>no shoes = false</c> propagation (including Queens):</b> detects explicit
+    ///   <c>no shoes = false</c> unlocks on vanilla/native Hiver castes and header-verified HE/competing
+    ///   sources (diffing against <see cref="CompatEditSession.BaseGameData"/> when available to guard
+    ///   against baseline drift, while scoping detection away from external Hive races so external mods with
+    ///   omitted or <c>false</c> <c>no shoes</c> never false-trigger vanilla or unrelated Hives) and
+    ///   propagates <c>no shoes = false</c> to matching active playable Hivers across built-in, Praetorian,
+    ///   external, and synthesized castes — extending to all active Queens whenever a mod explicitly unlocks
+    ///   a vanilla/native/present-competing Queen or unlocks all three base Hiver castes (Workers, Soldiers,
+    ///   and Princes).</item>
+    ///   <item><b>Additive <c>slot == 9</c> (<c>AttachSlot.Boots</c>) whitelist propagation &amp; base-boot
+    ///   Queen symmetry:</b> extends any third-party Hiver boot <c>races</c> whitelist referencing
+    ///   vanilla/native/HE castes onto matching active playable castes (including Queens for all-caste Hiver
+    ///   boots), mirrors explicit all-Western-Hiver <c>races exclude</c> edits on vanilla base-game boots onto
+    ///   Queens unlocked via all-base-caste Hiver boot mods when an author omitted <c>57335</c> (never
+    ///   blocking Queen-only shoe mods or inventing <c>races exclude</c> blacklists against unrelated
+    ///   third-party boots), and leaves external-Hive-exclusive boots untouched.</item>
+    /// </list>
+    /// </summary>
+    public static int ReconcileHiverFootwearRules(CompatEditSession session)
+    {
+        bool hasHivesExpanded = HivesExpanded.IsPresent(session.Data);
+        bool hasWorkerShoeUnlock = HasVanillaCasteShoeUnlock(session, VanillaWorkerIds);
+        bool hasSoldierShoeUnlock = HasVanillaCasteShoeUnlock(session, VanillaSoldierIds);
+        bool hasPraetorianShoeUnlock = hasSoldierShoeUnlock
+            || (hasHivesExpanded && HasVanillaCasteShoeUnlock(session, HivesExpandedPraetorianIds));
+        bool hasPrinceShoeUnlock = HasVanillaCasteShoeUnlock(session, VanillaPrinceIds);
+        bool hasAllBaseCasteShoeUnlocks = hasWorkerShoeUnlock && hasSoldierShoeUnlock && hasPrinceShoeUnlock;
+        bool hasQueenShoeUnlock = hasAllBaseCasteShoeUnlocks
+            || HasVanillaCasteShoeUnlock(session, NativeQueenIds)
+            || (QueenRetexture.IsPresent(session.Data) && HasVanillaCasteShoeUnlock(session, QueenRetextureQueenIds))
+            || (UnlockedSubraces.IsPresent(session.Data) && HasVanillaCasteShoeUnlock(session, UnlockedSubracesQueenIds));
+
+        var activeWorkerIds = session.Lineages.GetPlayableIdsByCaste(HiveCaste.Worker)
+            .Where(session.HasRace)
+            .ToList();
+        var activeSoldierIds = session.Lineages.GetPlayableIdsByCaste(HiveCaste.Soldier)
+            .Where(session.HasRace)
+            .ToList();
+        var activePraetorianIds = session.Lineages.GetPlayableIdsByCaste(HiveCaste.Praetorian)
+            .Where(session.HasRace)
+            .ToList();
+        var activePrinceIds = session.Lineages.GetPlayableIdsByCaste(HiveCaste.Prince)
+            .Where(session.HasRace)
+            .ToList();
+        var activeQueenIds = session.Lineages.GetPlayableIdsByCaste(HiveCaste.Queen)
+            .Where(session.HasRace)
+            .ToList();
+
+        int shoeSlotEdits = 0;
+
+        int UnlockCasteShoes(IReadOnlyList<string> raceIds)
+        {
+            int count = 0;
+            foreach (string raceId in raceIds)
+            {
+                if (ReadEffectiveBool(session, raceId, "no shoes", false))
+                {
+                    session.GetOrEdit(raceId).Bools["no shoes"] = false;
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        if (hasWorkerShoeUnlock)
+            shoeSlotEdits += UnlockCasteShoes(activeWorkerIds);
+        if (hasSoldierShoeUnlock)
+            shoeSlotEdits += UnlockCasteShoes(activeSoldierIds);
+        if (hasPraetorianShoeUnlock)
+            shoeSlotEdits += UnlockCasteShoes(activePraetorianIds);
+        if (hasPrinceShoeUnlock)
+            shoeSlotEdits += UnlockCasteShoes(activePrinceIds);
+        if (hasQueenShoeUnlock)
+            shoeSlotEdits += UnlockCasteShoes(activeQueenIds);
+
+        int bootWhitelistEdits = 0;
+        int queenBaseBootExcludeEdits = 0;
+        foreach (var armour in session.Data
+                     .OfType(FcsRecordType.Armour)
+                     .OrderBy(static r => r.StringId, StringComparer.Ordinal))
+        {
+            if (CompatEditSession.IsPhantomStub(armour) || armour.GetInt("slot", -1) != BootsArmourSlot)
+                continue;
+
+            var effectiveAllow = BuildEffectiveReferenceSet(session, armour, "races");
+            if (effectiveAllow.Count == 0)
+            {
+                // When Queens are unlocked by an all-base-caste Hiver boot mod that explicitly excluded all 3 vanilla
+                // Western Hivers from a vanilla base-game boot without listing 57335-Newwworld.mod, mirror that
+                // explicit upstream base-file exclusion onto active Queens (never blocking Queen-only shoe mods or
+                // touching third-party boots).
+                if (hasAllBaseCasteShoeUnlocks && IsBaseFileDefined(armour))
+                {
+                    var effectiveExclude = BuildEffectiveReferenceSet(session, armour, "races exclude");
+                    if (effectiveExclude.Count > 0 && VanillaWesternHiverIds.All(effectiveExclude.Contains))
+                    {
+                        foreach (string queenId in activeQueenIds)
+                        {
+                            if (!effectiveExclude.Contains(queenId)
+                                && session.TryAppendReference(armour.StringId, "races exclude", queenId))
+                            {
+                                queenBaseBootExcludeEdits++;
+                            }
+                        }
+                    }
+                }
+
+                continue;
+            }
+
+            bool allowsWorkers = VanillaWorkerIds.Any(effectiveAllow.Contains);
+            bool allowsSoldiers = VanillaSoldierIds.Any(effectiveAllow.Contains);
+            bool allowsPraetorians = allowsSoldiers || HivesExpandedPraetorianIds.Any(effectiveAllow.Contains);
+            bool allowsPrinces = VanillaPrinceIds.Any(effectiveAllow.Contains);
+            bool allowsQueens = (allowsWorkers && allowsSoldiers && allowsPrinces)
+                || NativeAndCompetingQueenIds.Any(effectiveAllow.Contains);
+
+            if (!allowsWorkers && !allowsSoldiers && !allowsPraetorians && !allowsPrinces && !allowsQueens)
+                continue;
+
+            int AppendCasteAllow(IReadOnlyList<string> targetIds)
+            {
+                int added = 0;
+                foreach (string targetId in targetIds)
+                {
+                    if (!effectiveAllow.Contains(targetId)
+                        && session.TryAppendReference(armour.StringId, "races", targetId))
+                    {
+                        effectiveAllow.Add(targetId);
+                        added++;
+                    }
+                }
+
+                return added;
+            }
+
+            if (allowsWorkers)
+                bootWhitelistEdits += AppendCasteAllow(activeWorkerIds);
+            if (allowsSoldiers)
+                bootWhitelistEdits += AppendCasteAllow(activeSoldierIds);
+            if (allowsPraetorians)
+                bootWhitelistEdits += AppendCasteAllow(activePraetorianIds);
+            if (allowsPrinces)
+                bootWhitelistEdits += AppendCasteAllow(activePrinceIds);
+            if (allowsQueens)
+                bootWhitelistEdits += AppendCasteAllow(activeQueenIds);
+        }
+
+        if (shoeSlotEdits > 0 || bootWhitelistEdits > 0 || queenBaseBootExcludeEdits > 0)
+        {
+            session.Log(FormattableString.Invariant(
+                $"compat HiverFootwearRules: shoeSlotEdits={shoeSlotEdits} (W={hasWorkerShoeUnlock}, S={hasSoldierShoeUnlock}, Prae={hasPraetorianShoeUnlock}, Pr={hasPrinceShoeUnlock}, Q={hasQueenShoeUnlock}), bootWhitelistEdits={bootWhitelistEdits}, queenBaseBootExcludeEdits={queenBaseBootExcludeEdits}"));
+        }
+
+        return shoeSlotEdits + bootWhitelistEdits + queenBaseBootExcludeEdits;
+    }
+
+    static bool IsBaseFileDefined(GameRecord record) =>
+        !string.IsNullOrEmpty(record.DefinedBy)
+        && LoadOrder.BaseFiles.Any(baseFile => string.Equals(baseFile, record.DefinedBy, StringComparison.OrdinalIgnoreCase));
+
+    static bool HasVanillaCasteShoeUnlock(CompatEditSession session, IReadOnlyList<string> casteRaceIds)
+    {
+        foreach (string raceId in casteRaceIds)
+        {
+            if (session.Data.Find(raceId) is not { Type: FcsRecordType.Race } merged
+                || !CompatEditSession.IsRealRecord(merged))
+            {
+                continue;
+            }
+
+            bool isBaselineNoShoes = session.BaseGameData?.Find(raceId) is { Type: FcsRecordType.Race } baseline
+                ? baseline.GetBool("no shoes", true)
+                : true;
+            if (isBaselineNoShoes && !ReadEffectiveBool(session, raceId, "no shoes", true))
+                return true;
+        }
+
+        return false;
     }
 
     static bool IsArmourDefinedByQueensSourceMod(CompatEditSession session, GameRecord armour, string queenRaceId)

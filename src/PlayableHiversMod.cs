@@ -14,6 +14,7 @@ namespace PlayableHivers;
 public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 {
     readonly OffspringHub _offspring = new();
+    GameDatabase? _cachedBaseGameData;
 
     /// <summary>Optional offspring override registration for bridge packages.</summary>
     public OffspringHub Offspring => _offspring;
@@ -29,21 +30,29 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     public void EditData(ModDataContext context)
     {
         var userSettings = UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
-        GameDatabase? baseGameData = null;
+        var baseGameData = TryLoadBaseGameData(context.Log);
+
+        _cachedBaseGameData = null;
+        var session = new CompatEditSession(context, initialEdits: null, userSettings, baseGameData);
+        HiverRaceData.Populate(session);
+        RunEditDataPasses(session);
+        _cachedBaseGameData = baseGameData;
+    }
+
+    static GameDatabase? TryLoadBaseGameData(Action<string> log)
+    {
         try
         {
             var install = GameInstall.Locate();
             if (install is not null)
-                baseGameData = GameDatabase.Load(LoadOrder.BaseGame(install));
+                return GameDatabase.Load(LoadOrder.BaseGame(install));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            context.Log($"BaseGameData load skipped ({ex.GetType().Name}: {ex.Message}) — opt-out restores will degrade gracefully");
+            log($"BaseGameData load skipped ({ex.GetType().Name}: {ex.Message}) — opt-out restores will degrade gracefully");
         }
 
-        var session = new CompatEditSession(context, initialEdits: null, userSettings, baseGameData);
-        HiverRaceData.Populate(session);
-        RunEditDataPasses(session);
+        return null;
     }
 
     internal static void RunEditDataPasses(
@@ -78,8 +87,16 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
     public void EditLateData(ModDataContext context)
     {
         var userSettings = UserSettingsSnapshot.Load(context.Id, logError: context.LogError);
-        var session = new CompatEditSession(context, initialEdits: null, userSettings);
-        RunEditLateDataPasses(session);
+        var baseGameData = _cachedBaseGameData ?? TryLoadBaseGameData(context.Log);
+        try
+        {
+            var session = new CompatEditSession(context, initialEdits: null, userSettings, baseGameData);
+            RunEditLateDataPasses(session);
+        }
+        finally
+        {
+            _cachedBaseGameData = null;
+        }
     }
 
     internal static void RunEditLateDataPasses(CompatEditSession session)
@@ -87,6 +104,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         session.TryRunPass("QueenAnimations", () => AnimationCollectionPackCompat.EditLateData(session));
         session.TryRunPass("EquipmentCompat", () => EquipmentCompat.EditLateData(session));
         session.TryRunPass("HiverHeadAndShirtRules", () => CompatRaceMechanics.ReconcileHiverHeadAndShirtRules(session));
+        session.TryRunPass("HiverFootwearRules", () => CompatRaceMechanics.ReconcileHiverFootwearRules(session));
         session.TryRunPass("DialogueCompat", () => DialogueCompat.EditLateData(session));
         session.TryRunPass("StartCompat", () => StartCompat.EditLateData(session));
         session.TryRunPass("BuildingModsCompat", () => BuildingModsCompat.EditLateData(session));

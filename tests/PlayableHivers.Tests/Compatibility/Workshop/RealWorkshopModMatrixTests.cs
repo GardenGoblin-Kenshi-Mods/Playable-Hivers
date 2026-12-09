@@ -24,7 +24,7 @@ namespace PlayableHivers.Tests.Compatibility.Workshop;
 ///   <item>Exact enabled Hive detection (no phantom false positives), zero errors, zero new <see cref="GameDatabase.Issues"/>, and zero <see cref="DuplicateRaceChecker"/> warnings.</item>
 ///   <item>Universal standardized Hiver invariants (decoded <see cref="RaceData"/>, Acid immunity, raw foods, equipment, organic Queens, birth templates, dialogue race-group parity, forward + backward editor reachability).</item>
 ///   <item>Deep field-level zero-diff <c>secondRun</c> idempotency and Pass A vs Pass B load-order parity via <see cref="DatabaseParitySnapshot"/>.</item>
-///   <item>Per-mod documented behavioral contracts across all 26 supported and 5 incompatible/redundant Workshop mods, plus real <see cref="ModHost.EditData"/> execution.</item>
+///   <item>Per-mod documented behavioral contracts across all 27 supported and 5 incompatible/redundant Workshop mods, plus real <see cref="ModHost.EditData"/> execution.</item>
 /// </list>
 /// </summary>
 [Collection("HarmonyTests")]
@@ -713,6 +713,37 @@ public sealed class RealWorkshopModMatrixTests
                     .Select(r => r.TargetStringId)
                     .ToHashSet(StringComparer.Ordinal);
                 Assert.DoesNotContain("4999118-HiveBuildings.mod", buildingRefs);
+                break;
+            }
+
+            case "StandaloneHiverBoots":
+            {
+                // All active playable Hivers (including native Queens) receive no shoes = false.
+                foreach (string activeId in lineages.GetAllActivePlayableRaceIds())
+                    Assert.False(RaceData.From(db.Find(activeId)!, db).NoShoes, $"Expected NoShoes=false on {activeId}");
+
+                var greenlander = db.Find(CompatTestHarness.VanillaGreenlanderId)!;
+                var southWorker = db.Find(HiverRaceRegistry.VanillaSouthernWorkerId)!;
+                var westQueen = db.Find(HiverRaceRegistry.WesternQueenId)!;
+                for (int bootNum = 10; bootNum <= 15; bootNum++)
+                {
+                    var boot = db.Find($"{bootNum}-[standalone] Hiver boots.mod");
+                    Assert.NotNull(boot);
+                    Assert.True(RaceLimiter.Allows(boot, southWorker), $"Expected {boot.StringId} to allow Southern Worker");
+                    Assert.True(RaceLimiter.Allows(boot, westQueen), $"Expected {boot.StringId} to allow Western Queen");
+                    Assert.False(RaceLimiter.Allows(boot, greenlander), $"Expected {boot.StringId} to exclude Greenlander");
+                }
+
+                // Explicit vanilla-boot exclusions authored by 3776863139 remain intact & mirror onto native Queens
+                // while non-Hivers (Greenlander) stay allowed.
+                var samuraiBoots = db.Find("549-gamedata.base")!;
+                var woodenSandals = db.Find("557-gamedata.base")!;
+                Assert.True(RaceLimiter.Allows(samuraiBoots, greenlander));
+                Assert.True(RaceLimiter.Allows(woodenSandals, greenlander));
+                Assert.False(RaceLimiter.Allows(samuraiBoots, southWorker));
+                Assert.False(RaceLimiter.Allows(samuraiBoots, westQueen));
+                Assert.False(RaceLimiter.Allows(woodenSandals, southWorker));
+                Assert.False(RaceLimiter.Allows(woodenSandals, westQueen));
                 break;
             }
         }

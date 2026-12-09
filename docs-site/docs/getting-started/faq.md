@@ -15,7 +15,7 @@ No, it is optional. Without it, Playable Hivers runs cleanly and gives Southern 
 
 ### Does load order matter with other Hiver mods?
 
-No. Playable Hivers' compatibility layer runs in two passes (`EditData` and `EditLateData`) and works identically whether loaded before or after any of the 26 supported Workshop mods *(note: if you use **`Animation - Collection Pack.mod`**, still place it above external race, armor, and overhaul mods per its author's load-order guide)*. See the [Compatibility Overview](../compatibility/overview.md).
+No. Playable Hivers' compatibility layer runs in two passes (`EditData` and `EditLateData`) and works identically whether loaded before or after any of the 27 supported Workshop mods *(note: if you use **`Animation - Collection Pack.mod`**, still place it above external race, armor, and overhaul mods per its author's load-order guide)*. See the [Compatibility Overview](../compatibility/overview.md).
 
 ## Races, Queens & birthing
 

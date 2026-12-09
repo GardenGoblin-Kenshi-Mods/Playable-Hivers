@@ -98,6 +98,24 @@
       "behaviors": ["B-18", "B-24"]
     },
     {
+      "key": "StandaloneHiverBoots",
+      "name": "[standalone] Hiver boots",
+      "workshopId": "3776863139",
+      "modFile": "[standalone] Hiver boots.mod",
+      "category": "equipment",
+      "loadOrderRule": "any",
+      "prerequisites": [],
+      "expectedEnabledHives": [],
+      "expectedPlayableRaceIds": [
+        "33-PlayableHivers.mod",
+        "37-PlayableHivers.mod",
+        "41-PlayableHivers.mod"
+      ],
+      "forbiddenCreationRaceIds": [],
+      "forbiddenCreationGroupIds": [],
+      "behaviors": ["B-18"]
+    },
+    {
       "key": "PlayableRacesUnlocked",
       "name": "Playable Races Unlocked",
       "workshopId": "1701635693",
@@ -671,8 +689,20 @@
       "behaviors": ["B-25"]
     },
     {
+      "key": "HiverBootsCrossHive",
+      "name": "[standalone] Hiver boots + HivesExpanded + Pearl + PearlQueen + UWE",
+      "requiredMods": [
+        "StandaloneHiverBoots",
+        "HivesExpanded",
+        "PearlHive",
+        "PearlQueenPatch",
+        "UniversalWastelandExpansion"
+      ],
+      "behaviors": ["B-18", "B-20", "B-23"]
+    },
+    {
       "key": "AllSupportedMegaStack",
-      "name": "All 26 supported Workshop mods together (early vs late PH)",
+      "name": "All 27 supported Workshop mods together (early vs late PH)",
       "requiredMods": [
         "AnimationCollectionPack",
         "QueenRetexture",
@@ -680,6 +710,7 @@
         "PraetorianFix",
         "HiveProsthetics",
         "JustAHiverMod",
+        "StandaloneHiverBoots",
         "PlayableRacesUnlocked",
         "UnlockedSubraces",
         "JuryriggedAllRaces",

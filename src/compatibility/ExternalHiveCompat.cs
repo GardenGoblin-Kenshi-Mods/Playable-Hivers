@@ -448,7 +448,6 @@ static class ExternalHiveCompat
             created.Bools["is robot"] = false;
             created.Bools["no hats"] = caste == HiveCaste.Soldier;
             created.Bools["no shirts"] = false;
-            created.Bools["no shoes"] = true;
             created.Ints["heal stat"] = (int)StatsEnumerated.HiveMedic;
             created.Filenames["editor limits"] = FallbackLimitsForCaste(caste);
             CompatRaceMechanics.AppendWeatherImmunity(session, targetRaceId, WeatherAffecting.Acid);
