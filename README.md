@@ -73,6 +73,7 @@ Every release includes:
 - **Inspectable DLL:** Deterministic Release compilation with embedded debugging symbols, source files, and Source Link metadata for inspection with [ILSpy](https://github.com/icsharpcode/ILSpy).
 - **Checksums & build logs:** SHA-256 manifests for the release archive and its contents, plus an MSBuild binary log (`PlayableHivers.binlog`).
 - **GitHub attestations:** Build provenance attestations for both the release ZIP and compiled DLL, linking the published binaries to their originating workflow.
+- **VirusTotal verification (when configured):** Automated post-release scanning of the exact published `PlayableHivers.dll` from the release ZIP, linking the VirusTotal report and DLL SHA-256 in the GitHub Release notes on clean scans.
 
 ### Verify a Release
 

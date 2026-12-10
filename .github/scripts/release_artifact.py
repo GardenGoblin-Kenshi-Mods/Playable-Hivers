@@ -1185,11 +1185,25 @@ def build_release_note_url(release_url: str, tag: str) -> str:
 
 
 MEITOU_REQUIREMENT_PREFIX = "**Requires Meitou Client:**"
+VIRUSTOTAL_BLOCK_RE = re.compile(
+    r"<!--\s*virustotal-verification:start\s*-->.*?<!--\s*virustotal-verification:end\s*-->",
+    re.DOTALL,
+)
+VIRUSTOTAL_HEADING_RE = re.compile(
+    r"(?ms)^###\s+VirusTotal verification\b.*?(?=^#{1,6}\s+|\Z)"
+)
+
+
+def _strip_virustotal_sections(text: str) -> str:
+    """Remove any injected VirusTotal verification comment block or heading section."""
+    cleaned = VIRUSTOTAL_BLOCK_RE.sub("", text)
+    cleaned = VIRUSTOTAL_HEADING_RE.sub("", cleaned)
+    return cleaned
 
 
 def prepare_github_release_body(body: str, game_version: str) -> str:
-    """Strip provenance tails and idempotently insert the Meitou Client requirement below the title heading."""
-    text = body.replace("\r\n", "\n").replace("\r", "\n")
+    """Strip provenance/VT tails and idempotently insert the Meitou Client requirement below the title heading."""
+    text = _strip_virustotal_sections(body.replace("\r\n", "\n").replace("\r", "\n"))
     for marker in ("\n### Build provenance & checksums", "\n### Package checksums (SHA-256)"):
         idx = text.find(marker)
         if idx != -1:
@@ -1251,7 +1265,7 @@ def _extract_plain_changelog_bullets(changelog: str) -> tuple[list[str], str]:
     ci_run_match = re.search(r"https?://github\.com/[^\s)]+/actions/runs/\d+", raw)
     ci_run_url = ci_run_match.group(0) if ci_run_match else ""
 
-    notes_body = raw
+    notes_body = _strip_virustotal_sections(raw)
     for marker in ("### Build provenance & checksums", "### Package checksums (SHA-256)"):
         idx = notes_body.find(marker)
         if idx != -1:

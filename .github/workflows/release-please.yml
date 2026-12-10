@@ -161,6 +161,16 @@ jobs:
           } > "$RUNNER_TEMP/release-notes.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
 
+  virus-total:
+    needs: [resolve-release, package-release]
+    if: needs.package-release.result == 'success'
+    uses: ./.github/workflows/verify-virustotal.yml
+    with:
+      release_tag: ${{ needs.resolve-release.outputs.tag_name }}
+      dry_run: false
+      skip_if_unconfigured: true
+    secrets: inherit
+
   publish-nexus:
     needs: [resolve-release, package-release]
     if: needs.package-release.result == 'success' && (inputs.release_tag == '' || inputs.publish_nexus == true)

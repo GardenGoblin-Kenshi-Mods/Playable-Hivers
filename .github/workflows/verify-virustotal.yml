@@ -1,0 +1,205 @@
+name: verify-virustotal
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag to verify (e.g. v0.2.1). Must exactly match an existing repository tag and published release."
+        required: true
+        type: string
+      dry_run:
+        description: "Validate release archive, checksums, and DLL SHA-256 without calling VirusTotal or editing release notes"
+        required: false
+        type: boolean
+        default: false
+      skip_if_unconfigured:
+        description: "Skip cleanly without failing when VIRUSTOTAL_API_KEY is not configured"
+        required: false
+        type: boolean
+        default: false
+      force_rescan:
+        description: "Ignore any cached VirusTotal report for this DLL SHA-256 and submit a fresh scan"
+        required: false
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag to verify (e.g. v0.2.1). Use 'latest' for the latest published release."
+        required: false
+        type: string
+        default: "latest"
+      dry_run:
+        description: "Validate release archive, checksums, and DLL SHA-256 without calling VirusTotal or editing release notes"
+        required: false
+        type: boolean
+        default: true
+      force_rescan:
+        description: "Ignore any cached VirusTotal report for this DLL SHA-256 and submit a fresh scan"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: verify-virustotal-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  verify-virustotal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check VirusTotal verification gate
+        id: gate
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          SKIP_IF_UNCONFIGURED: ${{ inputs.skip_if_unconfigured }}
+          HAS_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY != '' }}
+        run: |
+          if [[ "$HAS_API_KEY" != "true" && "$DRY_RUN" != "true" && "$SKIP_IF_UNCONFIGURED" == "true" ]]; then
+            echo "::notice::Skipping VirusTotal verification — secrets.VIRUSTOTAL_API_KEY is not configured."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$HAS_API_KEY" != "true" && "$DRY_RUN" != "true" ]]; then
+            echo "::error::Missing required repository secret: secrets.VIRUSTOTAL_API_KEY"
+            exit 1
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      # Check out the workflow ref (not the release tag) so recovery runs on older tags always use current scripts.
+      - name: Checkout repository (full tag history)
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch all repository tags and prepare work root
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          git fetch --tags --force --quiet
+          echo "VT_WORK_ROOT=$RUNNER_TEMP/playable-hivers-virustotal" >> "$GITHUB_ENV"
+
+      - name: Resolve GitHub Release
+        id: release
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p "$VT_WORK_ROOT/release-assets"
+          python3 .github/scripts/release_artifact.py resolve \
+            --repo "$REPO" \
+            --release-tag "$INPUT_RELEASE_TAG" \
+            --git-dir . \
+            --require-contents-sha \
+            --release-json-out "$VT_WORK_ROOT/release-assets/release.json" \
+            --changelog-out "$VT_WORK_ROOT/release-assets/changelog.txt"
+
+      - name: Download published release assets
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+          ZIP_NAME: ${{ steps.release.outputs.zip_name }}
+          ZIP_SHA_NAME: ${{ steps.release.outputs.zip_sha_name }}
+          CONTENTS_SHA_NAME: ${{ steps.release.outputs.contents_sha_name }}
+        run: |
+          assets_dir="$VT_WORK_ROOT/release-assets"
+          gh release download "$TAG" --repo "$REPO" --pattern "$ZIP_NAME" --dir "$assets_dir" --clobber
+          gh release download "$TAG" --repo "$REPO" --pattern "$ZIP_SHA_NAME" --dir "$assets_dir" --clobber
+          gh release download "$TAG" --repo "$REPO" --pattern "$CONTENTS_SHA_NAME" --dir "$assets_dir" --clobber
+          for required in "$ZIP_NAME" "$ZIP_SHA_NAME" "$CONTENTS_SHA_NAME"; do
+            if [[ ! -f "$assets_dir/$required" ]]; then
+              echo "::error::Missing required downloaded release asset: $required"
+              exit 1
+            fi
+          done
+
+      - name: Verify released DLL with VirusTotal
+        id: scan
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+          ZIP_NAME: ${{ steps.release.outputs.zip_name }}
+          ZIP_SHA_NAME: ${{ steps.release.outputs.zip_sha_name }}
+          CONTENTS_SHA_NAME: ${{ steps.release.outputs.contents_sha_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE_RESCAN: ${{ inputs.force_rescan }}
+        run: |
+          assets_dir="$VT_WORK_ROOT/release-assets"
+          args=(
+            --zip "$assets_dir/$ZIP_NAME"
+            --zip-sha "$assets_dir/$ZIP_SHA_NAME"
+            --contents-sha "$assets_dir/$CONTENTS_SHA_NAME"
+            --tag "$TAG"
+            --repo "$REPO"
+          )
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+          if [[ "$FORCE_RESCAN" == "true" ]]; then
+            args+=(--force-rescan)
+          fi
+          python3 .github/scripts/virustotal_release.py "${args[@]}"
+
+      - name: Write VirusTotal verification summary
+        if: always()
+        env:
+          GATE_RUN: ${{ steps.gate.outputs.run }}
+          JOB_STATUS: ${{ job.status }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE_RESCAN: ${{ inputs.force_rescan }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+          RELEASE_URL: ${{ steps.release.outputs.release_url }}
+          ZIP_NAME: ${{ steps.release.outputs.zip_name }}
+          DLL_SHA256: ${{ steps.scan.outputs.dll_sha256 }}
+          VT_STATUS: ${{ steps.scan.outputs.vt_status }}
+          VT_SOURCE: ${{ steps.scan.outputs.vt_source }}
+          VT_ENGINES: ${{ steps.scan.outputs.vt_engines }}
+          VT_MALICIOUS: ${{ steps.scan.outputs.vt_malicious }}
+          VT_SUSPICIOUS: ${{ steps.scan.outputs.vt_suspicious }}
+          VT_REPORT_URL: ${{ steps.scan.outputs.vt_report_url }}
+          VT_DETAIL: ${{ steps.scan.outputs.vt_detail }}
+        run: |
+          if [[ "$GATE_RUN" != "true" ]]; then
+            {
+              echo "### VirusTotal Verification Summary"
+              echo ""
+              echo "| Field | Value |"
+              echo "| --- | --- |"
+              echo "| Outcome | \`skipped (VIRUSTOTAL_API_KEY not configured)\` |"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "### VirusTotal Verification Summary"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Outcome | \`${VT_STATUS:-failed}\` (job: \`$JOB_STATUS\`, dry_run: \`${DRY_RUN:-false}\`, force_rescan: \`${FORCE_RESCAN:-false}\`) |"
+            echo "| Release tag | \`${TAG:-<unresolved>}\` |"
+            echo "| GitHub Release | ${RELEASE_URL:-<unresolved>} |"
+            echo "| Verified ZIP | \`${ZIP_NAME:-<unverified>}\` |"
+            echo "| DLL SHA-256 | \`${DLL_SHA256:-<unverified>}\` |"
+            if [[ -n "$VT_ENGINES" && "$VT_ENGINES" != "0" ]]; then
+              echo "| Scan result | \`${VT_MALICIOUS:-?} malicious / ${VT_SUSPICIOUS:-?} suspicious\` across \`${VT_ENGINES}\` engines (\`${VT_SOURCE:-unknown}\`) |"
+            fi
+            if [[ -n "$VT_REPORT_URL" ]]; then
+              echo "| VirusTotal report | $VT_REPORT_URL |"
+            fi
+            if [[ -n "$VT_DETAIL" ]]; then
+              echo "| Detail | $VT_DETAIL |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up temporary release assets
+        if: always() && steps.gate.outputs.run == 'true'
+        run: rm -rf "${VT_WORK_ROOT:-$RUNNER_TEMP/playable-hivers-virustotal}"
