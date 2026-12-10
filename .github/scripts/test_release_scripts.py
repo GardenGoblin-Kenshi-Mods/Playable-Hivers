@@ -664,6 +664,27 @@ class ReleaseArtifactTests(unittest.TestCase):
             self.assertNotIn("**", line)
             self.assertNotIn("`", line)
 
+        # VirusTotal verification block must be stripped even if no provenance heading precedes it.
+        vt_only_body = (
+            "## [0.2.1]\n\n"
+            "### Features\n\n"
+            "* Add hiver boots compat\n\n"
+            "<!-- virustotal-verification:start -->\n"
+            "### VirusTotal verification\n\n"
+            "- **PlayableHivers.dll:** 0 malicious / 0 suspicious detections across 70 engines "
+            "([VirusTotal report](https://www.virustotal.com/gui/file/abc/detection))\n"
+            "- **DLL SHA-256:** `abc`\n"
+            "- Automated scanning is not a guarantee of safety.\n"
+            "<!-- virustotal-verification:end -->\n"
+        )
+        vt_formatted = release_artifact.format_nexus_changelog(
+            changelog=vt_only_body,
+            tag="v0.2.1",
+            release_url="https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases/tag/v0.2.1",
+        )
+        self.assertNotIn("virustotal", vt_formatted.lower())
+        self.assertIn("Features: Add hiver boots compat", vt_formatted)
+
         # Fallback when release notes have no change items.
         fallback = release_artifact.format_nexus_changelog(
             changelog="",
@@ -699,6 +720,16 @@ class ReleaseArtifactTests(unittest.TestCase):
             prepared + "\n\n### Build provenance & checksums\n\n- old", ">=0.24.0"
         )
         self.assertEqual(re_prepared, prepared)
+
+        # Stripping VirusTotal verification works even without a provenance section.
+        vt_prepared = release_artifact.prepare_github_release_body(
+            prepared
+            + "\n\n<!-- virustotal-verification:start -->\n### VirusTotal verification\n\n"
+            + "- **PlayableHivers.dll:** 0 malicious / 0 suspicious detections across 70 engines\n"
+            + "<!-- virustotal-verification:end -->\n",
+            ">=0.24.0",
+        )
+        self.assertEqual(vt_prepared, prepared)
 
         # Without a title heading, requirement goes at the top above sections.
         no_title = release_artifact.prepare_github_release_body("### Bug Fixes\n\n* Fix crash", ">=0.24.0")
