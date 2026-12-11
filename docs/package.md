@@ -85,6 +85,22 @@ gh workflow run publish-steam.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
   -f release_tag=v0.1.1 -f dry_run=false
 ```
 
+### VirusTotal release verification (`verify-virustotal.yml`)
+
+VirusTotal verification runs automatically in parallel with store publishing during `release-please.yml` (skipping cleanly when `VIRUSTOTAL_API_KEY` is unset) and can also be run manually on any existing release tag without rebuilding:
+
+- **Repository secret:** `VIRUSTOTAL_API_KEY` (VirusTotal API v3 key).
+- Automatic runs query `GET /files/{sha256}` first and reuse an existing clean report for the verified DLL hash (uploading only on miss or when `force_rescan=true`). On detections or scan errors, the job fails non-silently and leaves the GitHub Release notes unchanged.
+
+```bash
+# Safe dry-run against the latest published GitHub Release (verifies ZIP, checksums, and DLL SHA-256 only)
+gh workflow run verify-virustotal.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers
+
+# Live scan and release-note annotation for a specific tag (uncheck dry_run in GitHub UI, or pass dry_run=false)
+gh workflow run verify-virustotal.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
+  -f release_tag=v0.2.1 -f dry_run=false
+```
+
 ## Debug trace & dev console inspector
 
 - Set `MEITOU_PLAYABLE_HIVERS_DEBUG=1` before launching Meitou to log initialization (`language=<code>; translationsLoaded=<bool>`), birth requests, spawn IDs, editor queue/open/close, and post-editor KO commands as `mod       playable-hivers:` lines in Meitou's `log.txt`, and to automatically enable the `All Hivers (Test)` New Game start. Never posts player-facing diagnostic messages.

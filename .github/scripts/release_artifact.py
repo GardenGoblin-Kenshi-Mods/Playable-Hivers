@@ -99,8 +99,14 @@ def parse_sha256_manifest(path: Path) -> dict[str, str]:
     return entries
 
 
-def validate_zip_entries(zip_path: Path) -> list[zipfile.ZipInfo]:
+def validate_zip_entries(
+    zip_path: Path,
+    *,
+    expected_files: frozenset[str] | None = None,
+    package_name: str = PACKAGE_NAME,
+) -> list[zipfile.ZipInfo]:
     """Inspect ZIP entries before extraction; reject traversal, symlinks, and unexpected paths."""
+    allowed_files = REQUIRED_ARCHIVE_FILES if expected_files is None else expected_files
     file_infos: list[zipfile.ZipInfo] = []
     seen_files: set[str] = set()
 
@@ -124,8 +130,8 @@ def validate_zip_entries(zip_path: Path) -> list[zipfile.ZipInfo]:
                 raise ValueError(f"ZIP contains path traversal entry: {name!r}")
 
             if info.is_dir():
-                allowed_dirs = {PACKAGE_NAME}
-                for rel in REQUIRED_ARCHIVE_FILES:
+                allowed_dirs = {package_name}
+                for rel in allowed_files:
                     parent = posixpath.dirname(rel)
                     while parent and parent not in allowed_dirs:
                         allowed_dirs.add(parent)
@@ -138,13 +144,13 @@ def validate_zip_entries(zip_path: Path) -> list[zipfile.ZipInfo]:
                 raise ValueError(f"ZIP contains non-canonical file path: {name!r}")
             if name in seen_files:
                 raise ValueError(f"ZIP contains duplicate file entry: {name!r}")
-            if name not in REQUIRED_ARCHIVE_FILES:
+            if name not in allowed_files:
                 raise ValueError(f"ZIP contains unexpected file entry: {name!r}")
 
             seen_files.add(name)
             file_infos.append(info)
 
-    missing = sorted(REQUIRED_ARCHIVE_FILES - seen_files)
+    missing = sorted(allowed_files - seen_files)
     if missing:
         raise ValueError(f"ZIP is missing required package file(s): {missing}")
 
@@ -259,6 +265,9 @@ def verify_zip_artifact(
     zip_sha_path: Path,
     expected_tag: str,
     release_url: str = "",
+    *,
+    expected_files: frozenset[str] | None = None,
+    package_name: str = PACKAGE_NAME,
 ) -> dict[str, str]:
     """Fail-closed SHA-256, safe ZIP structure, and meitou.json version verification."""
     if not zip_path.is_file():
@@ -297,11 +306,11 @@ def verify_zip_artifact(
         )
     print("ZIP SHA-256 verification: PASS")
 
-    validate_zip_entries(zip_path)
+    validate_zip_entries(zip_path, expected_files=expected_files, package_name=package_name)
 
     expected_version = expected_tag[1:] if expected_tag.startswith("v") else expected_tag
     with zipfile.ZipFile(zip_path, "r") as zf:
-        with zf.open(f"{PACKAGE_NAME}/meitou.json") as meta_file:
+        with zf.open(f"{package_name}/meitou.json") as meta_file:
             meta = json.load(meta_file)
 
     version = str(meta.get("version", "")).strip()
@@ -1278,8 +1287,8 @@ def _extract_plain_changelog_bullets(changelog: str) -> tuple[list[str], str]:
         stripped = line.strip()
         if not stripped:
             continue
-        # Skip horizontal rules and Markdown tables.
-        if re.fullmatch(r"[-*_]{3,}", stripped) or stripped.startswith("|"):
+        # Skip horizontal rules, HTML comment lines, and Markdown tables.
+        if re.fullmatch(r"[-*_]{3,}", stripped) or re.fullmatch(r"<!--.*-->", stripped) or stripped.startswith("|"):
             continue
         # Skip top-level release title headings ("# ..." or "## [0.1.1](...)").
         if re.match(r"^#{1,2}\s+", stripped):

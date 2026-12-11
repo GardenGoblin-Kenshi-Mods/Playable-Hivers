@@ -465,6 +465,8 @@ class VirusTotalReleaseTests(unittest.TestCase):
 
         def fake_request(method: str, path: str, _key: str, **_kwargs: object) -> tuple[int, dict]:
             calls.append((method, path))
+            if method == "POST" and path == f"/files/{digest}/analyse":
+                return (404, {})
             if method == "GET" and path == "/files/upload_url":
                 return (200, {"data": "https://upload.virustotal.com/large-slot"})
             if method == "POST" and path == "https://upload.virustotal.com/large-slot":
@@ -498,10 +500,11 @@ class VirusTotalReleaseTests(unittest.TestCase):
                     request_fn=fake_request,
                 )
         self.assertIn("sha256 mismatch", str(ctx.exception).lower())
-        # Verified force_rescan skipped GET /files/{digest} and >limit used /files/upload_url.
+        # Verified force_rescan tries POST /files/{digest}/analyse first, then >limit uses /files/upload_url on 404.
         self.assertEqual(
             calls,
             [
+                ("POST", f"/files/{digest}/analyse"),
                 ("GET", "/files/upload_url"),
                 ("POST", "https://upload.virustotal.com/large-slot"),
                 ("GET", "/analyses/large-analysis"),
@@ -514,6 +517,615 @@ class VirusTotalReleaseTests(unittest.TestCase):
             with self.assertRaises(RuntimeError) as gh_ctx:
                 virustotal_release.run_gh("release", "edit", "v0.2.1")
         self.assertIn("HTTP 403", str(gh_ctx.exception))
+
+    def test_extract_verified_dll_supports_historical_release_manifest_and_rejects_empty_dll(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Simulate an older release (e.g. v0.1.0) that only shipped core 3 files (no editor/ or locale/).
+            pkg = release_artifact.PACKAGE_NAME
+            zip_path = root / f"{pkg}-0.1.0.zip"
+            files = {
+                f"{pkg}/{pkg}.dll": b"legacy-dll-bytes",
+                f"{pkg}/{pkg}.mod": b"legacy-mod-bytes",
+                f"{pkg}/meitou.json": json.dumps(
+                    {"id": "playable-hivers", "version": "0.1.0", "gameVersion": ">=0.27.0"}
+                ).encode("utf-8"),
+            }
+            with zipfile.ZipFile(zip_path, "w") as zf:
+                for rel, data in files.items():
+                    zf.writestr(rel, data)
+            zip_sha = root / f"{zip_path.name}.sha256"
+            zip_sha.write_text(
+                f"{hashlib.sha256(zip_path.read_bytes()).hexdigest()}  {zip_path.name}\n",
+                encoding="utf-8",
+            )
+            contents_sha = root / f"{pkg}-0.1.0.contents.sha256"
+            contents_sha.write_text(
+                "".join(f"{hashlib.sha256(data).hexdigest()}  {rel}\n" for rel, data in files.items()),
+                encoding="utf-8",
+            )
+
+            with redirect_stdout(io.StringIO()):
+                dll_bytes, digest, dll_name = virustotal_release.extract_verified_dll(
+                    zip_path=zip_path,
+                    zip_sha_path=zip_sha,
+                    contents_sha_path=contents_sha,
+                    expected_tag="v0.1.0",
+                )
+            self.assertEqual(dll_bytes, b"legacy-dll-bytes")
+            self.assertEqual(digest, hashlib.sha256(b"legacy-dll-bytes").hexdigest())
+            self.assertEqual(dll_name, f"{pkg}.dll")
+
+            # Empty (0-byte) DLL must fail closed.
+            empty_zip = root / f"{pkg}-0.1.0-empty.zip"
+            empty_files = dict(files)
+            empty_files[f"{pkg}/{pkg}.dll"] = b""
+            with zipfile.ZipFile(empty_zip, "w") as zf:
+                for rel, data in empty_files.items():
+                    zf.writestr(rel, data)
+            empty_zip_sha = root / f"{empty_zip.name}.sha256"
+            empty_zip_sha.write_text(
+                f"{hashlib.sha256(empty_zip.read_bytes()).hexdigest()}  {empty_zip.name}\n",
+                encoding="utf-8",
+            )
+            empty_contents_sha = root / f"{pkg}-0.1.0-empty.contents.sha256"
+            empty_contents_sha.write_text(
+                "".join(f"{hashlib.sha256(data).hexdigest()}  {rel}\n" for rel, data in empty_files.items()),
+                encoding="utf-8",
+            )
+            with redirect_stdout(io.StringIO()):
+                with self.assertRaises(ValueError) as empty_ctx:
+                    virustotal_release.extract_verified_dll(
+                        zip_path=empty_zip,
+                        zip_sha_path=empty_zip_sha,
+                        contents_sha_path=empty_contents_sha,
+                        expected_tag="v0.1.0",
+                    )
+            self.assertIn("empty", str(empty_ctx.exception).lower())
+
+    def test_force_rescan_uses_analyse_endpoint_and_handles_409_conflict_on_upload(self) -> None:
+        digest = "1" * 64
+        calls: list[tuple[str, str]] = []
+
+        def fake_rescan_request(method: str, path: str, _key: str, **_kwargs: object) -> tuple[int, dict]:
+            calls.append((method, path))
+            if method == "POST" and path == f"/files/{digest}/analyse":
+                return (200, {"data": {"id": "rescan-id"}})
+            if method == "GET" and path == "/analyses/rescan-id":
+                return (
+                    200,
+                    {
+                        "meta": {"file_info": {"sha256": digest}},
+                        "data": {
+                            "attributes": {
+                                "status": "completed",
+                                "stats": {"malicious": 0, "suspicious": 0, "undetected": 65, "harmless": 5},
+                            }
+                        },
+                    },
+                )
+            raise AssertionError(f"Unexpected request: {method} {path}")
+
+        stats, source = virustotal_release.scan_dll(
+            dll_bytes=b"dll",
+            dll_name="PlayableHivers.dll",
+            digest=digest,
+            api_key="test-key",
+            force_rescan=True,
+            initial_delay=0.0,
+            poll_interval=0.0,
+            poll_attempts=1,
+            request_fn=fake_rescan_request,
+        )
+        self.assertEqual(source, "rescan-analysis")
+        self.assertEqual(stats["scanned"], 70)
+        self.assertEqual(calls, [("POST", f"/files/{digest}/analyse"), ("GET", "/analyses/rescan-id")])
+
+        # 409 Conflict on POST /files falls back to POST /files/{digest}/analyse.
+        conflict_calls: list[tuple[str, str]] = []
+
+        def fake_conflict_request(method: str, path: str, _key: str, **_kwargs: object) -> tuple[int, dict]:
+            conflict_calls.append((method, path))
+            if method == "GET" and path == f"/files/{digest}":
+                return (404, {})
+            if method == "POST" and path == "/files":
+                return (409, {})
+            if method == "POST" and path == f"/files/{digest}/analyse":
+                return (200, {"data": {"id": "conflict-rescan"}})
+            if method == "GET" and path == "/analyses/conflict-rescan":
+                return (
+                    200,
+                    {
+                        "data": {
+                            "attributes": {
+                                "status": "completed",
+                                "stats": {"malicious": 0, "suspicious": 0, "undetected": 60, "harmless": 2},
+                            }
+                        }
+                    },
+                )
+            raise AssertionError(f"Unexpected request: {method} {path}")
+
+        stats2, _ = virustotal_release.scan_dll(
+            dll_bytes=b"dll",
+            dll_name="PlayableHivers.dll",
+            digest=digest,
+            api_key="test-key",
+            force_rescan=False,
+            initial_delay=0.0,
+            poll_interval=0.0,
+            poll_attempts=1,
+            request_fn=fake_conflict_request,
+        )
+        self.assertEqual(stats2["scanned"], 62)
+        self.assertEqual(
+            conflict_calls,
+            [
+                ("GET", f"/files/{digest}"),
+                ("POST", "/files"),
+                ("POST", f"/files/{digest}/analyse"),
+                ("GET", "/analyses/conflict-rescan"),
+            ],
+        )
+
+    def test_await_analysis_retries_early_404_and_completed_zero_stats_and_fails_fast_on_error(self) -> None:
+        digest = "2" * 64
+        sleeps: list[float] = []
+        poll_num = 0
+
+        def fake_race_request(method: str, path: str, _key: str, **_kwargs: object) -> tuple[int, dict]:
+            nonlocal poll_num
+            if method == "GET" and path == "/analyses/race-id":
+                poll_num += 1
+                if poll_num == 1:
+                    return (404, {})
+                if poll_num == 2:
+                    return (
+                        200,
+                        {
+                            "data": {
+                                "attributes": {
+                                    "status": "completed",
+                                    "stats": {"malicious": 0, "suspicious": 0, "undetected": 0, "harmless": 0},
+                                }
+                            }
+                        },
+                    )
+                return (
+                    200,
+                    {
+                        "data": {
+                            "attributes": {
+                                "status": "completed",
+                                "stats": {"malicious": 0, "suspicious": 0, "undetected": 68, "harmless": 2},
+                            }
+                        }
+                    },
+                )
+            if method == "GET" and path == f"/files/{digest}":
+                return (404, {})
+            raise AssertionError(f"Unexpected request: {method} {path}")
+
+        stats = virustotal_release.await_analysis(
+            "race-id",
+            "test-key",
+            expected_digest=digest,
+            attempts=3,
+            initial_delay=0.0,
+            poll_interval=5.0,
+            sleep_fn=sleeps.append,
+            request_fn=fake_race_request,
+        )
+        self.assertEqual(stats["scanned"], 70)
+        self.assertEqual(sleeps, [5.0, 5.0])
+
+        # Explicit terminal failure status fails immediately without burning remaining polls.
+        fail_sleeps: list[float] = []
+        with self.assertRaises(RuntimeError) as fail_ctx:
+            virustotal_release.await_analysis(
+                "bad-id",
+                "test-key",
+                expected_digest=digest,
+                attempts=5,
+                initial_delay=0.0,
+                poll_interval=5.0,
+                sleep_fn=fail_sleeps.append,
+                request_fn=lambda *_a, **_k: (200, {"data": {"attributes": {"status": "failed"}}}),
+            )
+        self.assertEqual(fail_sleeps, [])
+        self.assertIn("failed", str(fail_ctx.exception).lower())
+
+    def test_partial_scan_positive_detection_is_never_discarded(self) -> None:
+        # Even with < min_engines, malicious > 0 must be returned as a detection, not rejected/re-uploaded.
+        partial_det = virustotal_release.evaluate_vt_stats(
+            {"malicious": 2, "suspicious": 0, "undetected": 1, "harmless": 0},
+            min_engines=10,
+        )
+        self.assertEqual(partial_det["malicious"], 2)
+        self.assertEqual(partial_det["scanned"], 3)
+
+        digest = "3" * 64
+        calls: list[tuple[str, str]] = []
+
+        def fake_existing_det(method: str, path: str, _key: str, **_kwargs: object) -> tuple[int, dict]:
+            calls.append((method, path))
+            return (
+                200,
+                {
+                    "data": {
+                        "id": digest,
+                        "attributes": {
+                            "sha256": digest,
+                            "last_analysis_stats": {"malicious": 1, "suspicious": 0, "undetected": 2, "harmless": 0},
+                        },
+                    }
+                },
+            )
+
+        stats, source = virustotal_release.scan_dll(
+            dll_bytes=b"dll",
+            dll_name="PlayableHivers.dll",
+            digest=digest,
+            api_key="test-key",
+            request_fn=fake_existing_det,
+        )
+        self.assertEqual(source, "existing-report")
+        self.assertEqual(stats["malicious"], 1)
+        self.assertEqual(calls, [("GET", f"/files/{digest}")])
+
+    def test_vt_request_429_default_backoff_crosses_60s_and_retries_mid_body_oserror_and_validates_upload_host(
+        self,
+    ) -> None:
+        sleeps: list[float] = []
+
+        def always_429(req, timeout=60):
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", hdrs={}, fp=io.BytesIO(b""))
+
+        with self.assertRaises(RuntimeError):
+            virustotal_release.vt_request(
+                "GET",
+                "/files/abc",
+                "vt-key",
+                max_retries=3,
+                sleep_fn=sleeps.append,
+                opener=always_429,
+            )
+        self.assertGreaterEqual(sum(sleeps), 60.0)
+
+        # Mid-body ConnectionResetError triggers retry.
+        body_attempts = 0
+
+        class FlakyBodyResponse:
+            status = 200
+
+            def read(self) -> bytes:
+                nonlocal body_attempts
+                body_attempts += 1
+                if body_attempts == 1:
+                    raise ConnectionResetError("connection reset by peer")
+                return b'{"data": {"ok": true}}'
+
+            def __enter__(self) -> "FlakyBodyResponse":
+                return self
+
+            def __exit__(self, *_a: object) -> None:
+                return None
+
+        status, payload = virustotal_release.vt_request(
+            "GET",
+            "/files/abc",
+            "vt-key",
+            sleep_fn=lambda _s: None,
+            opener=lambda _req, timeout=60: FlakyBodyResponse(),
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(payload, {"data": {"ok": True}})
+        self.assertEqual(body_attempts, 2)
+
+        # Untrusted upload_url host is rejected before sending x-apikey.
+        with mock.patch.object(virustotal_release, "DIRECT_UPLOAD_MAX_BYTES", 4):
+            with self.assertRaises(RuntimeError) as host_ctx:
+                virustotal_release.submit_file(
+                    b"12345",
+                    "PlayableHivers.dll",
+                    "vt-key",
+                    request_fn=lambda *_a, **_k: (200, {"data": "https://evil.example.com/steal"}),
+                )
+        self.assertIn("virustotal.com", str(host_ctx.exception).lower())
+
+    def test_main_live_whitespace_key_fails_closed_error_writes_outputs_and_skips_noop_edit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            zip_path, zip_sha, contents_sha = test_release_scripts.build_valid_release_artifacts(
+                root, version="0.2.1"
+            )
+
+            # Whitespace-only API key in live mode WITHOUT --skip-if-unconfigured must fail closed (rc=1).
+            gh_out_ws = root / "out_ws.txt"
+            with mock.patch.dict(
+                os.environ,
+                {"VIRUSTOTAL_API_KEY": "   \n", "GITHUB_OUTPUT": str(gh_out_ws)},
+                clear=False,
+            ):
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    rc_ws = virustotal_release.main(
+                        [
+                            "--zip",
+                            str(zip_path),
+                            "--zip-sha",
+                            str(zip_sha),
+                            "--contents-sha",
+                            str(contents_sha),
+                            "--tag",
+                            "v0.2.1",
+                        ]
+                    )
+            self.assertEqual(rc_ws, 1)
+            ws_text = gh_out_ws.read_text(encoding="utf-8")
+            self.assertIn("vt_status=error", ws_text)
+            self.assertIn("dll_sha256=", ws_text)
+
+            # With --skip-if-unconfigured, empty/whitespace key skips cleanly (rc=0).
+            gh_out_skip = root / "out_skip.txt"
+            with mock.patch.dict(
+                os.environ,
+                {"VIRUSTOTAL_API_KEY": "   ", "GITHUB_OUTPUT": str(gh_out_skip)},
+                clear=False,
+            ):
+                with redirect_stdout(io.StringIO()):
+                    rc_skip = virustotal_release.main(
+                        [
+                            "--zip",
+                            str(zip_path),
+                            "--zip-sha",
+                            str(zip_sha),
+                            "--contents-sha",
+                            str(contents_sha),
+                            "--tag",
+                            "v0.2.1",
+                            "--skip-if-unconfigured",
+                        ]
+                    )
+            self.assertEqual(rc_skip, 0)
+            self.assertIn("vt_status=skipped", gh_out_skip.read_text(encoding="utf-8"))
+
+            # Timeout/scan failure still writes dll_sha256, vt_report_url, vt_status=error, and vt_detail.
+            gh_out_err = root / "out_err.txt"
+            with (
+                mock.patch.dict(
+                    os.environ,
+                    {"VIRUSTOTAL_API_KEY": "valid-key", "GITHUB_OUTPUT": str(gh_out_err)},
+                    clear=False,
+                ),
+                mock.patch.object(virustotal_release, "scan_dll", side_effect=TimeoutError("timed out | queued")),
+            ):
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    rc_err = virustotal_release.main(
+                        [
+                            "--zip",
+                            str(zip_path),
+                            "--zip-sha",
+                            str(zip_sha),
+                            "--contents-sha",
+                            str(contents_sha),
+                            "--tag",
+                            "v0.2.1",
+                        ]
+                    )
+            self.assertEqual(rc_err, 1)
+            err_text = gh_out_err.read_text(encoding="utf-8")
+            self.assertIn("vt_status=error", err_text)
+            self.assertIn("vt_report_url=https://www.virustotal.com/gui/file/", err_text)
+            self.assertIn("timed out", err_text)
+
+            # No-op release edit is skipped when release body already matches.
+            with redirect_stdout(io.StringIO()):
+                _, digest, dll_name = virustotal_release.extract_verified_dll(
+                    zip_path, zip_sha, contents_sha, "v0.2.1"
+                )
+            existing_section = virustotal_release.format_vt_section(
+                dll_name,
+                digest,
+                {"malicious": 0, "suspicious": 0, "undetected": 68, "harmless": 4, "scanned": 72},
+                f"https://www.virustotal.com/gui/file/{digest}/detection",
+            )
+            already_annotated = "## [0.2.1]\n\n" + existing_section + "\n"
+            gh_calls: list[tuple[str, ...]] = []
+
+            def fake_noop_gh(*args: str, input_text: str | None = None) -> str:
+                gh_calls.append(args)
+                if args[:2] == ("release", "view"):
+                    return json.dumps({"body": already_annotated})
+                raise AssertionError(f"Should not have called gh {args}")
+
+            with (
+                mock.patch.dict(
+                    os.environ,
+                    {
+                        "VIRUSTOTAL_API_KEY": "valid-key",
+                        "GITHUB_REPOSITORY": "GardenGoblin-Kenshi-Mods/Playable-Hivers",
+                    },
+                    clear=False,
+                ),
+                mock.patch.object(
+                    virustotal_release,
+                    "scan_dll",
+                    return_value=(
+                        {"malicious": 0, "suspicious": 0, "undetected": 68, "harmless": 4, "scanned": 72},
+                        "existing-report",
+                    ),
+                ),
+                mock.patch.object(virustotal_release, "run_gh", side_effect=fake_noop_gh),
+            ):
+                with redirect_stdout(io.StringIO()):
+                    rc_noop = virustotal_release.main(
+                        [
+                            "--zip",
+                            str(zip_path),
+                            "--zip-sha",
+                            str(zip_sha),
+                            "--contents-sha",
+                            str(contents_sha),
+                            "--tag",
+                            "v0.2.1",
+                        ]
+                    )
+            self.assertEqual(rc_noop, 0)
+            self.assertEqual([c[:2] for c in gh_calls], [("release", "view")])
+
+            # Invalid CLI bounds (--min-engines 0) rejected.
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                rc_bounds = virustotal_release.main(
+                    [
+                        "--zip",
+                        str(zip_path),
+                        "--zip-sha",
+                        str(zip_sha),
+                        "--contents-sha",
+                        str(contents_sha),
+                        "--tag",
+                        "v0.2.1",
+                        "--min-engines",
+                        "0",
+                        "--dry-run",
+                    ]
+                )
+            self.assertEqual(rc_bounds, 1)
+
+    def test_force_rescan_never_falls_back_to_stale_file_report_and_corrupt_stats_fail_fast(self) -> None:
+        digest = "4" * 64
+        calls: list[tuple[str, str]] = []
+        poll_num = 0
+
+        def fake_rescan_flush_race(method: str, path: str, _key: str, **_kwargs: object) -> tuple[int, dict]:
+            nonlocal poll_num
+            calls.append((method, path))
+            if method == "POST" and path == f"/files/{digest}/analyse":
+                return (200, {"data": {"id": "fresh-rescan"}})
+            if method == "GET" and path == "/analyses/fresh-rescan":
+                poll_num += 1
+                if poll_num == 1:
+                    return (
+                        200,
+                        {
+                            "data": {
+                                "attributes": {
+                                    "status": "completed",
+                                    "stats": {"malicious": 0, "suspicious": 0, "undetected": 0, "harmless": 0},
+                                }
+                            }
+                        },
+                    )
+                return (
+                    200,
+                    {
+                        "data": {
+                            "attributes": {
+                                "status": "completed",
+                                "stats": {"malicious": 0, "suspicious": 0, "undetected": 71, "harmless": 1},
+                            }
+                        }
+                    },
+                )
+            if method == "GET" and path == f"/files/{digest}":
+                raise AssertionError("force_rescan must NOT fall back to stale GET /files/{digest}!")
+            raise AssertionError(f"Unexpected request: {method} {path}")
+
+        stats, source = virustotal_release.scan_dll(
+            dll_bytes=b"dll",
+            dll_name="PlayableHivers.dll",
+            digest=digest,
+            api_key="test-key",
+            force_rescan=True,
+            initial_delay=0.0,
+            poll_interval=0.0,
+            poll_attempts=2,
+            sleep_fn=lambda _s: None,
+            request_fn=fake_rescan_flush_race,
+        )
+        self.assertEqual(source, "rescan-analysis")
+        self.assertEqual(stats["scanned"], 72)
+        self.assertEqual(
+            calls,
+            [
+                ("POST", f"/files/{digest}/analyse"),
+                ("GET", "/analyses/fresh-rescan"),
+                ("GET", "/analyses/fresh-rescan"),
+            ],
+        )
+
+        # Schema-corrupted stats (malicious: "2") must fail closed immediately in both lookup and await_analysis.
+        with self.assertRaises(ValueError):
+            virustotal_release.lookup_existing_report(
+                digest,
+                "test-key",
+                request_fn=lambda *_a, **_k: (
+                    200,
+                    {
+                        "data": {
+                            "id": digest,
+                            "attributes": {
+                                "sha256": digest,
+                                "last_analysis_stats": {
+                                    "malicious": "2",
+                                    "suspicious": 0,
+                                    "undetected": 60,
+                                    "harmless": 0,
+                                },
+                            },
+                        }
+                    },
+                ),
+            )
+
+        corrupt_sleeps: list[float] = []
+        with self.assertRaises(ValueError):
+            virustotal_release.await_analysis(
+                "corrupt-id",
+                "test-key",
+                expected_digest=digest,
+                attempts=5,
+                initial_delay=0.0,
+                poll_interval=5.0,
+                sleep_fn=corrupt_sleeps.append,
+                request_fn=lambda method, path, *_a, **_k: (
+                    (
+                        200,
+                        {
+                            "data": {
+                                "attributes": {
+                                    "status": "completed",
+                                    "stats": {"malicious": "2", "suspicious": 0, "undetected": 60, "harmless": 0},
+                                }
+                            }
+                        },
+                    )
+                    if path == "/analyses/corrupt-id"
+                    else (_ for _ in ()).throw(AssertionError("Corrupt stats must not fall back to /files!"))
+                ),
+            )
+        self.assertEqual(corrupt_sleeps, [])
+
+    def test_request_rescan_sends_no_body_and_no_form_content_type(self) -> None:
+        digest = "5" * 64
+        captured_reqs: list[object] = []
+
+        def fake_urlopen(req, timeout=60):
+            captured_reqs.append(req)
+            return FakeHttpResponse({"data": {"id": "rescan-ok"}})
+
+        analysis_id = virustotal_release.request_rescan(
+            digest,
+            "vt-key",
+            request_fn=lambda method, path, key, **kw: virustotal_release.vt_request(
+                method, path, key, opener=fake_urlopen, **kw
+            ),
+        )
+        self.assertEqual(analysis_id, "rescan-ok")
+        self.assertEqual(len(captured_reqs), 1)
+        req = captured_reqs[0]
+        self.assertIsNone(req.data)
+        self.assertIsNone(req.get_header("Content-type"))
 
 
 if __name__ == "__main__":

@@ -43,13 +43,13 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: verify-virustotal-${{ github.repository }}
-  cancel-in-progress: false
-
 jobs:
   verify-virustotal:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: verify-virustotal-${{ github.repository }}
+      cancel-in-progress: false
     steps:
       - name: Check VirusTotal verification gate
         id: gate
@@ -61,10 +61,13 @@ jobs:
           if [[ "$HAS_API_KEY" != "true" && "$DRY_RUN" != "true" && "$SKIP_IF_UNCONFIGURED" == "true" ]]; then
             echo "::notice::Skipping VirusTotal verification — secrets.VIRUSTOTAL_API_KEY is not configured."
             echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "detail=VIRUSTOTAL_API_KEY is not configured" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [[ "$HAS_API_KEY" != "true" && "$DRY_RUN" != "true" ]]; then
             echo "::error::Missing required repository secret: secrets.VIRUSTOTAL_API_KEY"
+            echo "run=failed" >> "$GITHUB_OUTPUT"
+            echo "detail=Missing required repository secret: secrets.VIRUSTOTAL_API_KEY" >> "$GITHUB_OUTPUT"
             exit 1
           fi
           echo "run=true" >> "$GITHUB_OUTPUT"
@@ -95,9 +98,7 @@ jobs:
             --repo "$REPO" \
             --release-tag "$INPUT_RELEASE_TAG" \
             --git-dir . \
-            --require-contents-sha \
-            --release-json-out "$VT_WORK_ROOT/release-assets/release.json" \
-            --changelog-out "$VT_WORK_ROOT/release-assets/changelog.txt"
+            --require-contents-sha
 
       - name: Download published release assets
         if: steps.gate.outputs.run == 'true'
@@ -132,6 +133,7 @@ jobs:
           ZIP_SHA_NAME: ${{ steps.release.outputs.zip_sha_name }}
           CONTENTS_SHA_NAME: ${{ steps.release.outputs.contents_sha_name }}
           DRY_RUN: ${{ inputs.dry_run }}
+          SKIP_IF_UNCONFIGURED: ${{ inputs.skip_if_unconfigured }}
           FORCE_RESCAN: ${{ inputs.force_rescan }}
         run: |
           assets_dir="$VT_WORK_ROOT/release-assets"
@@ -145,6 +147,9 @@ jobs:
           if [[ "$DRY_RUN" == "true" ]]; then
             args+=(--dry-run)
           fi
+          if [[ "$SKIP_IF_UNCONFIGURED" == "true" ]]; then
+            args+=(--skip-if-unconfigured)
+          fi
           if [[ "$FORCE_RESCAN" == "true" ]]; then
             args+=(--force-rescan)
           fi
@@ -154,6 +159,7 @@ jobs:
         if: always()
         env:
           GATE_RUN: ${{ steps.gate.outputs.run }}
+          GATE_DETAIL: ${{ steps.gate.outputs.detail }}
           JOB_STATUS: ${{ job.status }}
           DRY_RUN: ${{ inputs.dry_run }}
           FORCE_RESCAN: ${{ inputs.force_rescan }}
@@ -169,7 +175,10 @@ jobs:
           VT_REPORT_URL: ${{ steps.scan.outputs.vt_report_url }}
           VT_DETAIL: ${{ steps.scan.outputs.vt_detail }}
         run: |
-          if [[ "$GATE_RUN" != "true" ]]; then
+          escape_md_cell() {
+            printf '%s' "$1" | tr '\r\n' '  ' | sed 's/|/\\|/g'
+          }
+          if [[ "$GATE_RUN" == "false" ]]; then
             {
               echo "### VirusTotal Verification Summary"
               echo ""
@@ -179,14 +188,34 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          if [[ "$GATE_RUN" != "true" ]]; then
+            gate_outcome="${JOB_STATUS:-failed}"
+            [[ "$gate_outcome" == "failure" ]] && gate_outcome="failed"
+            safe_gate_detail="$(escape_md_cell "${GATE_DETAIL:-Gate check did not pass (job: $JOB_STATUS)}")"
+            {
+              echo "### VirusTotal Verification Summary"
+              echo ""
+              echo "| Field | Value |"
+              echo "| --- | --- |"
+              echo "| Outcome | \`$gate_outcome\` (job: \`$JOB_STATUS\`) |"
+              echo "| Detail | $safe_gate_detail |"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          release_cell='`<unresolved>`'
+          if [[ -n "$RELEASE_URL" ]]; then
+            release_cell="$RELEASE_URL"
+          fi
+          fallback_outcome="${JOB_STATUS:-failed}"
+          [[ "$fallback_outcome" == "failure" ]] && fallback_outcome="failed"
           {
             echo "### VirusTotal Verification Summary"
             echo ""
             echo "| Field | Value |"
             echo "| --- | --- |"
-            echo "| Outcome | \`${VT_STATUS:-failed}\` (job: \`$JOB_STATUS\`, dry_run: \`${DRY_RUN:-false}\`, force_rescan: \`${FORCE_RESCAN:-false}\`) |"
+            echo "| Outcome | \`${VT_STATUS:-$fallback_outcome}\` (job: \`$JOB_STATUS\`, dry_run: \`${DRY_RUN:-false}\`, force_rescan: \`${FORCE_RESCAN:-false}\`) |"
             echo "| Release tag | \`${TAG:-<unresolved>}\` |"
-            echo "| GitHub Release | ${RELEASE_URL:-<unresolved>} |"
+            echo "| GitHub Release | $release_cell |"
             echo "| Verified ZIP | \`${ZIP_NAME:-<unverified>}\` |"
             echo "| DLL SHA-256 | \`${DLL_SHA256:-<unverified>}\` |"
             if [[ -n "$VT_ENGINES" && "$VT_ENGINES" != "0" ]]; then
@@ -196,7 +225,7 @@ jobs:
               echo "| VirusTotal report | $VT_REPORT_URL |"
             fi
             if [[ -n "$VT_DETAIL" ]]; then
-              echo "| Detail | $VT_DETAIL |"
+              echo "| Detail | $(escape_md_cell "$VT_DETAIL") |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 

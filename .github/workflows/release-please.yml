@@ -164,6 +164,8 @@ jobs:
   virus-total:
     needs: [resolve-release, package-release]
     if: needs.package-release.result == 'success'
+    permissions:
+      contents: write
     uses: ./.github/workflows/verify-virustotal.yml
     with:
       release_tag: ${{ needs.resolve-release.outputs.tag_name }}

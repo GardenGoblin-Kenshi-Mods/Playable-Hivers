@@ -36,9 +36,14 @@ DEFAULT_INITIAL_POLL_DELAY_SECONDS = 20.0
 DEFAULT_MIN_ENGINES = 10
 DEFAULT_MAX_RETRIES = 3
 TRANSIENT_HTTP_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
+TERMINAL_ERROR_STATUSES: frozenset[str] = frozenset({"failed", "error", "cancelled"})
 
 START_MARKER = "<!-- virustotal-verification:start -->"
 END_MARKER = "<!-- virustotal-verification:end -->"
+
+
+class InsufficientEngineVerdictsError(ValueError):
+    """Raised when a clean VirusTotal verdict has fewer scanned engines than min_engines."""
 
 
 def sanitize_api_key(raw_key: str) -> str:
@@ -66,6 +71,18 @@ def _parse_retry_after(headers: Any, default_delay: float) -> float:
     return min(parsed, 120.0)
 
 
+def _is_trusted_virustotal_url(url: str) -> bool:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower()
+    return host == "virustotal.com" or host.endswith(".virustotal.com")
+
+
+def _single_line_detail(text: str, limit: int = 500) -> str:
+    return " ".join(str(text).replace("\r", " ").replace("\n", " ").split())[:limit]
+
+
 def vt_request(
     method: str,
     url_or_path: str,
@@ -73,6 +90,8 @@ def vt_request(
     *,
     body: bytes | None = None,
     content_type: str | None = None,
+    allow_not_found: bool = False,
+    allow_conflict: bool = False,
     timeout: int = DEFAULT_TIMEOUT_SECONDS,
     max_retries: int = DEFAULT_MAX_RETRIES,
     sleep_fn: Callable[[float], None] = time.sleep,
@@ -84,6 +103,8 @@ def vt_request(
         raise ValueError("VIRUSTOTAL_API_KEY is empty.")
 
     if url_or_path.startswith("https://"):
+        if not _is_trusted_virustotal_url(url_or_path):
+            raise RuntimeError("Refusing to send VirusTotal credentials to an untrusted URL host.")
         url = url_or_path
     elif url_or_path.startswith("/"):
         url = API_BASE + url_or_path
@@ -110,15 +131,21 @@ def vt_request(
             reason = str(exc.reason)
             headers_obj = exc.headers
             exc.close()
-            if code == 404:
+            if code == 404 and allow_not_found:
                 return 404, {}
+            if code == 409 and allow_conflict:
+                return 409, {}
             if code in TRANSIENT_HTTP_CODES and attempt + 1 < attempts:
-                backoff = _parse_retry_after(headers_obj, min(60.0, 5.0 * (2**attempt)))
+                # VT free tier uses a 60s sliding window; 429 defaults to 20s/40s/60s so retries cross the reset.
+                default_backoff = (
+                    min(60.0, 20.0 * (2**attempt)) if code == 429 else min(60.0, 5.0 * (2**attempt))
+                )
+                backoff = _parse_retry_after(headers_obj, default_backoff)
                 sleep_fn(backoff)
                 continue
             # Never read or log error response bodies to avoid leaking sensitive payloads.
             raise RuntimeError(f"VirusTotal API HTTP error {code}: {reason}") from exc
-        except (urllib.error.URLError, TimeoutError, http.client.HTTPException) as exc:
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
             if attempt + 1 < attempts:
                 sleep_fn(min(60.0, 5.0 * (2**attempt)))
                 continue
@@ -144,21 +171,35 @@ def extract_verified_dll(
     expected_tag: str,
     package_name: str = release_artifact.PACKAGE_NAME,
 ) -> tuple[bytes, str, str]:
-    """Fail-closed ZIP, manifest, and inner DLL SHA-256 verification before scanning."""
-    release_artifact.verify_zip_artifact(
-        zip_path=zip_path,
-        zip_sha_path=zip_sha_path,
-        expected_tag=expected_tag,
-    )
+    """Fail-closed ZIP, per-release manifest, and inner DLL SHA-256 verification before scanning."""
     if not contents_sha_path.is_file():
         raise ValueError(f"Published contents checksum manifest is missing: {contents_sha_path}")
 
     contents_entries = release_artifact.parse_sha256_manifest(contents_sha_path)
     dll_name = f"{package_name}.dll"
     dll_member = f"{package_name}/{dll_name}"
-    expected_dll_sha = contents_entries.get(dll_member)
-    if not expected_dll_sha:
-        raise ValueError(f"Contents checksum manifest {contents_sha_path.name} is missing {dll_member!r}.")
+    core_members = frozenset(
+        {
+            dll_member,
+            f"{package_name}/{package_name}.mod",
+            f"{package_name}/meitou.json",
+        }
+    )
+    missing_core = sorted(core_members - set(contents_entries.keys()))
+    if missing_core:
+        raise ValueError(
+            f"Contents checksum manifest {contents_sha_path.name} is missing core package file(s): {missing_core}"
+        )
+
+    # Validate ZIP SHA-256, safe entries, and meitou.json version against this release's own contents manifest
+    # so standalone verification works on historical releases whose extra files differ from main.
+    release_artifact.verify_zip_artifact(
+        zip_path=zip_path,
+        zip_sha_path=zip_sha_path,
+        expected_tag=expected_tag,
+        expected_files=frozenset(contents_entries.keys()),
+        package_name=package_name,
+    )
 
     try:
         with zipfile.ZipFile(zip_path, "r") as zf:
@@ -166,6 +207,10 @@ def extract_verified_dll(
     except (zipfile.BadZipFile, KeyError, OSError) as exc:
         raise ValueError(f"Failed to read {dll_member!r} from verified ZIP {zip_path.name}: {exc}") from exc
 
+    if not dll_bytes:
+        raise ValueError(f"Extracted DLL {dll_member!r} is empty (0 bytes).")
+
+    expected_dll_sha = contents_entries[dll_member]
     actual_dll_sha = hashlib.sha256(dll_bytes).hexdigest()
     if actual_dll_sha != expected_dll_sha:
         raise ValueError(
@@ -187,7 +232,9 @@ def _require_non_negative_int(stats: dict[str, Any], key: str, *, required: bool
 
 
 def evaluate_vt_stats(stats: Any, *, min_engines: int = DEFAULT_MIN_ENGINES) -> dict[str, int]:
-    """Validate VirusTotal verdict counters and fail closed if too few engines scanned the file."""
+    """Validate VirusTotal verdict counters; never discard detections, fail closed on low-engine clean scans."""
+    if min_engines < 1:
+        raise ValueError(f"min_engines must be at least 1; got {min_engines}.")
     if not isinstance(stats, dict):
         raise ValueError("VirusTotal response is missing a valid 'stats' object.")
 
@@ -197,8 +244,8 @@ def evaluate_vt_stats(stats: Any, *, min_engines: int = DEFAULT_MIN_ENGINES) -> 
     harmless = _require_non_negative_int(stats, "harmless", required=False)
 
     scanned = malicious + suspicious + undetected + harmless
-    if scanned < min_engines:
-        raise ValueError(
+    if malicious == 0 and suspicious == 0 and scanned < min_engines:
+        raise InsufficientEngineVerdictsError(
             f"VirusTotal scan reported too few engine verdicts ({scanned} < {min_engines}); refusing to mark clean."
         )
     return {
@@ -218,7 +265,12 @@ def lookup_existing_report(
     request_fn: Callable[..., tuple[int, dict[str, Any]]] = vt_request,
 ) -> dict[str, int] | None:
     """Check GET /files/{sha256} for an existing completed VirusTotal report before uploading."""
-    status, payload = request_fn("GET", f"/files/{urllib.parse.quote(digest, safe='')}", api_key)
+    status, payload = request_fn(
+        "GET",
+        f"/files/{urllib.parse.quote(digest, safe='')}",
+        api_key,
+        allow_not_found=True,
+    )
     if status == 404:
         return None
 
@@ -242,9 +294,30 @@ def lookup_existing_report(
 
     try:
         return evaluate_vt_stats(last_stats, min_engines=min_engines)
-    except ValueError:
-        # Existing file record exists without enough completed engine verdicts yet; upload/poll fresh.
+    except InsufficientEngineVerdictsError:
+        # Existing clean file record lacks enough completed engine verdicts yet; rescan/upload fresh.
         return None
+
+
+def request_rescan(
+    digest: str,
+    api_key: str,
+    *,
+    request_fn: Callable[..., tuple[int, dict[str, Any]]] = vt_request,
+) -> str | None:
+    """Trigger POST /files/{sha256}/analyse for an already-known file; returns None on 404."""
+    status, payload = request_fn(
+        "POST",
+        f"/files/{urllib.parse.quote(digest, safe='')}/analyse",
+        api_key,
+        allow_not_found=True,
+    )
+    if status == 404:
+        return None
+    analysis_id = payload.get("data", {}).get("id") if isinstance(payload.get("data"), dict) else None
+    if not isinstance(analysis_id, str) or not analysis_id.strip():
+        raise RuntimeError("VirusTotal rescan response is missing a valid analysis id.")
+    return analysis_id.strip()
 
 
 def submit_file(
@@ -252,9 +325,10 @@ def submit_file(
     filename: str,
     api_key: str,
     *,
+    allow_conflict: bool = False,
     request_fn: Callable[..., tuple[int, dict[str, Any]]] = vt_request,
-) -> str:
-    """Upload the exact DLL bytes to VirusTotal (using /files/upload_url when >32 MiB)."""
+) -> str | None:
+    """Upload the exact DLL bytes to VirusTotal (using /files/upload_url when >32 MiB). Returns None on 409 when allowed."""
     safe_name = Path(filename).name
     if not safe_name or any(ch in safe_name for ch in ('"', "\r", "\n", "\x00")):
         raise ValueError(f"Unsafe upload filename: {filename!r}")
@@ -263,8 +337,10 @@ def submit_file(
     if len(data) > DIRECT_UPLOAD_MAX_BYTES:
         _, url_payload = request_fn("GET", "/files/upload_url", api_key)
         upload_url = url_payload.get("data")
-        if not isinstance(upload_url, str) or not upload_url.startswith("https://"):
-            raise RuntimeError("VirusTotal /files/upload_url returned an invalid upload URL.")
+        if not isinstance(upload_url, str) or not _is_trusted_virustotal_url(upload_url):
+            raise RuntimeError(
+                "VirusTotal /files/upload_url returned an invalid or untrusted upload URL (expected *.virustotal.com)."
+            )
         target = upload_url
 
     boundary = "vt-" + uuid.uuid4().hex
@@ -274,7 +350,16 @@ def submit_file(
         "Content-Type: application/octet-stream\r\n\r\n"
     ).encode("utf-8") + data + f"\r\n--{boundary}--\r\n".encode("utf-8")
 
-    _, payload = request_fn("POST", target, api_key, body=body, content_type=f"multipart/form-data; boundary={boundary}")
+    status, payload = request_fn(
+        "POST",
+        target,
+        api_key,
+        body=body,
+        content_type=f"multipart/form-data; boundary={boundary}",
+        allow_conflict=allow_conflict,
+    )
+    if status == 409 and allow_conflict:
+        return None
     analysis_id = payload.get("data", {}).get("id") if isinstance(payload.get("data"), dict) else None
     if not isinstance(analysis_id, str) or not analysis_id.strip():
         raise RuntimeError("VirusTotal file submission response is missing a valid analysis id.")
@@ -290,10 +375,11 @@ def await_analysis(
     poll_interval: float = DEFAULT_POLL_INTERVAL_SECONDS,
     initial_delay: float = DEFAULT_INITIAL_POLL_DELAY_SECONDS,
     min_engines: int = DEFAULT_MIN_ENGINES,
+    allow_file_fallback: bool = True,
     sleep_fn: Callable[[float], None] = time.sleep,
     request_fn: Callable[..., tuple[int, dict[str, Any]]] = vt_request,
 ) -> dict[str, int]:
-    """Poll GET /analyses/{id} until completed and verify the returned file digest and stats."""
+    """Poll GET /analyses/{id} until completed with sufficient engine verdicts, handling VT flush races."""
     if attempts < 1:
         raise ValueError("poll attempts must be at least 1.")
     if initial_delay > 0:
@@ -301,14 +387,31 @@ def await_analysis(
 
     encoded_id = urllib.parse.quote(analysis_id, safe="")
     last_status = "unknown"
+    last_stats_error: ValueError | None = None
+
     for attempt in range(attempts):
-        _, response = request_fn("GET", f"/analyses/{encoded_id}", api_key)
+        http_status, response = request_fn(
+            "GET",
+            f"/analyses/{encoded_id}",
+            api_key,
+            allow_not_found=True,
+        )
+        if http_status == 404:
+            last_status = "not-found"
+            if attempt + 1 < attempts and poll_interval > 0:
+                sleep_fn(poll_interval)
+                continue
+            raise RuntimeError(f"VirusTotal analysis {analysis_id!r} was not found (HTTP 404).")
+
         data = response.get("data")
         attributes = data.get("attributes") if isinstance(data, dict) else None
         if not isinstance(attributes, dict):
             raise RuntimeError("VirusTotal analysis response is missing 'data.attributes'.")
 
-        last_status = str(attributes.get("status", "unknown"))
+        last_status = str(attributes.get("status", "unknown")).strip().lower()
+        if last_status in TERMINAL_ERROR_STATUSES:
+            raise RuntimeError(f"VirusTotal analysis terminated with status {last_status!r}.")
+
         if last_status == "completed":
             meta = response.get("meta")
             file_info = meta.get("file_info") if isinstance(meta, dict) else None
@@ -319,11 +422,32 @@ def await_analysis(
                 raise ValueError(
                     f"VirusTotal analysis file sha256 mismatch: expected {expected_digest}, got {reported_sha}."
                 )
-            return evaluate_vt_stats(attributes.get("stats"), min_engines=min_engines)
+            try:
+                return evaluate_vt_stats(attributes.get("stats"), min_engines=min_engines)
+            except InsufficientEngineVerdictsError as exc:
+                last_stats_error = exc
+                # VT v3 can briefly return completed with zeroed stats while /files/{sha256} already has verdicts.
+                # Skip /files fallback on forced rescans so we never return a stale pre-rescan cached verdict.
+                if allow_file_fallback:
+                    fallback = lookup_existing_report(
+                        expected_digest,
+                        api_key,
+                        min_engines=min_engines,
+                        request_fn=request_fn,
+                    )
+                    if fallback is not None:
+                        return fallback
+                if attempt + 1 < attempts:
+                    if poll_interval > 0:
+                        sleep_fn(poll_interval)
+                    continue
+                raise
 
         if attempt + 1 < attempts and poll_interval > 0:
             sleep_fn(poll_interval)
 
+    if last_stats_error is not None:
+        raise last_stats_error
     raise TimeoutError(
         f"VirusTotal analysis did not complete after {attempts} polls (last status: {last_status!r})."
     )
@@ -343,13 +467,31 @@ def scan_dll(
     sleep_fn: Callable[[float], None] = time.sleep,
     request_fn: Callable[..., tuple[int, dict[str, Any]]] = vt_request,
 ) -> tuple[dict[str, int], str]:
-    """Look up an existing VirusTotal report by SHA-256 first, uploading only on miss or --force-rescan."""
-    if not force_rescan:
+    """Look up an existing VirusTotal report by SHA-256 first, using /analyse for rescans and /files on miss."""
+    source = "new-analysis"
+    analysis_id: str | None = None
+
+    if force_rescan:
+        analysis_id = request_rescan(digest, api_key, request_fn=request_fn)
+        if analysis_id is not None:
+            source = "rescan-analysis"
+        else:
+            analysis_id = submit_file(dll_bytes, dll_name, api_key, allow_conflict=False, request_fn=request_fn)
+            source = "new-analysis"
+    else:
         existing = lookup_existing_report(digest, api_key, min_engines=min_engines, request_fn=request_fn)
         if existing is not None:
             return existing, "existing-report"
 
-    analysis_id = submit_file(dll_bytes, dll_name, api_key, request_fn=request_fn)
+        analysis_id = submit_file(dll_bytes, dll_name, api_key, allow_conflict=True, request_fn=request_fn)
+        if analysis_id is None:
+            # 409 Conflict: file already exists on VT; request a fresh analysis instead of failing.
+            analysis_id = request_rescan(digest, api_key, request_fn=request_fn)
+            if analysis_id is None:
+                raise RuntimeError("VirusTotal returned 409 Conflict on upload, then 404 on rescan.")
+            source = "rescan-analysis"
+
+    assert analysis_id is not None
     stats = await_analysis(
         analysis_id,
         api_key,
@@ -358,10 +500,11 @@ def scan_dll(
         poll_interval=poll_interval,
         initial_delay=initial_delay,
         min_engines=min_engines,
+        allow_file_fallback=not force_rescan,
         sleep_fn=sleep_fn,
         request_fn=request_fn,
     )
-    return stats, "new-analysis"
+    return stats, source
 
 
 def format_vt_section(dll_name: str, digest: str, stats: dict[str, int], report_url: str) -> str:
@@ -412,7 +555,7 @@ def run_gh(*args: str, input_text: str | None = None) -> str:
     """Run GitHub CLI and surface truncated stderr on failure."""
     proc = subprocess.run(["gh", *args], input=input_text, text=True, capture_output=True, check=False)
     if proc.returncode != 0:
-        detail = " ".join((proc.stderr or proc.stdout or "").strip().split())[:500]
+        detail = _single_line_detail(proc.stderr or proc.stdout or "")
         cmd_label = " ".join(args[:3])
         raise RuntimeError(f"gh {cmd_label} failed (exit {proc.returncode}): {detail or 'no stderr output'}")
     return proc.stdout
@@ -442,7 +585,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Verify release ZIP, checksums, and DLL hash without calling VirusTotal or editing release notes.",
+        help="Verify release ZIP, checksums, and DLL SHA-256 without calling VirusTotal or editing release notes.",
+    )
+    parser.add_argument(
+        "--skip-if-unconfigured",
+        action="store_true",
+        help="Exit 0 with vt_status=skipped when VIRUSTOTAL_API_KEY is unset/empty instead of failing closed.",
     )
     parser.add_argument(
         "--force-rescan",
@@ -459,131 +607,143 @@ def _build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     output_path = os.environ.get("GITHUB_OUTPUT")
+    digest = ""
+    report_url = ""
 
-    dll_bytes, digest, dll_name = extract_verified_dll(
-        zip_path=args.zip,
-        zip_sha_path=args.zip_sha,
-        contents_sha_path=args.contents_sha,
-        expected_tag=args.tag,
-        package_name=args.package_name,
-    )
-    report_url = f"https://www.virustotal.com/gui/file/{digest}/detection"
-    print(f"Verified release DLL: {dll_name} (SHA-256: {digest}, {len(dll_bytes)} bytes)")
+    try:
+        if args.min_engines < 1:
+            raise ValueError(f"--min-engines must be at least 1; got {args.min_engines}.")
+        if args.poll_attempts < 1:
+            raise ValueError(f"--poll-attempts must be at least 1; got {args.poll_attempts}.")
+        if args.poll_interval < 0 or args.initial_delay < 0:
+            raise ValueError("--poll-interval and --initial-delay must be non-negative.")
 
-    if args.dry_run:
-        detail = "Dry run passed: ZIP, checksums, and DLL SHA-256 verified (VirusTotal API not called)."
+        dll_bytes, digest, dll_name = extract_verified_dll(
+            zip_path=args.zip,
+            zip_sha_path=args.zip_sha,
+            contents_sha_path=args.contents_sha,
+            expected_tag=args.tag,
+            package_name=args.package_name,
+        )
+        report_url = f"https://www.virustotal.com/gui/file/{digest}/detection"
+        print(f"Verified release DLL: {dll_name} (SHA-256: {digest}, {len(dll_bytes)} bytes)")
+
+        if args.dry_run:
+            detail = "Dry run passed: ZIP, checksums, and DLL SHA-256 verified (VirusTotal API not called)."
+            print(detail)
+            release_artifact.write_github_output(
+                output_path,
+                {
+                    "vt_status": "dry-run",
+                    "dll_sha256": digest,
+                    "vt_report_url": report_url,
+                    "vt_source": "none",
+                    "vt_engines": "0",
+                    "vt_malicious": "0",
+                    "vt_suspicious": "0",
+                    "vt_detail": detail,
+                },
+            )
+            return 0
+
+        api_key = sanitize_api_key(os.environ.get("VIRUSTOTAL_API_KEY", ""))
+        if not api_key:
+            if args.skip_if_unconfigured:
+                detail = "VIRUSTOTAL_API_KEY not configured; skipping VirusTotal verification."
+                print(detail)
+                release_artifact.write_github_output(
+                    output_path,
+                    {
+                        "vt_status": "skipped",
+                        "dll_sha256": digest,
+                        "vt_report_url": report_url,
+                        "vt_source": "none",
+                        "vt_engines": "0",
+                        "vt_malicious": "0",
+                        "vt_suspicious": "0",
+                        "vt_detail": detail,
+                    },
+                )
+                return 0
+            raise ValueError("VIRUSTOTAL_API_KEY is not configured or contains only whitespace.")
+
+        stats, source = scan_dll(
+            dll_bytes=dll_bytes,
+            dll_name=dll_name,
+            digest=digest,
+            api_key=api_key,
+            force_rescan=args.force_rescan,
+            min_engines=args.min_engines,
+            poll_attempts=args.poll_attempts,
+            poll_interval=args.poll_interval,
+            initial_delay=args.initial_delay,
+        )
+        malicious = stats["malicious"]
+        suspicious = stats["suspicious"]
+        scanned = stats["scanned"]
+        print(
+            f"VirusTotal ({source}): malicious={malicious}, suspicious={suspicious}, "
+            f"engines={scanned}; {report_url}"
+        )
+
+        if malicious > 0 or suspicious > 0:
+            detail = (
+                f"VirusTotal flagged {dll_name}: malicious={malicious}, suspicious={suspicious} "
+                f"across {scanned} engines; release notes unchanged."
+            )
+            print(f"::warning::{detail}")
+            release_artifact.write_github_output(
+                output_path,
+                {
+                    "vt_status": "detections",
+                    "dll_sha256": digest,
+                    "vt_report_url": report_url,
+                    "vt_source": source,
+                    "vt_engines": str(scanned),
+                    "vt_malicious": str(malicious),
+                    "vt_suspicious": str(suspicious),
+                    "vt_detail": detail,
+                },
+            )
+            return 1
+
+        repo = args.repo.strip()
+        if not repo:
+            raise ValueError("Repository (--repo or GITHUB_REPOSITORY) is required to update GitHub Release notes.")
+
+        raw_release = run_gh("release", "view", args.tag, "--repo", repo, "--json", "body")
+        try:
+            release_payload = json.loads(raw_release)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"gh release view returned invalid JSON: {exc}") from exc
+        if not isinstance(release_payload, dict):
+            raise RuntimeError("gh release view response is not a JSON object.")
+
+        existing_body = (release_payload.get("body") or "").replace("\r\n", "\n").replace("\r", "\n")
+        section = format_vt_section(dll_name, digest, stats, report_url)
+        updated_body = upsert_vt_section(existing_body, section)
+
+        if updated_body.rstrip("\n") == existing_body.rstrip("\n"):
+            detail = f"Clean ({scanned} engines, source={source}); GitHub Release notes already up to date."
+        else:
+            run_gh("release", "edit", args.tag, "--repo", repo, "--notes-file", "-", input_text=updated_body)
+            detail = f"Clean ({scanned} engines, source={source}); GitHub Release notes updated."
+
         print(detail)
         release_artifact.write_github_output(
             output_path,
             {
-                "vt_status": "dry-run",
-                "dll_sha256": digest,
-                "vt_report_url": report_url,
-                "vt_source": "none",
-                "vt_engines": "0",
-                "vt_malicious": "0",
-                "vt_suspicious": "0",
-                "vt_detail": detail,
-            },
-        )
-        return 0
-
-    api_key = sanitize_api_key(os.environ.get("VIRUSTOTAL_API_KEY", ""))
-    if not api_key:
-        detail = "VIRUSTOTAL_API_KEY not configured; skipping VirusTotal verification."
-        print(detail)
-        release_artifact.write_github_output(
-            output_path,
-            {
-                "vt_status": "skipped",
-                "dll_sha256": digest,
-                "vt_report_url": report_url,
-                "vt_source": "none",
-                "vt_engines": "0",
-                "vt_malicious": "0",
-                "vt_suspicious": "0",
-                "vt_detail": detail,
-            },
-        )
-        return 0
-
-    stats, source = scan_dll(
-        dll_bytes=dll_bytes,
-        dll_name=dll_name,
-        digest=digest,
-        api_key=api_key,
-        force_rescan=args.force_rescan,
-        min_engines=args.min_engines,
-        poll_attempts=args.poll_attempts,
-        poll_interval=args.poll_interval,
-        initial_delay=args.initial_delay,
-    )
-    malicious = stats["malicious"]
-    suspicious = stats["suspicious"]
-    scanned = stats["scanned"]
-    print(
-        f"VirusTotal ({source}): malicious={malicious}, suspicious={suspicious}, "
-        f"engines={scanned}; {report_url}"
-    )
-
-    if malicious > 0 or suspicious > 0:
-        detail = (
-            f"VirusTotal flagged {dll_name}: malicious={malicious}, suspicious={suspicious} "
-            f"across {scanned} engines; release notes unchanged."
-        )
-        print(f"::warning::{detail}")
-        release_artifact.write_github_output(
-            output_path,
-            {
-                "vt_status": "detections",
+                "vt_status": "clean",
                 "dll_sha256": digest,
                 "vt_report_url": report_url,
                 "vt_source": source,
                 "vt_engines": str(scanned),
-                "vt_malicious": str(malicious),
-                "vt_suspicious": str(suspicious),
+                "vt_malicious": "0",
+                "vt_suspicious": "0",
                 "vt_detail": detail,
             },
         )
-        return 1
-
-    repo = args.repo.strip()
-    if not repo:
-        raise ValueError("Repository (--repo or GITHUB_REPOSITORY) is required to update GitHub Release notes.")
-
-    raw_release = run_gh("release", "view", args.tag, "--repo", repo, "--json", "body")
-    try:
-        release_payload = json.loads(raw_release)
-    except json.JSONDecodeError as exc:
-        raise RuntimeError(f"gh release view returned invalid JSON: {exc}") from exc
-    if not isinstance(release_payload, dict):
-        raise RuntimeError("gh release view response is not a JSON object.")
-
-    section = format_vt_section(dll_name, digest, stats, report_url)
-    updated_body = upsert_vt_section(release_payload.get("body"), section)
-    run_gh("release", "edit", args.tag, "--repo", repo, "--notes-file", "-", input_text=updated_body)
-
-    detail = f"Clean ({scanned} engines, source={source}); GitHub Release notes updated."
-    print(detail)
-    release_artifact.write_github_output(
-        output_path,
-        {
-            "vt_status": "clean",
-            "dll_sha256": digest,
-            "vt_report_url": report_url,
-            "vt_source": source,
-            "vt_engines": str(scanned),
-            "vt_malicious": "0",
-            "vt_suspicious": "0",
-            "vt_detail": detail,
-        },
-    )
-    return 0
-
-
-if __name__ == "__main__":
-    try:
-        sys.exit(main())
+        return 0
     except (
         ValueError,
         KeyError,
@@ -595,5 +755,23 @@ if __name__ == "__main__":
         urllib.error.URLError,
         subprocess.CalledProcessError,
     ) as error:
-        print(f"::error::VirusTotal verification failed: {error}", file=sys.stderr)
-        sys.exit(1)
+        detail = _single_line_detail(str(error))
+        print(f"::error::VirusTotal verification failed: {detail}", file=sys.stderr)
+        release_artifact.write_github_output(
+            output_path,
+            {
+                "vt_status": "error",
+                "dll_sha256": digest,
+                "vt_report_url": report_url,
+                "vt_source": "none",
+                "vt_engines": "0",
+                "vt_malicious": "0",
+                "vt_suspicious": "0",
+                "vt_detail": detail,
+            },
+        )
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
