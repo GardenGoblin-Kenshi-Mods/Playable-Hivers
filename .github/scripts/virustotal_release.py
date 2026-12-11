@@ -42,6 +42,10 @@ START_MARKER = "<!-- virustotal-verification:start -->"
 END_MARKER = "<!-- virustotal-verification:end -->"
 
 
+class InsufficientEngineVerdictsError(ValueError):
+    """Raised when a clean VirusTotal verdict has fewer scanned engines than min_engines."""
+
+
 def sanitize_api_key(raw_key: str) -> str:
     """Trim surrounding whitespace and reject control characters without echoing the secret."""
     cleaned = raw_key.strip()
@@ -241,7 +245,7 @@ def evaluate_vt_stats(stats: Any, *, min_engines: int = DEFAULT_MIN_ENGINES) -> 
 
     scanned = malicious + suspicious + undetected + harmless
     if malicious == 0 and suspicious == 0 and scanned < min_engines:
-        raise ValueError(
+        raise InsufficientEngineVerdictsError(
             f"VirusTotal scan reported too few engine verdicts ({scanned} < {min_engines}); refusing to mark clean."
         )
     return {
@@ -290,7 +294,7 @@ def lookup_existing_report(
 
     try:
         return evaluate_vt_stats(last_stats, min_engines=min_engines)
-    except ValueError:
+    except InsufficientEngineVerdictsError:
         # Existing clean file record lacks enough completed engine verdicts yet; rescan/upload fresh.
         return None
 
@@ -306,7 +310,6 @@ def request_rescan(
         "POST",
         f"/files/{urllib.parse.quote(digest, safe='')}/analyse",
         api_key,
-        body=b"",
         allow_not_found=True,
     )
     if status == 404:
@@ -372,6 +375,7 @@ def await_analysis(
     poll_interval: float = DEFAULT_POLL_INTERVAL_SECONDS,
     initial_delay: float = DEFAULT_INITIAL_POLL_DELAY_SECONDS,
     min_engines: int = DEFAULT_MIN_ENGINES,
+    allow_file_fallback: bool = True,
     sleep_fn: Callable[[float], None] = time.sleep,
     request_fn: Callable[..., tuple[int, dict[str, Any]]] = vt_request,
 ) -> dict[str, int]:
@@ -420,17 +424,19 @@ def await_analysis(
                 )
             try:
                 return evaluate_vt_stats(attributes.get("stats"), min_engines=min_engines)
-            except ValueError as exc:
+            except InsufficientEngineVerdictsError as exc:
                 last_stats_error = exc
                 # VT v3 can briefly return completed with zeroed stats while /files/{sha256} already has verdicts.
-                fallback = lookup_existing_report(
-                    expected_digest,
-                    api_key,
-                    min_engines=min_engines,
-                    request_fn=request_fn,
-                )
-                if fallback is not None:
-                    return fallback
+                # Skip /files fallback on forced rescans so we never return a stale pre-rescan cached verdict.
+                if allow_file_fallback:
+                    fallback = lookup_existing_report(
+                        expected_digest,
+                        api_key,
+                        min_engines=min_engines,
+                        request_fn=request_fn,
+                    )
+                    if fallback is not None:
+                        return fallback
                 if attempt + 1 < attempts:
                     if poll_interval > 0:
                         sleep_fn(poll_interval)
@@ -494,6 +500,7 @@ def scan_dll(
         poll_interval=poll_interval,
         initial_delay=initial_delay,
         min_engines=min_engines,
+        allow_file_fallback=not force_rescan,
         sleep_fn=sleep_fn,
         request_fn=request_fn,
     )

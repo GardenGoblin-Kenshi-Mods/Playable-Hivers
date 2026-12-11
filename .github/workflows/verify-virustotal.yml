@@ -189,13 +189,15 @@ jobs:
             exit 0
           fi
           if [[ "$GATE_RUN" != "true" ]]; then
+            gate_outcome="${JOB_STATUS:-failed}"
+            [[ "$gate_outcome" == "failure" ]] && gate_outcome="failed"
             safe_gate_detail="$(escape_md_cell "${GATE_DETAIL:-Gate check did not pass (job: $JOB_STATUS)}")"
             {
               echo "### VirusTotal Verification Summary"
               echo ""
               echo "| Field | Value |"
               echo "| --- | --- |"
-              echo "| Outcome | \`failed\` (job: \`$JOB_STATUS\`) |"
+              echo "| Outcome | \`$gate_outcome\` (job: \`$JOB_STATUS\`) |"
               echo "| Detail | $safe_gate_detail |"
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -204,12 +206,14 @@ jobs:
           if [[ -n "$RELEASE_URL" ]]; then
             release_cell="$RELEASE_URL"
           fi
+          fallback_outcome="${JOB_STATUS:-failed}"
+          [[ "$fallback_outcome" == "failure" ]] && fallback_outcome="failed"
           {
             echo "### VirusTotal Verification Summary"
             echo ""
             echo "| Field | Value |"
             echo "| --- | --- |"
-            echo "| Outcome | \`${VT_STATUS:-failed}\` (job: \`$JOB_STATUS\`, dry_run: \`${DRY_RUN:-false}\`, force_rescan: \`${FORCE_RESCAN:-false}\`) |"
+            echo "| Outcome | \`${VT_STATUS:-$fallback_outcome}\` (job: \`$JOB_STATUS\`, dry_run: \`${DRY_RUN:-false}\`, force_rescan: \`${FORCE_RESCAN:-false}\`) |"
             echo "| Release tag | \`${TAG:-<unresolved>}\` |"
             echo "| GitHub Release | $release_cell |"
             echo "| Verified ZIP | \`${ZIP_NAME:-<unverified>}\` |"

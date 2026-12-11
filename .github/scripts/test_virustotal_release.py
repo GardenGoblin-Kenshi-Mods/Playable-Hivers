@@ -992,6 +992,141 @@ class VirusTotalReleaseTests(unittest.TestCase):
                 )
             self.assertEqual(rc_bounds, 1)
 
+    def test_force_rescan_never_falls_back_to_stale_file_report_and_corrupt_stats_fail_fast(self) -> None:
+        digest = "4" * 64
+        calls: list[tuple[str, str]] = []
+        poll_num = 0
+
+        def fake_rescan_flush_race(method: str, path: str, _key: str, **_kwargs: object) -> tuple[int, dict]:
+            nonlocal poll_num
+            calls.append((method, path))
+            if method == "POST" and path == f"/files/{digest}/analyse":
+                return (200, {"data": {"id": "fresh-rescan"}})
+            if method == "GET" and path == "/analyses/fresh-rescan":
+                poll_num += 1
+                if poll_num == 1:
+                    return (
+                        200,
+                        {
+                            "data": {
+                                "attributes": {
+                                    "status": "completed",
+                                    "stats": {"malicious": 0, "suspicious": 0, "undetected": 0, "harmless": 0},
+                                }
+                            }
+                        },
+                    )
+                return (
+                    200,
+                    {
+                        "data": {
+                            "attributes": {
+                                "status": "completed",
+                                "stats": {"malicious": 0, "suspicious": 0, "undetected": 71, "harmless": 1},
+                            }
+                        }
+                    },
+                )
+            if method == "GET" and path == f"/files/{digest}":
+                raise AssertionError("force_rescan must NOT fall back to stale GET /files/{digest}!")
+            raise AssertionError(f"Unexpected request: {method} {path}")
+
+        stats, source = virustotal_release.scan_dll(
+            dll_bytes=b"dll",
+            dll_name="PlayableHivers.dll",
+            digest=digest,
+            api_key="test-key",
+            force_rescan=True,
+            initial_delay=0.0,
+            poll_interval=0.0,
+            poll_attempts=2,
+            sleep_fn=lambda _s: None,
+            request_fn=fake_rescan_flush_race,
+        )
+        self.assertEqual(source, "rescan-analysis")
+        self.assertEqual(stats["scanned"], 72)
+        self.assertEqual(
+            calls,
+            [
+                ("POST", f"/files/{digest}/analyse"),
+                ("GET", "/analyses/fresh-rescan"),
+                ("GET", "/analyses/fresh-rescan"),
+            ],
+        )
+
+        # Schema-corrupted stats (malicious: "2") must fail closed immediately in both lookup and await_analysis.
+        with self.assertRaises(ValueError):
+            virustotal_release.lookup_existing_report(
+                digest,
+                "test-key",
+                request_fn=lambda *_a, **_k: (
+                    200,
+                    {
+                        "data": {
+                            "id": digest,
+                            "attributes": {
+                                "sha256": digest,
+                                "last_analysis_stats": {
+                                    "malicious": "2",
+                                    "suspicious": 0,
+                                    "undetected": 60,
+                                    "harmless": 0,
+                                },
+                            },
+                        }
+                    },
+                ),
+            )
+
+        corrupt_sleeps: list[float] = []
+        with self.assertRaises(ValueError):
+            virustotal_release.await_analysis(
+                "corrupt-id",
+                "test-key",
+                expected_digest=digest,
+                attempts=5,
+                initial_delay=0.0,
+                poll_interval=5.0,
+                sleep_fn=corrupt_sleeps.append,
+                request_fn=lambda method, path, *_a, **_k: (
+                    (
+                        200,
+                        {
+                            "data": {
+                                "attributes": {
+                                    "status": "completed",
+                                    "stats": {"malicious": "2", "suspicious": 0, "undetected": 60, "harmless": 0},
+                                }
+                            }
+                        },
+                    )
+                    if path == "/analyses/corrupt-id"
+                    else (_ for _ in ()).throw(AssertionError("Corrupt stats must not fall back to /files!"))
+                ),
+            )
+        self.assertEqual(corrupt_sleeps, [])
+
+    def test_request_rescan_sends_no_body_and_no_form_content_type(self) -> None:
+        digest = "5" * 64
+        captured_reqs: list[object] = []
+
+        def fake_urlopen(req, timeout=60):
+            captured_reqs.append(req)
+            return FakeHttpResponse({"data": {"id": "rescan-ok"}})
+
+        analysis_id = virustotal_release.request_rescan(
+            digest,
+            "vt-key",
+            request_fn=lambda method, path, key, **kw: virustotal_release.vt_request(
+                method, path, key, opener=fake_urlopen, **kw
+            ),
+        )
+        self.assertEqual(analysis_id, "rescan-ok")
+        self.assertEqual(len(captured_reqs), 1)
+        req = captured_reqs[0]
+        self.assertIsNone(req.data)
+        self.assertIsNone(req.get_header("Content-type"))
+
 
 if __name__ == "__main__":
     unittest.main()
