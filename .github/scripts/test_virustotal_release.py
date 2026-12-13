@@ -719,6 +719,38 @@ class VirusTotalReleaseTests(unittest.TestCase):
         self.assertEqual(stats["scanned"], 70)
         self.assertEqual(sleeps, [5.0, 5.0])
 
+        # Early 404 must still retry even when poll_interval == 0.0.
+        zero_interval_calls = 0
+
+        def fake_zero_interval_404(_method: str, _path: str, _key: str, **_kwargs: object) -> tuple[int, dict]:
+            nonlocal zero_interval_calls
+            zero_interval_calls += 1
+            if zero_interval_calls == 1:
+                return (404, {})
+            return (
+                200,
+                {
+                    "data": {
+                        "attributes": {
+                            "status": "completed",
+                            "stats": {"malicious": 0, "suspicious": 0, "undetected": 70, "harmless": 0},
+                        }
+                    }
+                },
+            )
+
+        zero_stats = virustotal_release.await_analysis(
+            "zero-interval-id",
+            "test-key",
+            expected_digest=digest,
+            attempts=2,
+            initial_delay=0.0,
+            poll_interval=0.0,
+            request_fn=fake_zero_interval_404,
+        )
+        self.assertEqual(zero_stats["scanned"], 70)
+        self.assertEqual(zero_interval_calls, 2)
+
         # Explicit terminal failure status fails immediately without burning remaining polls.
         fail_sleeps: list[float] = []
         with self.assertRaises(RuntimeError) as fail_ctx:

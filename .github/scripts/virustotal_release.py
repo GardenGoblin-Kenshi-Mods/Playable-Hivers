@@ -398,8 +398,9 @@ def await_analysis(
         )
         if http_status == 404:
             last_status = "not-found"
-            if attempt + 1 < attempts and poll_interval > 0:
-                sleep_fn(poll_interval)
+            if attempt + 1 < attempts:
+                if poll_interval > 0:
+                    sleep_fn(poll_interval)
                 continue
             raise RuntimeError(f"VirusTotal analysis {analysis_id!r} was not found (HTTP 404).")
 
