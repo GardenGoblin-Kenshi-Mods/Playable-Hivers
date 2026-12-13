@@ -685,6 +685,21 @@ class ReleaseArtifactTests(unittest.TestCase):
         self.assertNotIn("virustotal", vt_formatted.lower())
         self.assertIn("Features: Add hiver boots compat", vt_formatted)
 
+        # Orphaned HTML comment markers must also never leak into Nexus/Steam changelogs.
+        orphan_vt_body = (
+            "## [0.2.1]\n\n"
+            "### Features\n\n"
+            "* Add hiver boots compat\n\n"
+            "<!-- virustotal-verification:start -->\n"
+        )
+        orphan_formatted = release_artifact.format_nexus_changelog(
+            changelog=orphan_vt_body,
+            tag="v0.2.1",
+            release_url="https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases/tag/v0.2.1",
+        )
+        self.assertNotIn("<!--", orphan_formatted)
+        self.assertNotIn("virustotal", orphan_formatted.lower())
+
         # Fallback when release notes have no change items.
         fallback = release_artifact.format_nexus_changelog(
             changelog="",

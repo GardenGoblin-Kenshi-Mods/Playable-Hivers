@@ -48,7 +48,7 @@ export KENSHI_PATH=/path/to/Kenshi
 
 - `.github/workflows/release-please.yml` builds with the pinned Nix flake, verifies `PlayableHivers.binlog` is free of secrets/host paths, attests both `out/PlayableHivers/PlayableHivers.dll` and `out/PlayableHivers-<version>.zip` via `actions/attest-build-provenance@v2`, uploads the ZIP, `.sha256` manifests, and `.binlog` to the GitHub Release, injects `**Requires Meitou Client:** \`<gameVersion>\`` under the release title, and links the originating CI run, commit, tag, and `README.md#build-transparency--verification`.
 - Both `.github/workflows/publish-nexus.yml` and `.github/workflows/publish-steam.yml` consume the exact same already-published, immutable GitHub Release ZIP without rebuilding or altering it. Automatic calls from `release-please.yml` check for required environment vars and secrets first and skip cleanly when a store target is not yet configured; live manual dispatches fail closed on missing credentials or mismatched checksums.
-- `.github/workflows/verify-virustotal.yml` runs in parallel with store publishing after `package-release` (and can also be dispatched standalone on any existing tag without rebuilding). It verifies the downloaded ZIP, `.zip.sha256`, and `.contents.sha256`, checks VirusTotal for an existing report by DLL SHA-256 (uploading only on miss or `force_rescan=true`), appends an idempotent `### VirusTotal verification` block to the GitHub Release notes when 0 malicious / 0 suspicious detections are returned across verified engines, and fails non-silently on detections or scan errors without altering the release. Configure the optional repository secret `VIRUSTOTAL_API_KEY` to enable automated scanning (automatic `release-please.yml` runs skip cleanly when unset).
+- `.github/workflows/verify-virustotal.yml` runs in parallel with store publishing after `package-release` (and can also be dispatched standalone on any existing tag without rebuilding). It verifies the downloaded ZIP, `.zip.sha256`, and `.contents.sha256`, checks VirusTotal for an existing completed report by DLL SHA-256 (requesting a rescan via `/files/{sha256}/analyse` when `force_rescan=true` and uploading only on miss), appends an idempotent `### VirusTotal verification` block to the GitHub Release notes when 0 malicious / 0 suspicious detections are returned across verified engines, and fails non-silently on detections or scan errors without altering the release. Configure the optional repository secret `VIRUSTOTAL_API_KEY` to enable automated scanning (automatic `release-please.yml` runs skip cleanly when unset).
 
 ### Nexus Mods publishing (`publish-nexus.yml`)
 
@@ -83,6 +83,22 @@ gh workflow run publish-steam.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers
 # Live Steam upload (or rollback) for a specific verified release tag
 gh workflow run publish-steam.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
   -f release_tag=v0.1.1 -f dry_run=false
+```
+
+### VirusTotal release verification (`verify-virustotal.yml`)
+
+VirusTotal verification runs automatically in parallel with store publishing during `release-please.yml` (skipping cleanly when `VIRUSTOTAL_API_KEY` is unset) and can also be run manually on any existing release tag without rebuilding:
+
+- **Repository secret:** `VIRUSTOTAL_API_KEY` (VirusTotal API v3 key).
+- Automatic runs query `GET /files/{sha256}` first and reuse an existing completed report for the verified DLL hash (failing closed immediately if detections exist); `force_rescan=true` requests a fresh rescan via `POST /files/{sha256}/analyse` and uploads only on 404 miss. On detections or scan errors, the job fails non-silently and leaves the GitHub Release notes unchanged.
+
+```bash
+# Safe dry-run against the latest published GitHub Release (verifies ZIP, checksums, and DLL SHA-256 only)
+gh workflow run verify-virustotal.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers
+
+# Live scan and release-note annotation for a specific tag (uncheck dry_run in GitHub UI, or pass dry_run=false)
+gh workflow run verify-virustotal.yml -R GardenGoblin-Kenshi-Mods/Playable-Hivers \
+  -f release_tag=v0.2.1 -f dry_run=false
 ```
 
 ## Debug trace & dev console inspector
