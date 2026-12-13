@@ -150,7 +150,7 @@ jobs:
             printf -- '- **Originating CI run:** https://github.com/%s/actions/runs/%s\n' "$REPO" "$RUN_ID"
             printf -- '- **Source commit:** https://github.com/%s/commit/%s (`%s`)\n' "$REPO" "$COMMIT_SHA" "$COMMIT_SHA"
             printf -- '- **Release tag:** https://github.com/%s/releases/tag/%s\n' "$REPO" "$TAG"
-            printf -- '- **Verification instructions:** https://github.com/%s/blob/%s/README.md#build-transparency--verification\n' "$REPO" "$TAG"
+            printf -- '- **Verification instructions:** https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/build-verification\n'
             if [[ "$ATTESTED" == "true" ]]; then
             printf -- '- **Attestations & build log:** Both `PlayableHivers-%s.zip` and the extracted `PlayableHivers/PlayableHivers.dll` have GitHub build-provenance attestations; `PlayableHivers.binlog`, `PlayableHivers-%s.zip.sha256`, and `PlayableHivers-%s.contents.sha256` are attached.\n\n' "$VERSION" "$VERSION" "$VERSION"
             else

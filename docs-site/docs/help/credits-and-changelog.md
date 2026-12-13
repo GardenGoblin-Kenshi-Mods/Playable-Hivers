@@ -16,7 +16,7 @@ description: Author credits, license, AI disclosure, third-party Steam Workshop 
 
 ## AI disclosure
 
-Playable Hivers is designed, architected, and reviewed by Garden Goblin, with much of the code, documentation, supporting development tools, and initial non-English language translations containing AI-generated content. **Playable Hivers does not contain any AI-generated art, models, prose, or audio.**
+Playable Hivers is designed, architected, and reviewed by Garden Goblin, with much of the code, documentation, supporting development tools, and initial non-English language translations containing AI-generated content. **Playable Hivers does not contain any AI-generated artwork, 3D models, in-game creative writing, or audio.**
 
 ## Community & Steam Workshop mod creators
 

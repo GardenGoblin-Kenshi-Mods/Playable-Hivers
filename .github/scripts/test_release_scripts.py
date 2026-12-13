@@ -393,6 +393,8 @@ class ReleaseArtifactTests(unittest.TestCase):
         self.assertNotIn("{%", bbcode)
         self.assertNotIn("## ", bbcode)
         self.assertNotIn("](https://", bbcode)
+        self.assertNotIn("](", bbcode)
+        self.assertNotIn("`", bbcode)
         self.assertLessEqual(
             len(bbcode.encode("utf-8")),
             release_artifact.MAX_DESCRIPTION_CHARS,
@@ -407,6 +409,7 @@ class ReleaseArtifactTests(unittest.TestCase):
         self.assertIn("(latest version)", nexus_tpl_text)
         self.assertIn("archive files on Nexus Mods or GitHub Releases.", nexus_tpl_text)
         self.assertNotIn(">=0.24.0", nexus_tpl_text)
+        self.assertNotIn(nexus_answers["game_version"], bbcode)
         self.assertTrue(nexus_answers["mod_name"])
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -445,6 +448,110 @@ class ReleaseArtifactTests(unittest.TestCase):
                     dry_run=False,
                     description="x" * (release_artifact.MAX_DESCRIPTION_CHARS + 1),
                 )
+
+    def test_render_store_template_stdlib_else_and_error_guards(self) -> None:
+        tpl = (
+            "{%- if a %}A{% else %}B{% endif %}|"
+            "{%- if outer %}{% if inner %}IN{% else %}OUT{% endif %}{% else %}FALLBACK{% endif %}"
+        )
+        with mock.patch.dict(sys.modules, {"jinja2": None}):
+            self.assertEqual(
+                release_artifact.render_store_template(tpl, {"a": "yes", "outer": "1", "inner": "1"}),
+                "A|IN",
+            )
+            self.assertEqual(
+                release_artifact.render_store_template(tpl, {"a": "", "outer": "1", "inner": ""}),
+                "B|OUT",
+            )
+            self.assertEqual(
+                release_artifact.render_store_template(tpl, {"a": "", "outer": "", "inner": "1"}),
+                "B|FALLBACK",
+            )
+            with self.assertRaises(ValueError):
+                release_artifact.render_store_template("{% else %}bad{% endif %}", {})
+            with self.assertRaises(ValueError):
+                release_artifact.render_store_template("{% if a %}1{% else %}2{% else %}3{% endif %}", {"a": "1"})
+
+    def test_refreshed_steam_and_nexus_store_descriptions_contract(self) -> None:
+        mod_root = SCRIPTS_DIR.parent.parent
+        answers = release_artifact.parse_simple_yaml(
+            (mod_root / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        wiki_url = answers["wiki_url"].strip()
+        expected_wiki_bbcode = f"[url={wiki_url}]Playable Hivers Wiki[/url]"
+        expected_verify_url = f"{wiki_url.rstrip('/')}/build-verification"
+
+        with mock.patch.dict(sys.modules, {"jinja2": None}):
+            steam_bb = release_artifact.load_steam_description(
+                steam_template=mod_root / "docs" / "store" / "steam.md.jinja",
+                copier_answers=mod_root / ".copier-answers.yml",
+            )
+            nexus_bb = release_artifact.load_nexus_description(
+                nexus_template=mod_root / "docs" / "store" / "nexus.md.jinja",
+                copier_answers=mod_root / ".copier-answers.yml",
+            )
+
+        for label, bb in (("steam", steam_bb), ("nexus", nexus_bb)):
+            with self.subTest(store=label):
+                self.assertIn("preying on the denizens of Kenshi as Fogmen.", bb)
+                self.assertIn("programmatically patches behaviors and items", bb)
+                self.assertIn("\n\nIts built-in compatibility layer", bb)
+                self.assertIn(expected_wiki_bbcode, bb)
+                self.assertLess(
+                    bb.index(expected_wiki_bbcode),
+                    bb.index("Requirements"),
+                    f"{label}: Mod Wiki link must appear prominently above Requirements",
+                )
+                self.assertIn("Old Files", bb)
+                self.assertIn(f"{release_artifact.REPO_URL}/releases", bb)
+                self.assertIn(expected_verify_url, bb)
+                self.assertIn("in-game creative writing", bb)
+                self.assertNotIn("art, models, prose, or audio", bb)
+                self.assertIn("editor/", bb)
+                self.assertIn("locale/", bb)
+                self.assertIn("QueenBirth.mod", bb)
+                self.assertIn("QueenBirthing.mod", bb)
+                self.assertIn("DarkHiveBirthing.mod", bb)
+                self.assertNotIn("Optional Compatibility Layers", bb)
+                self.assertNotIn(answers["game_version"], bb)
+                self.assertNotIn("`", bb)
+                self.assertNotIn("](", bb)
+
+                # Main features must render as a single unbroken [list]...[/list] block (no wrapped-line split).
+                feat_marker = "[h2]Main features[/h2]" if label == "steam" else "[size=5][b]Main features[/b][/size]"
+                next_marker = (
+                    "[h2]Issues/Incompatibility[/h2]"
+                    if label == "steam"
+                    else "[size=5][b]Issues/Incompatibility[/b][/size]"
+                )
+                feat_block = bb[bb.index(feat_marker) : bb.index(next_marker)]
+                self.assertEqual(feat_block.count("[list]"), 1, f"{label}: Main features list split across blocks")
+                self.assertEqual(feat_block.count("[/list]"), 1, f"{label}: Main features list split across blocks")
+                self.assertEqual(feat_block.count("[*] "), 8, f"{label}: Expected 8 Main features bullets")
+
+        self.assertLessEqual(
+            len(steam_bb.encode("utf-8")),
+            release_artifact.MAX_DESCRIPTION_CHARS,
+            "Steam BBCode must stay within Steam's 8,000 UTF-8 byte cap",
+        )
+
+        # Verify optional URL fields can be omitted without producing broken links or Jinja errors.
+        minimal_answers = {
+            **answers,
+            "wiki_url": "",
+            "repo_url": "",
+            "nexus_url": "",
+            "steam_url": "",
+        }
+        with mock.patch.dict(sys.modules, {"jinja2": None}):
+            for name in ("steam.md.jinja", "nexus.md.jinja"):
+                rendered_md = release_artifact.render_store_template(
+                    (mod_root / "docs" / "store" / name).read_text(encoding="utf-8"),
+                    minimal_answers,
+                )
+                self.assertNotIn("](/)", rendered_md)
+                self.assertNotIn("](/releases)", rendered_md)
+                self.assertNotIn("]()", rendered_md)
 
     def test_format_changenote_avoids_parenthesized_urls_and_handles_tag_fallback(self) -> None:
         base_repo = REPO_URL

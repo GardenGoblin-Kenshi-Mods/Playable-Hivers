@@ -625,7 +625,8 @@ def render_store_template(template_text: str, answers: dict[str, str]) -> str:
         tokens = token_re.split(text)
 
         out: list[str] = []
-        cond_stack: list[bool] = [True]
+        # Each frame is (parent_active, branch_active, seen_else); index 0 is root.
+        cond_stack: list[tuple[bool, bool, bool]] = [(True, True, False)]
         trim_next = False
 
         for tok in tokens:
@@ -639,8 +640,16 @@ def render_store_template(template_text: str, answers: dict[str, str]) -> str:
                     out[-1] = out[-1].rstrip(" \t\r\n")
                 if inner.startswith("if "):
                     cond_expr = inner[3:].strip()
-                    parent_active = cond_stack[-1]
-                    cond_stack.append(bool(_eval_store_expr(cond_expr, answers)) if parent_active else False)
+                    parent_active = cond_stack[-1][1]
+                    branch_active = bool(_eval_store_expr(cond_expr, answers)) if parent_active else False
+                    cond_stack.append((parent_active, branch_active, False))
+                elif inner == "else":
+                    if len(cond_stack) <= 1:
+                        raise ValueError("Unmatched {% else %} in store template.")
+                    parent_active, prev_active, seen_else = cond_stack[-1]
+                    if seen_else:
+                        raise ValueError("Duplicate {% else %} in store template.")
+                    cond_stack[-1] = (parent_active, parent_active and not prev_active, True)
                 elif inner == "endif":
                     if len(cond_stack) <= 1:
                         raise ValueError("Unmatched {% endif %} in store template.")
@@ -654,13 +663,13 @@ def render_store_template(template_text: str, answers: dict[str, str]) -> str:
                 inner = tok[3 if trim_prev else 2 : -3 if trim_cur_next else -2].strip()
                 if trim_prev and out:
                     out[-1] = out[-1].rstrip(" \t\r\n")
-                if cond_stack[-1]:
+                if cond_stack[-1][1]:
                     out.append(str(_eval_store_expr(inner, answers)))
                 trim_next = trim_cur_next
             else:
                 chunk = tok.lstrip(" \t\r\n") if trim_next else tok
                 trim_next = False
-                if cond_stack[-1]:
+                if cond_stack[-1][1]:
                     out.append(chunk)
 
         if len(cond_stack) != 1:
