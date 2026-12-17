@@ -43,7 +43,7 @@ ph-fcs [list | all | selected | <filter...> | <recordId>] [--diff] [--export [pa
 
 ### Mod does not load or fails version check
 
-- Verify you are running **Meitou Client `>=0.27.0`** (API v4).
+- Verify you are running **Meitou Client `>=0.29.0`** (API v9).
 - Confirm the extracted folder structure is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod` with `PlayableHivers.dll`, `meitou.json`, `editor/`, and `locale/` sitting directly beside `PlayableHivers.mod`.
 - Confirm `PlayableHivers.mod` is enabled in your launcher or `mods.cfg`.
 

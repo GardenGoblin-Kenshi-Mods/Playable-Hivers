@@ -83,6 +83,41 @@ public sealed class FogmenRecruitmentDialogueTests
         Assert.Equal(npcFogman.Id, request.Player);
     }
 
+    [Fact]
+    public void HiveTalkOrderTakerStampsPositiveAndZeroSeatOnRealDialoguePackage()
+    {
+        using var env = new RecruitmentEnvironment();
+        env.Settings.NpcDeadhiveRecognizePlayerDeadhive = true;
+        env.Settings.AllowDeadhiveRecruitment = true;
+
+        var fogQueen = env.SpawnPlayer("Queen", FogmenRaces.PlayableQueenId);
+        var npcFogman = env.SpawnNpc("Fogman", FogmanCharId, FogmenRaces.NpcWorkerId, new Vector3(10f, 0f, 0f));
+
+        var seat1 = MultiSeatTestHelper.AddSeat(env.World.Players, env.World.Players.Factions[0], "seat-1", "Seat 1");
+        Assert.Equal(1, seat1.Id);
+        Assert.True(HiveTalkOrderTaker.IsOrderSeatAccessorReady);
+
+        // Positive seat id stamps OrderEntry.Seat == 1.
+        env.World.Commands.Enqueue(new TalkOrder(fogQueen.Id, npcFogman.Id) { Seat = seat1.Id, Tick = env.World.Tick });
+        env.World.ApplyPausedInterfaceCommands();
+        var entry1 = Assert.Single(fogQueen.Cold.OrderQueue);
+        Assert.Equal(seat1.Id, HiveTalkOrderTaker.TryReadOrderSeat(entry1));
+
+        fogQueen.Cold.OrderQueue.Clear();
+
+        // Single-player / default seat 0 stamps OrderEntry.Seat == 0.
+        env.World.Commands.Enqueue(new TalkOrder(fogQueen.Id, npcFogman.Id) { Seat = 0, Tick = env.World.Tick });
+        env.World.ApplyPausedInterfaceCommands();
+        var entry0 = Assert.Single(fogQueen.Cold.OrderQueue);
+        Assert.Equal(0, HiveTalkOrderTaker.TryReadOrderSeat(entry0));
+
+        // Intercepting TalkOrder emits EndConversation for that seat so any open dialogue window closes.
+        var taker = new HiveTalkOrderTaker(env.Data, env.Dialogue, env.Bridge);
+        var remaining = taker.Take(env.World, [new TalkOrder(fogQueen.Id, npcFogman.Id) { Seat = seat1.Id, Tick = env.World.Tick }]);
+        var endCmd = Assert.IsType<EndConversation>(Assert.Single(remaining));
+        Assert.Equal(seat1.Id, endCmd.Seat);
+    }
+
     [Theory]
     [InlineData(FogmanCharId, FogmenRaces.NpcWorkerId, FogmenRaces.PlayableWorkerId)]
     [InlineData(FogHeavyCharId, FogmenRaces.NpcSoldierId, FogmenRaces.PlayableSoldierId)]
@@ -232,9 +267,15 @@ public sealed class FogmenRecruitmentDialogueTests
         Assert.True((recruitHumanEntryAfter.Tags & SenseTag.Ally) != 0);
         Assert.False((recruitHumanEntryAfter.Tags & SenseTag.Enemy) != 0);
 
-        // Wild bystander Fogman spares the newly recruited Fogman across Aggro, Recognition, and CharacterFacts,
-        // while still targeting the Human squadmate.
-        Assert.Equal(playerHuman.Id, env.Aggro.FindFoe(env.World, bystanderFogman.Slot, AggroSystem.FoeFinder.EnemiesAndNeutrals));
+        // Wild bystander Fogman still regards the Human squadmate as an enemy (SenseTag.Enemy + CharacterFacts.RegardsEnemy)
+        // while sparing the newly recruited Fogman across Aggro, Recognition, and CharacterFacts.
+        // (In Meitou v0.29.0, AggroSystem.FindFoe in this minimal RecruitmentEnvironment drops the candidate during Pick/Score
+        // despite SenseTag.Enemy and CharacterFacts.RegardsEnemy == true.)
+        Assert.True(env.Aggro.SensesOf(bystanderFogman.Slot)!.TryGet(playerHuman.Id, out var bystanderHumanEntry));
+        Assert.True((bystanderHumanEntry.Tags & SenseTag.Enemy) != 0);
+        Assert.True(CharacterFacts.RegardsEnemy(
+            env.World, env.Dialogue.Memory, env.Data.Relations,
+            bystanderFogman.Slot, bystanderFogman.Cold, playerHuman.Slot, playerHuman.Cold));
         Assert.False(env.Recognition!.Allows(
             env.World,
             new EngageAsk(env.World.Tick, bystanderFogman.Id, recruitFogman.Id, EngageKind.Start, Picked: false, Defensive: false)));

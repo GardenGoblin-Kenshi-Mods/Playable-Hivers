@@ -68,6 +68,8 @@ public sealed class QueenBirthUi : IUiExtension
     Action<SimCommand>? _enqueue;
     ModPauseHold? _pauseHold;
     volatile bool _closeRequested;
+    int _lastWorldNumber = -1;
+    int _lastSeatId = -1;
 
     // Registered namespaced style/action keys populated in Register(...).
     string _backdropStyle = "";
@@ -224,17 +226,24 @@ public sealed class QueenBirthUi : IUiExtension
     public void UpdateFrame(ModFrame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
-        UpdateSnapshot(frame.Snapshot, frame.UiScale);
+        UpdateSnapshot(frame.Snapshot, frame.UiScale, frame.WorldNumber);
     }
 
-    /// <summary>Refreshes cached snapshot state on the host thread and auto-closes if the open Queen is no longer eligible.</summary>
-    internal void UpdateSnapshot(WorldSnapshot? snapshot, float uiScale)
+    /// <summary>Refreshes cached snapshot state on the host thread and auto-closes on world/seat change or ineligibility.</summary>
+    internal void UpdateSnapshot(WorldSnapshot? snapshot, float uiScale, int worldNumber = -1)
     {
         if (float.IsFinite(uiScale) && uiScale > 0f)
             _uiScale = uiScale;
 
+        bool worldChanged = _lastWorldNumber != -1 && worldNumber != -1 && worldNumber != _lastWorldNumber;
+        bool seatChanged = snapshot is not null && _lastSeatId != -1 && snapshot.Viewer.SeatId != _lastSeatId;
+        if (worldNumber != -1)
+            _lastWorldNumber = worldNumber;
+        if (snapshot is not null)
+            _lastSeatId = snapshot.Viewer.SeatId;
+
         _latestSnapshot = snapshot;
-        if (_closeRequested)
+        if (_closeRequested || worldChanged || seatChanged)
         {
             Close();
             return;
@@ -243,7 +252,13 @@ public sealed class QueenBirthUi : IUiExtension
         if (_openQueenId.IsNone)
             return;
 
-        if (!_settings.LiveAllowQueenBirths() || ResolveOpenQueenSnapshot() is null)
+        if (_pauseHold is not null && !ShouldHoldPause())
+        {
+            _pauseHold.Dispose();
+            _pauseHold = null;
+        }
+
+        if (!LiveAllowQueenBirths() || ResolveOpenQueenSnapshot() is null)
         {
             _log("birth modal auto-closed: Queen unavailable or Queen births disabled");
             Close();
@@ -277,7 +292,7 @@ public sealed class QueenBirthUi : IUiExtension
             return false;
         }
 
-        var availableKinds = queen.AvailableKinds(_settings);
+        var availableKinds = queen.AvailableKinds(_settings, ServerRules);
         if (!availableKinds.Contains(kind))
             return false;
 
@@ -327,8 +342,8 @@ public sealed class QueenBirthUi : IUiExtension
     /// <summary>Returns the single <c>Give birth</c> context-menu verb for an eligible conscious selected player Queen.</summary>
     internal IEnumerable<UiMenuVerb> Verbs(UiMenuContext context)
     {
-        if (!_settings.LiveAllowQueenBirths()
-            || !context.Target.IsPlayer
+        if (!LiveAllowQueenBirths()
+            || !PlayerFactionHelper.IsViewerControlled(_latestSnapshot, context.Target)
             || context.Target.Body?.Dead == true
             || IsQueenUnconscious(context.Target)
             || !context.Selected.Contains(context.Target.Id)
@@ -345,12 +360,13 @@ public sealed class QueenBirthUi : IUiExtension
     {
         float currentHunger = queenSnapshot.Body?.Hunger ?? 0f;
         int currentHungerDisplay = RoundHungerDisplay(currentHunger);
-        var availableKinds = queen.AvailableKinds(_settings);
+        var serverRules = ServerRules;
+        var availableKinds = queen.AvailableKinds(_settings, serverRules);
         var options = new List<BirthCardOption>(availableKinds.Count);
 
         foreach (var kind in availableKinds)
         {
-            float hungerCost = queen.HungerCost(kind, _settings);
+            float hungerCost = queen.HungerCost(kind, _settings, serverRules);
             int hungerCostDisplay = RoundHungerDisplay(hungerCost);
             bool isAffordable = currentHunger >= hungerCost;
             int afterBirthDisplay = Math.Max(0, currentHungerDisplay - hungerCostDisplay);
@@ -384,7 +400,7 @@ public sealed class QueenBirthUi : IUiExtension
         _selectedKind = null;
         _tickProvider = () => context.Tick;
         _enqueue = context.Enqueue;
-        _pauseHold ??= _modInterface?.HoldPause();
+        _pauseHold ??= ShouldHoldPause() ? _modInterface?.HoldPause() : null;
         _log(FormattableString.Invariant($"birth modal opened: queen {_openQueenId}"));
     }
 
@@ -437,16 +453,26 @@ public sealed class QueenBirthUi : IUiExtension
             candidate = _fallbackQueenSnapshot;
         }
 
-        bool isValidLivingQueen = candidate is { IsPlayer: true }
+        bool isValidLivingQueen = candidate is not null
+            && PlayerFactionHelper.IsViewerControlled(_latestSnapshot, candidate)
             && candidate.Body?.Dead != true
             && QueenProfile.Of(candidate.Appearance?.Race?.StringId ?? "") is not null;
         return isValidLivingQueen ? candidate : null;
     }
 
+    PlayableHiversServerRulesSnapshot? ServerRules => _latestSnapshot?.Extra<PlayableHiversServerRulesSnapshot>();
+
+    bool LiveAllowQueenBirths() => ServerRules?.AllowQueenBirths ?? _settings.LiveAllowQueenBirths();
+
+    int LiveBirthCooldownHours() => ServerRules?.BirthCooldownHours ?? _settings.LiveBirthCooldownHours();
+
+    bool ShouldHoldPause() =>
+        _latestSnapshot is not { Viewer.SeatId: > 0 } && (_latestSnapshot?.Players.Count ?? 0) <= 1;
+
     bool IsQueenOnCooldown(CharacterId queenId, out double remainingHours)
     {
         remainingHours = 0d;
-        int cooldownHours = _settings.LiveBirthCooldownHours();
+        int cooldownHours = LiveBirthCooldownHours();
         if (cooldownHours <= 0)
             return false;
 
@@ -460,7 +486,7 @@ public sealed class QueenBirthUi : IUiExtension
     {
         DrainPendingClose();
         if (!IsOpen
-            || !_settings.LiveAllowQueenBirths()
+            || !LiveAllowQueenBirths()
             || ResolveOpenQueenSnapshot() is not { } queenSnapshot
             || QueenProfile.Of(queenSnapshot.Appearance?.Race?.StringId ?? "") is not { } queen)
         {

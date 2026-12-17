@@ -27,7 +27,7 @@ namespace PlayableHivers;
 
 /// <summary>
 /// Simulation system owning per-Hive predatory feeding on corpses, incapacitated victims,
-/// and restrained captives. Reuses <see cref="MedicalState.BeingEaten"/>, API v4
+/// and restrained captives. Reuses <see cref="MedicalState.BeingEaten"/>, API v9
 /// <see cref="CharacterCold.ModClip"/>, and <see cref="CharacterCold.ModTaskBar"/> with proportional
 /// hunger restoration and save-safe depletion limits.
 /// </summary>
@@ -274,15 +274,20 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         var characters = world.Characters;
         bool hasFeederSlot = characters.TryResolveNext(command.Feeder, out int feederSlot);
         CharacterCold? feederCold = hasFeederSlot ? characters.Cold(feederSlot) : null;
-        if (!hasFeederSlot || feederCold is null || !TryGetEligibleFeeder(feederCold, out var feederHive, out var feederMedical))
+        if (!hasFeederSlot
+            || feederCold is null
+            || !PlayerFactionHelper.IsCommandFromOwner(world, command, feederCold)
+            || !TryGetEligibleFeeder(feederCold, out var feederHive, out var feederMedical))
+        {
             return;
+        }
 
         if (command.Feeder == command.Target)
             return;
 
         if (FogmenFeedTypes.IsAlreadyFullToStart(feederMedical.Hunger, feederMedical.Fed))
         {
-            world.Post(_translator.Tr("Already full."));
+            world.Post(command, _translator.Tr("Already full."));
             return;
         }
 
@@ -294,7 +299,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         float consumableHp = FogmenFeedTypes.ComputeConsumableHp(targetMedical);
         if (consumableHp <= FogmenFeedTypes.ExhaustedEpsilon)
         {
-            world.Post(_translator.Tr("Nothing edible remains on this body."));
+            world.Post(command, _translator.Tr("Nothing edible remains on this body."));
             return;
         }
 
@@ -616,8 +621,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (!_settings.LiveFeedOnIncapacitated(feederHive))
             return false;
 
-        bool isPlayerMember = targetCold.IsPlayer || (world.Player.Faction >= 0 && targetCold.Faction == world.Player.Faction);
-        if (isPlayerMember)
+        if (PlayerFactionHelper.IsHumanPlayerCharacter(world, targetCold))
             return false;
 
         bool isRestrained = targetCold.IsImprisoned && targetCold.InWhat is not null;
@@ -1027,6 +1031,25 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         assignment.ActiveBar = null;
     }
 
+    static readonly Type? s_itemsGoneType =
+        typeof(World).Assembly.GetType("Meitou.Simulation.Trading.ItemsGone");
+
+    static readonly Action<World, CharacterId>? s_itemsGoneNote = ResolveItemsGoneNote();
+
+    internal static bool HasItemsGoneType => s_itemsGoneType is not null;
+    internal static bool IsItemsGoneNoteReady => s_itemsGoneNote is not null;
+
+    static Action<World, CharacterId>? ResolveItemsGoneNote()
+    {
+        var method = s_itemsGoneType?.GetMethod(
+            "Note",
+            BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+            binder: null,
+            types: [typeof(World), typeof(CharacterId)],
+            modifiers: null);
+        return method is null ? null : (Action<World, CharacterId>)Delegate.CreateDelegate(typeof(Action<World, CharacterId>), method);
+    }
+
     static void RemoveExhaustedCorpse(World world, CharacterId targetId)
     {
         if (world.Characters.TryResolveNext(targetId, out int slot)
@@ -1038,14 +1061,36 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
                 world.Fixtures.ReleaseHeld(world, targetId);
         }
 
+        s_itemsGoneNote?.Invoke(world, targetId);
         world.Uniques.Left(targetId);
         world.Characters.Remove(targetId);
     }
 
-    static bool IsUnseenIndoors(World world, int slot) =>
-        world.ShownInteriors is { } shownInteriors
-        && world.Sight.BuildingOf(slot) is { } buildingKey
-        && !shownInteriors.Contains(buildingKey);
+    static bool IsUnseenIndoors(World world, int slot)
+    {
+        if (world.Sight.BuildingOf(slot) is not { } buildingKey)
+            return false;
+
+        bool hasAnyView = false;
+        if (world.ShownInteriors is { } hostInteriors)
+        {
+            hasAnyView = true;
+            if (hostInteriors.Contains(buildingKey))
+                return false;
+        }
+
+        foreach (var seat in world.Players.Seats)
+        {
+            if (seat.Id <= 0 || seat.Away || seat.ShownInteriors is not { } seatInteriors)
+                continue;
+
+            hasAnyView = true;
+            if (seatInteriors.Contains(buildingKey))
+                return false;
+        }
+
+        return hasAnyView;
+    }
 
     static float SanitizeNonNegative(float value) => float.IsFinite(value) && value >= 0f ? value : 0f;
 }

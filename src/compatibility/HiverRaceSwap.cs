@@ -27,8 +27,22 @@ public static class HiverRaceSwap
         World world,
         PopulationData data,
         int slot,
+        Action<string>? log = null) =>
+        TrySwapPlayerCharacter(world, data, slot, out _, log);
+
+    /// <summary>
+    /// Swaps a player character at <paramref name="slot"/> onto its Playable Hivers equivalent and outputs
+    /// the target race's <c>RaceData.WalkSpeed</c> so callers running during
+    /// <see cref="TablePhase.Outside"/> can re-apply <c>Next[slot].WalkSpeed</c> after Tick 0 <c>BeginTick()</c>.
+    /// </summary>
+    internal static bool TrySwapPlayerCharacter(
+        World world,
+        PopulationData data,
+        int slot,
+        out float swappedWalkSpeed,
         Action<string>? log = null)
     {
+        swappedWalkSpeed = 0f;
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(data);
 
@@ -40,9 +54,7 @@ public static class HiverRaceSwap
         if (cold is null)
             return false;
 
-        bool isPlayerFaction = cold.IsPlayer
-            || (world.Player.Faction >= 0 && cold.Faction == world.Player.Faction);
-        if (!isPlayerFaction)
+        if (!PlayerFactionHelper.IsHumanPlayerCharacter(world, cold))
             return false;
 
         string currentRaceId = cold.Race?.StringId ?? cold.Appearance?.Race?.StringId ?? "";
@@ -63,6 +75,7 @@ public static class HiverRaceSwap
         cold.Race = targetRaceData;
         cold.FootprintRadius = targetRaceData.PathfindFootprintRadius;
         characters.Next[slot].WalkSpeed = targetRaceData.WalkSpeed;
+        swappedWalkSpeed = targetRaceData.WalkSpeed;
 
         bool isHungerEnabledUpgrade = targetRaceData.HungerRate > 0f && (!targetRaceData.IsRobot || previousRace?.HungerRate <= 0f || previousRace?.IsRobot == true);
         if (isHungerEnabledUpgrade && cold.Medical is { } medical && medical.Hunger <= 0f)
@@ -93,7 +106,7 @@ public static class HiverRaceSwap
 
         var sanitized = data.Appearances?.Sanitize(proposed, targetRaceRecord) ?? proposed;
         var worn = cold.Inventory is { } inventory ? SavedKit.FromInventory(inventory) : [];
-        var kit = SavedKit.LoadoutOf(sanitized, worn, data.Db, look.Loadout?.Seed ?? 0);
+        var kit = SavedKit.LoadoutOf(sanitized, worn, data.Db, look.Loadout?.Seed ?? 0, look.Loadout?.Faction, cold.HiddenSlots);
         if (kit is null)
             return false;
 

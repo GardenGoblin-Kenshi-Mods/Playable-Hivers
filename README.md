@@ -21,7 +21,7 @@ Play as Western Hive, Southern Hive, and Deadhive — including playable Queens 
 
 ## Requirements
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.27.0`, API v4; for older Meitou Client compatibility versions, see GitHub Releases)
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.29.0`, API v9; for older Meitou Client compatibility versions, see GitHub Releases)
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent; falls back to Western Queen visuals if absent).
 
 ### Optional Compatibility Layers
@@ -115,7 +115,7 @@ The verification script compares locally built artifacts against the published r
 
 ## AI disclosure
 
-This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation, supporting development tools, and initial language translations (provided to prioritize accessibility while welcoming community translations) also contain AI-generated content. <u>**This mod does not contain any AI generated art, models, prose, or audio.**</u>
+This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation, supporting development tools, and initial language translations (provided to prioritize accessibility while welcoming community translations) also contain AI-generated content. <u>**This mod does not contain any AI generated artwork, 3D models, in-game creative writing, or audio.**</u>
 
 I respect the strong feelings surrounding AI and deeply share the concerns about its impact on artists, workers, communities, and the environment. These are important issues that require meaningful action; I encourage those who feel strongly about these issues to push for protections and accountability through their communities, local, and national governments.
 

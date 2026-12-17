@@ -13,6 +13,7 @@ sealed class FogmenSnapshotCache
     readonly Dictionary<CharacterId, HiveId> _availableHivers = [];
     readonly Dictionary<CharacterId, HiveId> _fullHivers = [];
     int _playerFaction = -1;
+    PlayableHiversServerRulesSnapshot? _serverRules;
 
     /// <summary>Cached player faction index from the most recent snapshot (<c>-1</c> if unknown).</summary>
     public int PlayerFaction => _playerFaction;
@@ -23,16 +24,21 @@ sealed class FogmenSnapshotCache
         _availableHivers.Clear();
         _fullHivers.Clear();
         _playerFaction = -1;
+        _serverRules = null;
         if (snapshot is null)
             return;
 
+        _serverRules = snapshot.Extra<PlayableHiversServerRulesSnapshot>();
+        if (snapshot.Viewer.Faction >= 0)
+            _playerFaction = snapshot.Viewer.Faction;
+
         foreach (var character in snapshot.Characters)
         {
-            if (!character.IsPlayer)
-                continue;
-
-            if (_playerFaction < 0 && character.Faction >= 0)
+            if (_playerFaction < 0 && character.IsPlayer && character.Faction >= 0)
                 _playerFaction = character.Faction;
+
+            if (!PlayerFactionHelper.IsViewerControlled(snapshot, character))
+                continue;
 
             bool isRobot = character.Hud?.Robot == true || character.Appearance?.Race?.GetBool("is robot") == true;
             float hungerRate = character.Hud is { } hud
@@ -74,7 +80,7 @@ sealed class FogmenSnapshotCache
         CharacterId targetId,
         SettingsBridge settings,
         bool isDeadTarget) =>
-        CollectFrom(_availableHivers, selected, targetId, settings, isDeadTarget);
+        CollectFrom(_availableHivers, selected, targetId, settings, _serverRules, isDeadTarget);
 
     /// <summary>
     /// Collects every otherwise-available selected playable Hiver whose Hive permits feeding on this target
@@ -86,13 +92,14 @@ sealed class FogmenSnapshotCache
         CharacterId targetId,
         SettingsBridge settings,
         bool isDeadTarget) =>
-        CollectFrom(_fullHivers, selected, targetId, settings, isDeadTarget);
+        CollectFrom(_fullHivers, selected, targetId, settings, _serverRules, isDeadTarget);
 
     static List<CharacterId> CollectFrom(
         Dictionary<CharacterId, HiveId> source,
         IReadOnlyList<CharacterId> selected,
         CharacterId targetId,
         SettingsBridge settings,
+        PlayableHiversServerRulesSnapshot? serverRules,
         bool isDeadTarget)
     {
         List<CharacterId>? feeders = null;
@@ -104,8 +111,8 @@ sealed class FogmenSnapshotCache
                 continue;
 
             bool canFeed = isDeadTarget
-                ? settings.LiveConsumeCorpses(hive)
-                : settings.LiveFeedOnIncapacitated(hive);
+                ? (serverRules?.ConsumeCorpses(hive) ?? settings.LiveConsumeCorpses(hive))
+                : (serverRules?.FeedOnIncapacitated(hive) ?? settings.LiveFeedOnIncapacitated(hive));
             if (!canFeed)
                 continue;
 

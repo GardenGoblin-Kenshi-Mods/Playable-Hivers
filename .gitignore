@@ -3,6 +3,8 @@
 workshop-staging/
 **/artifacts/
 .ci/
+result
+result-*
 **/bin/
 **/obj/
 **/__pycache__/

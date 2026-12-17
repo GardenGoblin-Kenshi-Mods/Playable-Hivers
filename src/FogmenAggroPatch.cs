@@ -6,7 +6,9 @@ using Meitou.Data.Gameplay;
 using Meitou.Simulation;
 using Meitou.Simulation.Aggro;
 using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Combat;
 using Meitou.Simulation.Dialogue;
+using Meitou.Simulation.Factions;
 using Meitou.Simulation.Perception;
 using Meitou.Simulation.Population;
 using PlayableHivers.Compatibility;
@@ -23,12 +25,47 @@ static class FogmenAggroRuntime
     internal sealed class CensusFlags
     {
         public uint PresentPlayerHiveMask;
-        public int PlayerFaction = -1;
+        public bool[] PlayerFactions = [];
     }
 
     static SettingsBridge? _bridge;
     static PopulationData? _populationData;
     static readonly ConditionalWeakTable<object, CensusFlags> s_censusFlags = new();
+    static readonly ConditionalWeakTable<FactionRelations, System.Collections.Concurrent.ConcurrentDictionary<int, int>> s_hiredBodyguardEmployers = new();
+
+    internal static void RecordBodyguardEmployer(FactionRelations? relations, CharacterTable table, CharacterCold cold)
+    {
+        if (relations is null || cold.SquadId < 0)
+            return;
+
+        if (cold.Ai?.Squad.Ai is not { Contract.Signal: 12 } board || board.MissionEmployer.IsNone)
+            return;
+
+        int employerSlot = board.MissionEmployer.Slot;
+        if ((uint)employerSlot >= (uint)table.Next.Length)
+            return;
+
+        var employerCold = table.Cold(employerSlot);
+        if (employerCold is null || employerCold.Faction < 0)
+            return;
+
+        var map = s_hiredBodyguardEmployers.GetOrCreateValue(relations);
+        map[cold.SquadId] = employerCold.Faction;
+    }
+
+    internal static bool IsHiredBodyguardForAlly(FactionRelations? relations, CharacterCold chooser, CharacterCold candidate)
+    {
+        if (relations is null || chooser.SquadId < 0)
+            return false;
+
+        if (!s_hiredBodyguardEmployers.TryGetValue(relations, out var map)
+            || !map.TryGetValue(chooser.SquadId, out int employerFaction))
+        {
+            return false;
+        }
+
+        return employerFaction == candidate.Faction || relations.IsAlly(employerFaction, candidate.Faction);
+    }
 
     /// <summary>
     /// Returns whether <c>SightSystem.SeeOther</c> should be skipped for an unprovoked hostile-faction same-Hive NPC
@@ -275,16 +312,26 @@ static class FogmenCensusBeginPatch
     internal static MethodInfo? TargetMethod()
     {
         var type = AccessTools.TypeByName("Meitou.Simulation.Aggro.LookCensus");
-        return type is null ? null : AccessTools.DeclaredMethod(type, "Begin", [typeof(int)]);
+        return type is null ? null : AccessTools.DeclaredMethod(type, "Begin", [typeof(int), typeof(bool)]);
     }
 
     internal static bool Prepare() => TargetMethod() is not null;
 
-    internal static void Postfix(object __instance)
+    internal static void Postfix(object __instance, int factions)
     {
         var flags = FogmenAggroRuntime.FlagsFor(__instance);
         Volatile.Write(ref flags.PresentPlayerHiveMask, 0u);
-        Volatile.Write(ref flags.PlayerFaction, -1);
+        if (factions <= 0)
+        {
+            Volatile.Write(ref flags.PlayerFactions, []);
+            return;
+        }
+
+        var existing = Volatile.Read(ref flags.PlayerFactions);
+        if (existing.Length != factions)
+            Volatile.Write(ref flags.PlayerFactions, new bool[factions]);
+        else
+            Array.Clear(existing);
     }
 }
 
@@ -309,8 +356,13 @@ static class FogmenCensusAddPatch
             return;
 
         var flags = FogmenAggroRuntime.FlagsFor(__instance);
-        if (relations.PlayerFaction >= 0)
-            Volatile.Write(ref flags.PlayerFaction, relations.PlayerFaction);
+        var playerFactions = Volatile.Read(ref flags.PlayerFactions);
+        if (cold.IsPlayer && (uint)cold.Faction < (uint)playerFactions.Length)
+            playerFactions[cold.Faction] = true;
+        if ((uint)relations.PlayerFaction < (uint)playerFactions.Length)
+            playerFactions[relations.PlayerFaction] = true;
+
+        FogmenAggroRuntime.RecordBodyguardEmployer(relations, table, cold);
 
         bool isPlayerSide = cold.IsPlayer || (relations.PlayerFaction >= 0 && cold.Faction == relations.PlayerFaction);
         if (isPlayerSide && HiveLineageRegistry.TryGetPlayableHive(cold.Race?.StringId, out var hive))
@@ -355,7 +407,8 @@ static class FogmenCensusHasEnemyPatch
         if ((presentMask & attackedMask) == 0u)
             return;
 
-        if (faction == Volatile.Read(ref flags.PlayerFaction))
+        var playerFactions = Volatile.Read(ref flags.PlayerFactions);
+        if ((uint)faction < (uint)playerFactions.Length && playerFactions[faction])
             return;
 
         __result = true;
@@ -390,7 +443,7 @@ static class FogmenTakenAsEnemyPatch
 
 /// <summary>
 /// Applies per-character same-Hive recognition and Hiver attack-on-sight to
-/// <see cref="CharacterFacts.RegardsEnemy(World, SquadMemory?, FactionRelations?, int, CharacterCold, int, CharacterCold)"/>.
+/// <see cref="CharacterFacts.RegardsEnemy(World, SquadMemory?, FactionRelations?, int, CharacterCold, int, CharacterCold, bool)"/>.
 /// </summary>
 [HarmonyPatch]
 static class FogmenCharacterFactsRegardsEnemyPatch
@@ -407,6 +460,7 @@ static class FogmenCharacterFactsRegardsEnemyPatch
                 typeof(CharacterCold),
                 typeof(int),
                 typeof(CharacterCold),
+                typeof(bool),
             ]);
 
     internal static bool Prepare() => TargetMethod() is not null;
@@ -456,4 +510,62 @@ static class FogmenSightSeeOtherPatch
         int t,
         CharacterCold tc) =>
         !FogmenAggroRuntime.ShouldSkipSightSeeOther(world, talk, lc, t, tc);
+}
+
+/// <summary>
+/// Restores Playable Hivers' <c>Attacked on sight</c> aggro against allied factions by overriding
+/// <see cref="TargetScore.SparesAlly"/> (added in Meitou v0.29.0) when <c>candidate</c>
+/// belongs to a player Hive with <c>Attacked on sight</c> enabled and <c>chooser</c>
+/// is not an exempt same-Hive NPC or animal.
+/// </summary>
+[HarmonyPatch]
+static class FogmenTargetScoreSparesAllyPatch
+{
+    internal static MethodInfo? TargetMethod() =>
+        AccessTools.DeclaredMethod(
+            typeof(TargetScore),
+            nameof(TargetScore.SparesAlly),
+            [typeof(FactionRelations), typeof(CharacterCold), typeof(CharacterCold)]);
+
+    internal static bool Prepare() => TargetMethod() is not null;
+
+    internal static void Postfix(
+        FactionRelations? relations,
+        CharacterCold chooser,
+        CharacterCold candidate,
+        ref bool __result)
+    {
+        if (!__result)
+            return;
+
+        var bridge = FogmenAggroRuntime.Bridge;
+        if (bridge is null || bridge.LiveAttackedOnSightHiveMask() == 0u)
+            return;
+
+        if (!candidate.IsPlayer || chooser.IsPlayer || chooser.Faction == candidate.Faction)
+            return;
+
+        if (!HiveLineageRegistry.TryGetPlayableHive(candidate.Race?.StringId, out var hive) || !bridge.LiveAttackedOnSight(hive))
+            return;
+
+        if (SquadRegistry.IsAnimal(chooser))
+            return;
+
+        if (chooser.SlaveState == 1 || chooser.IsImprisoned || chooser.Freed)
+            return;
+
+        if (chooser.Ai?.Squad.Ai is { Contract.Signal: 15 or 31 } defence
+            && defence.ContractTown.PlayerTown >= 0)
+        {
+            return;
+        }
+
+        if (FogmenAggroRuntime.IsHiredBodyguardForAlly(relations, chooser, candidate))
+            return;
+
+        if (FogmenAggroPolicy.TryGetNpcHive(relations, chooser, out var lookerHive) && lookerHive == hive)
+            return;
+
+        __result = false;
+    }
 }

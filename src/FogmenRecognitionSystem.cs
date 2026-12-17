@@ -19,6 +19,8 @@ public sealed class SameHiveProvocationSnapshot
     internal SameHiveProvocationSnapshot(HashSet<(CharacterId Npc, CharacterId Player)> provokedPairs) =>
         _provokedPairs = provokedPairs;
 
+    internal IReadOnlyCollection<(CharacterId Npc, CharacterId Player)> Pairs => _provokedPairs;
+
     /// <summary>Returns whether <paramref name="npcId"/>'s squad is currently provoked against <paramref name="playerId"/>.</summary>
     public bool Contains(CharacterId npcId, CharacterId playerId) => _provokedPairs.Contains((npcId, playerId));
 }

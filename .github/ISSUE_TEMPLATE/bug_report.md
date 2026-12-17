@@ -11,9 +11,9 @@ labels: bug
 
 ## Meitou / mod versions
 
-<!-- Playable Hivers requires Meitou Client >=0.27.0 (API v4). -->
+<!-- Playable Hivers requires Meitou Client >=0.29.0 (API v9). -->
 
-- Meitou Client version (`>=0.27.0` / API v4 required):
+- Meitou Client version (`>=0.29.0` / API v9 required):
 - Playable Hivers (`meitou.json` version):
 - Save context (`New Game` vs `Existing Save`, and whether you upgraded Playable Hivers or added/removed any mod):
 - Load order (`mods.cfg`):

@@ -1110,6 +1110,7 @@ public sealed class FogmenFeedingTests
                 testWorld.World.Squads.Add(guardSquad1);
                 guardSquad1.Members.Add(guard1.Id);
                 guard1.Cold.SquadId = guardSquad1.Id;
+                guard1.Cold.StatusTown = CampaignTown.OfSite(7);
 
                 testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, livingVictim.Id) { Tick = testWorld.World.Tick });
                 testWorld.RunTicks(30);
@@ -1122,7 +1123,7 @@ public sealed class FogmenFeedingTests
                 // Higher-slot Swamper guard squad ALSO escalated despite lower-slot townless Drifter witnessing first (C-2, M-2).
                 Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad1.Id, feeder.Id, MemoryTag.TempEnemy));
                 Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad1.Id, feeder.Id, MemoryTag.Aggressor));
-                Assert.Contains(crimeSystem.Alarms, a => a.Town == 7 && a.Faction == swampersFaction);
+                Assert.Contains(crimeSystem.Alarms, a => a.Town.Site == 7 && a.Faction == swampersFaction);
                 Assert.True(CharacterFacts.RegardsEnemy(testWorld.World, dialogueSystem.Memory, relations, guard1.Slot, guard1.Cold, feeder.Slot, feeder.Cold));
 
                 // Second guard squad walks into view later while feeder is still feeding on a second body -> ALSO escalates (C-2).
@@ -1179,6 +1180,7 @@ public sealed class FogmenFeedingTests
                 testWorld.World.Squads.Add(guardSquad);
                 guardSquad.Members.Add(guard.Id);
                 guard.Cold.SquadId = guardSquad.Id;
+                guard.Cold.StatusTown = CampaignTown.OfSite(7);
 
                 testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
                 testWorld.RunTicks(25);

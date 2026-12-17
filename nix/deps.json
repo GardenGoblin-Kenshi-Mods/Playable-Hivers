@@ -35,9 +35,14 @@
     "hash": "sha256-8tBh4Z0jT4e9f+e86izbUD+3r4z9MNECPsiWkuArI6s="
   },
   {
+    "pname": "LiteNetLib",
+    "version": "2.1.5",
+    "hash": "sha256-iJ7J7kzmUxnPZZlrUhWzJjIoPR7vo9Z1/TelJPwv+Xw="
+  },
+  {
     "pname": "Meitou.References",
-    "version": "0.26.2",
-    "hash": "sha256-9a1Z2W79tS/fgMLlWn8ZXNEddGpMYHurRsw/E5DHoDw="
+    "version": "0.32.0",
+    "hash": "sha256-DkuaaA8fPfmbuBKPZdesexqM7ItERy6+80Lqy31YtFs="
   },
   {
     "pname": "Microsoft.CodeAnalysis.Analyzers",
@@ -53,6 +58,16 @@
     "pname": "Microsoft.CodeAnalysis.CSharp",
     "version": "4.14.0",
     "hash": "sha256-5Mzj3XkYYLkwDWh17r1NEXSbXwwWYQPiOmkSMlgo1JY="
+  },
+  {
+    "pname": "Microsoft.Data.Sqlite",
+    "version": "11.0.0",
+    "hash": "sha256-sjuN1KPNEwuF5PKBH0cWzGkA4+zAgQXRG0JGJrUcF18="
+  },
+  {
+    "pname": "Microsoft.Data.Sqlite.Core",
+    "version": "11.0.0",
+    "hash": "sha256-TOckD8u12+rCwnhKo5vx3uM0+J1oTsXTfeeu81RLPb4="
   },
   {
     "pname": "Microsoft.DotNet.ApiCompat.Task",
@@ -168,6 +183,31 @@
     "pname": "Silk.NET.Windowing.Glfw",
     "version": "2.23.0",
     "hash": "sha256-jxZMuUUqt+AUWy5h0BRzA8gyD2rWqWMrJPtgd4h6ANY="
+  },
+  {
+    "pname": "SQLite",
+    "version": "3.53.4",
+    "hash": "sha256-VkHrWOiEKf1z0J/ClL2qYQpumQmfQUHekSpeSqbXc8o="
+  },
+  {
+    "pname": "SQLitePCLRaw.bundle_e_sqlite3",
+    "version": "3.0.5",
+    "hash": "sha256-4yXOYahryjgfvTVIcmRIHhxqOWY1Rv7IIDX6ZhGYwqE="
+  },
+  {
+    "pname": "SQLitePCLRaw.config.e_sqlite3",
+    "version": "3.0.5",
+    "hash": "sha256-HDkIERpKFOiYg5g2vqnE2jkO3GabKXxATekkIqvuOrE="
+  },
+  {
+    "pname": "SQLitePCLRaw.core",
+    "version": "3.0.5",
+    "hash": "sha256-dHa0uOBn2IxMtZijGJO1EQN7iOBcKNUk9LRDP+n2kEg="
+  },
+  {
+    "pname": "SQLitePCLRaw.provider.e_sqlite3",
+    "version": "3.0.5",
+    "hash": "sha256-EMbT2qxDK7OC3aBsNeX3/8zjYYeSFBvZFlZSfwbvWyU="
   },
   {
     "pname": "StbImageSharp",

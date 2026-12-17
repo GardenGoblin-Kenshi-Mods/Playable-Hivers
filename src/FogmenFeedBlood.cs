@@ -22,6 +22,8 @@ public sealed class FeedBloodSnapshot
     internal FeedBloodSnapshot(IReadOnlyDictionary<CharacterId, ActiveFeedSpatter> byCharacter) =>
         _byCharacter = byCharacter;
 
+    internal IReadOnlyDictionary<CharacterId, ActiveFeedSpatter> Entries => _byCharacter;
+
     /// <summary>Looks up active feeding bloodspatter for <paramref name="characterId"/>.</summary>
     internal bool TryGet(CharacterId characterId, out ActiveFeedSpatter spatter) =>
         _byCharacter.TryGetValue(characterId, out spatter);
@@ -202,11 +204,16 @@ internal sealed class FogmenFeedBloodTracker
         _removalBuffer.Clear();
         _activeByCharacter.Clear();
 
+        bool canPruneDespawned = characters.Phase != TablePhase.Outside;
         foreach (var (feederLastingId, entry) in _byFeeder)
         {
             var feederId = world.LastingIds.Find(feederLastingId);
             if (feederId.IsNone)
+            {
+                if (canPruneDespawned)
+                    _removalBuffer.Add(feederLastingId);
                 continue;
+            }
 
             bool hasFeederSlot = characters.TryResolveNext(feederId, out int feederSlot);
             CharacterCold? feederCold = hasFeederSlot ? characters.Cold(feederSlot) : null;

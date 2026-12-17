@@ -1,15 +1,18 @@
+using System.Reflection;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Editing;
 using Meitou.Simulation.Factions;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 
 namespace PlayableHivers.Compatibility;
 
 /// <summary>
-/// First-class Meitou API v4 player-character normalizer and recruitment coordinator
+/// First-class Meitou API v9 player-character normalizer and recruitment coordinator
 /// (<see cref="IWorldReady"/>, <see cref="IPausedCommandHandler"/>, <see cref="IRecruitObserver"/>,
 /// <see cref="ICharacterRemovedObserver"/>, anchored <see cref="SystemAnchor.AfterPart(StandardParts)"/>
 /// after <see cref="StandardParts.Dialogue"/>). Replaces the legacy <c>DialogueSystem.Join</c> Harmony patch:
@@ -28,13 +31,39 @@ public sealed class HiverCompatNormalizationSystem(
     PlayableHiversTranslator? translator = null,
     SettingsBridge? settings = null) : IWorldReady, IPausedCommandHandler, IRecruitObserver, ICharacterRemovedObserver, IModSaveData
 {
+    static readonly PropertyInfo? s_creationMembersProp =
+        typeof(PlayerSeat).GetProperty("CreationMembers", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+    static readonly PropertyInfo? s_ownsFactionCreationProp =
+        typeof(PlayerSeat).GetProperty("OwnsFactionCreation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+    static readonly PropertyInfo? s_starterProp =
+        typeof(PlayerSeat).GetProperty("Starter", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+    internal static bool IsCreationSeatAccessorsReady =>
+        s_starterProp is not null
+        && (s_creationMembersProp is not null || s_ownsFactionCreationProp is null);
+
+    static CharacterId[]? TryReadCreationMembers(PlayerSeat seat) =>
+        s_creationMembersProp?.GetValue(seat) as CharacterId[];
+
+    static bool TryReadOwnsFactionCreation(PlayerSeat seat) =>
+        s_ownsFactionCreationProp?.GetValue(seat) is true;
+
+    static CharacterId TryReadSeatStarter(PlayerSeat seat) =>
+        s_starterProp?.GetValue(seat) is CharacterId id ? id : CharacterId.None;
+
     readonly PopulationData? _data = data;
     readonly Action<string> _log = log;
     readonly PlayableHiversTranslator _translator = translator ?? PlayableHiversTranslator.English;
     readonly SettingsBridge? _settings = settings;
     readonly HashSet<CharacterId> _knownPlayerCharacters = [];
     readonly List<(int Slot, CharacterId Id)> _newRecruitsBuffer = [];
-    bool _pendingStarterHiveResearch;
+    readonly HashSet<int> _pendingInCreationFactions = [];
+    readonly Dictionary<int, (CharacterId Starter, bool UsesCreationMembers)> _pendingFreeClanStarterFactions = [];
+    readonly Dictionary<int, CharacterId[]> _pendingCoopJoinerSeats = [];
+    readonly HashSet<int> _evaluatedStarterResearchFactions = [];
+    readonly HashSet<int> _standardizedTestSquadIds = [];
+    readonly List<(CharacterId Id, float WalkSpeed)> _pendingWalkSpeedSync = [];
+    readonly List<int> _pruneFactionBuffer = [];
     int _loadedSchemaVersion;
 
     /// <summary>Current per-world migration schema checkpoint (exposed for tests).</summary>
@@ -55,9 +84,15 @@ public sealed class HiverCompatNormalizationSystem(
 
         // Request a host-thread reset of any pending birth-editor state from an earlier world (never mutate host fields off-thread).
         BirthEditorGate.RequestResetFromWorldReady();
+        HiveCreationAndStartsRuntime.ClearRemoteServerRules();
         _knownPlayerCharacters.Clear();
         _newRecruitsBuffer.Clear();
-        _pendingStarterHiveResearch = false;
+        _pendingInCreationFactions.Clear();
+        _pendingFreeClanStarterFactions.Clear();
+        _pendingCoopJoinerSeats.Clear();
+        _evaluatedStarterResearchFactions.Clear();
+        _standardizedTestSquadIds.Clear();
+        _pendingWalkSpeedSync.Clear();
 
         var populationData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
         var lineages = populationData is not null
@@ -69,7 +104,7 @@ public sealed class HiverCompatNormalizationSystem(
         if (warnings.Count == 0 && !ReferenceEquals(lineages, HiveLineageRegistry.Active))
             warnings = HiveLineageRegistry.Active.GetIncompatibleWarnings();
         foreach (string warning in warnings)
-            world.Post(_translator.Tr(warning));
+            world.PostAll(_translator.Tr(warning));
 
         // Always drain any pending migration & recovery counters (including mid-campaign background-streamed platoons
         // from a prior world), and only post the save notices when actually loading a save.
@@ -89,21 +124,21 @@ public sealed class HiverCompatNormalizationSystem(
 
         if (fromSave && migratedCount > 0)
         {
-            world.Post(_translator.TrFormat(
+            world.PostAll(_translator.TrFormat(
                 "Playable Hivers migrated {1} character(s) from legacy cloned Hiver races onto base-game races.",
                 migratedCount));
         }
 
         if (fromSave && recoveredCount > 0)
         {
-            world.Post(_translator.TrFormat(
+            world.PostAll(_translator.TrFormat(
                 "Playable Hivers recovered {1} character(s) from a removed or disabled Hiver mod with stats, limbs, and gear intact.",
                 recoveredCount));
         }
 
         if (populationData is not null)
         {
-            int converted = NormalizePlayerCharacters(world, populationData, _log);
+            int converted = NormalizePlayerCharacters(world, populationData, _log, _pendingWalkSpeedSync);
             if (converted > 0)
             {
                 _log(FormattableString.Invariant(
@@ -113,10 +148,31 @@ public sealed class HiverCompatNormalizationSystem(
             if (!fromSave)
             {
                 AllHiversTestStart.ApplyOnNewGame(world, populationData, _log);
-                if (world.Player.InCreation)
-                    _pendingStarterHiveResearch = true;
-                else
-                    TryGrantStarterHiveResearch(world, populationData);
+                SeedStandardizedSquadIds(world);
+                foreach (var faction in world.Players.Factions)
+                {
+                    if (faction.Dissolved || faction.Index < 0)
+                        continue;
+
+                    if (faction.InCreation)
+                    {
+                        _pendingInCreationFactions.Add(faction.Index);
+                    }
+                    else if (HasAnyLivingMember(world, faction))
+                    {
+                        _evaluatedStarterResearchFactions.Add(faction.Index);
+                        TryGrantStarterHiveResearch(world, populationData, faction);
+                    }
+                }
+            }
+            else
+            {
+                SeedStandardizedSquadIds(world);
+                foreach (var faction in world.Players.Factions)
+                {
+                    if (faction.Index >= 0)
+                        _evaluatedStarterResearchFactions.Add(faction.Index);
+                }
             }
         }
 
@@ -125,24 +181,235 @@ public sealed class HiverCompatNormalizationSystem(
     }
 
     /// <summary>
-    /// Implements <see cref="ITickSystem.Inputs"/> (and runs on paused <c>DialogueChoice</c> /
-    /// <c>ConfirmCharacterTrade</c> steps via <see cref="IPausedCommandHandler"/>). Runs immediately after
-    /// <c>DialogueSystem.Inputs</c> so recruited Hivers swap races and clear stale sense tags before
-    /// <c>Publish</c> / <c>RecruitEditor</c>, and grants starter <c>Hive Buildings</c> research once
-    /// character creation finishes when the starting party includes a Hiver.
+    /// Implements <see cref="ITickSystem.Inputs"/> (and runs on paused <c>DialogueChoice</c>,
+    /// <c>ConfirmCharacterTrade</c>, and creation steps via <see cref="IPausedCommandHandler"/>). Runs immediately
+    /// after <c>DialogueSystem.Inputs</c> so recruited Hivers swap races and clear stale sense tags before
+    /// <c>Publish</c> / <c>RecruitEditor</c>, and grants starter <c>Hive Buildings</c> research per
+    /// <see cref="PlayerFaction"/> once character creation finishes when that clan includes a Hiver.
     /// </summary>
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
+        if (_pendingWalkSpeedSync.Count > 0)
+        {
+            foreach (var (id, walkSpeed) in _pendingWalkSpeedSync)
+            {
+                if (world.Characters.TryResolveNext(id, out int syncSlot) && world.Characters.Next[syncSlot].Alive)
+                    world.Characters.Next[syncSlot].WalkSpeed = walkSpeed;
+            }
+
+            _pendingWalkSpeedSync.Clear();
+        }
+
+        PruneDissolvedStarterFactions(world);
+        var populationData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
+
+        if (populationData is not null && commands.Count > 0)
+        {
+            bool hasJoinOrRestart = false;
+            foreach (var command in commands)
+            {
+                if (command is SeatJoinCommand or RestartClanCommand)
+                {
+                    hasJoinOrRestart = true;
+                    break;
+                }
+            }
+
+            // Pass 1: Track split-off clans (FoundClanCommand / ClanFoundCommand / ClanLeaveCommand) or sweep untracked factions.
+            if (!hasJoinOrRestart)
+            {
+                foreach (var faction in world.Players.Factions)
+                {
+                    if (!faction.Dissolved
+                        && !faction.InCreation
+                        && faction.Index >= 0
+                        && !_pendingInCreationFactions.Contains(faction.Index)
+                        && !_pendingFreeClanStarterFactions.ContainsKey(faction.Index))
+                    {
+                        _evaluatedStarterResearchFactions.Add(faction.Index);
+                    }
+                }
+            }
+            else
+            {
+                foreach (var command in commands)
+                {
+                    if (command is FoundClanCommand found && !string.IsNullOrEmpty(found.Id))
+                    {
+                        int splitIndex = populationData.Relations.IndexOf(found.Id);
+                        if (splitIndex >= 0
+                            && !_pendingInCreationFactions.Contains(splitIndex)
+                            && !_pendingFreeClanStarterFactions.ContainsKey(splitIndex))
+                        {
+                            _evaluatedStarterResearchFactions.Add(splitIndex);
+                        }
+                    }
+                    else if (command is ClanFoundCommand or ClanLeaveCommand)
+                    {
+                        if (world.Players.SeatOf(command) is not { } seat || seat.Faction.Index < 0)
+                            continue;
+
+                        bool hasSameSeatRestart = false;
+                        foreach (var other in commands)
+                        {
+                            if (other is RestartClanCommand restart
+                                && restart.Seat == command.Seat
+                                && restart.Faction != seat.Faction.Index)
+                            {
+                                hasSameSeatRestart = true;
+                                break;
+                            }
+                        }
+
+                        if (!hasSameSeatRestart
+                            && !_pendingInCreationFactions.Contains(seat.Faction.Index)
+                            && !_pendingFreeClanStarterFactions.ContainsKey(seat.Faction.Index))
+                        {
+                            _evaluatedStarterResearchFactions.Add(seat.Faction.Index);
+                        }
+                    }
+                }
+
+                // Pass 2: Register newly joined or restarted FreeClans factions & SharedCoop joiner seats.
+                AllHiversTestStart.ApplyToNewSquads(world, populationData, _standardizedTestSquadIds, _log);
+                foreach (var faction in world.Players.Factions)
+                {
+                    if (faction.Dissolved
+                        || faction.InCreation
+                        || faction.Index < 0
+                        || _evaluatedStarterResearchFactions.Contains(faction.Index)
+                        || _pendingInCreationFactions.Contains(faction.Index)
+                        || _pendingFreeClanStarterFactions.ContainsKey(faction.Index))
+                    {
+                        continue;
+                    }
+
+                    var firstStarter = FindFirstLivingClanStarter(world, faction);
+                    if (firstStarter.IsNone)
+                        continue;
+
+                    bool hasInteractiveSeat = false;
+                    bool usesCreationMembers = false;
+                    foreach (var seat in world.Players.Seats)
+                    {
+                        if (seat.Faction == faction && seat.PlayerId is not null)
+                        {
+                            hasInteractiveSeat = true;
+                            if (TryReadCreationMembers(seat) is { Length: > 0 })
+                                usesCreationMembers = true;
+                            break;
+                        }
+                    }
+
+                    if (hasInteractiveSeat)
+                    {
+                        _pendingFreeClanStarterFactions[faction.Index] = (firstStarter, usesCreationMembers);
+                    }
+                    else
+                    {
+                        _evaluatedStarterResearchFactions.Add(faction.Index);
+                        TryGrantStarterHiveResearch(world, populationData, faction);
+                    }
+                }
+
+                // Track SharedCoop subsequent joiners by their own newly spawned CreationMembers.
+                foreach (var seat in world.Players.Seats)
+                {
+                    if (seat.Id <= 0
+                        || seat.Faction.Index != 0
+                        || seat.Faction.Dissolved
+                        || TryReadOwnsFactionCreation(seat)
+                        || _pendingCoopJoinerSeats.ContainsKey(seat.Id))
+                    {
+                        continue;
+                    }
+
+                    if (TryReadCreationMembers(seat) is { Length: > 0 } members)
+                    {
+                        _pendingCoopJoinerSeats[seat.Id] = members;
+                    }
+                }
+            }
+
+            // Pass 3: Confirm interactive creation (FinishCreation + EditCharacter) BEFORE NormalizeNewPlayerMembers swaps races.
+            foreach (var command in commands)
+            {
+                if (command is FinishCreation finish)
+                {
+                    if (_pendingCoopJoinerSeats.Remove(finish.Seat, out var joinerMembers))
+                    {
+                        if (world.Players.SeatOf(finish) is { Faction: { Dissolved: false } coopFaction })
+                            TryGrantStarterHiveResearchForCharacters(world, populationData, coopFaction, joinerMembers);
+                        continue;
+                    }
+
+                    if (world.Players.SeatOf(finish) is { Faction: { Dissolved: false } finishedFaction } finishedSeat)
+                    {
+                        if (_pendingInCreationFactions.Contains(finishedFaction.Index)
+                            && !finishedFaction.InCreation
+                            && !_evaluatedStarterResearchFactions.Contains(finishedFaction.Index))
+                        {
+                            _pendingInCreationFactions.Remove(finishedFaction.Index);
+                            _evaluatedStarterResearchFactions.Add(finishedFaction.Index);
+                            TryGrantStarterHiveResearch(world, populationData, finishedFaction);
+                        }
+                        else if (_pendingFreeClanStarterFactions.TryGetValue(finishedFaction.Index, out var pendingFree)
+                            && (!pendingFree.UsesCreationMembers || TryReadSeatStarter(finishedSeat).IsNone)
+                            && !_evaluatedStarterResearchFactions.Contains(finishedFaction.Index))
+                        {
+                            _pendingFreeClanStarterFactions.Remove(finishedFaction.Index);
+                            _evaluatedStarterResearchFactions.Add(finishedFaction.Index);
+                            TryGrantStarterHiveResearch(world, populationData, finishedFaction);
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (command is not EditCharacter { Kind: EditKind.Creation } edit)
+                    continue;
+
+                if (world.Players.SeatOf(edit) is not { Faction: { Dissolved: false } editFaction })
+                    continue;
+
+                if (!world.Characters.TryResolveNext(edit.Character, out int slot)
+                    || world.Characters.Cold(slot) is not { IsPlayer: true, Medical.Dead: not true, Appearance: { } look } cold
+                    || !editFaction.Includes(cold))
+                {
+                    continue;
+                }
+
+                // Always re-evaluate edited creation members (SP, SharedCoop joiners, and FreeClans multi-member starts).
+                _knownPlayerCharacters.Remove(edit.Character);
+
+                if (editFaction.InCreation
+                    || !_pendingFreeClanStarterFactions.TryGetValue(editFaction.Index, out var pendingStarter)
+                    || pendingStarter.UsesCreationMembers
+                    || edit.Character != pendingStarter.Starter)
+                {
+                    continue;
+                }
+
+                bool editAccepted = edit.Appearance is null
+                    || (look.Animal is null
+                        && edit.Appearance.References.TryGetValue("race", out var refs)
+                        && refs.Count > 0
+                        && populationData.Db.Find(refs[0].TargetStringId) is { Type: FcsRecordType.Race }
+                        && cold.Race?.StringId == refs[0].TargetStringId);
+                if (!editAccepted)
+                    continue;
+
+                _pendingFreeClanStarterFactions.Remove(editFaction.Index);
+                _evaluatedStarterResearchFactions.Add(editFaction.Index);
+                TryGrantStarterHiveResearch(world, populationData, editFaction);
+            }
+        }
+
+        // Pass 4: Normalize new recruits (and any edited starter) and check SP/SharedCoop creation finishes.
         if (commands.Count > 0)
             NormalizeNewPlayerMembers(world);
 
-        if (_pendingStarterHiveResearch && !world.Player.InCreation)
-        {
-            _pendingStarterHiveResearch = false;
-            var populationData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
-            if (populationData is not null)
-                TryGrantStarterHiveResearch(world, populationData);
-        }
+        EvaluatePendingInCreationFactions(world, populationData);
     }
 
     /// <summary>
@@ -156,15 +423,9 @@ public sealed class HiverCompatNormalizationSystem(
         _ = SavedHiverRecoveryRuntime.ConsumePendingMigratedCount();
         _ = SavedHiverRecoveryRuntime.ConsumePendingRecoveredCount();
 
+        PruneDissolvedStarterFactions(world);
         NormalizeNewPlayerMembers(world);
-
-        if (_pendingStarterHiveResearch && !world.Player.InCreation)
-        {
-            _pendingStarterHiveResearch = false;
-            var populationData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
-            if (populationData is not null)
-                TryGrantStarterHiveResearch(world, populationData);
-        }
+        EvaluatePendingInCreationFactions(world, _data ?? world.SystemOf<PopulationSystem>()?.Data);
     }
 
     /// <summary>Implements <see cref="IRecruitObserver.RecruitChanged"/> — clears dismissed characters so re-recruitment re-normalizes.</summary>
@@ -182,16 +443,13 @@ public sealed class HiverCompatNormalizationSystem(
     {
         var characters = world.Characters;
         int highWater = Math.Min(characters.HighWater, characters.Next.Length);
-        int playerFaction = world.Player.Faction;
         for (int slot = 0; slot < highWater; slot++)
         {
             if (!characters.Next[slot].Alive)
                 continue;
 
             var cold = characters.Cold(slot);
-            bool isPlayerMember = cold is not null
-                && (cold.IsPlayer || (playerFaction >= 0 && cold.Faction == playerFaction));
-            if (isPlayerMember)
+            if (PlayerFactionHelper.IsHumanPlayerCharacter(world, cold))
                 _knownPlayerCharacters.Add(new CharacterId(slot, characters.Next[slot].Generation));
         }
     }
@@ -199,18 +457,14 @@ public sealed class HiverCompatNormalizationSystem(
     void NormalizeNewPlayerMembers(World world)
     {
         var populationData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
-        if (populationData is null)
-            return;
-
-        int playerFaction = world.Player.Faction;
-        if (playerFaction < 0)
+        if (populationData is null || world.Players.Factions.Count == 0)
             return;
 
         var characters = world.Characters;
         _newRecruitsBuffer.Clear();
         foreach (var squad in world.Squads.All)
         {
-            if (squad.Dead || squad.Faction != playerFaction)
+            if (squad.Dead || !PlayerFactionHelper.IsHumanPlayerFaction(world, squad.Faction))
                 continue;
 
             foreach (var memberId in squad.Members)
@@ -251,7 +505,14 @@ public sealed class HiverCompatNormalizationSystem(
     /// Scans all loaded characters and idempotently converts player-faction characters holding mapped
     /// external/vanilla NPC Hiver race IDs onto their Playable Hivers equivalents.
     /// </summary>
-    public static int NormalizePlayerCharacters(World world, PopulationData data, Action<string>? log = null)
+    public static int NormalizePlayerCharacters(World world, PopulationData data, Action<string>? log = null) =>
+        NormalizePlayerCharacters(world, data, log, pendingWalkSpeedSync: null);
+
+    internal static int NormalizePlayerCharacters(
+        World world,
+        PopulationData data,
+        Action<string>? log,
+        List<(CharacterId Id, float WalkSpeed)>? pendingWalkSpeedSync)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(data);
@@ -259,19 +520,159 @@ public sealed class HiverCompatNormalizationSystem(
         var characters = world.Characters;
         int highWater = Math.Min(characters.HighWater, characters.Next.Length);
         int converted = 0;
+        bool deferWalkSpeed = pendingWalkSpeedSync is not null && characters.Phase == TablePhase.Outside;
         for (int slot = 0; slot < highWater; slot++)
         {
             if (!characters.Next[slot].Alive)
                 continue;
 
-            if (HiverRaceSwap.TrySwapPlayerCharacter(world, data, slot, log))
+            if (HiverRaceSwap.TrySwapPlayerCharacter(world, data, slot, out float walkSpeed, log))
+            {
                 converted++;
+                if (deferWalkSpeed)
+                    pendingWalkSpeedSync!.Add((new CharacterId(slot, characters.Next[slot].Generation), walkSpeed));
+            }
         }
 
         return converted;
     }
 
-    void TryGrantStarterHiveResearch(World world, PopulationData populationData)
+    void SeedStandardizedSquadIds(World world)
+    {
+        foreach (var squad in world.Squads.All)
+        {
+            if (!squad.Dead && PlayerFactionHelper.IsHumanPlayerFaction(world, squad.Faction))
+                _standardizedTestSquadIds.Add(squad.Id);
+        }
+    }
+
+    void PruneDissolvedStarterFactions(World world)
+    {
+        if (_pendingInCreationFactions.Count > 0)
+        {
+            _pruneFactionBuffer.Clear();
+            foreach (int factionIndex in _pendingInCreationFactions)
+            {
+                if (world.Players.Of(factionIndex) is null or { Dissolved: true })
+                    _pruneFactionBuffer.Add(factionIndex);
+            }
+
+            foreach (int stale in _pruneFactionBuffer)
+                _pendingInCreationFactions.Remove(stale);
+        }
+
+        if (_pendingFreeClanStarterFactions.Count > 0)
+        {
+            _pruneFactionBuffer.Clear();
+            foreach (int factionIndex in _pendingFreeClanStarterFactions.Keys)
+            {
+                if (world.Players.Of(factionIndex) is null or { Dissolved: true })
+                    _pruneFactionBuffer.Add(factionIndex);
+            }
+
+            foreach (int stale in _pruneFactionBuffer)
+                _pendingFreeClanStarterFactions.Remove(stale);
+        }
+
+        if (_pendingCoopJoinerSeats.Count > 0)
+        {
+            _pruneFactionBuffer.Clear();
+            foreach (var (seatId, memberIds) in _pendingCoopJoinerSeats)
+            {
+                PlayerSeat? foundSeat = null;
+                foreach (var seat in world.Players.Seats)
+                {
+                    if (seat.Id == seatId)
+                    {
+                        foundSeat = seat;
+                        break;
+                    }
+                }
+
+                if (foundSeat is null || foundSeat.Faction.Dissolved || foundSeat.Faction.Index != 0)
+                {
+                    _pruneFactionBuffer.Add(seatId);
+                    continue;
+                }
+
+                bool anyAlive = false;
+                foreach (var memberId in memberIds)
+                {
+                    if (world.Characters.TryResolveNext(memberId, out int slot)
+                        && world.Characters.Next[slot].Alive
+                        && world.Characters.Cold(slot) is { Medical.Dead: not true, DiedTick: < 0 })
+                    {
+                        anyAlive = true;
+                        break;
+                    }
+                }
+
+                if (!anyAlive)
+                    _pruneFactionBuffer.Add(seatId);
+            }
+
+            foreach (int staleSeat in _pruneFactionBuffer)
+                _pendingCoopJoinerSeats.Remove(staleSeat);
+        }
+    }
+
+    void EvaluatePendingInCreationFactions(World world, PopulationData? populationData)
+    {
+        if (_pendingInCreationFactions.Count == 0 || populationData is null)
+            return;
+
+        _pruneFactionBuffer.Clear();
+        foreach (int factionIndex in _pendingInCreationFactions)
+        {
+            if (world.Players.Of(factionIndex) is { Dissolved: false, InCreation: false })
+                _pruneFactionBuffer.Add(factionIndex);
+        }
+
+        foreach (int readyIndex in _pruneFactionBuffer)
+        {
+            _pendingInCreationFactions.Remove(readyIndex);
+            _evaluatedStarterResearchFactions.Add(readyIndex);
+            if (world.Players.Of(readyIndex) is { } faction)
+                TryGrantStarterHiveResearch(world, populationData, faction);
+        }
+    }
+
+    static bool HasAnyLivingMember(World world, PlayerFaction faction)
+    {
+        var characters = world.Characters;
+        int highWater = Math.Min(characters.HighWater, characters.Next.Length);
+
+        for (int slot = 0; slot < highWater; slot++)
+        {
+            if (!characters.Next[slot].Alive)
+                continue;
+
+            var cold = characters.Cold(slot);
+            if (cold is { Medical.Dead: not true, DiedTick: < 0 } && faction.Includes(cold))
+                return true;
+        }
+
+        return false;
+    }
+
+    static CharacterId FindFirstLivingClanStarter(World world, PlayerFaction faction)
+    {
+        foreach (var squad in SquadManagement.PlayerSquads(world, faction))
+        {
+            foreach (var memberId in squad.Members)
+            {
+                if (world.Characters.TryResolveNext(memberId, out int slot)
+                    && world.Characters.Cold(slot)?.Medical?.Dead != true)
+                {
+                    return memberId;
+                }
+            }
+        }
+
+        return CharacterId.None;
+    }
+
+    void TryGrantStarterHiveResearch(World world, PopulationData populationData, PlayerFaction faction)
     {
         var bridge = _settings ?? HiveCreationAndStartsRuntime.Bridge;
         if (bridge is not null && !bridge.LiveStarterHiveBuildingsResearch())
@@ -281,23 +682,66 @@ public sealed class HiverCompatNormalizationSystem(
         if (db.Find(HiveBlueprintIds.ResearchId) is not { Type: FcsRecordType.Research })
             return;
 
-        if (world.Research.IsDone(HiveBlueprintIds.ResearchId))
+        if (faction.Research.IsDone(HiveBlueprintIds.ResearchId))
             return;
 
-        if (!HasHiverInPlayerParty(world, db))
+        if (!HasHiverInPlayerParty(world, db, faction))
             return;
 
-        if (world.Research.Complete(db, HiveBlueprintIds.ResearchId))
-            _log("starter research: unlocked Hive Buildings (47-PlayableHivers.mod) because starting party includes a Hiver");
+        if (faction.Research.Complete(db, HiveBlueprintIds.ResearchId))
+            _log(FormattableString.Invariant($"starter research: unlocked Hive Buildings (47-PlayableHivers.mod) for faction {faction.Index} because starting party includes a Hiver"));
     }
 
-    static bool HasHiverInPlayerParty(World world, GameDatabase db)
+    void TryGrantStarterHiveResearchForCharacters(
+        World world,
+        PopulationData populationData,
+        PlayerFaction faction,
+        IReadOnlyList<CharacterId> memberIds)
+    {
+        var bridge = _settings ?? HiveCreationAndStartsRuntime.Bridge;
+        if (bridge is not null && !bridge.LiveStarterHiveBuildingsResearch())
+            return;
+
+        var db = populationData.Db;
+        if (db.Find(HiveBlueprintIds.ResearchId) is not { Type: FcsRecordType.Research })
+            return;
+
+        if (faction.Research.IsDone(HiveBlueprintIds.ResearchId))
+            return;
+
+        var lineages = HiveLineageRegistry.ForDatabase(db);
+        var activeLineages = HiveLineageRegistry.Active;
+        bool anyHiver = false;
+        foreach (var memberId in memberIds)
+        {
+            if (!world.Characters.TryResolveNext(memberId, out int slot) || !world.Characters.Next[slot].Alive)
+                continue;
+
+            var cold = world.Characters.Cold(slot);
+            if (cold is not { Medical.Dead: not true, DiedTick: < 0 } || !faction.Includes(cold))
+                continue;
+
+            string? raceId = cold.Race?.StringId ?? cold.Appearance?.Race?.StringId;
+            if (IsAnyHiverRace(db, lineages, activeLineages, raceId))
+            {
+                anyHiver = true;
+                break;
+            }
+        }
+
+        if (!anyHiver)
+            return;
+
+        if (faction.Research.Complete(db, HiveBlueprintIds.ResearchId))
+            _log(FormattableString.Invariant($"starter research: unlocked Hive Buildings (47-PlayableHivers.mod) for faction {faction.Index} because joining seat includes a Hiver"));
+    }
+
+    static bool HasHiverInPlayerParty(World world, GameDatabase db, PlayerFaction faction)
     {
         var lineages = HiveLineageRegistry.ForDatabase(db);
         var activeLineages = HiveLineageRegistry.Active;
         var characters = world.Characters;
         int highWater = Math.Min(characters.HighWater, characters.Next.Length);
-        int playerFaction = world.Player.Faction;
 
         for (int slot = 0; slot < highWater; slot++)
         {
@@ -305,11 +749,7 @@ public sealed class HiverCompatNormalizationSystem(
                 continue;
 
             var cold = characters.Cold(slot);
-            if (cold is null)
-                continue;
-
-            bool isPlayerMember = cold.IsPlayer || (playerFaction >= 0 && cold.Faction == playerFaction);
-            if (!isPlayerMember)
+            if (cold is not { Medical.Dead: not true, DiedTick: < 0 } || !faction.Includes(cold))
                 continue;
 
             string? raceId = cold.Race?.StringId ?? cold.Appearance?.Race?.StringId;

@@ -93,9 +93,12 @@ public sealed record QueenProfile(
     /// <summary>Returns the default hunger cost (0–3 scale) for <paramref name="kind"/>.</summary>
     public float HungerCost(BirthKind kind) => HungerCost(kind, settings: null);
 
-    /// <summary>Returns the live hunger cost (0–3 scale) for <paramref name="kind"/> using <paramref name="settings"/> when provided.</summary>
-    public float HungerCost(BirthKind kind, SettingsBridge? settings)
+    /// <summary>Returns the live hunger cost (0–3 scale) for <paramref name="kind"/> using <paramref name="serverRules"/> or <paramref name="settings"/>.</summary>
+    public float HungerCost(BirthKind kind, SettingsBridge? settings, PlayableHiversServerRulesSnapshot? serverRules = null)
     {
+        if (serverRules is not null)
+            return serverRules.BirthHungerCost(Hive, kind);
+
         if (settings is not null)
             return settings.LiveBirthHungerCost(Hive, kind) / 100f;
 
@@ -123,10 +126,13 @@ public sealed record QueenProfile(
         _ => string.Empty,
     };
 
-    /// <summary>Returns the enabled <see cref="BirthKind"/> list for this Queen under live <paramref name="settings"/>.</summary>
-    public IReadOnlyList<BirthKind> AvailableKinds(SettingsBridge settings)
+    /// <summary>Returns the enabled <see cref="BirthKind"/> list for this Queen under live <paramref name="serverRules"/> or <paramref name="settings"/>.</summary>
+    public IReadOnlyList<BirthKind> AvailableKinds(SettingsBridge settings, PlayableHiversServerRulesSnapshot? serverRules = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        bool allowPraetorian = serverRules?.AllowHivesExpandedPraetorianBirths ?? settings.LiveAllowHivesExpandedPraetorianBirths();
+        bool allowQueen = serverRules?.AllowQueenOffspring ?? settings.LiveAllowQueenOffspring();
+
         List<BirthKind> kinds =
         [
             BirthKind.Worker,
@@ -135,10 +141,10 @@ public sealed record QueenProfile(
         ];
 
         // Only expose Praetorian when this specific Queen's Hive lineage actually has a loaded Praetorian.
-        if (settings.LiveAllowHivesExpandedPraetorianBirths() && GiantPraetorian is not null)
+        if (allowPraetorian && GiantPraetorian is not null)
             kinds.Add(BirthKind.GiantPraetorian);
 
-        if (settings.LiveAllowQueenOffspring())
+        if (allowQueen)
             kinds.Add(BirthKind.Queen);
 
         return kinds;

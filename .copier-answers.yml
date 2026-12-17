@@ -1,7 +1,7 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: v0.4.1
 _src_path: gh:GardenGoblin-Kenshi-Mods/mod-template
-api_version: 4
+api_version: 9
 assembly_name: PlayableHivers
 author: Garden Goblin
 description: 'Play as Western Hive, Southern Hive, and Deadhive — including playable
@@ -9,7 +9,7 @@ description: 'Play as Western Hive, Southern Hive, and Deadhive — including pl
     major Hiver Workshop mods.
 
     '
-game_version: '>=0.27.0'
+game_version: '>=0.29.0'
 has_wiki: true
 include_agents_md: true
 include_ci: true

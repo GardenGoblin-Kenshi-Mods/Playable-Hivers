@@ -197,9 +197,32 @@ static class AllHiversTestStart
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(data);
+        return ApplyToMatchingSquads(world, data, standardizedSquadIds: null, log);
+    }
 
-        int playerFaction = world.Player.Faction;
-        if (playerFaction < 0)
+    /// <summary>
+    /// Applies <see cref="ApplyOnNewGame"/> normalization to newly joined MP squads not yet in
+    /// <paramref name="standardizedSquadIds"/>.
+    /// </summary>
+    internal static int ApplyToNewSquads(
+        World world,
+        PopulationData data,
+        HashSet<int> standardizedSquadIds,
+        Action<string>? log = null)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(standardizedSquadIds);
+        return ApplyToMatchingSquads(world, data, standardizedSquadIds, log);
+    }
+
+    static int ApplyToMatchingSquads(
+        World world,
+        PopulationData data,
+        HashSet<int>? standardizedSquadIds,
+        Action<string>? log)
+    {
+        if (world.Players.Factions.Count == 0)
             return 0;
 
         string? installRoot = null;
@@ -208,7 +231,10 @@ static class AllHiversTestStart
 
         foreach (var squad in world.Squads.All)
         {
-            if (squad.Dead || squad.Faction != playerFaction)
+            if (squad.Dead || !PlayerFactionHelper.IsHumanPlayerFaction(world, squad.Faction))
+                continue;
+
+            if (standardizedSquadIds is not null && !standardizedSquadIds.Add(squad.Id))
                 continue;
 
             if (!TryGetSquadHiveDisplayName(squad.TemplateId, out string hiveDisplayName))

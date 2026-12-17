@@ -10,16 +10,25 @@ using Meitou.Simulation;
 namespace PlayableHivers;
 
 /// <summary>
-/// First-class Meitou API v4 recruit-editor handoff driven from <see cref="ModContext.AddFrame"/> using
+/// First-class Meitou API v9 recruit-editor handoff driven from <see cref="ModContext.AddFrame"/> using
 /// <see cref="ModInterface.OpenScreen"/> and <see cref="ModInterface.IsOpen"/>, paired with a render-side
 /// <c>GameHost.Drawn</c> guard that strips world ragdoll bones while a knocked-out newborn is displayed
 /// in <see cref="ModScreen.CharacterEditor"/> so it stands cleanly on the editor platform.
 /// </summary>
 static class BirthEditorGate
 {
-    const int MaxPendingFrames = 300;
+    sealed class PendingEditorRequest(CharacterId character, float knockOutSeconds)
+    {
+        public CharacterId Character { get; } = character;
+        public float KnockOutSeconds { get; } = knockOutSeconds;
+        public double WaitSeconds { get; set; }
+    }
 
-    static readonly ConcurrentQueue<(CharacterId Character, float KnockOutSeconds)> s_pending = [];
+    const double MaxPendingSeconds = 10.0;
+
+    static readonly ConcurrentQueue<PendingEditorRequest> s_pending = [];
+    static readonly List<PendingEditorRequest> s_activePending = [];
+    static readonly HashSet<long> s_seenRequestIds = [];
     static Action<SimCommand>? s_enqueue;
     static Action<string>? s_log;
 
@@ -29,7 +38,8 @@ static class BirthEditorGate
     static CharacterId s_openedCharacter;
     static float s_openedKnockOutSeconds;
     static int s_lastWorldNumber = -1;
-    static int s_pendingWaitFrames;
+    static int s_lastSeatId = -1;
+    static long s_lastSnapshotTick = -1;
 
     internal static void Bind(Action<SimCommand> enqueue, Action<string> log)
     {
@@ -39,14 +49,14 @@ static class BirthEditorGate
 
     internal static void Queue(CharacterId character, float knockOutSeconds)
     {
-        s_pending.Enqueue((character, knockOutSeconds));
+        s_pending.Enqueue(new PendingEditorRequest(character, knockOutSeconds));
         s_log?.Invoke(FormattableString.Invariant($"editor queued: newborn {character}, KO {knockOutSeconds:0} s"));
     }
 
     /// <summary>
     /// Requests a deferred reset from <see cref="IWorldReady.Ready"/> (simulation thread) so host-thread
     /// editor state is cleared safely on the next <see cref="ModContext.AddFrame"/> tick without racing
-    /// with <see cref="TryClearEditedCharacterRagdoll"/> or <see cref="StepFrame"/>.
+    /// with <see cref="TryClearEditedCharacterRagdoll"/> or <c>StepFrame</c>.
     /// </summary>
     internal static void RequestResetFromWorldReady()
     {
@@ -58,12 +68,15 @@ static class BirthEditorGate
     internal static void Reset()
     {
         while (s_pending.TryDequeue(out _)) { }
+        s_activePending.Clear();
+        s_seenRequestIds.Clear();
         s_resetRequested = false;
         s_trackingOpenEditor = false;
         s_openedCharacter = CharacterId.None;
         s_openedKnockOutSeconds = 0f;
-        s_pendingWaitFrames = 0;
         s_lastWorldNumber = -1;
+        s_lastSeatId = -1;
+        s_lastSnapshotTick = -1;
     }
 
     /// <summary>
@@ -95,20 +108,55 @@ static class BirthEditorGate
     internal static void OnFrame(ModFrame frame, ModInterface ui) =>
         StepFrame(
             frame.WorldNumber,
+            frame.Tick,
             frame.Snapshot,
             () => ui.IsOpen(ModScreen.CharacterEditor),
-            character => ui.OpenScreen(ModScreen.CharacterEditor, ScreenTarget.Of(character)));
+            character => ui.OpenScreen(ModScreen.CharacterEditor, ScreenTarget.Of(character)),
+            Math.Clamp(frame.Seconds, 0.0, 0.25));
 
-    /// <summary>Testable core state machine for opening the recruit editor and handling editor close.</summary>
+    /// <summary>Unit-test overload delegating with <c>snapshot?.Tick ?? 0</c>.</summary>
     internal static void StepFrame(
         int worldNumber,
         WorldSnapshot? snapshot,
         Func<bool> isEditorOpen,
-        Func<CharacterId, bool> openEditor)
+        Func<CharacterId, bool> openEditor,
+        double deltaSeconds = 1.0 / 60.0) =>
+        StepFrame(worldNumber, snapshot?.Tick ?? 0, snapshot, isEditorOpen, openEditor, deltaSeconds);
+
+    /// <summary>Testable core state machine for opening the recruit editor and handling editor close.</summary>
+    internal static void StepFrame(
+        int worldNumber,
+        long commandTick,
+        WorldSnapshot? snapshot,
+        Func<bool> isEditorOpen,
+        Func<CharacterId, bool> openEditor,
+        double deltaSeconds = 1.0 / 60.0)
     {
-        if (s_resetRequested || (s_lastWorldNumber != -1 && worldNumber != s_lastWorldNumber))
+        if (s_resetRequested
+            || snapshot is null
+            || (s_lastWorldNumber != -1 && worldNumber != s_lastWorldNumber)
+            || (s_lastSeatId != -1 && snapshot.Viewer.SeatId != s_lastSeatId)
+            || (s_lastSnapshotTick != -1 && snapshot.Tick < s_lastSnapshotTick))
+        {
             Reset();
+        }
+
         s_lastWorldNumber = worldNumber;
+        if (snapshot is not null)
+        {
+            s_lastSeatId = snapshot.Viewer.SeatId;
+            s_lastSnapshotTick = snapshot.Tick;
+        }
+
+        if (snapshot?.Extra<BirthCooldownSnapshot>() is { EditorHandoffs.Count: > 0 } birthSnapshot)
+        {
+            int viewerSeatId = snapshot.Viewer.SeatId;
+            foreach (var handoff in birthSnapshot.EditorHandoffs)
+            {
+                if (handoff.TargetSeatId == viewerSeatId && s_seenRequestIds.Add(handoff.RequestId))
+                    Queue(handoff.Newborn, handoff.KnockOutSeconds);
+            }
+        }
 
         bool editorOpen = isEditorOpen();
 
@@ -123,10 +171,9 @@ static class BirthEditorGate
 
             if (seconds > 0f && s_enqueue is not null && !character.IsNone)
             {
-                long tick = snapshot?.Tick ?? 0;
                 s_log?.Invoke(FormattableString.Invariant(
-                    $"editor closed: newborn {character}, queuing KO {seconds:0} s at tick {tick}"));
-                s_enqueue(new NewbornKnockOutCommand(character, seconds) { Tick = tick });
+                    $"editor closed: newborn {character}, queuing KO {seconds:0} s at tick {commandTick}"));
+                s_enqueue(new NewbornKnockOutCommand(character, seconds) { Tick = commandTick });
             }
             else
             {
@@ -135,44 +182,47 @@ static class BirthEditorGate
             }
         }
 
-        // 2. Open the next queued newborn recruit editor once it appears in the snapshot with an appearance.
-        if (editorOpen || s_enqueue is null || snapshot is null || !s_pending.TryPeek(out var request))
+        // 2. Drain newly queued requests and open the first ready newborn without head-of-line starvation.
+        while (s_pending.TryDequeue(out var nextQueued))
+            s_activePending.Add(nextQueued);
+
+        if (editorOpen || s_enqueue is null || snapshot is null || s_activePending.Count == 0)
             return;
 
-        bool isPresentWithAppearance = false;
-        foreach (var character in snapshot.Characters)
+        double stepSeconds = Math.Max(0.0, deltaSeconds);
+        for (int i = 0; i < s_activePending.Count; i++)
         {
-            if (character.Id == request.Character)
+            var request = s_activePending[i];
+            bool isPresentWithAppearance = false;
+            foreach (var character in snapshot.Characters)
             {
-                isPresentWithAppearance = character.Appearance is not null;
-                break;
+                if (character.Id == request.Character)
+                {
+                    isPresentWithAppearance = character.Appearance is not null;
+                    break;
+                }
             }
-        }
 
-        if (!isPresentWithAppearance)
-        {
-            s_pendingWaitFrames++;
-            if (s_pendingWaitFrames >= MaxPendingFrames)
+            if (isPresentWithAppearance && openEditor(request.Character))
             {
-                s_pending.TryDequeue(out _);
-                s_pendingWaitFrames = 0;
+                s_activePending.RemoveAt(i);
+                s_trackingOpenEditor = true;
+                s_openedCharacter = request.Character;
+                s_openedKnockOutSeconds = request.KnockOutSeconds;
                 s_log?.Invoke(FormattableString.Invariant(
-                    $"editor dropped: newborn {request.Character} not present in snapshot after {MaxPendingFrames} frames"));
+                    $"editor opened: newborn {request.Character}, KO {request.KnockOutSeconds:0} s"));
+                return;
             }
 
-            return;
+            request.WaitSeconds += stepSeconds;
+            if (request.WaitSeconds >= MaxPendingSeconds)
+            {
+                s_activePending.RemoveAt(i);
+                i--;
+                s_log?.Invoke(FormattableString.Invariant(
+                    $"editor dropped: newborn {request.Character} could not open after {MaxPendingSeconds:0.#} s"));
+            }
         }
-
-        if (!openEditor(request.Character))
-            return;
-
-        s_pending.TryDequeue(out _);
-        s_pendingWaitFrames = 0;
-        s_trackingOpenEditor = true;
-        s_openedCharacter = request.Character;
-        s_openedKnockOutSeconds = request.KnockOutSeconds;
-        s_log?.Invoke(FormattableString.Invariant(
-            $"editor opened: newborn {request.Character}, KO {request.KnockOutSeconds:0} s"));
     }
 }
 

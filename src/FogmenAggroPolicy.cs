@@ -43,8 +43,7 @@ public static class FogmenAggroPolicy
             return false;
         }
 
-        bool isPlayerSide = target.IsPlayer || (world.Player.Faction >= 0 && target.Faction == world.Player.Faction);
-        if (!isPlayerSide)
+        if (!PlayerFactionHelper.IsHumanPlayerCharacter(world, target))
         {
             hive = default;
             return false;
@@ -73,8 +72,7 @@ public static class FogmenAggroPolicy
         if (settings is null || looker is null || target is null)
             return false;
 
-        bool isLookerPlayerSide = looker.IsPlayer || (world.Player.Faction >= 0 && looker.Faction == world.Player.Faction);
-        if (isLookerPlayerSide)
+        if (PlayerFactionHelper.IsHumanPlayerCharacter(world, looker))
             return false;
 
         if (!TryGetPlayerFactionHive(world, target, out var targetHive))
