@@ -624,9 +624,19 @@ def render_store_template(template_text: str, answers: dict[str, str]) -> str:
         token_re = re.compile(r"(\{%-?\s*.*?\s*-?%\}|\{\{-?\s*.*?\s*-?\}\})", re.DOTALL)
         tokens = token_re.split(text)
 
+        # Apply Jinja2-style lex-time whitespace trimming against adjacent plain-text tokens only
+        # (so {%- / {{- inside an inactive branch never strips text emitted by an earlier branch).
+        for idx, tok in enumerate(tokens):
+            if tok.startswith(("{%-", "{{-")):
+                if idx > 0 and not tokens[idx - 1].startswith(("{%", "{{")):
+                    tokens[idx - 1] = tokens[idx - 1].rstrip(" \t\r\n")
+            if tok.endswith(("-%}", "-}}")):
+                if idx + 1 < len(tokens) and not tokens[idx + 1].startswith(("{%", "{{")):
+                    tokens[idx + 1] = tokens[idx + 1].lstrip(" \t\r\n")
+
         out: list[str] = []
-        cond_stack: list[bool] = [True]
-        trim_next = False
+        # Each frame is (parent_active, branch_active, seen_else); index 0 is root.
+        cond_stack: list[tuple[bool, bool, bool]] = [(True, True, False)]
 
         for tok in tokens:
             if not tok:
@@ -635,33 +645,33 @@ def render_store_template(template_text: str, answers: dict[str, str]) -> str:
                 trim_prev = tok.startswith("{%-")
                 trim_cur_next = tok.endswith("-%}")
                 inner = tok[3 if trim_prev else 2 : -3 if trim_cur_next else -2].strip()
-                if trim_prev and out:
-                    out[-1] = out[-1].rstrip(" \t\r\n")
                 if inner.startswith("if "):
                     cond_expr = inner[3:].strip()
-                    parent_active = cond_stack[-1]
-                    cond_stack.append(bool(_eval_store_expr(cond_expr, answers)) if parent_active else False)
+                    parent_active = cond_stack[-1][1]
+                    branch_active = bool(_eval_store_expr(cond_expr, answers)) if parent_active else False
+                    cond_stack.append((parent_active, branch_active, False))
+                elif inner == "else":
+                    if len(cond_stack) <= 1:
+                        raise ValueError("Unmatched {% else %} in store template.")
+                    parent_active, prev_active, seen_else = cond_stack[-1]
+                    if seen_else:
+                        raise ValueError("Duplicate {% else %} in store template.")
+                    cond_stack[-1] = (parent_active, parent_active and not prev_active, True)
                 elif inner == "endif":
                     if len(cond_stack) <= 1:
                         raise ValueError("Unmatched {% endif %} in store template.")
                     cond_stack.pop()
                 else:
                     raise ValueError(f"Unsupported control tag in store template: {inner!r}")
-                trim_next = trim_cur_next
             elif tok.startswith("{{"):
                 trim_prev = tok.startswith("{{-")
                 trim_cur_next = tok.endswith("-}}")
                 inner = tok[3 if trim_prev else 2 : -3 if trim_cur_next else -2].strip()
-                if trim_prev and out:
-                    out[-1] = out[-1].rstrip(" \t\r\n")
-                if cond_stack[-1]:
+                if cond_stack[-1][1]:
                     out.append(str(_eval_store_expr(inner, answers)))
-                trim_next = trim_cur_next
             else:
-                chunk = tok.lstrip(" \t\r\n") if trim_next else tok
-                trim_next = False
-                if cond_stack[-1]:
-                    out.append(chunk)
+                if cond_stack[-1][1]:
+                    out.append(tok)
 
         if len(cond_stack) != 1:
             raise ValueError("Unclosed {% if %} block in store template.")

@@ -6,41 +6,55 @@
 
 # Playable Hivers - A Meitou Client mod for Kenshi
 
-Play as Western Hive, Southern Hive, and Deadhive — including playable Queens who give birth directly into your squad, with built-in compatibility for major Hiver Workshop mods.
+Playable Hivers makes all of Kenshi's Hiver races playable and expands what you can do with them, from founding your own Hive and breeding new Hivers to preying on the denizens of Kenshi as Fogmen.
+
+Its built-in compatibility layer programmatically patches behaviors and items to extend supported Hiver mods across vanilla and supported community Hiver races, without needing a pile of separate compatibility patches.
+
+With extensive options to customize each Hive's abilities and behavior, Playable Hivers gives you the freedom to build your own kind of Hive and play your way.
 
 ## Features
 
-- Makes `Western Hive`, `Southern Hive`, and `Deadhive` playable in separate race groups with Worker, Soldier Drone, Prince, and Queen castes (live **Races → Playable Queens**, **Playable Praetorians**, and **Standardize Hiver race names** toggles).
-- Native Queens default to robotic with active hunger (`is robot = true`, `60–90` speed), while **Races → Organic Queens** (default Off, preserving external Queens' authored physiology) converts all Queens to organic (`is robot = false`).
-- Hold right-click a Queen for `Give birth` to open a birth picker with caste portraits, live per-Hive hunger costs (`Drone`, `Soldier Drone`, `Prince`, `Queen`, plus `Praetorian`; Deadhive defaults to 50% costs and `300 s` KO), save-persisted cooldown (`0`–`72` h), newborn hunger (`50`–`300`), editor handoff, and recovery KO timers.
-- Adds `Exiled Queen`, `Exiled Troupe`, `Deadhive Queen`, and `Fog Prince` starts alongside `The Hive Exile` (live **Starts** toggles, `Hive Buildings` research, Hive building mod integration, and optional blueprint roll).
-- Load-order-independent compatibility for **27 Hiver Workshop mods & companion patches** (external Hives, `Hives Expanded`, `UWE`, `Ultimate Hive Mod`, `QueenRetexture.mod`, equipment, animation packs, race unlockers, building mods) with per-Hive toggles and automatic mid-save recovery ([Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
-- Live midgame per-Hive raw foods (`Raw Meat`, `Foul Raw Meat`, `Human Teeth`, modded raw foods; Off restores FCS defaults) and acid immunity via `ModifierTable`, racial dialogue, Hiver shirt, generalized headgear & additive footwear mod support, and live Western Hive trade toggles.
-- Standardized live per-Hive toggles (**Deadhive** defaults to **Attacked on sight = On** and **Feeding = On**; others **Off**) and **Hive Factions** toggles (**NPC Hive recognition** and **guarded same-Hive recruitment** default **On**): predatory feeding on corpses and incapacitated victims (eating animation, overhead bar, victim-coloured bloodspatter shader with buildup/decay & rain wash-off, efficiency/speed sliders, stealth/crime rules), and per-character attack-on-sight.
-- Full localization across all 9 non-English Kenshi languages (settings, menus, notices, races, starts, and research).
+- **Playable Hivers and Queens:** Play as Western Hive, Southern Hive, and Deadhive Hivers, including their Queens, plus extra races and castes like Praetorians from supported Hiver mods.
+- **Queen Births:** Your Hive Queen can give birth directly into your squad, and you can choose which caste to produce, with configurable hunger costs, cooldowns, and recovery times.
+- **Predatory Feeding:** Deadhive Hivers (Fogmen) can feed on fallen or incapacitated victims by default, and predatory feeding can be enabled or disabled for any supported Hiver race.
+- **Hive Recognition and Recruitment:** Wild NPC Hives recognize player Hivers of the same Hive lineage and support recruitment of Hiver NPCs by your Prince and Queen characters of the same Hive race.
+- **Custom Starts:** Begin as an Exiled Queen, Exiled Troupe, Deadhive Queen, or Fog Prince.
+- **Customization:** Tune feeding, hunger, acid immunity, hostility, Western Hive trading, and faction recognition to shape how your Hivers behave. Hive Queens in vanilla Kenshi are robotic, but you can choose to play them as organic like the Hiver drones with the **Organic Queens** setting.
+- **Hive Buildings and Research:** Unlock Hive-specific construction (`Hive Commune Hut` and `Hive Queen Throne`) and integrate buildings from supported community mods. When the starter research option is enabled (On by default), any new game whose starting party includes at least one Hiver (including standard starts like Wanderer or Nobodies) starts with **Hive Buildings** research unlocked, or you can earn it from vendor blueprints.
+- **Community Mod Compatibility:** Includes compatibility for **27 Hiver Workshop mods and companion patches**, letting supported Hivers share armor, headgear, shirts, footwear, and Hive features without needing separate compatibility patches ([Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
 
 ## Requirements
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.27.0`, API v4; for older Meitou Client compatibility versions, see GitHub Releases)
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.27.0`, API v4) — **required**. Playable Hivers uses the Meitou Client C# modding API and will not load in vanilla Kenshi or via RE_Kenshi.
+- **Older Meitou Client versions / versioned downloads:** Download earlier compatible releases from **[GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases)** or **[Nexus Mods](https://www.nexusmods.com/kenshi/mods/2318)** (**Files** tab → **Old Files** / archive files). Steam Workshop only serves the latest published build (check its change notes for version compatibility).
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent; falls back to Western Queen visuals if absent).
-
-### Optional Compatibility Layers
-
-- Built-in, load-order-independent compatibility for **27 Hiver Workshop mods & companion patches** (external Hiver races, Praetorian/Queen patches, UWE, equipment, animation/compatibility packs, race unlockers, and Hive building mods) — see the full [Mod Compatibility Guide](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/blob/main/docs/wiki/mod-compatibility.md).
 
 ## Installation
 
+### Steam Workshop
+
+1. Click **Subscribe** on the [Playable Hivers Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3849826856) so Steam downloads the mod into `<Steam>/steamapps/workshop/content/233860/3849826856/` (containing `PlayableHivers.mod`, `meitou.json`, `PlayableHivers.dll`, `editor/`, and `locale/`).
+2. Open **Meitou Launcher**, enable `PlayableHivers.mod` in your load order, and launch **Meitou Client**.
+
+### Nexus Mods
+
+1. On the [Playable Hivers Nexus Mods page](https://www.nexusmods.com/kenshi/mods/2318), click **Mod Manager Download** on the **Files** tab (Vortex / MO2 / Amethyst) or download `PlayableHivers-<version>.zip` manually.
+2. Deploy or extract the archive into your Kenshi `mods/` directory so the final path is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod` (alongside `meitou.json`, `PlayableHivers.dll`, `editor/`, and `locale/`).
+3. Open **Meitou Launcher**, enable `PlayableHivers.mod` in your load order, and launch **Meitou Client**.
+
+### Manual installation (GitHub Releases)
+
 1. Download the latest `PlayableHivers-<version>.zip` archive from [GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases/latest).
 2. Extract the archive to get the `PlayableHivers/` folder (containing `PlayableHivers.mod`, `meitou.json`, `PlayableHivers.dll`, `editor/`, and `locale/`).
-3. Verify the SHA-256 checksums and provenance attestations of the downloaded `PlayableHivers-<version>.zip` and extracted `PlayableHivers/PlayableHivers.dll`, `PlayableHivers/PlayableHivers.mod`, and `PlayableHivers/meitou.json` against the **Build provenance & checksums** section in the release notes (see [Build Transparency & Verification](#build-transparency--verification) below).
-4. Move or symlink the `PlayableHivers/` folder into your Kenshi `mods/` directory (used by Meitou Client) so the final path is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod`:
+3. *(Recommended)* Verify the SHA-256 checksums and GitHub build-provenance attestations of the downloaded archive and extracted files — see [Build Transparency & Verification](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/build-verification).
+4. Move or symlink the `PlayableHivers/` folder into your Kenshi `mods/` directory so the final path is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod`:
    - **Linux / macOS symlink:** `ln -s /path/to/PlayableHivers "<Kenshi>/mods/PlayableHivers"`
    - **Windows symlink (PowerShell):** `New-Item -ItemType SymbolicLink -Path "<Kenshi>\mods\PlayableHivers" -Target "C:\path\to\PlayableHivers"`
-5. Enable `PlayableHivers.mod` in the Meitou Launcher (or add `PlayableHivers.mod` to `<Kenshi>/data/mods.cfg`) and launch Meitou Client.
+5. Enable `PlayableHivers.mod` in the **Meitou Launcher** (or add `PlayableHivers.mod` to `<Kenshi>/data/mods.cfg`) and launch **Meitou Client**.
 
 ## Issues/Incompatibility
 
-- **Incompatible Queen birthing mods:** Disable `QueenBirth.mod` (`3777203526`), `QueenBirthing.mod` (`3844431111`, `[Meitou Client] Queen Birthing Port`, manifest id `dxseba.queenbirthing`), and `DarkHiveBirthing.mod` (`3786129514`) — Playable Hivers replaces all three natively on Meitou Client, declares `dxseba.queenbirthing` in `meitou.json` `incompatible` (flagged in the Meitou Launcher and refused by Meitou's mod loader so both DLLs never run together), and logs an explicit error + startup warning if any of them is active. See the [Mod Compatibility Guide](docs/wiki/mod-compatibility.md) for the full supported & incompatible mod tables.
+- **Incompatible Queen birthing mods:** Disable `QueenBirth.mod` (`3777203526`), `QueenBirthing.mod` (`3844431111`, `[Meitou Client] Queen Birthing Port`, manifest id `dxseba.queenbirthing`), and `DarkHiveBirthing.mod` (`3786129514`) — Playable Hivers replaces all three natively on Meitou Client, declares `dxseba.queenbirthing` in `meitou.json` `incompatible` (flagged in the Meitou Launcher and refused by Meitou's mod loader so both DLLs never run together), and logs an explicit error + startup warning if any of them is active. See the [Wiki Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview) (or [`docs/wiki/mod-compatibility.md`](docs/wiki/mod-compatibility.md)) for full supported & incompatible mod details.
 - **Mid-campaign removal:** Removing an external Hive mod or toggling its compatibility Off mid-campaign is automatically recovered by Playable Hivers with stats, limbs, and gear intact, but **removing `PlayableHivers.mod` itself mid-campaign is not supported** while Playable Hivers characters exist in the save.
 - Please report bugs, incompatibilities, or other issues on the [GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues) page. Issues posted on Nexus Mods or Steam Workshop may be overlooked.
 
@@ -60,62 +74,15 @@ Initial non-English language support is AI-generated to prioritize accessibility
 
 ## Build Transparency & Verification
 
-> **Note:** Meitou code mods run compiled C# code within the game process with your user account's permissions. As with any third-party executable, only install mods from sources you trust. Checksums and attestations verify artifact integrity and build provenance but do not guarantee that code is free of bugs or security issues.
+> **Note:** Meitou code mods run compiled C# code within the game process with your user account's permissions. As with any third-party executable, only install mods from sources you trust. Checksums, attestations, and antivirus scans verify artifact integrity and build provenance but do not guarantee that code is free of bugs or security issues.
 
-**Playable Hivers** releases are built through GitHub Actions with reproducible builds, published checksums, and build provenance attestations. Anyone can inspect the source, trace a release to its originating commit, or independently verify its contents.
+Official **Playable Hivers** releases are built in an offline Nix sandbox via GitHub Actions with published SHA-256 manifests, MSBuild binary logs (`PlayableHivers.binlog`), embedded portable PDBs/sources for ILSpy inspection, GitHub build-provenance attestations for both the ZIP and compiled DLL, and automated VirusTotal DLL verification. Nexus Mods and Steam Workshop uploads deploy the exact verified GitHub Release artifacts without rebuilding.
 
-### Release Transparency
-
-Every release includes:
-
-- **Traceable source:** Links to the exact source commit, release tag, and GitHub Actions build. These are also included in Nexus Mods and Steam Workshop changelogs, which deploy the exact verified GitHub Release artifacts without rebuilding.
-- **Reproducible builds:** A locked Nix environment pins the .NET 11 SDK, MeitouClient revision, and NuGet dependencies. Builds run offline in a sandbox.
-- **Inspectable DLL:** Deterministic Release compilation with embedded debugging symbols, source files, and Source Link metadata for inspection with [ILSpy](https://github.com/icsharpcode/ILSpy).
-- **Checksums & build logs:** SHA-256 manifests for the release archive and its contents, plus an MSBuild binary log (`PlayableHivers.binlog`).
-- **GitHub attestations:** Build provenance attestations for both the release ZIP and compiled DLL, linking the published binaries to their originating workflow.
-- **VirusTotal verification (when configured):** Automated post-release scanning of the exact published `PlayableHivers.dll` from the release ZIP, linking the VirusTotal report and DLL SHA-256 in the GitHub Release notes on clean scans.
-
-### Verify a Release
-
-Download the release archive and accompanying checksum files from GitHub.
-
-**GitHub attestations** (requires [GitHub CLI](https://cli.github.com/)):
-
-```bash
-gh attestation verify PlayableHivers-<version>.zip --repo GardenGoblin-Kenshi-Mods/Playable-Hivers
-gh attestation verify PlayableHivers/PlayableHivers.dll --repo GardenGoblin-Kenshi-Mods/Playable-Hivers
-```
-
-**SHA-256 checksums (Linux):**
-
-```bash
-sha256sum -c PlayableHivers-<version>.zip.sha256
-sha256sum -c PlayableHivers-<version>.contents.sha256
-```
-
-**SHA-256 checksums (Windows PowerShell):**
-
-```powershell
-Get-FileHash PlayableHivers-<version>.zip -Algorithm SHA256
-Get-FileHash PlayableHivers\PlayableHivers.dll -Algorithm SHA256
-```
-
-### Inspect or Reproduce the Build
-
-- **Source & CI:** Follow the commit and workflow links in the GitHub Release or Nexus Mods changelog.
-- **DLL inspection:** Open `PlayableHivers.dll` in [ILSpy](https://github.com/icsharpcode/ILSpy) to inspect the compiled code and embedded sources.
-- **Local builds:** Check out the release tag in a Nix-enabled Linux environment (or WSL2) and run:
-
-```bash
-./tools/package.sh
-./tools/verify-reproducibility.sh
-```
-
-The verification script compares locally built artifacts against the published release.
+See the **[Build Transparency & Verification guide](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/build-verification)** for `gh attestation verify`, `sha256sum`, PowerShell `Get-FileHash`, ILSpy inspection, and local build-reproducibility instructions.
 
 ## AI disclosure
 
-This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation, supporting development tools, and initial language translations (provided to prioritize accessibility while welcoming community translations) also contain AI-generated content. <u>**This mod does not contain any AI generated art, models, prose, or audio.**</u>
+This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation, supporting development tools, and initial language translations (provided to prioritize accessibility while welcoming community translations) also contain AI-generated content. <u>**This mod does not contain any AI-generated artwork, 3D models, in-game creative writing, or audio.**</u>
 
 I respect the strong feelings surrounding AI and deeply share the concerns about its impact on artists, workers, communities, and the environment. These are important issues that require meaningful action; I encourage those who feel strongly about these issues to push for protections and accountability through their communities, local, and national governments.
 
@@ -123,14 +90,19 @@ For me AI is a tool that makes creative projects like this more accessible. I wo
 
 ## Documentation
 
-- **[Playable Hivers Wiki (GitHub Pages)](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/)**: full player guide, mechanics reference, settings reference, and compatibility guides (`docs-site/`).
-- `docs/wiki/mod-compatibility.md`: technical Mod Compatibility Guide (supported mods, incompatible/redundant mods, per-Hive defaults, save-safety).
-- `docs/behaviors.md`: authoritative behavior & feature specification (testing North Star).
-- `docs/package.md`: packaging, staging, load order, and debug trace.
-- `docs/source-behavior.md`: inspected source behavior.
-- `docs/implementation-notes.md`: port mapping, design decisions, and runtime invariants.
-- `docs-site/README.md`: local Docusaurus development (solo Nix flake or plain Node/npm) and release versioning workflow.
-- `AGENTS.md`: mod-local agent guidance for AI coding assistants.
+### Player Guides & Support
+
+- **[Playable Hivers Wiki](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/)**: Player guide, mechanics reference, settings reference, and troubleshooting.
+- **[Mod Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)**: Supported mods, per-Hive defaults, and save-safety rules.
+- **[Build Transparency & Verification](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/build-verification)**: Checksums, GitHub attestations, ILSpy inspection, and reproducible local builds.
+- **[GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues)**: Bug reports, compatibility requests, and translation contributions.
+
+### Developer & Technical References
+
+- [`docs/behaviors.md`](docs/behaviors.md): Authoritative behavior & feature specification.
+- [`docs/package.md`](docs/package.md): Packaging, staging, publishing workflows, and debug trace.
+- [`docs/implementation-notes.md`](docs/implementation-notes.md): Architecture, design decisions, and runtime invariants.
+- [`docs/wiki/mod-compatibility.md`](docs/wiki/mod-compatibility.md): Technical compatibility reference & settings map.
 
 ## License
 

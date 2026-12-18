@@ -118,6 +118,7 @@ const config: Config = {
           items: [
             {label: 'Overview', to: '/'},
             {label: 'Installation & Requirements', to: '/getting-started/installation'},
+            {label: 'Build Verification', to: '/build-verification'},
             {label: 'Predatory Feeding', to: '/mechanics/predatory-feeding'},
             {label: 'Settings Reference', to: '/settings/reference'},
           ],
