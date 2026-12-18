@@ -32,6 +32,7 @@ if [[ -z "${MEITOU_CLIENT_ROOT:-}" && -n "$factory_root" && -d "$factory_root/Me
 fi
 
 mode="default"
+only_multiplayer=0
 user_args=()
 has_config=0
 user_filter=""
@@ -59,6 +60,7 @@ Options:
                       MEITOU_REQUIRE_WORKSHOP_TESTS=1 (fails if Steam Workshop is inaccessible)
   --require-workshop  Run the entire test suite with MEITOU_REQUIRE_WORKSHOP_TESTS=1
   --offline           Exclude WorkshopCompat tests for fast offline TDD loops
+  --mp, --multiplayer Run only [Trait("Category", "Multiplayer")] tests (composes with --offline/--workshop)
   -h, --help          Show this help message
 EOF
 }
@@ -75,6 +77,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --offline)
             set_mode "offline"
+            shift
+            ;;
+        --mp|--multiplayer)
+            only_multiplayer=1
             shift
             ;;
         -h|--help)
@@ -201,6 +207,14 @@ case "$mode" in
         combined_filter="$user_filter"
         ;;
 esac
+
+if [[ $only_multiplayer -eq 1 ]]; then
+    if [[ -n "$combined_filter" ]]; then
+        combined_filter="($combined_filter)&(Category=Multiplayer)"
+    else
+        combined_filter="Category=Multiplayer"
+    fi
+fi
 
 if [[ -n "$combined_filter" ]]; then
     dotnet_args+=(--filter "$combined_filter")

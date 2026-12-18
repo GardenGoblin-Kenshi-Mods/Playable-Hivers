@@ -54,7 +54,7 @@ public sealed class QueenBirthUi : IUiExtension
     readonly SettingsBridge _settings;
     readonly PlayableHiversTranslator _translator;
     readonly OffspringHub? _offspring;
-    readonly ModInterface? _modInterface;
+    readonly Func<IDisposable?>? _holdPause;
     readonly BirthCooldownTracker? _cooldowns;
     readonly Action<string> _log;
 
@@ -66,7 +66,7 @@ public sealed class QueenBirthUi : IUiExtension
     BirthKind? _selectedKind;
     Func<long>? _tickProvider;
     Action<SimCommand>? _enqueue;
-    ModPauseHold? _pauseHold;
+    IDisposable? _pauseHold;
     volatile bool _closeRequested;
     int _lastWorldNumber = -1;
     int _lastSeatId = -1;
@@ -106,14 +106,38 @@ public sealed class QueenBirthUi : IUiExtension
         ModInterface? modInterface = null,
         BirthCooldownTracker? cooldowns = null,
         Action<string>? log = null)
+        : this(
+            settings,
+            translator,
+            offspring,
+            holdPause: modInterface is null ? null : () => modInterface.HoldPause(),
+            cooldowns,
+            log)
+    {
+    }
+
+    QueenBirthUi(
+        SettingsBridge settings,
+        PlayableHiversTranslator? translator,
+        OffspringHub? offspring,
+        Func<IDisposable?>? holdPause,
+        BirthCooldownTracker? cooldowns,
+        Action<string>? log)
     {
         _settings = settings;
         _translator = translator ?? PlayableHiversTranslator.English;
         _offspring = offspring;
-        _modInterface = modInterface;
+        _holdPause = holdPause;
         _cooldowns = cooldowns;
         _log = log ?? (static _ => { });
     }
+
+    internal static QueenBirthUi CreateForTests(
+        SettingsBridge settings,
+        Func<IDisposable?>? holdPause,
+        PlayableHiversTranslator? translator = null,
+        OffspringHub? offspring = null) =>
+        new(settings, translator, offspring, holdPause, cooldowns: null, log: null);
 
     /// <summary>Implements <see cref="IUiExtension.Id"/>.</summary>
     public string Id => "playable-hivers";
@@ -400,7 +424,7 @@ public sealed class QueenBirthUi : IUiExtension
         _selectedKind = null;
         _tickProvider = () => context.Tick;
         _enqueue = context.Enqueue;
-        _pauseHold ??= ShouldHoldPause() ? _modInterface?.HoldPause() : null;
+        _pauseHold ??= ShouldHoldPause() ? _holdPause?.Invoke() : null;
         _log(FormattableString.Invariant($"birth modal opened: queen {_openQueenId}"));
     }
 
@@ -466,7 +490,7 @@ public sealed class QueenBirthUi : IUiExtension
 
     int LiveBirthCooldownHours() => ServerRules?.BirthCooldownHours ?? _settings.LiveBirthCooldownHours();
 
-    bool ShouldHoldPause() =>
+    internal bool ShouldHoldPause() =>
         _latestSnapshot is not { Viewer.SeatId: > 0 } && (_latestSnapshot?.Players.Count ?? 0) <= 1;
 
     bool IsQueenOnCooldown(CharacterId queenId, out double remainingHours)

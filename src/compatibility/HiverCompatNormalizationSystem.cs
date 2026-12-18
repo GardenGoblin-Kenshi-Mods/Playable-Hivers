@@ -40,7 +40,8 @@ public sealed class HiverCompatNormalizationSystem(
 
     internal static bool IsCreationSeatAccessorsReady =>
         s_starterProp is not null
-        && (s_creationMembersProp is not null || s_ownsFactionCreationProp is null);
+        && s_creationMembersProp is not null
+        && s_ownsFactionCreationProp is not null;
 
     static CharacterId[]? TryReadCreationMembers(PlayerSeat seat) =>
         s_creationMembersProp?.GetValue(seat) as CharacterId[];
@@ -58,7 +59,7 @@ public sealed class HiverCompatNormalizationSystem(
     readonly HashSet<CharacterId> _knownPlayerCharacters = [];
     readonly List<(int Slot, CharacterId Id)> _newRecruitsBuffer = [];
     readonly HashSet<int> _pendingInCreationFactions = [];
-    readonly Dictionary<int, (CharacterId Starter, bool UsesCreationMembers)> _pendingFreeClanStarterFactions = [];
+    readonly HashSet<int> _pendingFreeClanStarterFactions = [];
     readonly Dictionary<int, CharacterId[]> _pendingCoopJoinerSeats = [];
     readonly HashSet<int> _evaluatedStarterResearchFactions = [];
     readonly HashSet<int> _standardizedTestSquadIds = [];
@@ -191,13 +192,19 @@ public sealed class HiverCompatNormalizationSystem(
     {
         if (_pendingWalkSpeedSync.Count > 0)
         {
-            foreach (var (id, walkSpeed) in _pendingWalkSpeedSync)
+            for (int i = _pendingWalkSpeedSync.Count - 1; i >= 0; i--)
             {
+                var (id, walkSpeed) = _pendingWalkSpeedSync[i];
                 if (world.Characters.TryResolveNext(id, out int syncSlot) && world.Characters.Next[syncSlot].Alive)
+                {
                     world.Characters.Next[syncSlot].WalkSpeed = walkSpeed;
+                    _pendingWalkSpeedSync.RemoveAt(i);
+                }
+                else if (!PlayerFactionHelper.IsHeldInTable(world.Characters, id))
+                {
+                    _pendingWalkSpeedSync.RemoveAt(i);
+                }
             }
-
-            _pendingWalkSpeedSync.Clear();
         }
 
         PruneDissolvedStarterFactions(world);
@@ -224,7 +231,7 @@ public sealed class HiverCompatNormalizationSystem(
                         && !faction.InCreation
                         && faction.Index >= 0
                         && !_pendingInCreationFactions.Contains(faction.Index)
-                        && !_pendingFreeClanStarterFactions.ContainsKey(faction.Index))
+                        && !_pendingFreeClanStarterFactions.Contains(faction.Index))
                     {
                         _evaluatedStarterResearchFactions.Add(faction.Index);
                     }
@@ -239,7 +246,7 @@ public sealed class HiverCompatNormalizationSystem(
                         int splitIndex = populationData.Relations.IndexOf(found.Id);
                         if (splitIndex >= 0
                             && !_pendingInCreationFactions.Contains(splitIndex)
-                            && !_pendingFreeClanStarterFactions.ContainsKey(splitIndex))
+                            && !_pendingFreeClanStarterFactions.Contains(splitIndex))
                         {
                             _evaluatedStarterResearchFactions.Add(splitIndex);
                         }
@@ -250,20 +257,45 @@ public sealed class HiverCompatNormalizationSystem(
                             continue;
 
                         bool hasSameSeatRestart = false;
-                        foreach (var other in commands)
+                        if (IsFreshlySpawnedClan(world, seat.Faction, _knownPlayerCharacters))
                         {
-                            if (other is RestartClanCommand restart
-                                && restart.Seat == command.Seat
-                                && restart.Faction != seat.Faction.Index)
+                            bool hasSeatCreationState = !TryReadSeatStarter(seat).IsNone
+                                || TryReadCreationMembers(seat) is { Length: > 0 };
+                            bool hasFinishCreation = false;
+                            if (!hasSeatCreationState)
                             {
-                                hasSameSeatRestart = true;
-                                break;
+                                foreach (var fc in commands)
+                                {
+                                    if (fc is FinishCreation finishCmd && finishCmd.Seat == command.Seat)
+                                    {
+                                        hasFinishCreation = true;
+                                        break;
+                                    }
+                                }
                             }
+
+                            bool seenRestartBeforeThis = false;
+                            foreach (var other in commands)
+                            {
+                                if (ReferenceEquals(other, command))
+                                    break;
+
+                                if (other is RestartClanCommand restart
+                                    && restart.Seat == command.Seat
+                                    && restart.Faction != seat.Faction.Index)
+                                {
+                                    seenRestartBeforeThis = true;
+                                    break;
+                                }
+                            }
+
+                            if (hasSeatCreationState || (seenRestartBeforeThis && (seat.PlayerId is null || hasFinishCreation)))
+                                hasSameSeatRestart = true;
                         }
 
                         if (!hasSameSeatRestart
                             && !_pendingInCreationFactions.Contains(seat.Faction.Index)
-                            && !_pendingFreeClanStarterFactions.ContainsKey(seat.Faction.Index))
+                            && !_pendingFreeClanStarterFactions.Contains(seat.Faction.Index))
                         {
                             _evaluatedStarterResearchFactions.Add(seat.Faction.Index);
                         }
@@ -279,31 +311,58 @@ public sealed class HiverCompatNormalizationSystem(
                         || faction.Index < 0
                         || _evaluatedStarterResearchFactions.Contains(faction.Index)
                         || _pendingInCreationFactions.Contains(faction.Index)
-                        || _pendingFreeClanStarterFactions.ContainsKey(faction.Index))
+                        || _pendingFreeClanStarterFactions.Contains(faction.Index))
                     {
                         continue;
                     }
 
-                    var firstStarter = FindFirstLivingClanStarter(world, faction);
-                    if (firstStarter.IsNone)
+                    bool hasAnyFreshMember = false;
+                    bool hasAnyLivingMember = false;
+                    var characters = world.Characters;
+                    int highWater = Math.Min(characters.HighWater, characters.Next.Length);
+                    for (int slot = 0; slot < highWater; slot++)
+                    {
+                        var cold = characters.Cold(slot);
+                        if (cold is not { Medical.Dead: not true, DiedTick: < 0 } || !faction.Includes(cold))
+                            continue;
+
+                        int gen = characters.Phase != TablePhase.Outside
+                            ? characters.Next[slot].Generation
+                            : characters.Previous[slot].Generation;
+                        var memberId = new CharacterId(slot, gen);
+                        if (!PlayerFactionHelper.IsHeldInTable(characters, memberId))
+                            continue;
+
+                        hasAnyLivingMember = true;
+                        if (!_knownPlayerCharacters.Contains(memberId))
+                        {
+                            hasAnyFreshMember = true;
+                            break;
+                        }
+                    }
+
+                    if (!hasAnyLivingMember)
                         continue;
 
+                    if (!hasAnyFreshMember)
+                    {
+                        _evaluatedStarterResearchFactions.Add(faction.Index);
+                        continue;
+                    }
+
                     bool hasInteractiveSeat = false;
-                    bool usesCreationMembers = false;
                     foreach (var seat in world.Players.Seats)
                     {
                         if (seat.Faction == faction && seat.PlayerId is not null)
                         {
                             hasInteractiveSeat = true;
-                            if (TryReadCreationMembers(seat) is { Length: > 0 })
-                                usesCreationMembers = true;
                             break;
                         }
                     }
 
                     if (hasInteractiveSeat)
                     {
-                        _pendingFreeClanStarterFactions[faction.Index] = (firstStarter, usesCreationMembers);
+                        _pendingFreeClanStarterFactions.Add(faction.Index);
                     }
                     else
                     {
@@ -313,10 +372,12 @@ public sealed class HiverCompatNormalizationSystem(
                 }
 
                 // Track SharedCoop subsequent joiners by their own newly spawned CreationMembers.
+                var sharedFaction = world.Players.Factions.Count > 0 ? world.Players.Factions[0] : null;
                 foreach (var seat in world.Players.Seats)
                 {
                     if (seat.Id <= 0
-                        || seat.Faction.Index != 0
+                        || sharedFaction is null
+                        || seat.Faction != sharedFaction
                         || seat.Faction.Dissolved
                         || TryReadOwnsFactionCreation(seat)
                         || _pendingCoopJoinerSeats.ContainsKey(seat.Id))
@@ -324,7 +385,8 @@ public sealed class HiverCompatNormalizationSystem(
                         continue;
                     }
 
-                    if (TryReadCreationMembers(seat) is { Length: > 0 } members)
+                    if (TryReadCreationMembers(seat) is { Length: > 0 } members
+                        && HasAnyLivingHeldMember(world, members))
                     {
                         _pendingCoopJoinerSeats[seat.Id] = members;
                     }
@@ -353,8 +415,8 @@ public sealed class HiverCompatNormalizationSystem(
                             _evaluatedStarterResearchFactions.Add(finishedFaction.Index);
                             TryGrantStarterHiveResearch(world, populationData, finishedFaction);
                         }
-                        else if (_pendingFreeClanStarterFactions.TryGetValue(finishedFaction.Index, out var pendingFree)
-                            && (!pendingFree.UsesCreationMembers || TryReadSeatStarter(finishedSeat).IsNone)
+                        else if (_pendingFreeClanStarterFactions.Contains(finishedFaction.Index)
+                            && TryReadSeatStarter(finishedSeat).IsNone
                             && !_evaluatedStarterResearchFactions.Contains(finishedFaction.Index))
                         {
                             _pendingFreeClanStarterFactions.Remove(finishedFaction.Index);
@@ -373,35 +435,14 @@ public sealed class HiverCompatNormalizationSystem(
                     continue;
 
                 if (!world.Characters.TryResolveNext(edit.Character, out int slot)
-                    || world.Characters.Cold(slot) is not { IsPlayer: true, Medical.Dead: not true, Appearance: { } look } cold
+                    || world.Characters.Cold(slot) is not { IsPlayer: true, Medical.Dead: not true } cold
                     || !editFaction.Includes(cold))
                 {
                     continue;
                 }
 
-                // Always re-evaluate edited creation members (SP, SharedCoop joiners, and FreeClans multi-member starts).
+                // Always re-evaluate edited creation members (SP, SharedCoop joiners, and FreeClans starts).
                 _knownPlayerCharacters.Remove(edit.Character);
-
-                if (editFaction.InCreation
-                    || !_pendingFreeClanStarterFactions.TryGetValue(editFaction.Index, out var pendingStarter)
-                    || pendingStarter.UsesCreationMembers
-                    || edit.Character != pendingStarter.Starter)
-                {
-                    continue;
-                }
-
-                bool editAccepted = edit.Appearance is null
-                    || (look.Animal is null
-                        && edit.Appearance.References.TryGetValue("race", out var refs)
-                        && refs.Count > 0
-                        && populationData.Db.Find(refs[0].TargetStringId) is { Type: FcsRecordType.Race }
-                        && cold.Race?.StringId == refs[0].TargetStringId);
-                if (!editAccepted)
-                    continue;
-
-                _pendingFreeClanStarterFactions.Remove(editFaction.Index);
-                _evaluatedStarterResearchFactions.Add(editFaction.Index);
-                TryGrantStarterHiveResearch(world, populationData, editFaction);
             }
         }
 
@@ -564,7 +605,7 @@ public sealed class HiverCompatNormalizationSystem(
         if (_pendingFreeClanStarterFactions.Count > 0)
         {
             _pruneFactionBuffer.Clear();
-            foreach (int factionIndex in _pendingFreeClanStarterFactions.Keys)
+            foreach (int factionIndex in _pendingFreeClanStarterFactions)
             {
                 if (world.Players.Of(factionIndex) is null or { Dissolved: true })
                     _pruneFactionBuffer.Add(factionIndex);
@@ -576,6 +617,7 @@ public sealed class HiverCompatNormalizationSystem(
 
         if (_pendingCoopJoinerSeats.Count > 0)
         {
+            var sharedFaction = world.Players.Factions.Count > 0 ? world.Players.Factions[0] : null;
             _pruneFactionBuffer.Clear();
             foreach (var (seatId, memberIds) in _pendingCoopJoinerSeats)
             {
@@ -589,25 +631,13 @@ public sealed class HiverCompatNormalizationSystem(
                     }
                 }
 
-                if (foundSeat is null || foundSeat.Faction.Dissolved || foundSeat.Faction.Index != 0)
+                if (foundSeat is null || foundSeat.Faction.Dissolved || sharedFaction is null || foundSeat.Faction != sharedFaction)
                 {
                     _pruneFactionBuffer.Add(seatId);
                     continue;
                 }
 
-                bool anyAlive = false;
-                foreach (var memberId in memberIds)
-                {
-                    if (world.Characters.TryResolveNext(memberId, out int slot)
-                        && world.Characters.Next[slot].Alive
-                        && world.Characters.Cold(slot) is { Medical.Dead: not true, DiedTick: < 0 })
-                    {
-                        anyAlive = true;
-                        break;
-                    }
-                }
-
-                if (!anyAlive)
+                if (!HasAnyLivingHeldMember(world, memberIds))
                     _pruneFactionBuffer.Add(seatId);
             }
 
@@ -655,21 +685,49 @@ public sealed class HiverCompatNormalizationSystem(
         return false;
     }
 
-    static CharacterId FindFirstLivingClanStarter(World world, PlayerFaction faction)
+    static bool HasAnyLivingHeldMember(World world, IReadOnlyList<CharacterId> memberIds)
     {
-        foreach (var squad in SquadManagement.PlayerSquads(world, faction))
+        var characters = world.Characters;
+        foreach (var memberId in memberIds)
         {
-            foreach (var memberId in squad.Members)
+            if (PlayerFactionHelper.IsHeldInTable(characters, memberId)
+                && characters.Cold(memberId.Slot) is { Medical.Dead: not true, DiedTick: < 0 })
             {
-                if (world.Characters.TryResolveNext(memberId, out int slot)
-                    && world.Characters.Cold(slot)?.Medical?.Dead != true)
-                {
-                    return memberId;
-                }
+                return true;
             }
         }
 
-        return CharacterId.None;
+        return false;
+    }
+
+    static bool IsFreshlySpawnedClan(
+        World world,
+        PlayerFaction faction,
+        HashSet<CharacterId> knownPlayerCharacters)
+    {
+        var characters = world.Characters;
+        int highWater = Math.Min(characters.HighWater, characters.Next.Length);
+        bool hasLiving = false;
+
+        for (int slot = 0; slot < highWater; slot++)
+        {
+            var cold = characters.Cold(slot);
+            if (cold is not { Medical.Dead: not true, DiedTick: < 0 } || !faction.Includes(cold))
+                continue;
+
+            int gen = characters.Phase != TablePhase.Outside
+                ? characters.Next[slot].Generation
+                : characters.Previous[slot].Generation;
+            var id = new CharacterId(slot, gen);
+            if (!PlayerFactionHelper.IsHeldInTable(characters, id))
+                continue;
+
+            hasLiving = true;
+            if (knownPlayerCharacters.Contains(id) || cold.SpawnedTick != world.Tick)
+                return false;
+        }
+
+        return hasLiving;
     }
 
     void TryGrantStarterHiveResearch(World world, PopulationData populationData, PlayerFaction faction)
@@ -685,7 +743,7 @@ public sealed class HiverCompatNormalizationSystem(
         if (faction.Research.IsDone(HiveBlueprintIds.ResearchId))
             return;
 
-        if (!HasHiverInPlayerParty(world, db, faction))
+        if (!HasHiverInPlayerParty(world, db, faction, _pendingCoopJoinerSeats))
             return;
 
         if (faction.Research.Complete(db, HiveBlueprintIds.ResearchId))
@@ -714,10 +772,10 @@ public sealed class HiverCompatNormalizationSystem(
         bool anyHiver = false;
         foreach (var memberId in memberIds)
         {
-            if (!world.Characters.TryResolveNext(memberId, out int slot) || !world.Characters.Next[slot].Alive)
+            if (!PlayerFactionHelper.IsHeldInTable(world.Characters, memberId))
                 continue;
 
-            var cold = world.Characters.Cold(slot);
+            var cold = world.Characters.Cold(memberId.Slot);
             if (cold is not { Medical.Dead: not true, DiedTick: < 0 } || !faction.Includes(cold))
                 continue;
 
@@ -736,8 +794,38 @@ public sealed class HiverCompatNormalizationSystem(
             _log(FormattableString.Invariant($"starter research: unlocked Hive Buildings (47-PlayableHivers.mod) for faction {faction.Index} because joining seat includes a Hiver"));
     }
 
-    static bool HasHiverInPlayerParty(World world, GameDatabase db, PlayerFaction faction)
+    static bool HasHiverInPlayerParty(
+        World world,
+        GameDatabase db,
+        PlayerFaction faction,
+        Dictionary<int, CharacterId[]>? pendingCoopJoinerSeats = null)
     {
+        HashSet<CharacterId>? excludedJoiners = null;
+        if (world.Players.Factions.Count > 0 && faction == world.Players.Factions[0])
+        {
+            if (pendingCoopJoinerSeats is { Count: > 0 })
+            {
+                excludedJoiners ??= [];
+                foreach (var members in pendingCoopJoinerSeats.Values)
+                {
+                    foreach (var id in members)
+                        excludedJoiners.Add(id);
+                }
+            }
+
+            foreach (var seat in world.Players.Seats)
+            {
+                if (seat.Faction == faction
+                    && !TryReadOwnsFactionCreation(seat)
+                    && TryReadCreationMembers(seat) is { Length: > 0 } members)
+                {
+                    excludedJoiners ??= [];
+                    foreach (var id in members)
+                        excludedJoiners.Add(id);
+                }
+            }
+        }
+
         var lineages = HiveLineageRegistry.ForDatabase(db);
         var activeLineages = HiveLineageRegistry.Active;
         var characters = world.Characters;
@@ -745,11 +833,18 @@ public sealed class HiverCompatNormalizationSystem(
 
         for (int slot = 0; slot < highWater; slot++)
         {
-            if (!characters.Next[slot].Alive)
-                continue;
-
             var cold = characters.Cold(slot);
             if (cold is not { Medical.Dead: not true, DiedTick: < 0 } || !faction.Includes(cold))
+                continue;
+
+            int gen = characters.Phase != TablePhase.Outside
+                ? characters.Next[slot].Generation
+                : characters.Previous[slot].Generation;
+            var id = new CharacterId(slot, gen);
+            if (!PlayerFactionHelper.IsHeldInTable(characters, id))
+                continue;
+
+            if (excludedJoiners is not null && excludedJoiners.Contains(id))
                 continue;
 
             string? raceId = cold.Race?.StringId ?? cold.Appearance?.Race?.StringId;

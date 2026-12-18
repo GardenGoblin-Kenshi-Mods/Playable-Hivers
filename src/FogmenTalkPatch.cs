@@ -90,7 +90,9 @@ static class FogmenTalkRuntime
     internal static readonly FieldInfo? s_conversationChoicesField =
         s_conversationType is null ? null : AccessTools.Field(s_conversationType, "Choices");
 
-    internal static readonly Type? s_pointerViewType = AccessTools.TypeByName("Meitou.Game.Ui.PointerView");
+    internal static readonly Type? s_pointerViewType =
+        typeof(Meitou.Game.Ui.UiMenuContext).Assembly.GetType("Meitou.Game.Ui.PointerView")
+        ?? AccessTools.TypeByName("Meitou.Game.Ui.PointerView");
     static readonly FieldInfo? s_senseEntryListField = AccessTools.Field(typeof(SenseBlock), "EntryList");
     static readonly FieldInfo? s_senseEntryBaseField = AccessTools.Field(typeof(SenseEntry), "Base");
 

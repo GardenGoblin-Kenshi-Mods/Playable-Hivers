@@ -31,7 +31,7 @@ namespace PlayableHivers;
 /// <see cref="CharacterCold.ModClip"/>, and <see cref="CharacterCold.ModTaskBar"/> with proportional
 /// hunger restoration and save-safe depletion limits.
 /// </summary>
-public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSaveData, IPausedCommandHandler, ISnapshotSource
+public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSaveData, IPausedCommandHandler, ISnapshotSource, ICharacterRemovedObserver
 {
     const uint SaveMagic = 0x50484631; // "PHF1"
     const int SaveFormatVersion = 3;
@@ -108,6 +108,21 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             _assignments.Clear();
             _bloodTracker.Clear();
         }
+    }
+
+    /// <summary>Implements <see cref="ICharacterRemovedObserver.Removed"/> — cleans up internal feeding and bloodspatter state when a character is removed.</summary>
+    public void Removed(World world, in CharacterRemoved removed)
+    {
+        var id = removed.Character;
+        var lastingId = LastingId.None;
+        if ((uint)id.Slot < (uint)world.Characters.HighWater
+            && world.Characters.Cold(id.Slot) is { LastingId: { IsNone: false } foundLasting })
+        {
+            lastingId = foundLasting;
+            _assignments.Remove(foundLasting);
+        }
+
+        _bloodTracker.Remove(lastingId, id);
     }
 
     /// <summary>Implements <see cref="ISnapshotSource.Publish"/> — publishes active feeding bloodspatter lock-free.</summary>
@@ -349,6 +364,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         var feederId = world.LastingIds.Find(feederLastingId);
         if (feederId.IsNone)
         {
+            if (PlayerFactionHelper.IsHeldInTable(characters, feederLastingId))
+                return;
+
             _assignments.Remove(feederLastingId);
             return;
         }
@@ -357,6 +375,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         CharacterCold? feederCold = hasFeederSlot ? characters.Cold(feederSlot) : null;
         if (!hasFeederSlot || feederCold is null)
         {
+            if (PlayerFactionHelper.IsHeldInTable(characters, feederId))
+                return;
+
             _assignments.Remove(feederLastingId);
             return;
         }
@@ -846,8 +867,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (isBookingPolice)
             return false;
 
-        bool caresAboutVictim = relations.Contains(witnessCold.Faction)
-            && relations.Contains(targetCold.Faction)
+        bool caresAboutVictim = relations.Knows(witnessCold.Faction)
+            && relations.Knows(targetCold.Faction)
             && !relations.IsHostile(witnessCold.Faction, targetCold.Faction);
         return caresAboutVictim;
     }
@@ -860,8 +881,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         CharacterId feederId,
         CharacterCold feederCold)
     {
-        bool isAlliedFaction = relations.Contains(witnessCold.Faction)
-            && relations.Contains(feederCold.Faction)
+        bool isAlliedFaction = relations.Knows(witnessCold.Faction)
+            && relations.Knows(feederCold.Faction)
             && relations.IsAlly(witnessCold.Faction, feederCold.Faction);
         bool isTempAlly = memory.HasShort(world, witnessCold.SquadId, feederId, MemoryTag.TempAlly);
         return isAlliedFaction || isTempAlly;
@@ -892,7 +913,10 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
     static bool IsCriminalOrBanditTarget(CrimeSystem crimeSystem, CharacterCold targetCold)
     {
-        if (crimeSystem.Factions.Lawless(targetCold.Faction))
+        bool isLawless = crimeSystem.Relations.IsClan(targetCold.Faction)
+            ? crimeSystem.Factions.NotReal(targetCold.Faction)
+            : crimeSystem.Factions.Lawless(targetCold.Faction);
+        if (isLawless)
             return true;
 
         if (targetCold.NpcClass == FundamentalType.Bandit)

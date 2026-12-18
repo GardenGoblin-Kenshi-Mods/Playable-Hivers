@@ -47,7 +47,6 @@ static class FogmenFeedBloodRuntime
             && PartsField is not null
             && MaterialField is not null
             && BloodyField is not null
-            && BloodFullField is not null
             && GearBloodField is not null
             && WornField is not null
             && Colour1Field is not null
@@ -224,7 +223,7 @@ static class FogmenFeedBloodRuntime
                 continue;
 
             bool isBodyBlood = Accessor.BloodyField?.GetValue(material) is true
-                && Accessor.BloodFullField?.GetValue(material) is false;
+                && (Accessor.BloodFullField is null || Accessor.BloodFullField.GetValue(material) is false);
             bool isWornGearBlood = Accessor.GearBloodField?.GetValue(material) is true
                 && Accessor.WornField?.GetValue(material) is true;
             if (!isBodyBlood && !isWornGearBlood)

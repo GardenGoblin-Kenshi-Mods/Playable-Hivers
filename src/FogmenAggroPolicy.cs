@@ -90,7 +90,10 @@ public static class FogmenAggroPolicy
         if (isLookerExempt)
             return false;
 
-        bool isHiredByPlayer = employerFaction >= 0 && employerFaction == target.Faction;
+        bool isHiredAllyContract = looker.Ai?.Squad.Ai is { Contract.Signal: 12 };
+        bool isHiredByPlayer = employerFaction >= 0
+            && (employerFaction == target.Faction
+                || (isHiredAllyContract && relations?.IsAlly(employerFaction, target.Faction) == true));
         if (isHiredByPlayer)
             return false;
 

@@ -213,6 +213,7 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         _pendingEditorHandoffs.Clear();
         _pendingPostEditorKnockOuts.Clear();
         _nextEditorRequestId = 0;
+        _cachedSnapshot = null;
 
         _cooldowns?.Sync(world, _lastBirthGameHours);
         _onWorldReady?.Invoke();
@@ -227,6 +228,14 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         {
             if (_pendingEditorHandoffs[i].Newborn == id)
                 _pendingEditorHandoffs.RemoveAt(i);
+        }
+
+        if (removed.Dead
+            && (uint)id.Slot < (uint)world.Characters.HighWater
+            && world.Characters.Cold(id.Slot) is { LastingId: { IsNone: false } lastingId }
+            && _lastBirthGameHours.Remove(lastingId))
+        {
+            _cachedSnapshot = null;
         }
     }
 
@@ -458,16 +467,13 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
             return;
 
         int cooldownHours = _settings.LiveBirthCooldownHours();
-        bool canPruneDespawned = world.Characters.Phase != TablePhase.Outside;
         List<LastingId>? toRemove = null;
         foreach (var (lastingId, lastHours) in _lastBirthGameHours)
         {
             bool isExpired = cooldownHours > 0 && world.GameHours - lastHours >= cooldownHours;
             bool isDeadOrGone = false;
             var id = world.LastingIds.Find(lastingId);
-            if (id.IsNone)
-                isDeadOrGone = canPruneDespawned;
-            else if (world.Characters.TryResolveNext(id, out int slot))
+            if (!id.IsNone && world.Characters.TryResolveNext(id, out int slot))
                 isDeadOrGone = world.Characters.Cold(slot)?.Medical?.Dead == true;
 
             if (isExpired || isDeadOrGone)
@@ -746,8 +752,9 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         {
             var entry = _pendingEditorHandoffs[i];
             bool expired = world.Tick - entry.CreatedTick >= EditorHandoffTtlTicks;
-            bool deadOrMissing = !characters.TryResolveNext(entry.Newborn, out int slot)
-                || characters.Cold(slot)?.Medical?.Dead == true;
+            bool held = PlayerFactionHelper.IsHeldInTable(characters, entry.Newborn);
+            bool deadOrMissing = !held
+                || characters.Cold(entry.Newborn.Slot)?.Medical?.Dead == true;
             if (expired || deadOrMissing)
                 _pendingEditorHandoffs.RemoveAt(i);
         }
@@ -759,8 +766,9 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         foreach (var (newborn, entry) in _pendingPostEditorKnockOuts)
         {
             bool expired = world.Tick - entry.CreatedTick >= PostEditorKnockOutTtlTicks;
-            bool deadOrMissing = !characters.TryResolveNext(newborn, out int slot)
-                || characters.Cold(slot)?.Medical?.Dead == true;
+            bool held = PlayerFactionHelper.IsHeldInTable(characters, newborn);
+            bool deadOrMissing = !held
+                || characters.Cold(newborn.Slot)?.Medical?.Dead == true;
             if (expired || deadOrMissing)
             {
                 toRemove ??= [];
@@ -819,14 +827,32 @@ static class FreeClansSpawnIntoPlayerSquadPatch
     static readonly MethodInfo? s_allHumanPlayerSquads =
         AccessTools.DeclaredMethod(typeof(FreeClansSpawnIntoPlayerSquadPatch), nameof(AllHumanPlayerSquads), [typeof(World)]);
 
+    static readonly bool s_isPatchNeeded = ComputeIsPatchNeeded();
+
     internal static MethodInfo? TargetMethod() =>
         AccessTools.DeclaredMethod(
             typeof(PopulationSystem),
             nameof(PopulationSystem.SpawnIntoPlayerSquad),
             [typeof(World), typeof(int), typeof(string), typeof(Vector2), typeof(SpawnOptions)]);
 
-    internal static bool Prepare() =>
-        TargetMethod() is not null && s_originalPlayerSquads is not null && s_allHumanPlayerSquads is not null;
+    internal static bool IsPatchNeeded() => s_isPatchNeeded;
+
+    internal static bool Prepare() => s_isPatchNeeded;
+
+    static bool ComputeIsPatchNeeded()
+    {
+        var target = TargetMethod();
+        if (target is null || s_originalPlayerSquads is null || s_allHumanPlayerSquads is null)
+            return false;
+
+        foreach (var instruction in PatchProcessor.GetOriginalInstructions(target))
+        {
+            if (instruction.Calls(s_originalPlayerSquads))
+                return true;
+        }
+
+        return false;
+    }
 
     internal static List<Squad> AllHumanPlayerSquads(World world)
     {

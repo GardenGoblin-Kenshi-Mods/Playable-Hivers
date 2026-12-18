@@ -203,8 +203,11 @@ static class PlayableHiversNetCodecs
             return false;
 
         var cold = world.Characters.Cold(slot);
-        if (cold is not { IsPlayer: true, Race: { } race } || !PlayerFactionHelper.IsCommandFromOwner(world, cmd, cold))
+        if (cold is not { IsPlayer: true, Medical.Dead: false, Race: { } race }
+            || !PlayerFactionHelper.IsCommandFromOwner(world, cmd, cold))
+        {
             return false;
+        }
 
         return QueenProfile.Of(race.StringId, world.SystemOf<PopulationSystem>()?.Data.Db) is not null;
     }
@@ -217,8 +220,12 @@ static class PlayableHiversNetCodecs
         if (!PlayerFactionHelper.TryResolveCurrent(world.Characters, cmd.Newborn, out int slot))
             return false;
 
-        if (!PlayerFactionHelper.IsCommandFromOwner(world, cmd, world.Characters.Cold(slot)))
+        var cold = world.Characters.Cold(slot);
+        if (cold is not { IsPlayer: true, Medical.Dead: false }
+            || !PlayerFactionHelper.IsCommandFromOwner(world, cmd, cold))
+        {
             return false;
+        }
 
         return world.SystemOf<BirthSystem>()?.IsPendingPostEditorKnockOut(cmd.Newborn, cmd.Seat) == true;
     }
@@ -232,8 +239,11 @@ static class PlayableHiversNetCodecs
             return false;
 
         var feederCold = world.Characters.Cold(feederSlot);
-        if (feederCold is not { IsPlayer: true } || !PlayerFactionHelper.IsCommandFromOwner(world, cmd, feederCold))
+        if (feederCold is not { IsPlayer: true, Medical.Dead: false }
+            || !PlayerFactionHelper.IsCommandFromOwner(world, cmd, feederCold))
+        {
             return false;
+        }
 
         return PlayerFactionHelper.TryResolveCurrent(world.Characters, cmd.Target, out _);
     }

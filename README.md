@@ -21,7 +21,7 @@ Play as Western Hive, Southern Hive, and Deadhive — including playable Queens 
 
 ## Requirements
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.29.0`, API v9; for older Meitou Client compatibility versions, see GitHub Releases)
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.30.0`, API v9; for older Meitou Client compatibility versions, see GitHub Releases)
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent; falls back to Western Queen visuals if absent).
 
 ### Optional Compatibility Layers

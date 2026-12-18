@@ -1,6 +1,6 @@
 # Playable Hivers — Mod Compatibility Guide
 
-**Playable Hivers** is a mechanics mod for [Meitou Client](https://github.com/VlcekM/MeitouClient) (`>=0.29.0`, API v9). Its compatibility layer is load-order-independent and runs in two passes (`EditData` + `EditLateData`), so you can combine Playable Hivers with your favorite Hiver race, equipment, and building mods without manual merge patches.
+**Playable Hivers** is a mechanics mod for [Meitou Client](https://github.com/VlcekM/MeitouClient) (`>=0.30.0`, API v9). Its compatibility layer is load-order-independent and runs in two passes (`EditData` + `EditLateData`), so you can combine Playable Hivers with your favorite Hiver race, equipment, and building mods without manual merge patches.
 
 ---
 

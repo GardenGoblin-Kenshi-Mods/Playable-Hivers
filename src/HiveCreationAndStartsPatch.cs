@@ -634,6 +634,7 @@ static class MeitouEditorCreationNameScope
         && SessionKindProp is not null
         && GridKindField is not null
         && GridItemNameProp is not null
+        && GridItemNameProp.CanWrite
         && GridItemRaceProp is not null;
 
     static GameDatabase? s_activeDb;

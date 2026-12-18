@@ -29,13 +29,55 @@ static class PlayerFactionHelper
         return false;
     }
 
-    /// <summary>Returns whether <paramref name="cold"/> belongs to any active human player faction.</summary>
-    internal static bool IsHumanPlayerCharacter(World world, CharacterCold? cold) =>
-        cold is not null && (cold.IsPlayer || (cold.Faction >= 0 && world.Players.Of(cold.Faction) is not null));
+    /// <summary>
+    /// Returns whether <paramref name="id"/> currently occupies a valid live/held slot in
+    /// <paramref name="table"/> (including characters temporarily suspended by <c>OfflineProtection</c>).
+    /// Never reads <c>internal</c> <c>CharacterCold.Id</c>.
+    /// </summary>
+    internal static bool IsHeldInTable(CharacterTable table, CharacterId id)
+    {
+        if (id.IsNone)
+            return false;
 
-    /// <summary>Returns whether <paramref name="faction"/> is an active human player faction.</summary>
+        int slot = id.Slot;
+        if ((uint)slot >= (uint)table.HighWater || table.Cold(slot) is null)
+            return false;
+
+        int tableGen = table.Phase != TablePhase.Outside
+            ? table.Next[slot].Generation
+            : table.Previous[slot].Generation;
+        return tableGen == id.Generation;
+    }
+
+    /// <summary>
+    /// Returns whether any slot in <paramref name="table"/> currently holds <paramref name="lastingId"/>
+    /// (including characters suspended by <c>OfflineProtection</c>).
+    /// </summary>
+    internal static bool IsHeldInTable(CharacterTable table, LastingId lastingId)
+    {
+        if (lastingId.IsNone)
+            return false;
+
+        int highWater = table.HighWater;
+        for (int slot = 0; slot < highWater; slot++)
+        {
+            if (table.Cold(slot) is { } cold && cold.LastingId == lastingId)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Returns whether <paramref name="cold"/> belongs to any active (non-dissolved) human player faction.</summary>
+    internal static bool IsHumanPlayerCharacter(World world, CharacterCold? cold) =>
+        cold is not null
+        && (cold.Faction >= 0 && world.Players.Of(cold.Faction) is { } faction
+            ? !faction.Dissolved
+            : cold.IsPlayer);
+
+    /// <summary>Returns whether <paramref name="faction"/> is an active (non-dissolved) human player faction.</summary>
     internal static bool IsHumanPlayerFaction(World world, int faction) =>
-        faction >= 0 && world.Players.Of(faction) is not null;
+        faction >= 0 && world.Players.Of(faction) is { Dissolved: false };
 
     /// <summary>
     /// Validates that <paramref name="command"/> originates from a valid seat whose faction owns

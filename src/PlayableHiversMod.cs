@@ -284,6 +284,9 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         foreach (var (name, patchType, method) in targets)
         {
+            if (patchType == typeof(FreeClansSpawnIntoPlayerSquadPatch) && !FreeClansSpawnIntoPlayerSquadPatch.IsPatchNeeded())
+                continue;
+
             var info = method is null ? null : Harmony.GetPatchInfo(method);
             bool attached = info is not null
                 && info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)

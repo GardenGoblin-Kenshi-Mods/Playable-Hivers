@@ -7,11 +7,11 @@ Authoritative player-visible behaviors, edge cases, and the verification matrix 
 ## Package
 
 - **Classification:** Meitou C# code mod (`apiVersion` 9).
-- **Meitou `gameVersion`:** `>=0.29.0` (`meitou.json`; minimum version, no routine upper bound).
+- **Meitou `gameVersion`:** `>=0.30.0` (`meitou.json`; minimum version, no routine upper bound).
 
 ### Requirements & dependencies
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: requires `gameVersion` `>=0.29.0`.
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)**: requires `gameVersion` `>=0.30.0`.
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent with `PlayableHivers.mod`; falls back to Western Queen visuals if absent).
 ### Optional Compatibility Layers
 - Built-in, load-order-independent compatibility for **27 Hiver Workshop mods & companion patches** — see [`docs/wiki/mod-compatibility.md`](wiki/mod-compatibility.md).

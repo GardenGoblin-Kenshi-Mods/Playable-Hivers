@@ -92,10 +92,12 @@ public sealed class HarmonyAndPackageAuditTests
                 var resolved = targetMethodInfo!.Invoke(null, null) as MethodInfo;
                 Assert.True(resolved is not null, $"Patch TargetMethod returned null: {patchType.Name}");
                 var info = HarmonyLib.Harmony.GetPatchInfo(resolved);
-                Assert.True(info is not null, $"Harmony.GetPatchInfo null for {patchType.Name}");
-                bool hasDeclaringType = info!.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)
-                    .Any(p => p.PatchMethod.DeclaringType == patchType);
-                Assert.True(hasDeclaringType, $"PatchAll did not attach patch from {patchType.Name}");
+                bool hasDeclaringType = info is not null
+                    && info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)
+                        .Any(p => p.PatchMethod.DeclaringType == patchType);
+                bool expectedAttached = patchType != typeof(FreeClansSpawnIntoPlayerSquadPatch)
+                    || FreeClansSpawnIntoPlayerSquadPatch.IsPatchNeeded();
+                Assert.Equal(expectedAttached, hasDeclaringType);
             }
         }
 
