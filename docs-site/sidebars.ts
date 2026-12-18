@@ -9,6 +9,11 @@ const sidebars: SidebarsConfig = {
       items: [
         'getting-started/overview',
         'getting-started/installation',
+        {
+          type: 'link',
+          label: 'Build Transparency & Verification',
+          href: '/build-verification',
+        },
         'getting-started/quick-start',
         'getting-started/faq',
       ],

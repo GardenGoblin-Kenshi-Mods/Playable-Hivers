@@ -2,16 +2,21 @@
 ## Description
 
 {{ description | trim }}
+{%- if wiki_url | default('') | trim %}
+
+**Mod Wiki (guide, settings & compatibility matrix):** [{{ mod_name }} Wiki]({{ wiki_url | trim }})
+{%- endif %}
 {%- if repo_url | trim %}
 
-**GitHub repository (source code, issue tracker, and full docs): ** [{{ mod_name }} on GitHub]({{ (repo_url | trim).rstrip('/') }})
+**GitHub (source, issues & releases):** [{{ mod_name }} on GitHub]({{ (repo_url | trim).rstrip('/') }})
 {%- endif %}
 
-This is a **[Meitou Client](https://github.com/VlcekM/MeitouClient)** C# code mod for Kenshi (it does not run on vanilla Kenshi or RE_Kenshi).
+This is a **[Meitou Client](https://github.com/VlcekM/MeitouClient)** C# code mod for Kenshi (does not run in vanilla Kenshi or RE_Kenshi).
 
 ## Requirements
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (latest version) — **required**. This mod uses the Meitou Client C# modding API and will not load in vanilla Kenshi or via RE_Kenshi. For compatibility with older versions of Meitou Client, check the Steam Workshop change notes or GitHub Releases.
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (latest version) — **required**.
+- **Older Meitou Client versions:** Steam Workshop only serves the latest build — check Steam Workshop change notes{% if repo_url | trim %} or GitHub Releases{% endif %}.{% if repo_url | trim %} Download older archives from [GitHub Releases]({{ (repo_url | trim).rstrip('/') }}/releases){% if nexus_url | default('') | trim %} or [Nexus Mods]({{ nexus_url | trim }}) (**Files** -> **Old Files**){% endif %}.{% else %}{% if nexus_url | default('') | trim %} Download older archives from [Nexus Mods]({{ nexus_url | trim }}) (**Files** -> **Old Files**).{% endif %}{% endif %}
 {%- if readme_requirements | trim %}
 {%- if (readme_requirements | trim).startswith('#') %}
 
@@ -23,35 +28,35 @@ This is a **[Meitou Client](https://github.com/VlcekM/MeitouClient)** C# code mo
 
 ### Steam Workshop
 
-1. Click **Subscribe** on this Steam Workshop page so Steam downloads the mod into `<Steam>/steamapps/workshop/content/233860/` (containing `{{ assembly_name }}.mod`, `meitou.json`, and `{{ assembly_name }}.dll`).
-2. Open **Meitou Launcher**, enable `{{ assembly_name }}.mod` in your load order, and launch **Meitou Client**.
+1. Click **Subscribe** (downloads `{{ assembly_name }}.mod`, `meitou.json`, `{{ assembly_name }}.dll`, `editor/`, and `locale/` to `<Steam>/steamapps/workshop/content/233860/<workshop-id>/`).
+2. Enable `{{ assembly_name }}.mod` in **Meitou Launcher** and launch **Meitou Client**.
 {%- if repo_url | trim %}
 
 ### Manual installation (GitHub Releases)
 
-1. Download the latest `{{ assembly_name }}-<version>.zip` archive from [GitHub Releases]({{ (repo_url | trim).rstrip('/') }}/releases/latest).
-2. Extract `{{ assembly_name }}-<version>.zip` into your Kenshi `mods/` directory so the final path is `<Kenshi>/mods/{{ assembly_name }}/{{ assembly_name }}.mod` (alongside `meitou.json` and `{{ assembly_name }}.dll`).
-3. Enable `{{ assembly_name }}.mod` in **Meitou Launcher** (or add `{{ assembly_name }}.mod` to `<Kenshi>/data/mods.cfg`) and launch **Meitou Client**.
+Extract `{{ assembly_name }}-<version>.zip` from [GitHub Releases]({{ (repo_url | trim).rstrip('/') }}/releases/latest) into `<Kenshi>/mods/` and enable `{{ assembly_name }}.mod` in **Meitou Launcher**{% if wiki_url | default('') | trim %} ([Wiki Installation Guide]({{ (wiki_url | trim).rstrip('/') }}/getting-started/installation)){% endif %}.
 {%- endif %}
 
 ### Uninstalling
 
-Disable `{{ assembly_name }}.mod` in **Meitou Launcher** and click **Unsubscribe** on this Steam Workshop page (or remove the `{{ assembly_name }}/` folder from `<Kenshi>/mods/` if installed manually).
+Disable `{{ assembly_name }}.mod` in **Meitou Launcher** and **Unsubscribe** (or remove `<Kenshi>/mods/{{ assembly_name }}/`).
 
 ## Main features
 
 {{ readme_features | trim }}
-{%- if repo_url | trim %}
 
 ## Issues/Incompatibility
 
-Please report bugs, incompatibilities, or other issues on the [GitHub Issues]({{ (repo_url | trim).rstrip('/') }}/issues) page. Issues posted on Nexus Mods or Steam Workshop may be overlooked.
+- **Incompatible Queen birthing mods:** Disable `QueenBirth.mod`, `QueenBirthing.mod` (`dxseba.queenbirthing`), and `DarkHiveBirthing.mod`{% if wiki_url | default('') | trim %} ([Compatibility Matrix]({{ (wiki_url | trim).rstrip('/') }}/compatibility/overview)){% endif %}.
+- **Mid-campaign removal:** External Hive mods recover automatically; removing `{{ assembly_name }}.mod` mid-campaign is unsupported while {{ mod_name }} characters exist in the save.
+{%- if repo_url | trim %}
+- **Bug reports:**{% if wiki_url | default('') | trim %} See [Wiki Troubleshooting]({{ (wiki_url | trim).rstrip('/') }}/help/troubleshooting) or open{% else %} Open{% endif %} [GitHub Issues]({{ (repo_url | trim).rstrip('/') }}/issues) (Steam/Nexus comments may be overlooked).
 {%- endif %}
 {%- if readme_languages | default('') | trim %}
 
 ## Languages
 
-Initial non-English language support is AI-generated to prioritize accessibility.{% if repo_url | trim %} If you spot a mistranslation or want to improve a locale, please open a [GitHub Issue]({{ (repo_url | trim).rstrip('/') }}/issues) or [Pull Request]({{ (repo_url | trim).rstrip('/') }}/pulls) so we can replace machine translations with community translations (contributors are credited with their GitHub @handle below).{% endif %}
+Initial non-English translations are AI-generated for accessibility.{% if repo_url | trim %} Open a [GitHub Issue]({{ (repo_url | trim).rstrip('/') }}/issues) or [PR]({{ (repo_url | trim).rstrip('/') }}/pulls) to replace them with credited community translations:{% endif %}
 
 {{ readme_languages | trim }}
 {%- endif %}
@@ -59,14 +64,13 @@ Initial non-English language support is AI-generated to prioritize accessibility
 
 ## Security & build verification
 
-Meitou code mods run compiled C# inside the game process; third-party code mods are inherently potentially unsafe. Every Steam Workshop upload is extracted directly from the exact same GitHub Release ZIP built by GitHub Actions from the tagged source commit, verified byte-for-byte against its published `.contents.sha256` manifest, with MSBuild binary logs, embedded portable PDBs/sources, and GitHub build-provenance attestations for both the ZIP and extracted DLL — see [Build Transparency & Verification]({{ (repo_url | trim).rstrip('/') }}#build-transparency--verification) and the release changelog links for verification commands and limitations.
+Meitou code mods run compiled C# inside the game process; only install trusted mods. Every Steam upload comes verbatim from the reproducible GitHub Release ZIP (SHA-256 manifests, binary logs, embedded sources, GitHub attestations, VirusTotal scans) — see {% if wiki_url | default('') | trim %}[Build Transparency & Verification]({{ (wiki_url | trim).rstrip('/') }}/build-verification){% else %}[Build Transparency & Verification]({{ (repo_url | trim).rstrip('/') }}#build-transparency--verification){% endif %}.
 {%- endif %}
 
 ## AI disclosure
 
-This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation, supporting development tools, and initial language translations (provided to prioritize accessibility while welcoming community translations) also contain AI-generated content. **This mod does not contain any AI generated art, models, prose, or audio.**{% if repo_url | trim %} [Read the full AI disclosure on GitHub]({{ (repo_url | trim).rstrip('/') }}#ai-disclosure).{% endif %}
+Designed, architected, and reviewed by me, with AI-generated code, documentation, dev tools, and initial translations for accessibility (community translations welcome). **This mod does not contain any AI-generated artwork, 3D models, in-game creative writing, or audio.**{% if repo_url | trim %} [Full AI disclosure on GitHub]({{ (repo_url | trim).rstrip('/') }}#ai-disclosure).{% endif %}
 
 ## License
 
-This mod is licensed under the GNU General Public License v3.0 (GPLv3).{% if repo_url | trim %} Full source code and license text are available on [GitHub]({{ (repo_url | trim).rstrip('/') }}).{% endif %}
-
+Licensed under GNU GPLv3.{% if repo_url | trim %} Source and license on [GitHub]({{ (repo_url | trim).rstrip('/') }}).{% endif %}

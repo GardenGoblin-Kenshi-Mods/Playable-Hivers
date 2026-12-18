@@ -8,19 +8,27 @@ Playable Hivers is a native **Meitou Client** C# code + data mod (`PlayableHiver
 ## Requirements
 
 - **Kenshi:** A legal local installation of Kenshi.
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient):** Version `>=0.30.0` (API v9). Check [GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases) if you need a release targeting an older Meitou Client version.
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient):** Version `>=0.30.0` (API v9). For older versions of Meitou Client, download earlier compatible builds from **[GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases)** or **[Nexus Mods](https://www.nexusmods.com/kenshi/mods/2318)** (**Files** tab → **Old Files** / archive files). Steam Workshop only serves the latest published build (check its change notes for Meitou version compatibility).
 - **Recommended visual mod (optional):** [Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536) (`QueenRetexture.mod`, Workshop `1737749536`) gives Southern Hive and Deadhive Queens distinct meshes and textures. Without it, all three native Queens cleanly use the Western Hive Queen appearance. See the [Queen Retexture compatibility guide](../compatibility/equipment-visuals/queen-retexture.md).
 
-## Installing from GitHub Releases
+## Installation
+
+### Steam Workshop
+
+1. Click **Subscribe** on the [Playable Hivers Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3849826856) so Steam downloads the mod into `<Steam>/steamapps/workshop/content/233860/3849826856/` (containing `PlayableHivers.mod`, `meitou.json`, `PlayableHivers.dll`, `editor/`, and `locale/`).
+2. Open **Meitou Launcher**, enable `PlayableHivers.mod` in your load order, and launch **Meitou Client**.
+
+### Nexus Mods
+
+1. On the [Playable Hivers Nexus Mods page](https://www.nexusmods.com/kenshi/mods/2318), click **Mod Manager Download** on the **Files** tab (Vortex / MO2 / Amethyst) or download `PlayableHivers-<version>.zip` manually.
+2. Deploy or extract the archive into your Kenshi `mods/` directory so the final path is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod` (alongside `meitou.json`, `PlayableHivers.dll`, `editor/`, and `locale/`).
+3. Open **Meitou Launcher**, enable `PlayableHivers.mod` in your load order, and launch **Meitou Client**.
+
+### Manual installation (GitHub Releases)
 
 1. Download the latest `PlayableHivers-<version>.zip` from [GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases/latest).
-2. Extract the archive to obtain the `PlayableHivers/` folder containing:
-   - `PlayableHivers.mod`
-   - `PlayableHivers.dll`
-   - `meitou.json`
-   - `editor/`
-   - `locale/`
-3. *(Recommended)* Verify the downloaded archive and extracted files using the SHA-256 manifests or GitHub build provenance attestations attached to the release (see [Verifying a release](#verifying-a-release) below).
+2. Extract the archive to obtain the `PlayableHivers/` folder containing `PlayableHivers.mod`, `PlayableHivers.dll`, `meitou.json`, `editor/`, and `locale/`.
+3. *(Recommended)* Verify the downloaded archive and extracted files using the SHA-256 manifests or GitHub build provenance attestations — see [Build Transparency & Verification](/build-verification).
 4. Place or symlink `PlayableHivers/` inside your Kenshi `mods/` directory so the final path is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod`:
    - **Linux / macOS symlink:**
      ```bash
@@ -52,25 +60,6 @@ Do **not** enable `QueenBirth.mod` (`3777203526`), `QueenBirthing.mod` (`3844431
 
 ## Verifying a release
 
-Every official Playable Hivers release is built in an offline Nix sandbox via GitHub Actions with published SHA-256 checksums, MSBuild binary logs (`PlayableHivers.binlog`), embedded source symbols for ILSpy inspection, and GitHub build provenance attestations.
+Every official Playable Hivers release is built in an offline Nix sandbox via GitHub Actions with published SHA-256 checksums, MSBuild binary logs (`PlayableHivers.binlog`), embedded source symbols for ILSpy inspection, GitHub build-provenance attestations, and automated VirusTotal scanning.
 
-**Verify GitHub attestations** (requires [GitHub CLI](https://cli.github.com/)):
-
-```bash
-gh attestation verify PlayableHivers-<version>.zip --repo GardenGoblin-Kenshi-Mods/Playable-Hivers
-gh attestation verify PlayableHivers/PlayableHivers.dll --repo GardenGoblin-Kenshi-Mods/Playable-Hivers
-```
-
-**Verify SHA-256 checksums (Linux / macOS):**
-
-```bash
-sha256sum -c PlayableHivers-<version>.zip.sha256
-sha256sum -c PlayableHivers-<version>.contents.sha256
-```
-
-**Verify SHA-256 checksums (Windows PowerShell):**
-
-```powershell
-Get-FileHash PlayableHivers-<version>.zip -Algorithm SHA256
-Get-FileHash PlayableHivers\PlayableHivers.dll -Algorithm SHA256
-```
+See the dedicated **[Build Transparency & Verification](/build-verification)** guide for full `gh attestation verify`, `sha256sum`, PowerShell `Get-FileHash`, ILSpy inspection, and local build-reproducibility instructions.
