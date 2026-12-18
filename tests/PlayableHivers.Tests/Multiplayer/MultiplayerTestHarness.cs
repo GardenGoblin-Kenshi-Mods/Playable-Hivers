@@ -22,7 +22,7 @@ namespace PlayableHivers.Tests.Multiplayer;
 
 /// <summary>
 /// Zero-install <see cref="IAppearanceSource"/> wrapping Meitou's <see cref="GeneratedAppearances"/> and forwarding
-/// all 9 interface methods, falling back to <see cref="CharacterAppearance.Build"/> on synthetic characters
+/// the <see cref="IAppearanceSource"/> methods, falling back to <see cref="CharacterAppearance.Build"/> on synthetic characters
 /// without a DB <c>CHARACTER</c> record and catching missing mesh files cleanly.
 /// </summary>
 internal sealed class SyntheticAppearanceSource(GameDatabase db) : IAppearanceSource
@@ -38,9 +38,6 @@ internal sealed class SyntheticAppearanceSource(GameDatabase db) : IAppearanceSo
 
     public CharacterAppearance? Create(string recordId, string? factionId, int seed, string? templateId, string? raceId) =>
         _inner.Create(recordId, factionId, seed, templateId, raceId);
-
-    public CharacterAppearance? Create(string recordId, string? factionId, int seed, string? templateId, SpawnOptions? options) =>
-        _inner.Create(recordId, factionId, seed, templateId, options);
 
     public CharacterAppearance? Create(string recordId, Loadout loadout) =>
         Create(recordId, loadout, shaved: null);
