@@ -64,7 +64,7 @@ Initial non-English translations are AI-generated for accessibility.{% if repo_u
 
 ## Security & build verification
 
-Meitou code mods run compiled C# inside the game process; only install trusted mods. Every Steam upload comes verbatim from the reproducible GitHub Release ZIP (SHA-256 manifests, binary logs, embedded sources, GitHub attestations, VirusTotal scans when configured) — see {% if wiki_url | default('') | trim %}[Build Transparency & Verification]({{ (wiki_url | trim).rstrip('/') }}/build-verification){% else %}[Build Transparency & Verification]({{ (repo_url | trim).rstrip('/') }}#build-transparency--verification){% endif %}.
+Meitou code mods run compiled C# inside the game process; only install trusted mods. Every Steam upload comes verbatim from the reproducible GitHub Release ZIP (SHA-256 manifests, binary logs, embedded sources, GitHub attestations, VirusTotal scans) — see {% if wiki_url | default('') | trim %}[Build Transparency & Verification]({{ (wiki_url | trim).rstrip('/') }}/build-verification){% else %}[Build Transparency & Verification]({{ (repo_url | trim).rstrip('/') }}#build-transparency--verification){% endif %}.
 {%- endif %}
 
 ## AI disclosure

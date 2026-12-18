@@ -65,7 +65,7 @@ Initial non-English language support is AI-generated to prioritize accessibility
 
 ## Security & build verification
 
-Meitou code mods run compiled C# inside the game process; only install code mods from sources you trust. Every Nexus Mods upload is the exact same reproducible GitHub Release ZIP with SHA-256 manifests, MSBuild binary logs, embedded portable PDBs/sources, GitHub build-provenance attestations for both the ZIP and extracted DLL, and automated VirusTotal DLL scans (when configured) — see {% if wiki_url | default('') | trim %}[Build Transparency & Verification]({{ (wiki_url | trim).rstrip('/') }}/build-verification){% else %}[Build Transparency & Verification]({{ (repo_url | trim).rstrip('/') }}#build-transparency--verification){% endif %} and the release changelog links for verification commands and limitations.
+Meitou code mods run compiled C# inside the game process; only install code mods from sources you trust. Every Nexus Mods upload is the exact same reproducible GitHub Release ZIP with SHA-256 manifests, MSBuild binary logs, embedded portable PDBs/sources, GitHub build-provenance attestations for both the ZIP and extracted DLL, and automated VirusTotal DLL scans — see {% if wiki_url | default('') | trim %}[Build Transparency & Verification]({{ (wiki_url | trim).rstrip('/') }}/build-verification){% else %}[Build Transparency & Verification]({{ (repo_url | trim).rstrip('/') }}#build-transparency--verification){% endif %} and the release changelog links for verification commands and limitations.
 {%- endif %}
 
 ## AI disclosure

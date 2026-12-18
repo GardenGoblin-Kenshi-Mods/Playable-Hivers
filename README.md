@@ -76,7 +76,7 @@ Initial non-English language support is AI-generated to prioritize accessibility
 
 > **Note:** Meitou code mods run compiled C# code within the game process with your user account's permissions. As with any third-party executable, only install mods from sources you trust. Checksums, attestations, and antivirus scans verify artifact integrity and build provenance but do not guarantee that code is free of bugs or security issues.
 
-Official **Playable Hivers** releases are built in an offline Nix sandbox via GitHub Actions with published SHA-256 manifests, MSBuild binary logs (`PlayableHivers.binlog`), embedded portable PDBs/sources for ILSpy inspection, GitHub build-provenance attestations for both the ZIP and compiled DLL, and automated VirusTotal DLL verification (when configured). Nexus Mods and Steam Workshop uploads deploy the exact verified GitHub Release artifacts without rebuilding.
+Official **Playable Hivers** releases are built in an offline Nix sandbox via GitHub Actions with published SHA-256 manifests, MSBuild binary logs (`PlayableHivers.binlog`), embedded portable PDBs/sources for ILSpy inspection, GitHub build-provenance attestations for both the ZIP and compiled DLL, and automated VirusTotal DLL verification. Nexus Mods and Steam Workshop uploads deploy the exact verified GitHub Release artifacts without rebuilding.
 
 See the **[Build Transparency & Verification guide](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/build-verification)** for `gh attestation verify`, `sha256sum`, PowerShell `Get-FileHash`, ILSpy inspection, and local build-reproducibility instructions.
 

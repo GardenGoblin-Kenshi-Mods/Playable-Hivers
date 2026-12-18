@@ -60,6 +60,6 @@ Do **not** enable `QueenBirth.mod` (`3777203526`), `QueenBirthing.mod` (`3844431
 
 ## Verifying a release
 
-Every official Playable Hivers release is built in an offline Nix sandbox via GitHub Actions with published SHA-256 checksums, MSBuild binary logs (`PlayableHivers.binlog`), embedded source symbols for ILSpy inspection, GitHub build-provenance attestations, and automated VirusTotal scanning (when configured).
+Every official Playable Hivers release is built in an offline Nix sandbox via GitHub Actions with published SHA-256 checksums, MSBuild binary logs (`PlayableHivers.binlog`), embedded source symbols for ILSpy inspection, GitHub build-provenance attestations, and automated VirusTotal scanning.
 
 See the dedicated **[Build Transparency & Verification](/build-verification)** guide for full `gh attestation verify`, `sha256sum`, PowerShell `Get-FileHash`, ILSpy inspection, and local build-reproducibility instructions.
