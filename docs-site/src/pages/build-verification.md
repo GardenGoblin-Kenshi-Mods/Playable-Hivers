@@ -5,6 +5,8 @@ description: How Playable Hivers releases are built reproducibly, attested via G
 
 # Build Transparency & Verification
 
+[← Playable Hivers Wiki](/) · [Installation & Requirements](/getting-started/installation)
+
 :::note Security note
 Meitou code mods run compiled C# code within the game process with your user account's permissions. As with any third-party executable, only install mods from sources you trust. Checksums, attestations, and antivirus scans verify artifact integrity and build provenance but do not guarantee that code is free of bugs or security issues.
 :::

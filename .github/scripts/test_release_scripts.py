@@ -472,6 +472,17 @@ class ReleaseArtifactTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 release_artifact.render_store_template("{% if a %}1{% else %}2{% else %}3{% endif %}", {"a": "1"})
 
+            # Whitespace trimming on {%- / {{- inside an inactive branch must not strip earlier output.
+            inactive_trim_tpl = "Hello \n{% if outer %}ignored \n{%- if inner %}x{% endif %}{% endif %} world"
+            self.assertEqual(
+                release_artifact.render_store_template(inactive_trim_tpl, {"outer": "", "inner": "1"}),
+                "Hello \n world",
+            )
+            self.assertEqual(
+                release_artifact.render_store_template("A\n{% if a %}\n{%- else %}\nB{% endif %}", {"a": ""}),
+                "A\n\nB",
+            )
+
     def test_refreshed_steam_and_nexus_store_descriptions_contract(self) -> None:
         mod_root = SCRIPTS_DIR.parent.parent
         answers = release_artifact.parse_simple_yaml(
@@ -513,6 +524,7 @@ class ReleaseArtifactTests(unittest.TestCase):
                 self.assertIn("QueenBirthing.mod", bb)
                 self.assertIn("DarkHiveBirthing.mod", bb)
                 self.assertNotIn("Optional Compatibility Layers", bb)
+                self.assertNotIn("when configured", bb.lower())
                 self.assertNotIn(answers["game_version"], bb)
                 self.assertNotIn("`", bb)
                 self.assertNotIn("](", bb)
@@ -534,6 +546,39 @@ class ReleaseArtifactTests(unittest.TestCase):
             release_artifact.MAX_DESCRIPTION_CHARS,
             "Steam BBCode must stay within Steam's 8,000 UTF-8 byte cap",
         )
+
+        # Verify Steam template keeps Nexus Old Files link even when repo_url is empty, without mentioning GitHub Releases.
+        nexus_only_answers = {
+            **answers,
+            "repo_url": "",
+            "nexus_url": answers["nexus_url"],
+        }
+        with mock.patch.dict(sys.modules, {"jinja2": None}):
+            steam_no_repo = release_artifact.render_store_template(
+                (mod_root / "docs" / "store" / "steam.md.jinja").read_text(encoding="utf-8"),
+                nexus_only_answers,
+            )
+            self.assertIn(answers["nexus_url"].strip(), steam_no_repo)
+            self.assertNotIn("GitHub Releases", steam_no_repo)
+
+        # If jinja2 is installed, verify stdlib renderer matches real Jinja2 output byte-for-byte.
+        try:
+            import jinja2 as _real_jinja2  # noqa: F401
+        except ImportError:
+            _real_jinja2 = None
+        if _real_jinja2 is not None:
+            for loader in (release_artifact.load_steam_description, release_artifact.load_nexus_description):
+                tpl_name = "steam.md.jinja" if loader is release_artifact.load_steam_description else "nexus.md.jinja"
+                jinja_out = loader(
+                    mod_root / "docs" / "store" / tpl_name,
+                    mod_root / ".copier-answers.yml",
+                )
+                with mock.patch.dict(sys.modules, {"jinja2": None}):
+                    stdlib_out = loader(
+                        mod_root / "docs" / "store" / tpl_name,
+                        mod_root / ".copier-answers.yml",
+                    )
+                self.assertEqual(stdlib_out, jinja_out)
 
         # Verify optional URL fields can be omitted without producing broken links or Jinja errors.
         minimal_answers = {

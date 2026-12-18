@@ -16,7 +16,7 @@ This is a **[Meitou Client](https://github.com/VlcekM/MeitouClient)** C# code mo
 ## Requirements
 
 - **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (latest version) — **required**.
-- **Older Meitou Client versions:** Steam Workshop only serves the latest build — check Steam Workshop change notes or GitHub Releases.{% if repo_url | trim %} Download older archives from [GitHub Releases]({{ (repo_url | trim).rstrip('/') }}/releases){% if nexus_url | default('') | trim %} or [Nexus Mods]({{ nexus_url | trim }}) (**Files** -> **Old Files**){% endif %}.{% endif %}
+- **Older Meitou Client versions:** Steam Workshop only serves the latest build — check Steam Workshop change notes{% if repo_url | trim %} or GitHub Releases{% endif %}.{% if repo_url | trim %} Download older archives from [GitHub Releases]({{ (repo_url | trim).rstrip('/') }}/releases){% if nexus_url | default('') | trim %} or [Nexus Mods]({{ nexus_url | trim }}) (**Files** -> **Old Files**){% endif %}.{% else %}{% if nexus_url | default('') | trim %} Download older archives from [Nexus Mods]({{ nexus_url | trim }}) (**Files** -> **Old Files**).{% endif %}{% endif %}
 {%- if readme_requirements | trim %}
 {%- if (readme_requirements | trim).startswith('#') %}
 
@@ -28,7 +28,7 @@ This is a **[Meitou Client](https://github.com/VlcekM/MeitouClient)** C# code mo
 
 ### Steam Workshop
 
-1. Click **Subscribe** (downloads `{{ assembly_name }}.mod`, `meitou.json`, `{{ assembly_name }}.dll`, `editor/`, and `locale/` to `<Steam>/steamapps/workshop/content/233860/`).
+1. Click **Subscribe** (downloads `{{ assembly_name }}.mod`, `meitou.json`, `{{ assembly_name }}.dll`, `editor/`, and `locale/` to `<Steam>/steamapps/workshop/content/233860/<workshop-id>/`).
 2. Enable `{{ assembly_name }}.mod` in **Meitou Launcher** and launch **Meitou Client**.
 {%- if repo_url | trim %}
 
