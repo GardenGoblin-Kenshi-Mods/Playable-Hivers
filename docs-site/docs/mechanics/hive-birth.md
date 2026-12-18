@@ -22,6 +22,7 @@ Player Queens can expand your Hive directly into your squad without recruiting o
 5. Inspect the header and caste cards:
    - **Header:** Shows the Queen's live portrait, name, current hunger bar (`current / 300`), and any remaining cooldown timer (or unconscious warning if she falls unconscious while the modal is open).
    - **Caste cards:** Lists each enabled caste with a character portrait preview, its live hunger cost, and either your Queen's hunger remaining **After birth** (in green) or how much more hunger you need (in red).
+   - *(In Experimental Multiplayer, portraits in the Queen birth picker may not appear or may not be correct due to an upstream Meitou Client issue — see [Known Issues & Limitations](../help/known-limitations.md#known-issues).)*
 6. Click **one** caste card to select it, then click **Give birth** to confirm (confirm stays disabled if the Queen is unconscious, on cooldown, or lacks hunger — or click **Cancel**, **X**, or **Escape** to close without spending hunger).
 
 :::tip Mixed squads & multiple Queens
