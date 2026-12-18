@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/compare/v0.2.1...v0.3.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* multiplayer support and upgrade to Meitou Client v0.35.0 (API v9) ([#29](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues/29))
+
+### Features
+
+* multiplayer support and upgrade to Meitou Client v0.35.0 (API v9) ([#29](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues/29)) ([220b930](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/commit/220b930e775699b1b229ff1aa014492424892762))
+
 ## [0.2.1](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/compare/v0.2.0...v0.2.1) (2026-12-09)
 
 
