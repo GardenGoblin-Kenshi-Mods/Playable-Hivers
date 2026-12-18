@@ -24,15 +24,52 @@ jobs:
           test -x tools/check-binlog-secrets.sh
           test -x tools/verify-reproducibility.sh
           test -x tools/update-nix-deps.sh
+          test -x tools/test.sh
           test -x tools/steam-login.sh
           test -x .github/scripts/steam-ci.sh
-          bash -n tools/steam-login.sh .github/scripts/steam-ci.sh
+          for script in tools/*.sh .github/scripts/*.sh; do
+            test -f "$script"
+            bash -n "$script"
+          done
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          ref = Path(".github/meitou-client.ref").read_text().strip()
+          flake_nix = Path("flake.nix").read_text()
+          m = re.search(r'meitou-client\.url\s*=\s*"github:VlcekM/MeitouClient/([^"]+)"', flake_nix)
+          assert m and m.group(1) == ref, f"flake.nix ref {m.group(1) if m else None!r} != {ref!r}"
+          lock = json.loads(Path("flake.lock").read_text())
+          orig = lock["nodes"]["meitou-client"]["original"]
+          lock_ref = orig.get("ref") or orig.get("rev")
+          assert lock_ref == ref, f"flake.lock ref {lock_ref!r} != {ref!r}"
+          PY
           python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
           python3 -m json.tool meitou.json >/dev/null
           python3 -m json.tool nix/deps.json >/dev/null
           if [[ -f .github/mod-dependencies.json ]]; then
             python3 -m json.tool .github/mod-dependencies.json >/dev/null
           fi
+
+  test:
+    needs: layout
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read MeitouClient ref
+        id: meitou_ref
+        run: echo "ref=$(tr -d '[:space:]' < .github/meitou-client.ref)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: VlcekM/MeitouClient
+          ref: ${{ steps.meitou_ref.outputs.ref }}
+          path: _meitou-client
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - name: Run offline tests
+        run: MEITOU_CLIENT_ROOT="${{ github.workspace }}/_meitou-client" CI=true ./tools/test.sh --offline
 
   package:
     needs: layout
@@ -41,7 +78,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes

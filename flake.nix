@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     meitou-client = {
-      url = "github:VlcekM/MeitouClient/v0.33.0";
+      url = "github:VlcekM/MeitouClient/v0.35.0";
       flake = false;
     };
   };
@@ -114,10 +114,12 @@ EOF
 
                 dotnet restore "$mod_root/src/PlayableHivers.csproj" \
                   --configfile "$TMPDIR/NuGet.Config" \
+                  -p:NuGetAudit=false \
                   -p:MeitouClientRoot="$meitou_root"
 
                 dotnet restore "$mod_root/tools/PlayableHiversPackage.csproj" \
                   --configfile "$TMPDIR/NuGet.Config" \
+                  -p:NuGetAudit=false \
                   -p:MeitouClientRoot="$meitou_root"
 
                 dotnet build --no-restore -c Release -m:1 \
@@ -134,7 +136,13 @@ EOF
 
                 dotnet build --no-restore -c Release -m:1 \
                   "$mod_root/tools/PlayableHiversPackage.csproj" \
-                  -p:MeitouClientRoot="$meitou_root"
+                  -p:MeitouClientRoot="$meitou_root" \
+                  -p:CI=true \
+                  -p:DeterministicBuild=true \
+                  -p:ContinuousIntegrationBuild=true \
+                  -p:EnableSourceControlManagerQueries=false \
+                  -p:BuildGitCommit="${meitouCommitShort}" \
+                  -p:BuildGitTag="${meitouTag}"
 
                 dotnet run --no-build -c Release \
                   --project "$mod_root/tools/PlayableHiversPackage.csproj" \

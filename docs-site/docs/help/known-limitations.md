@@ -7,7 +7,7 @@ This page tracks known limitations of the current Playable Hivers implementation
 
 ## Current limitations
 
-- **Meitou Client only (`>=0.30.0`):** Playable Hivers requires Meitou Client (API v9) and cannot run on original Kenshi or RE_Kenshi.
+- **Meitou Client only (`>=0.35.0`):** Playable Hivers requires Meitou Client (API v9) and cannot run on original Kenshi or RE_Kenshi.
 - **No mid-campaign removal of `PlayableHivers.mod`:** While removing or disabling supported *external* Hive mods mid-campaign is automatically recovered by `SavedHiverRecoveryPatch`, removing `PlayableHivers.mod` itself from a save that still contains Playable Hivers explicit Queens (`33`, `37`, `41-PlayableHivers.mod`) or Playable Hivers birth/start/test character templates (`10`–`24`, `64`–`65`, `71`–`73`, `105`–`229`, `260`–`414-PlayableHivers.mod`) is **not supported**. See [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md).
 - **Manual Predatory Feeding only:** Predatory Feeding is triggered manually via hold-right-click **Feed**. Hivers do not automatically seek out corpses or prisoners as an idle AI job.
 - **Data-phase settings require a restart:** **Races → Organic Queens**, external Hive **Enable `<Hive>` compatibility** master switches, per-Hive companion trait propagation toggles (**Propagate Pearl traits to Queen & Praetorian**, **Propagate Primordial swim speed to Praetorian**), and all **Compatibility — ...** toggles modify FCS records at data load and require restarting Meitou Client to take effect. (Per-Hive **Acid immunity** and **Consume all raw foods (meat, teeth, fish)** apply live midgame via Meitou's `ModifierTable`.)

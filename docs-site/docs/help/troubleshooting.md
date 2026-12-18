@@ -43,7 +43,7 @@ ph-fcs [list | all | selected | <filter...> | <recordId>] [--diff] [--export [pa
 
 ### Mod does not load or fails version check
 
-- Verify you are running **Meitou Client `>=0.30.0`** (API v9).
+- Verify you are running **Meitou Client `>=0.35.0`** (API v9).
 - Confirm the extracted folder structure is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod` with `PlayableHivers.dll`, `meitou.json`, `editor/`, and `locale/` sitting directly beside `PlayableHivers.mod`.
 - Confirm `PlayableHivers.mod` is enabled in your launcher or `mods.cfg`.
 
@@ -59,7 +59,7 @@ If you see **`Load order warning: Animation - Collection Pack.mod is loaded afte
 
 - Ensure **Settings → Mods → Playable Hivers → Birth → Allow Queen births** is **On**.
 - Ensure the Queen is **alive**, **conscious**, belongs to the player faction, and is **selected** when you **hold right-click** directly on her.
-- If the birth modal confirms but posts an error, check that your squad/faction is not at the member limit, the Queen has enough hunger, and her cooldown has expired. Failed births never consume hunger or knock out the Queen.
+- In multiplayer (`FreeClans` / `SharedCoop`), confirm you own the selected Queen (`Allow Queen births` and host rules are controlled by the server). If the birth modal confirms but posts an error, check that your squad/faction is not at the member limit, the Queen has enough hunger, and her cooldown has expired. Failed births never consume hunger or knock out the Queen.
 
 ### `Feed` does not appear or stops unexpectedly
 

@@ -271,6 +271,15 @@ public sealed class SharedCoopLifecycleAndRolesTests
         Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat3.Id, new QueenBirthCommand(queenB, BirthKind.Worker) { Tick = server.World.Tick }));
         Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new QueenBirthCommand(queenB, BirthKind.Worker) { Tick = server.World.Tick }));
 
+        // FogmenFeedUi & FogmenFeedCommand squad-role gating on Squad B (restricted vs granted Seat 3).
+        var deadNpcSnap = snaps[seat1.Id].Characters.First(c => c.Id == deadNpcId);
+        var feedCache = new FogmenSnapshotCache();
+        feedCache.Update(snaps[seat3.Id]);
+        var feedUi = new FogmenFeedUi(server.Bridge, feedCache, _ => { });
+        Assert.Empty(feedUi.Verbs(new UiMenuContext(deadNpcSnap, [talkerB], Vector2.Zero, static () => false, static () => 10, _ => { })));
+        Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat3.Id, new FogmenFeedCommand(talkerB, deadNpcId) { Tick = server.World.Tick }));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new FogmenFeedCommand(talkerB, deadNpcId) { Tick = server.World.Tick }));
+
         // TalkOrder gating on Squad B: CommandGate admits OrderCommands, while DialogueSystem/HiveTalkOrderTaker drop unauthorized seats.
         Assert.True(server.World.Characters.TryResolveNext(talkerB, out int talkerBSlot));
         var talkerBCold = server.World.Characters.Cold(talkerBSlot)!;
@@ -292,6 +301,11 @@ public sealed class SharedCoopLifecycleAndRolesTests
         Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new SquadControlCommand(squadB.Id, seat3.Id, Allowed: true) { Tick = server.World.Tick }));
         server.World.RunTicks(1);
         Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat3.Id, new QueenBirthCommand(queenB, BirthKind.Worker) { Tick = server.World.Tick }));
+        var restoredSnaps = server.ReplicateAll();
+        var restoredDeadNpcSnap = restoredSnaps[seat3.Id].Characters.First(c => c.Id == deadNpcId);
+        feedCache.Update(restoredSnaps[seat3.Id]);
+        Assert.Single(feedUi.Verbs(new UiMenuContext(restoredDeadNpcSnap, [talkerB], Vector2.Zero, static () => false, static () => 10, _ => { })));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat3.Id, new FogmenFeedCommand(talkerB, deadNpcId) { Tick = server.World.Tick }));
 
         // Spectator and missing-squad snapshots fail closed.
         var spectatorSnap = snaps[seat1.Id] with { Viewer = new SeatView { SeatId = 99, Faction = -1 } };

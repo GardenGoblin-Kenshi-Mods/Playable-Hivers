@@ -370,9 +370,28 @@ public sealed class MultiplayerCodecAndReplicationTests
         Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new NewbornKnockOutCommand(handoff.Newborn, 5f) { Tick = server.World.Tick }, paused: true));
         Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat2.Id, new NewbornKnockOutCommand(handoff.Newborn, 600f) { Tick = server.World.Tick }));
 
-        // Dead target remains valid for FogmenFeedCommand (corpse feeding).
+        // Robotic dead Queen is rejected at CommandGate, while an organic corpse is admitted.
         var deadFeeder = server.SpawnPlayerMember(seat2.Faction, squad2, FogmenRaces.PlayableWorkerId, MultiplayerPopulationFixtures.Town2Position + new Vector3(3f, 0f, 0f));
+        var organicCorpse = server.SpawnPlayerMember(seat1.Faction, squad1, Compatibility.CompatTestHarness.VanillaGreenlanderId, MultiplayerPopulationFixtures.Town1Position + new Vector3(4f, 0f, 0f));
         server.World.RunTicks(1);
-        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new FogmenFeedCommand(deadFeeder, deadQueen1) { Tick = server.World.Tick }));
+        server.World.Characters.TryResolveNext(organicCorpse, out int organicCorpseSlot);
+        server.World.Characters.Cold(organicCorpseSlot)!.Medical!.Kill(null);
+
+        Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat2.Id, new FogmenFeedCommand(deadFeeder, deadQueen1) { Tick = server.World.Tick }));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new FogmenFeedCommand(deadFeeder, organicCorpse) { Tick = server.World.Tick }));
+
+        // Bridge-registered Fogmen races remain admitted when World has a GameDatabase.
+        const string bridgeFogmanRaceId = Compatibility.CompatTestHarness.VanillaGreenlanderId;
+        FogmenRaces.RegisterPlayableFogmanRace("test-bridge", bridgeFogmanRaceId);
+        try
+        {
+            var bridgeFeeder = server.SpawnPlayerMember(seat2.Faction, squad2, bridgeFogmanRaceId, MultiplayerPopulationFixtures.Town2Position + new Vector3(5f, 0f, 0f));
+            server.World.RunTicks(1);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new FogmenFeedCommand(bridgeFeeder, organicCorpse) { Tick = server.World.Tick }));
+        }
+        finally
+        {
+            FogmenRaces.UnregisterOwner("test-bridge");
+        }
     }
 }

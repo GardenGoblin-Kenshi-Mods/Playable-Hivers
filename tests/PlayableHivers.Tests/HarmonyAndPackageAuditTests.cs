@@ -22,7 +22,7 @@ namespace PlayableHivers.Tests;
 
 /// <summary>
 /// High-signal audit coverage for:
-/// (1) All 29 Harmony patch targets &amp; 9 reflection accessors verified in <see cref="PlayableHiversMod"/>,
+/// (1) All 28 Harmony patch targets &amp; 11 reflection accessors verified in <see cref="PlayableHiversMod"/>,
 /// (2) Offline deterministic <see cref="PlayableHiversModBuilder"/> static <c>PlayableHivers.mod</c> contract,
 /// (3) Western Hive live trade toggle &amp; mixed-squad <c>RaceFound</c> retargeting (B-10),
 /// (4) Non-Deadhive <c>AttackedOnSight</c>, mixed-Hive squad feeding, and <c>CaptiveSystem.BodyToEat</c> (B-12/13/14),
@@ -35,7 +35,7 @@ namespace PlayableHivers.Tests;
 public sealed class HarmonyAndPackageAuditTests
 {
     [Fact]
-    public void AllTwentyNineHarmonyTargetsAndNineReflectionAccessorsResolveCleanly()
+    public void AllTwentyEightHarmonyTargetsAndElevenReflectionAccessorsResolveCleanly()
     {
         (string Name, MethodInfo? Method)[] targets =
         [
@@ -67,10 +67,9 @@ public sealed class HarmonyAndPackageAuditTests
             ("CharacterFeed.Drawn (editor pose)", BirthEditorDrawnPatch.TargetMethod()),
             ("CharacterRenderer.WriteMaterials", FogmenFeedBloodMaterialsPatch.TargetMethod()),
             ("SavedCharacters.Read", SavedHiverRecoveryPatch.TargetMethod()),
-            ("PopulationSystem.SpawnIntoPlayerSquad", FreeClansSpawnIntoPlayerSquadPatch.TargetMethod()),
         ];
 
-        Assert.Equal(29, targets.Length);
+        Assert.Equal(28, targets.Length);
         var declaredPatchTypes = typeof(PlayableHiversMod).Assembly
             .GetTypes()
             .Where(t => t.GetCustomAttributes(typeof(HarmonyLib.HarmonyPatch), inherit: false).Length > 0)
@@ -81,7 +80,7 @@ public sealed class HarmonyAndPackageAuditTests
         foreach (var (name, method) in targets)
             Assert.True(method is not null, $"Harmony target failed to resolve: {name}");
 
-        // Verify PatchAll actually attaches every declared Harmony patch (including both GameHost.Drawn postfixes).
+        // Verify PatchAll actually attaches every declared Harmony patch (including both CharacterFeed.Drawn postfixes).
         using (var scope = new HarmonyTestScope("ph-audit-patchall"))
         {
             scope.PatchAllPlayableHivers();
@@ -95,24 +94,34 @@ public sealed class HarmonyAndPackageAuditTests
                 bool hasDeclaringType = info is not null
                     && info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)
                         .Any(p => p.PatchMethod.DeclaringType == patchType);
-                bool expectedAttached = patchType != typeof(FreeClansSpawnIntoPlayerSquadPatch)
-                    || FreeClansSpawnIntoPlayerSquadPatch.IsPatchNeeded();
-                Assert.Equal(expectedAttached, hasDeclaringType);
+                Assert.True(hasDeclaringType, $"Harmony patch did not attach: {patchType.Name}");
             }
         }
 
         Assert.True(FrontendScreensRefreshStartsPatch.IsAccessorReady, "FrontendScreens._starts accessor failed");
         Assert.True(CharacterEditorCreationNamePatch.IsTargetReady, "CharacterEditorPanel.BindEditor accessor failed");
+        Assert.True(MeitouEditorCreationNameScope.IsReady, "MeitouCharacterEditor creation-name accessor failed");
         Assert.True(FogmenAggroRuntime.ScanAccessor.IsReady, "AggroSystem.Scan accessor failed");
         Assert.True(FogmenTalkRuntime.IsConversationAccessorReady, "DialogueSystem.Conversation accessor failed");
         Assert.True(FogmenTalkRuntime.IsSenseAccessorReady, "SenseBlock/SenseEntry accessor failed");
         Assert.True(FogmenFeedSystem.IsSightRayResolved, "SightRay.Sees accessor failed");
         Assert.True(FogmenFeedBloodRuntime.IsMaterialAccessorReady, "CharacterRenderer material accessor failed");
         Assert.True(HiveTalkOrderTaker.IsOrderSeatAccessorReady, "OrderEntry.Seat accessor failed");
-        Assert.True(HiverCompatNormalizationSystem.IsCreationSeatAccessorsReady, "PlayerSeat creation-member accessors failed");
-        if (FogmenFeedSystem.HasItemsGoneType)
-            Assert.True(FogmenFeedSystem.IsItemsGoneNoteReady, "Trading.ItemsGone.Note accessor failed");
+        Assert.True(PlayerFactionHelper.IsCreationSeatAccessorsReady, "PlayerSeat creation-member accessors failed");
+        Assert.True(FogmenFeedSystem.IsItemsGoneNoteReady, "Trading.ItemsGone.Note accessor failed");
         Assert.Equal(8, FogmenCharacterFactsRegardsEnemyPatch.TargetMethod()?.GetParameters().Length);
+    }
+
+    [Fact]
+    public void MeitouJsonMatchesVersionTxtAndPinnedApiFloor()
+    {
+        string modRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        string versionTxt = File.ReadAllText(Path.Combine(modRoot, "version.txt")).Trim();
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(modRoot, "meitou.json")));
+        var root = doc.RootElement;
+        Assert.Equal(versionTxt, root.GetProperty("version").GetString());
+        Assert.Equal(9, root.GetProperty("apiVersion").GetInt32());
+        Assert.Equal(">=0.35.0", root.GetProperty("gameVersion").GetString());
     }
 
     [Fact]

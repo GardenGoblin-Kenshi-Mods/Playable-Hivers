@@ -56,6 +56,7 @@ internal sealed class HarmonyTestScope : IDisposable
         FogmenTalkRuntime.Reset();
         FogmenFeedBloodRuntime.Reset();
         BirthEditorGate.Reset();
+        MeitouEditorCreationNameScope.End();
         HiveCreationAndStartsRuntime.Reset();
         VendorBlueprintPatch.Reset();
         SavedHiverRecoveryRuntime.Bind(null);

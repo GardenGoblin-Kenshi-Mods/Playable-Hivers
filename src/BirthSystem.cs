@@ -1,14 +1,10 @@
 using System.Numerics;
-using System.Reflection;
-using System.Reflection.Emit;
 using System.Text;
-using HarmonyLib;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Editing;
-using Meitou.Simulation.Factions;
 using Meitou.Simulation.Population;
 
 namespace PlayableHivers;
@@ -137,7 +133,8 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
     internal const int MaxPendingEditorHandoffs = 64;
     internal const int MaxPendingEditorHandoffsPerSeat = 8;
     internal const long EditorHandoffTtlTicks = 3600;
-    internal const long PostEditorKnockOutTtlTicks = 108000;
+    internal const long PostEditorKnockOutTtlTicks = 60000;
+    static readonly IReadOnlyDictionary<CharacterId, double> s_emptyCooldowns = new Dictionary<CharacterId, double>();
 
     readonly record struct PendingEditorHandoff(long RequestId, int TargetSeatId, CharacterId Newborn, float KnockOutSeconds, long CreatedTick);
     readonly record struct PendingPostEditorKnockOut(int TargetSeatId, float ExpectedSeconds, long CreatedTick);
@@ -207,6 +204,7 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
     /// <summary>Implements <see cref="IWorldReady.Ready"/>.</summary>
     public void Ready(World world, bool fromSave)
     {
+        HiveCreationAndStartsRuntime.ClearRemoteServerRules();
         if (!fromSave)
             _lastBirthGameHours.Clear();
 
@@ -327,7 +325,7 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         {
             foreach (var pending in _pendingEditorHandoffs)
             {
-                if (!world.Characters.IsAlive(pending.Newborn))
+                if (!PlayerFactionHelper.TryResolveCurrent(world.Characters, pending.Newborn, out _))
                     continue;
 
                 handoffs ??= new List<BirthEditorHandoff>(_pendingEditorHandoffs.Count);
@@ -347,7 +345,7 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
 
         _cachedSnapshot = new BirthCooldownSnapshot(
             currentGameHours,
-            byCharacter ?? (IReadOnlyDictionary<CharacterId, double>)new Dictionary<CharacterId, double>(),
+            byCharacter ?? s_emptyCooldowns,
             handoffs);
         return _cachedSnapshot;
     }
@@ -380,10 +378,13 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         if (cached.EditorHandoffs.Count != handoffCount)
             return false;
 
-        for (int i = 0; i < handoffCount; i++)
+        if (handoffs is not null)
         {
-            if (cached.EditorHandoffs[i] != handoffs![i])
-                return false;
+            for (int i = 0; i < handoffCount; i++)
+            {
+                if (cached.EditorHandoffs[i] != handoffs[i])
+                    return false;
+            }
         }
 
         return true;
@@ -391,8 +392,12 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
 
     public void Hash(ref StateHasher hasher)
     {
-        if (_lastBirthGameHours.Count == 0)
+        if (_lastBirthGameHours.Count == 0
+            && _pendingEditorHandoffs.Count == 0
+            && _pendingPostEditorKnockOuts.Count == 0)
+        {
             return;
+        }
 
         hasher.Add(SaveMagic);
         hasher.Add(_lastBirthGameHours.Count);
@@ -400,6 +405,29 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         {
             hasher.Add(queenLastingId.Value);
             hasher.Add(_lastBirthGameHours[queenLastingId]);
+        }
+
+        hasher.Add(_pendingEditorHandoffs.Count);
+        foreach (var handoff in _pendingEditorHandoffs.OrderBy(h => h.RequestId))
+        {
+            hasher.Add(handoff.RequestId);
+            hasher.Add(handoff.TargetSeatId);
+            hasher.Add(handoff.Newborn.Slot);
+            hasher.Add(handoff.Newborn.Generation);
+            hasher.Add(handoff.KnockOutSeconds);
+            hasher.Add(handoff.CreatedTick);
+        }
+
+        hasher.Add(_pendingPostEditorKnockOuts.Count);
+        foreach (var (key, pending) in _pendingPostEditorKnockOuts
+                     .OrderBy(kv => kv.Key.Slot)
+                     .ThenBy(kv => kv.Key.Generation))
+        {
+            hasher.Add(key.Slot);
+            hasher.Add(key.Generation);
+            hasher.Add(pending.TargetSeatId);
+            hasher.Add(pending.ExpectedSeconds);
+            hasher.Add(pending.CreatedTick);
         }
     }
 
@@ -514,10 +542,22 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         var characters = world.Characters;
         bool hasQueenSlot = characters.TryResolveNext(command.Queen, out int queenSlot);
         CharacterCold? queenCold = hasQueenSlot ? characters.Cold(queenSlot) : null;
+        if (queenCold is not null)
+        {
+            var queenFaction = PlayerFactionHelper.ResolveHumanFaction(world, queenCold);
+            if (queenCold.Departed
+                || PlayerFactionHelper.IsHeldInCreation(world, command.Queen, queenFaction)
+                || PlayerFactionHelper.IsOfflineFrozen(world, queenFaction))
+            {
+                return;
+            }
+        }
+
+        var db = world.SystemOf<PopulationSystem>()?.Data.Db;
         if (!hasQueenSlot
             || queenCold is not { IsPlayer: true, Medical: { Dead: false } medical, Race: { } queenRace }
             || !PlayerFactionHelper.IsCommandFromOwner(world, command, queenCold)
-            || !QueenProfile.IsQueen(queenRace))
+            || QueenProfile.Of(queenRace.StringId, db) is not { } queenProfile)
         {
             world.Post(command, _translator.Tr("Give birth requires a Playable Hivers player Queen."));
             return;
@@ -536,7 +576,7 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         }
 
         string queenRaceId = queenRace.StringId;
-        var birth = Birth.Of(command.Kind, queenRaceId, _settings);
+        var birth = Birth.Of(command.Kind, queenProfile, _settings);
         if (birth is null)
         {
             world.Post(command, _translator.Tr("Unknown Queen birth type."));
@@ -655,7 +695,10 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
 
         foreach (var (key, entry) in _pendingPostEditorKnockOuts)
         {
-            if (entry.CreatedTick < oldestGlobalTick)
+            if (entry.CreatedTick < oldestGlobalTick
+                || (entry.CreatedTick == oldestGlobalTick
+                    && (key.Slot < oldestGlobal.Slot
+                        || (key.Slot == oldestGlobal.Slot && key.Generation < oldestGlobal.Generation))))
             {
                 oldestGlobalTick = entry.CreatedTick;
                 oldestGlobal = key;
@@ -664,7 +707,10 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
             if (entry.TargetSeatId == seatId)
             {
                 seatCount++;
-                if (entry.CreatedTick < oldestForSeatTick)
+                if (entry.CreatedTick < oldestForSeatTick
+                    || (entry.CreatedTick == oldestForSeatTick
+                        && (key.Slot < oldestForSeat.Slot
+                            || (key.Slot == oldestForSeat.Slot && key.Generation < oldestForSeat.Generation))))
                 {
                     oldestForSeatTick = entry.CreatedTick;
                     oldestForSeat = key;
@@ -691,6 +737,15 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
             return;
         }
 
+        var faction = PlayerFactionHelper.ResolveHumanFaction(world, newbornCold);
+        if (newbornCold.Departed
+            || PlayerFactionHelper.IsHeldInCreation(world, command.Newborn, faction)
+            || PlayerFactionHelper.IsOfflineFrozen(world, faction))
+        {
+            _log(FormattableString.Invariant($"post-editor KO deferred: newborn {command.Newborn} is suspended"));
+            return;
+        }
+
         if (!_pendingPostEditorKnockOuts.TryGetValue(command.Newborn, out var pending)
             || pending.TargetSeatId != command.Seat)
         {
@@ -701,15 +756,24 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
         _pendingPostEditorKnockOuts.Remove(command.Newborn);
         RemoveHandoffsFor(command.Newborn, command.Seat);
 
-        float authoritativeSeconds = pending.ExpectedSeconds;
-        if (authoritativeSeconds <= 0f)
+        if (!newbornCold.CarriedBy.IsNone
+            || newbornCold.IsImprisoned
+            || newbornCold.InSomething != Meitou.Simulation.Locks.HeldState.None)
         {
-            _log(FormattableString.Invariant($"post-editor KO skipped: newborn {command.Newborn}, seconds={authoritativeSeconds:0} (suppressed)"));
+            _log(FormattableString.Invariant($"post-editor KO skipped: newborn {command.Newborn} is carried, imprisoned, or held"));
             return;
         }
 
-        KnockOut(world, slot, medical, authoritativeSeconds);
-        _log(FormattableString.Invariant($"post-editor KO applied: newborn {command.Newborn}, {authoritativeSeconds:0} s, tick {command.Tick}"));
+        float elapsedSeconds = MathF.Max(0f, (world.Tick - pending.CreatedTick) * world.TickSeconds);
+        float remainingSeconds = pending.ExpectedSeconds - elapsedSeconds;
+        if (remainingSeconds <= 0f)
+        {
+            _log(FormattableString.Invariant($"post-editor KO skipped: newborn {command.Newborn}, remaining={remainingSeconds:0.0}s (expired/suppressed)"));
+            return;
+        }
+
+        KnockOut(world, slot, medical, remainingSeconds);
+        _log(FormattableString.Invariant($"post-editor KO applied: newborn {command.Newborn}, {remainingSeconds:0} s, tick {command.Tick}"));
     }
 
     void PruneConsumedHandoffs(IReadOnlyList<SimCommand> commands)
@@ -792,11 +856,8 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
 
     sealed record Birth(string RecordId, float HungerCost, float NewbornKnockOutSeconds)
     {
-        public static Birth? Of(BirthKind kind, string queenRace, SettingsBridge settings)
+        public static Birth? Of(BirthKind kind, QueenProfile queen, SettingsBridge settings)
         {
-            if (QueenProfile.Of(queenRace) is not { } queen)
-                return null;
-
             float newbornKo = settings.LiveNewbornKnockOutSeconds(queen.Hive);
             return kind switch
             {
@@ -808,83 +869,6 @@ public sealed class BirthSystem : ITickSystem, IWorldReady, IStateHashed, IModSa
                     new(queen.GiantPraetorian, queen.HungerCost(kind, settings), newbornKo),
                 _ => null,
             };
-        }
-    }
-}
-
-/// <summary>
-/// Temporary Harmony transpiler on <see cref="PopulationSystem.SpawnIntoPlayerSquad(World, int, string, Vector2, SpawnOptions)"/>
-/// replacing its single <c>SquadManagement.PlayerSquads(World)</c> call (which hardcodes <c>world.Players.Factions[0]</c>)
-/// with <see cref="AllHumanPlayerSquads"/> so non-Faction-0 <c>FreeClans</c> Queens can birth into their own clan's squad.
-/// Tracked in https://github.com/GardenGoblin-Kenshi-Mods/MeitouClient/issues/9 so this patch can be retired once fixed upstream.
-/// </summary>
-[HarmonyPatch]
-static class FreeClansSpawnIntoPlayerSquadPatch
-{
-    static readonly MethodInfo? s_originalPlayerSquads =
-        AccessTools.DeclaredMethod(typeof(SquadManagement), nameof(SquadManagement.PlayerSquads), [typeof(World)]);
-
-    static readonly MethodInfo? s_allHumanPlayerSquads =
-        AccessTools.DeclaredMethod(typeof(FreeClansSpawnIntoPlayerSquadPatch), nameof(AllHumanPlayerSquads), [typeof(World)]);
-
-    static readonly bool s_isPatchNeeded = ComputeIsPatchNeeded();
-
-    internal static MethodInfo? TargetMethod() =>
-        AccessTools.DeclaredMethod(
-            typeof(PopulationSystem),
-            nameof(PopulationSystem.SpawnIntoPlayerSquad),
-            [typeof(World), typeof(int), typeof(string), typeof(Vector2), typeof(SpawnOptions)]);
-
-    internal static bool IsPatchNeeded() => s_isPatchNeeded;
-
-    internal static bool Prepare() => s_isPatchNeeded;
-
-    static bool ComputeIsPatchNeeded()
-    {
-        var target = TargetMethod();
-        if (target is null || s_originalPlayerSquads is null || s_allHumanPlayerSquads is null)
-            return false;
-
-        foreach (var instruction in PatchProcessor.GetOriginalInstructions(target))
-        {
-            if (instruction.Calls(s_originalPlayerSquads))
-                return true;
-        }
-
-        return false;
-    }
-
-    internal static List<Squad> AllHumanPlayerSquads(World world)
-    {
-        var squads = new List<Squad>();
-        foreach (var faction in world.Players.Factions)
-        {
-            if (!faction.Dissolved)
-                squads.AddRange(SquadManagement.PlayerSquads(world, faction));
-        }
-
-        return squads;
-    }
-
-    internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-    {
-        int replacements = 0;
-        foreach (var instruction in instructions)
-        {
-            if (instruction.Calls(s_originalPlayerSquads))
-            {
-                replacements++;
-                instruction.opcode = OpCodes.Call;
-                instruction.operand = s_allHumanPlayerSquads;
-            }
-
-            yield return instruction;
-        }
-
-        if (replacements != 1)
-        {
-            throw new InvalidOperationException(
-                $"Expected exactly 1 SquadManagement.PlayerSquads(World) call in PopulationSystem.SpawnIntoPlayerSquad, found {replacements}.");
         }
     }
 }

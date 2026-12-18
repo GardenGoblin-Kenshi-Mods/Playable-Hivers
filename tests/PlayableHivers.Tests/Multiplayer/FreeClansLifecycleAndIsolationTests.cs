@@ -70,7 +70,7 @@ public sealed class FreeClansLifecycleAndIsolationTests
         // 2. Chained same-tick ClanFoundCommand split anti-exploit + RestartClanCommand + dissolved checks.
         using (var server = new MultiplayerTestServer(
             mode: PlayerMode.FreeClans,
-            serverScaling: ServerScaling.Default with { SoloCharacterCap = 32 }))
+            serverScaling: ServerScaling.Default with { CharactersPerPlayer = 32 }))
         {
             var clanA = server.JoinFreeClan(MultiplayerPopulationFixtures.HumanStartId, playerId: "split-owner");
             Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(clanA.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
@@ -443,7 +443,7 @@ public sealed class FreeClansLifecycleAndIsolationTests
 
         using (var server = new MultiplayerTestServer(
             mode: PlayerMode.FreeClans,
-            serverScaling: ServerScaling.Default with { SoloCharacterCap = 64 },
+            serverScaling: ServerScaling.Default with { CharactersPerPlayer = 64 },
             bodyOptions: new BodyOptions { MaxSquadSize = 32 },
             settings: new HiveSettings
             {
@@ -481,7 +481,9 @@ public sealed class FreeClansLifecycleAndIsolationTests
             Assert.Equal(8, handoffs.Count(h => h.TargetSeatId == seat1.Id));
             var seat2Handoff = Assert.Single(handoffs, h => h.TargetSeatId == seat2.Id);
 
-            // BirthEditorGate: 0 -> 2 seat transition clears stale state, RequestId dedup, 10s elapsed (240 FPS vs 1 FPS), commandTick stamping, tick-rollback reset.
+            // BirthEditorGate: 0 -> 2 seat transition clears stale state, same-world Seat 1 -> Seat 2 clears active state,
+            // RequestId dedup, 10s elapsed (240 FPS vs 1 FPS), commandTick stamping, real snapshot.Tick rollback reset,
+            // and transient snapshot: null preservation vs worldNumber-change reset.
             BirthEditorGate.Reset();
             var emitted = new List<SimCommand>();
             BirthEditorGate.Bind(emitted.Add, _ => { });
@@ -496,10 +498,26 @@ public sealed class FreeClansLifecycleAndIsolationTests
             var koCmd = Assert.IsType<NewbornKnockOutCommand>(Assert.Single(emitted));
             Assert.Equal(52, koCmd.Tick);
             Assert.Equal(seat2Handoff.Newborn, koCmd.Newborn);
-            // Duplicate same RequestId does NOT reopen; tick rollback resets cleanly.
+            // Duplicate same RequestId does NOT reopen; transient null snapshot on same world preserves seen RequestId.
             BirthEditorGate.StepFrame(seat2.Id, 53, snaps[seat2.Id], () => false, _ => { opened++; return true; }, deltaSeconds: 1.0 / 240.0);
             Assert.Equal(1, opened);
-            BirthEditorGate.StepFrame(seat2.Id, 10, snaps[seat2.Id], () => false, _ => { opened++; return true; }, deltaSeconds: 1.0 / 240.0);
+            BirthEditorGate.StepFrame(seat2.Id, 54, null, () => false, _ => { opened++; return true; }, deltaSeconds: 1.0 / 240.0);
+            BirthEditorGate.StepFrame(seat2.Id, 55, snaps[seat2.Id], () => false, _ => { opened++; return true; }, deltaSeconds: 1.0 / 240.0);
+            Assert.Equal(1, opened);
+
+            // Real snapshot.Tick rollback (snapshot.Tick < previous snapshot.Tick) clears s_seenRequestIds and reopens.
+            var rolledBackSnap = snaps[seat2.Id] with { Tick = snaps[seat2.Id].Tick - 1 };
+            BirthEditorGate.StepFrame(seat2.Id, 56, rolledBackSnap, () => false, _ => { opened++; return true; }, deltaSeconds: 1.0 / 240.0);
+            Assert.Equal(2, opened);
+
+            // Same-world Seat 2 -> Seat 1 switch with active editor state clears prior tracking.
+            BirthEditorGate.StepFrame(seat2.Id, 57, snaps[seat1.Id], () => false, _ => { opened++; return true; }, deltaSeconds: 1.0 / 240.0);
+            Assert.Equal(3, opened);
+
+            // World-number swap even with snapshot: null resets prior tracking.
+            BirthEditorGate.StepFrame(seat2.Id + 1, 58, null, () => false, _ => { opened++; return true; }, deltaSeconds: 1.0 / 240.0);
+            BirthEditorGate.StepFrame(seat2.Id + 1, 59, snaps[seat1.Id], () => false, _ => { opened++; return true; }, deltaSeconds: 1.0 / 240.0);
+            Assert.Equal(4, opened);
 
             // 240 FPS (~1.27 s < 10 s) without appearance preserves pending handoff; >= 10 s drops it.
             BirthEditorGate.Reset();
@@ -585,7 +603,7 @@ public sealed class FreeClansLifecycleAndIsolationTests
             Assert.Empty(server.ClientOf(seat1.Id).GetExtra<BirthCooldownSnapshot>()?.EditorHandoffs ?? []);
         }
 
-        // Fast 108000-tick pending-KO TTL check on a lightweight PublishSnapshots = false world.
+        // Fast 60000-tick pending-KO TTL check on a lightweight PublishSnapshots = false world.
         using (var ttlServer = new MultiplayerTestServer(
             mode: PlayerMode.FreeClans,
             publishSnapshots: false,
@@ -1047,10 +1065,11 @@ public sealed class FreeClansLifecycleAndIsolationTests
             cache.Update(spectatorSnap);
             Assert.Empty(feedUi.Verbs(MakeUiContext(spectatorSnap, rivalNewborn, queen1)));
 
-            // Direct command on own knocked-out newborn is rejected.
+            // Direct command on own knocked-out newborn is rejected at CommandGate and defense-in-depth sim.
             server.World.Characters.Cold(queen1.Slot)!.Medical!.Hunger = 1.5f;
             server.World.RunTicks(1);
-            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(queen1, ownNewborn) { Tick = server.World.Tick }));
+            Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(queen1, ownNewborn) { Tick = server.World.Tick }));
+            server.World.Commands.Enqueue(new FogmenFeedCommand(queen1, ownNewborn) { Seat = seat1.Id, Tick = server.World.Tick });
             server.World.RunTicks(2);
             Assert.Equal(0, server.Feed.ActiveCount);
 
@@ -1347,7 +1366,8 @@ public sealed class FreeClansLifecycleAndIsolationTests
             var coopUi = new FogmenFeedUi(coopServer.Bridge, coopCache, _ => { });
             Assert.Empty(coopUi.Verbs(new UiMenuContext(coopSnap.Characters.Single(c => c.Id == cMate), [cQueen], Vector2.Zero, static () => false, () => coopServer.World.Tick, _ => { })));
 
-            Assert.Equal(CommandVerdict.Accepted, coopServer.SendFromSeat(cs1.Id, new FogmenFeedCommand(cQueen, cMate) { Tick = coopServer.World.Tick }));
+            Assert.Equal(CommandVerdict.NotAllowed, coopServer.SendFromSeat(cs1.Id, new FogmenFeedCommand(cQueen, cMate) { Tick = coopServer.World.Tick }));
+            coopServer.World.Commands.Enqueue(new FogmenFeedCommand(cQueen, cMate) { Seat = cs1.Id, Tick = coopServer.World.Tick });
             coopServer.World.RunTicks(2);
             Assert.Equal(0, coopServer.Feed.ActiveCount);
 
@@ -1356,6 +1376,338 @@ public sealed class FreeClansLifecycleAndIsolationTests
             coopServer.World.RunTicks(1);
             Assert.Equal(1, coopServer.Feed.ActiveCount);
         }
+    }
+
+    [Fact]
+    public void PausedCommandsAndHiveTalkOrderTakerGuardDepartedHeldAndOfflineFrozenWithoutClosingOpenConversations()
+    {
+        using var harmony = new Harness.HarmonyTestScope();
+        harmony.PatchAllPlayableHivers();
+
+        using var server = new MultiplayerTestServer(
+            mode: PlayerMode.FreeClans,
+            serverScaling: ServerScaling.Default with { FreezeOffline = true },
+            settings: new HiveSettings
+            {
+                BirthCooldownHours = 0,
+                NewbornUnconsciousAfterBirth = true,
+                DeadhiveAttackedOnSight = false,
+                NpcDeadhiveRecognizePlayerDeadhive = true,
+            });
+
+        // Seat 1 finishes creation and has an open conversation on a non-Hive NPC; Seat 2 stays HeldInCreation.
+        var seat1 = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "guard-1");
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+        var sq1 = SquadManagement.PlayerSquads(server.World, seat1.Faction)[0];
+        var queen1 = server.SpawnPlayerMember(seat1.Faction, sq1, HiverRaceRegistry.DeadhiveQueenId, MultiplayerPopulationFixtures.Town1Position, hunger: MedicalState.MaxHunger);
+        var talker1 = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayablePrinceId, MultiplayerPopulationFixtures.Town1Position + new Vector3(1f, 0f, 0f));
+
+        var (_, fogNpc) = server.SpawnNpc(
+            server.PopulationData.Relations.IndexOf(FogmenRaces.DeadhiveFactionId),
+            "42027-rebirth.mod",
+            MultiplayerPopulationFixtures.Town1Position + new Vector3(10f, 0f, 0f),
+            MultiplayerPopulationFixtures.WildFogmanCharId);
+        var (_, otherNpc) = server.SpawnNpc(
+            server.PopulationData.Relations.IndexOf(MultiplayerPopulationFixtures.TownGuardsFactionId),
+            CompatTestHarness.VanillaGreenlanderId,
+            MultiplayerPopulationFixtures.Town1Position + new Vector3(2f, 0f, 0f));
+
+        var seat2 = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "guard-2-held");
+        var heldQueen2 = MultiplayerTestServer.GetCreationMembers(seat2)![0];
+
+        server.World.RunTicks(1);
+
+        // 1. HeldInCreation rejects QueenBirthCommand at CommandGate and consumes TalkOrder silently without EndConversation or AttackOrder.
+        Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat2.Id, new QueenBirthCommand(heldQueen2, BirthKind.Worker) { Tick = server.World.Tick }, paused: true));
+        var taker = new HiveTalkOrderTaker(server.PopulationData, server.World.SystemOf<Meitou.Simulation.Dialogue.DialogueSystem>(), server.Bridge);
+        var remaining = taker.Take(server.World, [new TalkOrder(heldQueen2, fogNpc) { Seat = seat2.Id, Tick = server.World.Tick }]);
+        Assert.DoesNotContain(remaining, c => c is EndConversation);
+        server.World.Characters.TryResolveNext(heldQueen2, out int heldQueen2Slot);
+        Assert.Empty(server.World.Characters.Cold(heldQueen2Slot)!.OrderQueue);
+
+        // 2. Seat 1 produces a newborn (pending KO), then Seat 1 goes Away (FreezeOffline -> IsOfflineFrozen = true).
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new QueenBirthCommand(queen1, BirthKind.Worker) { Tick = server.World.Tick }, paused: true));
+        var nb1 = Assert.IsType<BirthCooldownSnapshot>(server.Birth.Publish(server.World)).EditorHandoffs.Single().Newborn;
+
+        // OfflineFrozen (seat1.Away = true): CommandGate rejects paused birth & KO cleanly, and TalkOrder consumes silently without EndConversation.
+        seat1.Away = true;
+        server.World.RunTicks(1);
+        var frozenRemaining = taker.Take(server.World, [new TalkOrder(talker1, fogNpc) { Seat = seat1.Id, Tick = server.World.Tick }]);
+        Assert.DoesNotContain(frozenRemaining, c => c is EndConversation);
+        Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat1.Id, new QueenBirthCommand(queen1, BirthKind.Worker) { Tick = server.World.Tick }, paused: true));
+        Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat1.Id, new NewbornKnockOutCommand(nb1, 100f) { Tick = server.World.Tick }, paused: true));
+        seat1.Away = false;
+    }
+
+    [Fact]
+    public void KnockOutNewbornConsumesTokenWhenCarriedOrExpiredAndClampsRemainingSeconds()
+    {
+        using var server = new MultiplayerTestServer(
+            mode: PlayerMode.FreeClans,
+            settings: new HiveSettings
+            {
+                BirthCooldownHours = 0,
+                NewbornUnconsciousAfterBirth = true,
+                NewbornKnockOutSeconds = 30,
+            });
+
+        var seat = server.JoinFreeClan(HiveCreationAndStartsRuntime.ExiledQueenStartId, playerId: "ko-clamp");
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+        var sq = SquadManagement.PlayerSquads(server.World, seat.Faction)[0];
+        var queen = server.SpawnPlayerMember(seat.Faction, sq, HiverRaceRegistry.WesternQueenId, MultiplayerPopulationFixtures.Town1Position, hunger: MedicalState.MaxHunger);
+        server.World.RunTicks(1);
+
+        // Birth #1: newborn gets carried while in editor -> KnockOutNewborn consumes token, skips KO, and cannot be replayed after drop!
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new QueenBirthCommand(queen, BirthKind.Worker) { Tick = server.World.Tick }, paused: true));
+        var nb1 = Assert.IsType<BirthCooldownSnapshot>(server.Birth.Publish(server.World)).EditorHandoffs.Single().Newborn;
+        server.World.Characters.TryResolveNext(nb1, out int nb1Slot);
+        var nb1Cold = server.World.Characters.Cold(nb1Slot)!;
+        nb1Cold.Medical!.KoTimer = 0f;
+        nb1Cold.CarriedBy = queen;
+
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new NewbornKnockOutCommand(nb1, 30f) { Tick = server.World.Tick }, paused: true));
+        Assert.Equal(0f, nb1Cold.Medical.KoTimer);
+        Assert.False(server.Birth.IsPendingPostEditorKnockOut(nb1, seat.Id));
+
+        nb1Cold.CarriedBy = CharacterId.None;
+        Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat.Id, new NewbornKnockOutCommand(nb1, 30f) { Tick = server.World.Tick }, paused: true));
+
+        // Birth #2: advance 300 ticks before closing editor -> KO clamps to remaining ExpectedSeconds (setting default is 25s).
+        float configuredKoSeconds = server.Bridge.LiveNewbornKnockOutSeconds(HiveId.Western);
+        var queenMed = server.World.Characters.Cold(queen.Slot)!.Medical!;
+        queenMed.Hunger = MedicalState.MaxHunger;
+        queenMed.WakeUp();
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new QueenBirthCommand(queen, BirthKind.Worker) { Tick = server.World.Tick }, paused: true));
+        var nb2 = Assert.IsType<BirthCooldownSnapshot>(server.Birth.Publish(server.World)).EditorHandoffs.Single().Newborn;
+        server.World.RunTicks(300);
+        server.World.Characters.TryResolveNext(nb2, out int nb2Slot);
+        var nb2Med = server.World.Characters.Cold(nb2Slot)!.Medical!;
+        nb2Med.WakeUp();
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new NewbornKnockOutCommand(nb2, configuredKoSeconds) { Tick = server.World.Tick }, paused: true));
+        Assert.True(nb2Med.Unconscious);
+        Assert.False(server.Birth.IsPendingPostEditorKnockOut(nb2, seat.Id));
+        float expectedRemaining = configuredKoSeconds - (300 * server.World.TickSeconds);
+        Assert.InRange(nb2Med.KoTimer, expectedRemaining - 1.5f, expectedRemaining + 1.5f);
+
+        // Birth #3: advance past ExpectedSeconds -> KO is skipped cleanly!
+        queenMed.Hunger = MedicalState.MaxHunger;
+        queenMed.WakeUp();
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new QueenBirthCommand(queen, BirthKind.Worker) { Tick = server.World.Tick }, paused: true));
+        var nb3 = Assert.IsType<BirthCooldownSnapshot>(server.Birth.Publish(server.World)).EditorHandoffs.Single().Newborn;
+        server.World.RunTicks((int)MathF.Ceiling(configuredKoSeconds / server.World.TickSeconds) + 50);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new NewbornKnockOutCommand(nb3, configuredKoSeconds) { Tick = server.World.Tick }, paused: true));
+        server.World.Characters.TryResolveNext(nb3, out int nb3Slot);
+        Assert.False(server.World.Characters.Cold(nb3Slot)!.Medical!.Unconscious);
+        Assert.False(server.Birth.IsPendingPostEditorKnockOut(nb3, seat.Id));
+    }
+
+    [Fact]
+    public void BirthSystemHashTracksPendingStateDeterministicallyAndPreservesSteadyStateSaveReloadParity()
+    {
+        using var server = new MultiplayerTestServer(
+            mode: PlayerMode.FreeClans,
+            settings: new HiveSettings { BirthCooldownHours = 0, NewbornUnconsciousAfterBirth = true });
+        var seat = server.JoinFreeClan(HiveCreationAndStartsRuntime.ExiledQueenStartId, playerId: "hash-1");
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+        var sq = SquadManagement.PlayerSquads(server.World, seat.Faction)[0];
+        var queen = server.SpawnPlayerMember(seat.Faction, sq, HiverRaceRegistry.WesternQueenId, MultiplayerPopulationFixtures.Town1Position, hunger: MedicalState.MaxHunger);
+        server.World.RunTicks(1);
+
+        static ulong HashBirth(BirthSystem birth)
+        {
+            var h = new StateHasher();
+            birth.Hash(ref h);
+            return h.Value;
+        }
+
+        ulong hashBeforeBirth = HashBirth(server.Birth);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new QueenBirthCommand(queen, BirthKind.Worker) { Tick = server.World.Tick }, paused: true));
+        ulong hashDuringHandoff = HashBirth(server.Birth);
+        Assert.NotEqual(hashBeforeBirth, hashDuringHandoff);
+
+        var nb = Assert.IsType<BirthCooldownSnapshot>(server.Birth.Publish(server.World)).EditorHandoffs.Single().Newborn;
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat.Id, new NewbornKnockOutCommand(nb, 10f) { Tick = server.World.Tick }, paused: true));
+
+        // After birth settles (cooldown = 0, handoffs & KOs empty), Write/Read -> Ready(fromSave: true) preserves BirthSystem.Hash parity!
+        using var ms = new MemoryStream();
+        server.Birth.Write(ms);
+        ms.Position = 0;
+        var reloadedBirth = new BirthSystem((PopulationSystem?)null, null, _ => { }, server.Offspring, server.Bridge, server.Translator);
+        reloadedBirth.Read(ms);
+        reloadedBirth.Ready(server.World, fromSave: true);
+        Assert.Equal(HashBirth(server.Birth), HashBirth(reloadedBirth));
+    }
+
+    [Fact]
+    public void DeferredWarDeclarationSkipsPausedCancelsDemotedLeadersWalkingSiblingsAfterPeaceAndWalkFailed()
+    {
+        Action<World>? onInputs = null;
+        using var server = new MultiplayerTestServer(
+            mode: PlayerMode.FreeClans,
+            biomes: null,
+            settings: new HiveSettings
+            {
+                DeadhiveFeedOnIncapacitated = true,
+                DeadhiveConsumeCorpses = true,
+                WesternFeedOnIncapacitated = true,
+            },
+            configureExtensions: ext => ext.Systems.Add(new SystemFactory(
+                PlayableHiversMod.ModId,
+                "deferred-war-hook",
+                SystemAnchor.AfterPart(StandardParts.Player),
+                _ => new SpyDeathObserver([], w => onInputs?.Invoke(w)))));
+        server.SendHostCommand(new MutualWarCommand(false) { Tick = server.World.Tick });
+
+        var seat1 = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "war-1");
+        var seat1Member = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "war-1-mem");
+        var seat2 = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "war-2");
+        foreach (var s in new[] { seat1, seat1Member, seat2 })
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(s.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+        server.World.RunTicks(1);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new ClanInviteCommand(seat1Member.Id) { Tick = server.World.Tick }));
+        server.World.RunTicks(1);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1Member.Id, new ClanAcceptCommand(seat1.Id, []) { Tick = server.World.Tick }));
+        server.World.RunTicks(1);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FactionRoleCommand(seat1Member.Id, Leader: true) { Tick = server.World.Tick }));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new OfferAllianceCommand(seat2.Faction.Index) { Tick = server.World.Tick }));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new OfferAllianceCommand(seat1.Faction.Index) { Tick = server.World.Tick }));
+        server.World.RunTicks(1);
+        Assert.True(seat1.Faction.Roles.Leads(seat1Member.MemberKey));
+        Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+
+        var sq1 = SquadManagement.PlayerSquads(server.World, seat1.Faction)[0];
+        var sq2 = SquadManagement.PlayerSquads(server.World, seat2.Faction)[0];
+        var nearFeeder = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayableWorkerId, MultiplayerPopulationFixtures.Town1Position + new Vector3(1f, 0f, 0f), hunger: 1.5f);
+        var farFeeder = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayableWorkerId, MultiplayerPopulationFixtures.Town1Position + new Vector3(50f, 0f, 0f), hunger: 1.5f);
+        var victim = server.SpawnPlayerMember(seat2.Faction, sq2, CompatTestHarness.VanillaHiveWorkerId, MultiplayerPopulationFixtures.Town1Position, hunger: 2.0f);
+        server.World.RunTicks(1);
+        server.World.Characters.Cold(victim.Slot)!.Medical!.KnockOut(600f);
+
+        // 1. Paused Feed + MoveOrder cancel before live tick leaves alliance intact!
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(nearFeeder, victim) { Tick = server.World.Tick }, paused: true));
+        Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new MoveOrder([nearFeeder], MultiplayerPopulationFixtures.Town1Position) { Tick = server.World.Tick }, paused: true));
+        server.World.RunTicks(2);
+        Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+
+        // 2. Leader queues paused Feed -> gets demoted in Inputs before live SlowWorld -> refuses and preserves alliance!
+        server.World.TakeMessages(seat1.Faction);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1Member.Id, new FogmenFeedCommand(nearFeeder, victim) { Tick = server.World.Tick }, paused: true));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FactionRoleCommand(seat1Member.Id, Leader: false) { Tick = server.World.Tick }));
+        server.World.RunTicks(2);
+        Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+        Assert.Equal(0, server.Feed.ActiveCount);
+        Assert.Contains(server.World.TakeMessages(seat1.Faction), m => m.Contains("Only your faction's leaders can declare war.", StringComparison.Ordinal));
+
+        // 3. WalkEnd.Failed aborts walking feeder without breaking alliance!
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(farFeeder, victim) { Tick = server.World.Tick }));
+        server.World.RunTicks(2);
+        bool failedWalkInjected = false;
+        onInputs = w =>
+        {
+            if (failedWalkInjected) return;
+            failedWalkInjected = true;
+            TaskStart.Stand(w.Characters, farFeeder.Slot);
+            w.Characters.Cold(farFeeder.Slot)!.WalkEnd = WalkEnd.Failed;
+        };
+        server.World.RunTicks(1);
+        onInputs = null;
+        Assert.True(failedWalkInjected);
+        Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+        Assert.Equal(0, server.Feed.ActiveCount);
+
+        // 4. Two feeders ordered together (near=1u, far=50u): near declares war ONCE; peace signed while far is walking -> far aborts without re-declaring war!
+        server.World.TakeMessages(seat2.Faction);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(nearFeeder, victim) { Tick = server.World.Tick }, paused: true));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(farFeeder, victim) { Tick = server.World.Tick }, paused: true));
+        server.World.RunTicks(1);
+        Assert.Equal(FactionTreaty.War, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+        Assert.Single(server.World.TakeMessages(seat2.Faction), m => m.Contains("declared war on", StringComparison.OrdinalIgnoreCase));
+
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new OfferPeaceCommand(seat2.Faction.Index) { Tick = server.World.Tick }));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new OfferPeaceCommand(seat1.Faction.Index) { Tick = server.World.Tick }));
+        server.World.RunTicks(1);
+        Assert.Equal(FactionTreaty.Neutral, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+
+        // Move farFeeder into reach now that clans are at Neutral peace -> must abort cleanly without re-declaring war!
+        bool teleported = false;
+        onInputs = w =>
+        {
+            if (teleported) return;
+            teleported = true;
+            w.Characters.Next[farFeeder.Slot].Position = MultiplayerPopulationFixtures.Town1Position;
+        };
+        server.World.RunTicks(2);
+        onInputs = null;
+        Assert.True(teleported);
+        Assert.Equal(FactionTreaty.Neutral, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+        Assert.Equal(0, server.Feed.ActiveCount);
+    }
+
+    [Fact]
+    public void FreeClansHostSeatZeroCagedRivalMidFeedSaveReloadAndTargetDisconnectFreezeOffline()
+    {
+        var pvpMap = MultiplayerTestServer.BuildSyntheticPvpBiomeMap(MultiplayerPopulationFixtures.Town1Position);
+        using var server = new MultiplayerTestServer(
+            mode: PlayerMode.FreeClans,
+            biomes: pvpMap,
+            serverScaling: ServerScaling.Default with { FreezeOffline = true },
+            settings: new HiveSettings { DeadhiveFeedOnIncapacitated = true });
+
+        var hostSeat = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "host-0");
+        var rivalSeat = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "rival-1");
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(hostSeat.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(rivalSeat.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+        server.World.RunTicks(1);
+
+        var sqHost = SquadManagement.PlayerSquads(server.World, hostSeat.Faction)[0];
+        var sqRival = SquadManagement.PlayerSquads(server.World, rivalSeat.Faction)[0];
+        var hostFeeder = server.SpawnPlayerMember(hostSeat.Faction, sqHost, FogmenRaces.PlayableWorkerId, MultiplayerPopulationFixtures.Town1Position + new Vector3(1f, 0f, 0f), hunger: 1.0f);
+        var rivalVictim = server.SpawnPlayerMember(rivalSeat.Faction, sqRival, CompatTestHarness.VanillaHiveWorkerId, MultiplayerPopulationFixtures.Town1Position, hunger: 2.0f);
+        server.World.RunTicks(1);
+        server.World.Characters.Cold(rivalVictim.Slot)!.Medical!.KnockOut(600f);
+
+        // Start feeding from seat1 -> serialize mid-feed -> reload and verify continuation, then target disconnects under FreezeOffline=true.
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(hostSeat.Id, new FogmenFeedCommand(hostFeeder, rivalVictim) { Tick = server.World.Tick }));
+        server.World.RunTicks(1);
+        Assert.Equal(1, server.Feed.ActiveCount);
+
+        using var ms = new MemoryStream();
+        server.Feed.Write(ms);
+        ms.Position = 0;
+        var reloadedFeed = new FogmenFeedSystem(server.PopulationData, server.Bridge, _ => { });
+        reloadedFeed.Read(ms);
+        Assert.Equal(1, reloadedFeed.ActiveCount);
+
+        // Target clan goes Away while FreezeOffline = true -> feeder stops cleanly (target protected).
+        rivalSeat.Away = true;
+        server.World.RunTicks(2);
+        Assert.Equal(0, server.Feed.ActiveCount);
+
+        // Rival victim back online -> feeding resumes cleanly.
+        rivalSeat.Away = false;
+        server.World.RunTicks(1);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(hostSeat.Id, new FogmenFeedCommand(hostFeeder, rivalVictim) { Tick = server.World.Tick }));
+        server.World.RunTicks(1);
+        Assert.Equal(1, server.Feed.ActiveCount);
+
+        // SinglePlayer Seat 0 (Factions[0], isServer: false) feeding works cleanly.
+        using var spServer = new MultiplayerTestServer(
+            mode: PlayerMode.SharedCoop,
+            isServer: false,
+            settings: new HiveSettings { DeadhiveFeedOnIncapacitated = true });
+        var spF0 = spServer.World.Players.Factions[0];
+        var spSq0 = SquadManagement.PlayerSquads(spServer.World, spF0)[0];
+        var spFeeder = spServer.SpawnPlayerMember(spF0, spSq0, FogmenRaces.PlayableWorkerId, MultiplayerPopulationFixtures.Town1Position + new Vector3(1f, 0f, 0f), hunger: 1.0f);
+        var (_, spVictim) = spServer.SpawnNpc(
+            spServer.PopulationData.Relations.IndexOf(MultiplayerPopulationFixtures.TownGuardsFactionId),
+            CompatTestHarness.VanillaGreenlanderId,
+            MultiplayerPopulationFixtures.Town1Position);
+        spServer.World.RunTicks(1);
+        spServer.World.Characters.Cold(spVictim.Slot)!.Medical!.KnockOut(600f);
+        spServer.SendHostCommand(new FogmenFeedCommand(spFeeder, spVictim) { Seat = 0, Tick = spServer.World.Tick });
+        spServer.World.RunTicks(1);
+        Assert.Equal(1, spServer.Feed.ActiveCount);
     }
 
     sealed class SpyDeathObserver(List<CharacterDeath> deaths, Action<World> onInputs) : ITickSystem, ICharacterDeathObserver

@@ -12,7 +12,7 @@ namespace PlayableHivers;
 /// <summary>
 /// First-class Meitou API v9 recruit-editor handoff driven from <see cref="ModContext.AddFrame"/> using
 /// <see cref="ModInterface.OpenScreen"/> and <see cref="ModInterface.IsOpen"/>, paired with a render-side
-/// <c>GameHost.Drawn</c> guard that strips world ragdoll bones while a knocked-out newborn is displayed
+/// <c>CharacterFeed.Drawn</c> guard that strips world ragdoll bones while a knocked-out newborn is displayed
 /// in <see cref="ModScreen.CharacterEditor"/> so it stands cleanly on the editor platform.
 /// </summary>
 static class BirthEditorGate
@@ -32,7 +32,7 @@ static class BirthEditorGate
     static Action<SimCommand>? s_enqueue;
     static Action<string>? s_log;
 
-    // Host-thread-only tracking state (accessed solely from ModContext.AddFrame, GameHost.Drawn, and Reset).
+    // Host-thread-only tracking state (accessed solely from ModContext.AddFrame, CharacterFeed.Drawn, and Reset).
     static volatile bool s_resetRequested;
     static bool s_trackingOpenEditor;
     static CharacterId s_openedCharacter;
@@ -81,8 +81,8 @@ static class BirthEditorGate
 
     /// <summary>
     /// Clears world ragdoll bone overrides and leaning/carry rotation on a <see cref="CharacterInstance"/> while
-    /// that character is being shown in the Character Editor. Meitou's <c>GameHost.AddCharacter</c> applies
-    /// <c>EditorStances</c> but still passes <c>c.Ragdoll</c> into <c>GameHost.Drawn</c>, whose pelvis-rooted
+    /// that character is being shown in the Character Editor. Meitou's <c>CharacterFeed.AddCharacter</c> applies
+    /// <c>EditorStances</c> but still passes <c>c.Ragdoll</c> into <c>CharacterFeed.Drawn</c>, whose pelvis-rooted
     /// model space sinks knocked-out newborns waist-deep through the editor platform.
     /// </summary>
     internal static bool TryClearEditedCharacterRagdoll(
@@ -132,21 +132,21 @@ static class BirthEditorGate
         Func<CharacterId, bool> openEditor,
         double deltaSeconds = 1.0 / 60.0)
     {
-        if (s_resetRequested
-            || snapshot is null
-            || (s_lastWorldNumber != -1 && worldNumber != s_lastWorldNumber)
-            || (s_lastSeatId != -1 && snapshot.Viewer.SeatId != s_lastSeatId)
+        if (s_resetRequested || (s_lastWorldNumber != -1 && worldNumber != s_lastWorldNumber))
+            Reset();
+
+        if (snapshot is null)
+            return;
+
+        if ((s_lastSeatId != -1 && snapshot.Viewer.SeatId != s_lastSeatId)
             || (s_lastSnapshotTick != -1 && snapshot.Tick < s_lastSnapshotTick))
         {
             Reset();
         }
 
         s_lastWorldNumber = worldNumber;
-        if (snapshot is not null)
-        {
-            s_lastSeatId = snapshot.Viewer.SeatId;
-            s_lastSnapshotTick = snapshot.Tick;
-        }
+        s_lastSeatId = snapshot.Viewer.SeatId;
+        s_lastSnapshotTick = snapshot.Tick;
 
         if (snapshot?.Extra<BirthCooldownSnapshot>() is { EditorHandoffs.Count: > 0 } birthSnapshot)
         {
@@ -227,7 +227,7 @@ static class BirthEditorGate
 }
 
 /// <summary>
-/// Postfix on <c>GameHost.Drawn</c> stripping ragdoll bone overrides and rotation for characters currently
+/// Postfix on <c>CharacterFeed.Drawn</c> stripping ragdoll bone overrides and rotation for characters currently
 /// displayed in the Character Editor so knocked-out birthed newborns stand upright on the editor platform.
 /// </summary>
 [HarmonyPatch]
@@ -250,11 +250,7 @@ static class BirthEditorDrawnPatch
         ];
 
         var feedType = gameAssembly.GetType("Meitou.Game.Host.WorldSync.CharacterFeed");
-        if (feedType is not null && AccessTools.DeclaredMethod(feedType, "Drawn", parameterTypes) is { } feedMethod)
-            return feedMethod;
-
-        var hostType = gameAssembly.GetType("Meitou.Game.GameHost");
-        return hostType is null ? null : AccessTools.DeclaredMethod(hostType, "Drawn", parameterTypes);
+        return feedType is null ? null : AccessTools.DeclaredMethod(feedType, "Drawn", parameterTypes);
     }
 
     internal static bool Prepare() => TargetMethod() is not null;

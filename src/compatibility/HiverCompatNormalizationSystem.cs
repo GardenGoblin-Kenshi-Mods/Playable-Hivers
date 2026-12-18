@@ -550,7 +550,6 @@ public sealed class HiverCompatNormalizationSystem(
         var characters = world.Characters;
         int highWater = Math.Min(characters.HighWater, characters.Next.Length);
         int converted = 0;
-        bool deferWalkSpeed = pendingWalkSpeedSync is not null && characters.Phase == TablePhase.Outside;
         for (int slot = 0; slot < highWater; slot++)
         {
             if (!characters.Next[slot].Alive)
@@ -559,8 +558,8 @@ public sealed class HiverCompatNormalizationSystem(
             if (HiverRaceSwap.TrySwapPlayerCharacter(world, data, slot, out float walkSpeed, log))
             {
                 converted++;
-                if (deferWalkSpeed)
-                    pendingWalkSpeedSync!.Add((new CharacterId(slot, characters.Next[slot].Generation), walkSpeed));
+                if (pendingWalkSpeedSync is not null && characters.Phase == TablePhase.Outside)
+                    pendingWalkSpeedSync.Add((new CharacterId(slot, characters.Next[slot].Generation), walkSpeed));
             }
         }
 

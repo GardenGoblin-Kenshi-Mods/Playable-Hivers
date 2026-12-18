@@ -267,7 +267,7 @@ public sealed class QueenBirthUi : IUiExtension
             _lastSeatId = snapshot.Viewer.SeatId;
 
         _latestSnapshot = snapshot;
-        if (_closeRequested || worldChanged || seatChanged)
+        if (snapshot is null || _closeRequested || worldChanged || seatChanged)
         {
             Close();
             return;
@@ -310,7 +310,8 @@ public sealed class QueenBirthUi : IUiExtension
     public bool Select(BirthKind kind)
     {
         DrainPendingClose();
-        if (ResolveOpenQueenSnapshot() is not { } queenSnapshot
+        if (!LiveAllowQueenBirths()
+            || ResolveOpenQueenSnapshot() is not { } queenSnapshot
             || QueenProfile.Of(queenSnapshot.Appearance?.Race?.StringId ?? "") is not { } queen)
         {
             return false;
@@ -332,6 +333,7 @@ public sealed class QueenBirthUi : IUiExtension
         if (_selectedKind is not { } selectedKind
             || _enqueue is null
             || _tickProvider is null
+            || !LiveAllowQueenBirths()
             || ResolveOpenQueenSnapshot() is not { } queenSnapshot
             || QueenProfile.Of(queenSnapshot.Appearance?.Race?.StringId ?? "") is not { } queen)
         {
@@ -416,8 +418,17 @@ public sealed class QueenBirthUi : IUiExtension
     void OpenModal(UiMenuContext context)
     {
         DrainPendingClose();
-        if (context.Target.Body?.Dead == true || IsQueenUnconscious(context.Target))
+        if (!LiveAllowQueenBirths()
+            || !PlayerFactionHelper.IsViewerControlled(_latestSnapshot, context.Target)
+            || context.Target.Body?.Dead == true
+            || IsQueenUnconscious(context.Target)
+            || QueenProfile.Of(context.Target.Appearance?.Race?.StringId ?? "") is null)
+        {
             return;
+        }
+
+        if (!_openQueenId.IsNone)
+            Close();
 
         _openQueenId = context.Target.Id;
         _fallbackQueenSnapshot = context.Target;

@@ -424,7 +424,7 @@ public sealed class MultiplayerCompatibilityTests
             threads: threads,
             minPartitionSize: minPartitionSize,
             seed: 424242,
-            serverScaling: ServerScaling.Default with { SoloCharacterCap = 128, ClanCharacterCap = 128 },
+            serverScaling: ServerScaling.Default with { CharactersPerPlayer = 128, CoopMaxFactionSize = 128, CoopMaxSquadSize = 64 },
             bodyOptions: new BodyOptions { MaxSquadSize = 64 },
             settings: new HiveSettings
             {

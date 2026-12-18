@@ -7,7 +7,7 @@ description: Frequently asked questions about Playable Hivers mechanics, setting
 
 ### Does Playable Hivers work on vanilla Kenshi (without Meitou Client)?
 
-No. Playable Hivers is a Meitou Client `apiVersion: 9` (`>=0.30.0`) C# code + data mod. It uses Meitou's native modding API instead of RE_Kenshi native DLL hooks.
+No. Playable Hivers is a Meitou Client `apiVersion: 9` (`>=0.35.0`) C# code + data mod. It uses Meitou's native modding API instead of RE_Kenshi native DLL hooks (with full SharedCoop and FreeClans multiplayer support).
 
 ### Do I need `QueenRetexture.mod` (`Southern Hive Queen and Fog Queen`)?
 
@@ -21,7 +21,7 @@ No. Playable Hivers' compatibility layer runs in two passes (`EditData` and `Edi
 
 ### Why is my Queen hungry? Aren't vanilla Hive Queens robots?
 
-In vanilla Kenshi, the unplayable NPC Hive Queen (`57335-Newwworld.mod`) actually defines `is robot = true` **with** `hunger rate = 3.0`, though vanilla Kenshi hid the hunger bar on robotic races. Playable Hivers' native Queens (`33`/`37`/`41-PlayableHivers.mod`) keep **robotic physiology by default** (`is robot = true` — Skeleton Repair Kits, Skeleton Repair Beds, Oil) with that active `3.0` hunger rate rendered natively in Meitou Client `>=0.27.0`'s medical panel so they eat food to fuel births (and robotic Deadhive Queens can still use predatory feeding).
+In vanilla Kenshi, the unplayable NPC Hive Queen (`57335-Newwworld.mod`) actually defines `is robot = true` **with** `hunger rate = 3.0`, though vanilla Kenshi hid the hunger bar on robotic races. Playable Hivers' native Queens (`33`/`37`/`41-PlayableHivers.mod`) keep **robotic physiology by default** (`is robot = true` — Skeleton Repair Kits, Skeleton Repair Beds, Oil) with that active `3.0` hunger rate rendered and fed natively in Meitou Client `>=0.35.0` (`HungryRobotsEatFix`) so they eat food to fuel births (and robotic Deadhive Queens can still use predatory feeding).
 
 Players who prefer organic Queens (First Aid Kits, normal beds, organic blood) can enable **Races → Organic Queens** (default **Off**, restart required), which converts all native and external playable Queens to `is robot = false`.
 

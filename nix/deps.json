@@ -15,6 +15,11 @@
     "hash": "sha256-ZoESQ8IR9ocAw8QZbnRGHkdgaaebVDEjQd0ah6zXd6Y="
   },
   {
+    "pname": "Concentus",
+    "version": "2.2.3",
+    "hash": "sha256-SKGhIB+sLSd8O7fywb42C0GDuMwCudDJm9pqk7ZJKQc="
+  },
+  {
     "pname": "DotRecast.Core",
     "version": "2026.3.1",
     "hash": "sha256-+Ws7cPW7t0dKdP/npYFPI3ENVi5ORb23zJ/N2VzUqSs="
@@ -41,8 +46,8 @@
   },
   {
     "pname": "Meitou.References",
-    "version": "0.32.0",
-    "hash": "sha256-DkuaaA8fPfmbuBKPZdesexqM7ItERy6+80Lqy31YtFs="
+    "version": "0.34.0",
+    "hash": "sha256-iFjfpxUQ1EHWf2DqKXUQIPCq4f3P2wcJhkCqxjr2yXE="
   },
   {
     "pname": "Microsoft.CodeAnalysis.Analyzers",

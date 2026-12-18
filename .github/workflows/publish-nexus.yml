@@ -243,7 +243,7 @@ jobs:
       - name: Upload verified ZIP
         id: upload
         if: ${{ steps.gate.outputs.run == 'true' && inputs.dry_run != true && inputs.dry_run != 'true' }}
-        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
         with:
           api_key: ${{ secrets.NEXUSMODS_API_KEY }}
           mod_id: ${{ vars.NEXUSMODS_MOD_ID }}

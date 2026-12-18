@@ -41,6 +41,7 @@ static class HiveCreationAndStartsRuntime
     static SettingsBridge? _bridge;
     static PlayableHiversTranslator _translator = PlayableHiversTranslator.English;
     static volatile PlayableHiversServerRulesSnapshot? s_remoteServerRules;
+    static volatile int s_hostThreadId;
     static Func<bool>? s_isCharacterEditorOpen;
 
     internal static SettingsBridge? Bridge => _bridge;
@@ -57,6 +58,7 @@ static class HiveCreationAndStartsRuntime
 
     internal static void UpdateFromSnapshot(WorldSnapshot? snapshot)
     {
+        s_hostThreadId = Environment.CurrentManagedThreadId;
         if (snapshot is { Viewer.SeatId: > 0 })
             s_remoteServerRules = snapshot.Extra<PlayableHiversServerRulesSnapshot>();
         else
@@ -65,27 +67,31 @@ static class HiveCreationAndStartsRuntime
 
     internal static void ClearRemoteServerRules() => s_remoteServerRules = null;
 
-    internal static PlayableHiversServerRulesSnapshot? ResolveActiveRemoteRulesForCreation() =>
-        s_remoteServerRules is { } remoteRules && (s_isCharacterEditorOpen?.Invoke() ?? true)
-            ? remoteRules
-            : null;
+    internal static PlayableHiversServerRulesSnapshot? ResolveActiveRemoteRulesForCreation()
+    {
+        if (s_remoteServerRules is not { } remoteRules)
+            return null;
+
+        int hostThreadId = s_hostThreadId;
+        if (hostThreadId != 0 && Environment.CurrentManagedThreadId != hostThreadId)
+            return null;
+
+        return (s_isCharacterEditorOpen?.Invoke() ?? true) ? remoteRules : null;
+    }
 
     internal static void Reset()
     {
         _bridge = null;
         _translator = PlayableHiversTranslator.English;
         s_remoteServerRules = null;
+        s_hostThreadId = 0;
         s_isCharacterEditorOpen = null;
     }
 
     internal static bool EffectivePlayableQueens(bool isCreationPatch)
     {
-        if (isCreationPatch
-            && s_remoteServerRules is { } remoteRules
-            && (s_isCharacterEditorOpen?.Invoke() ?? true))
-        {
+        if (isCreationPatch && ResolveActiveRemoteRulesForCreation() is { } remoteRules)
             return remoteRules.PlayableQueens;
-        }
 
         return _bridge?.LivePlayableQueens() ?? true;
     }
@@ -302,40 +308,7 @@ static class FrontendScreensRefreshStartsPatch
 
     internal static bool Prepare() => TargetMethod() is not null && IsAccessorReady;
 
-    internal static void Prefix(object __instance)
-    {
-        HiveCreationAndStartsRuntime.ClearRemoteServerRules();
-        if (HiveCreationAndStartsRuntime.Bridge is null)
-            return;
-
-        int key = HiveCreationAndStartsRuntime.CurrentStartFilterKey();
-        var cached = s_lastKeys.GetOrCreateValue(__instance);
-        if (cached.Value == key)
-            return;
-
-        cached.Value = key;
-        if (s_gameDataField?.GetValue(__instance) is not GameDatabase db)
-            return;
-
-        string? previousStartId = null;
-        if (s_startsField?.GetValue(__instance) is IReadOnlyList<NewGameStart> existing
-            && s_startIndexField?.GetValue(__instance) is int previousIndex
-            && previousIndex >= 0
-            && previousIndex < existing.Count)
-        {
-            previousStartId = existing[previousIndex].Id;
-        }
-
-        var refreshed = NewGameStart.LoadAll(db);
-        int nextIndex = previousStartId is null
-            ? -1
-            : refreshed.FindIndex(start => string.Equals(start.Id, previousStartId, StringComparison.Ordinal));
-        if (nextIndex < 0)
-            nextIndex = Math.Max(0, refreshed.FindIndex(start => start.Name == NewGameStart.DefaultName));
-
-        s_startsField?.SetValue(__instance, refreshed);
-        s_startIndexField?.SetValue(__instance, nextIndex);
-    }
+    internal static void Prefix(object __instance) => RefreshIfKeyChanged(__instance);
 
     internal static void RefreshIfKeyChanged(object frontendScreens)
     {

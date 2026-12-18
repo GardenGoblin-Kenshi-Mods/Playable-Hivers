@@ -18,7 +18,7 @@ Player Queens can expand your Hive directly into your squad without recruiting o
 1. Make sure **Birth → Allow Queen births** is **On** (default).
 2. **Select** a living, **conscious** player-faction Queen in your squad (unconscious Queens do not show **Give birth** in the context menu).
 3. **Hold right-click** directly on that Queen and select **Give birth**.
-4. The game automatically pauses while the **Give birth** modal is open.
+4. In single-player, the game automatically pauses while the **Give birth** modal is open (in multiplayer, birth and editor commands remain server-authoritative without forcing world pause).
 5. Inspect the header and caste cards:
    - **Header:** Shows the Queen's live portrait, name, current hunger bar (`current / 300`), and any remaining cooldown timer (or unconscious warning if she falls unconscious while the modal is open).
    - **Caste cards:** Lists each enabled caste with a character portrait preview, its live hunger cost, and either your Queen's hunger remaining **After birth** (in green) or how much more hunger you need (in red).

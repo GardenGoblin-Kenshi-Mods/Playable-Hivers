@@ -17,17 +17,19 @@ if [[ "${1:-}" == "--local-meitou" ]]; then
     shift
 fi
 
-nix_args=(--extra-experimental-features 'nix-command flakes' build --no-link --print-out-paths)
+mkdir -p "$out"
+trap 'rm -f "$out/.nix-result"' EXIT
+
+nix_args=(--extra-experimental-features 'nix-command flakes' build --print-out-paths)
 if [[ "$use_local_meitou" == "1" ]]; then
     : "${MEITOU_CLIENT_ROOT:?Set MEITOU_CLIENT_ROOT when using --local-meitou / USE_LOCAL_MEITOU=1.}"
     nix_args+=(--override-input meitou-client "path:$MEITOU_CLIENT_ROOT")
 fi
-nix_args+=(--out-link "$mod_root/out/.nix-result" "$mod_root#release-with-binlog")
+nix_args+=(--out-link "$out/.nix-result" "$mod_root#release-with-binlog")
 nix_out=$(nix "${nix_args[@]}")
-rm -f "$mod_root/out/.nix-result"
+rm -f "$out/.nix-result"
 
 rm -rf "$out/$package_name" "$out/${package_name}-"*.zip "$out/${package_name}-"*.sha256 "$out/${package_name}.binlog"
-mkdir -p "$out"
 cp -R "$nix_out/$package_name" "$out/$package_name"
 cp "$nix_out/${package_name}-"*.zip "$out/"
 cp "$nix_out/${package_name}-"*.sha256 "$out/"

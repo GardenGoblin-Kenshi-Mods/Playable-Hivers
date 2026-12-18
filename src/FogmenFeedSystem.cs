@@ -36,7 +36,8 @@ namespace PlayableHivers;
 public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSaveData, IPausedCommandHandler, ISnapshotSource, ICharacterRemovedObserver
 {
     const uint SaveMagic = 0x50484631; // "PHF1"
-    const int SaveFormatVersion = 3;
+    const int SaveFormatVersion = 4;
+    const int MaxDeclarantKeyBytes = 256;
     internal const int MaxSavedAssignments = 512;
     const long RecentExposureWindowTicks = 30;
 
@@ -73,6 +74,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         public float NextBarkSeconds { get; set; }
         public bool HasReportedCrime { get; set; }
         public bool ResumeSneakAfterFeed { get; set; }
+        public bool PendingWarProvocation { get; set; }
+        public string? WarDeclarantKey { get; set; }
         public TaskBar? ActiveBar { get; set; }
     }
 
@@ -190,6 +193,18 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             hasher.Add(assignment.NextBarkSeconds);
             hasher.Add(assignment.HasReportedCrime ? 1 : 0);
             hasher.Add(assignment.ResumeSneakAfterFeed ? 1 : 0);
+            hasher.Add(assignment.HasWalkedToTarget ? 1 : 0);
+            hasher.Add(assignment.PendingWarProvocation ? 1 : 0);
+            if (assignment.PendingWarProvocation && assignment.WarDeclarantKey is { Length: > 0 } key)
+            {
+                hasher.Add(key.Length);
+                foreach (char ch in key)
+                    hasher.Add(ch);
+            }
+            else
+            {
+                hasher.Add(0);
+            }
         }
     }
 
@@ -219,6 +234,20 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             writer.Write(assignment.NextBarkSeconds);
             writer.Write(assignment.HasReportedCrime);
             writer.Write(assignment.ResumeSneakAfterFeed);
+            writer.Write(assignment.HasWalkedToTarget);
+            writer.Write(assignment.PendingWarProvocation);
+            if (assignment.PendingWarProvocation)
+            {
+                byte[] keyBytes = string.IsNullOrEmpty(assignment.WarDeclarantKey)
+                    ? []
+                    : Encoding.UTF8.GetBytes(assignment.WarDeclarantKey);
+                if (keyBytes.Length > MaxDeclarantKeyBytes)
+                    keyBytes = [];
+
+                writer.Write((ushort)keyBytes.Length);
+                if (keyBytes.Length > 0)
+                    writer.Write(keyBytes);
+            }
         }
 
         _bloodTracker.Write(writer);
@@ -245,7 +274,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (count < 0 || count > MaxSavedAssignments)
             return;
 
-        int entryBytes = sizeof(ulong) * 2 + sizeof(float) * 5 + sizeof(bool) * (version >= 2 ? 3 : 2);
+        int boolCount = version >= 4 ? 5 : (version >= 2 ? 3 : 2);
+        int entryBytes = sizeof(ulong) * 2 + sizeof(float) * 5 + sizeof(bool) * boolCount;
         bool isTruncated = false;
         for (int i = 0; i < count; i++)
         {
@@ -265,6 +295,27 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             float nextBarkSeconds = SanitizeNonNegative(reader.ReadSingle());
             bool hasReportedCrime = reader.ReadBoolean();
             bool resumeSneakAfterFeed = version >= 2 && reader.ReadBoolean();
+            bool hasWalkedToTarget = version >= 4 && reader.ReadBoolean();
+            bool pendingWarProvocation = version >= 4 && reader.ReadBoolean();
+            string? warDeclarantKey = null;
+            if (version >= 4 && pendingWarProvocation)
+            {
+                if (stream.Length - stream.Position < sizeof(ushort))
+                {
+                    isTruncated = true;
+                    break;
+                }
+
+                ushort declarantByteLen = reader.ReadUInt16();
+                if (declarantByteLen > MaxDeclarantKeyBytes || stream.Length - stream.Position < declarantByteLen)
+                {
+                    isTruncated = true;
+                    break;
+                }
+
+                if (declarantByteLen > 0)
+                    warDeclarantKey = Encoding.UTF8.GetString(reader.ReadBytes(declarantByteLen));
+            }
 
             if (feederIdValue == 0 || targetIdValue == 0)
                 continue;
@@ -276,10 +327,13 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
                 InitialHunger = initialHunger,
                 ConsumedHp = consumedHp,
                 IsWorking = isWorking,
+                HasWalkedToTarget = hasWalkedToTarget,
                 ElapsedSeconds = elapsedSeconds,
                 NextBarkSeconds = nextBarkSeconds,
                 HasReportedCrime = hasReportedCrime,
                 ResumeSneakAfterFeed = resumeSneakAfterFeed,
+                PendingWarProvocation = pendingWarProvocation,
+                WarDeclarantKey = warDeclarantKey,
             };
         }
 
@@ -335,14 +389,15 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             return;
         }
 
-        if (IsMutualWarShielded(world, feederSlot, feederCold, targetSlot, targetCold, out var shieldedTargetFaction))
+        if (IsMutualWarShielded(world, feederSlot, feederCold, targetSlot, targetCold, out var shieldedTargetFaction)
+            && shieldedTargetFaction is not null)
         {
             int ffIndex = feederHumanFaction?.Index ?? feederCold.Faction;
-            int tfIndex = shieldedTargetFaction?.Index ?? targetCold.Faction;
+            int tfIndex = shieldedTargetFaction.Index;
             postedRefusals ??= [];
             if (postedRefusals.Add((ffIndex, tfIndex, RefusalReasonMutualWar)))
             {
-                string targetLabel = GetClanLabel(world, ResolveRelations(world), shieldedTargetFaction!);
+                string targetLabel = GetClanLabel(world, ResolveRelations(world), shieldedTargetFaction);
                 world.Post(command, _translator.TrFormat("You are not at war with {1}.", targetLabel));
             }
 
@@ -358,13 +413,15 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             targetMedical.Dead,
             out var provokingFaction,
             out var provokedFaction);
+        var commandSeat = world.Players.SeatOf(command);
         if (wouldProvoke
-            && world.Players.SeatOf(command) is { } seat
-            && seat.Id != 0
-            && !seat.Faction.Roles.Leads(seat.MemberKey))
+            && provokingFaction is not null
+            && provokedFaction is not null
+            && commandSeat is { Id: not 0 }
+            && !commandSeat.Faction.Roles.Leads(commandSeat.MemberKey))
         {
             postedRefusals ??= [];
-            if (postedRefusals.Add((provokingFaction!.Index, provokedFaction!.Index, RefusalReasonLeadership)))
+            if (postedRefusals.Add((provokingFaction.Index, provokedFaction.Index, RefusalReasonLeadership)))
                 world.Post(command, _translator.Tr("Only your faction's leaders can declare war."));
 
             return;
@@ -373,9 +430,6 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         var feederPosition = characters.Next[feederSlot].Position;
         IsInReach(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, allowSettledSlack: false, out var approachPoint);
         if (!IsTargetAccessible(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, approachPoint, clearRunningForCheck: true))
-            return;
-
-        if (wouldProvoke && !TryProvokeInterClanWar(world, provokingFaction!, provokedFaction!))
             return;
 
         var feederLastingId = world.LastingIds.GetOrGive(command.Feeder);
@@ -412,6 +466,8 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             NextBarkSeconds = initialBarkDelay,
             HasReportedCrime = false,
             ResumeSneakAfterFeed = resumeSneakAfterFeed,
+            PendingWarProvocation = wouldProvoke,
+            WarDeclarantKey = wouldProvoke && commandSeat is { Id: > 0 } ? commandSeat.MemberKey : null,
         };
 
         _log(FormattableString.Invariant(
@@ -439,6 +495,14 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
                 return;
 
             _assignments.Remove(feederLastingId);
+            return;
+        }
+
+        var feederHumanFaction = PlayerFactionHelper.ResolveHumanFaction(world, feederCold);
+        if (feederCold.Departed
+            || PlayerFactionHelper.IsHeldInCreation(world, feederId, feederHumanFaction)
+            || PlayerFactionHelper.IsOfflineFrozen(world, feederHumanFaction))
+        {
             return;
         }
 
@@ -489,8 +553,16 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
         if (WouldProvokeInterClanWar(world, feederSlot, feederCold, targetSlot, targetCold, targetMedical.Dead, out _, out _))
         {
-            StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "no longer at war or left pvp zone");
-            return;
+            if (!assignment.PendingWarProvocation)
+            {
+                StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "no longer at war or left pvp zone");
+                return;
+            }
+        }
+        else if (assignment.PendingWarProvocation)
+        {
+            assignment.PendingWarProvocation = false;
+            assignment.WarDeclarantKey = null;
         }
 
         if (!FogmenFeedTypes.HasConsumableTissue(targetMedical))
@@ -504,8 +576,14 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
         ref readonly var feederHot = ref characters.Next[feederSlot];
         var feederPosition = feederHot.Position;
-        bool hasSettledWalk = assignment.HasWalkedToTarget
-            && (CharacterTask)feederHot.Task != CharacterTask.GoTo;
+        var currentTask = (CharacterTask)feederHot.Task;
+        bool hasSettledWalk = assignment.HasWalkedToTarget && currentTask != CharacterTask.GoTo;
+        if (hasSettledWalk && feederCold.WalkEnd == WalkEnd.Failed)
+        {
+            StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "path failed");
+            return;
+        }
+
         if (!IsInReach(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, hasSettledWalk, out var approachPoint))
         {
             if (assignment.IsWorking)
@@ -523,6 +601,41 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         {
             StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "target inaccessible");
             return;
+        }
+
+        if (assignment.PendingWarProvocation)
+        {
+            assignment.PendingWarProvocation = false;
+            string? declarantKey = assignment.WarDeclarantKey;
+            assignment.WarDeclarantKey = null;
+
+            if (WouldProvokeInterClanWar(
+                    world,
+                    feederSlot,
+                    feederCold,
+                    targetSlot,
+                    targetCold,
+                    targetMedical.Dead,
+                    out var provokingFaction,
+                    out var provokedFaction)
+                && provokingFaction is not null
+                && provokedFaction is not null)
+            {
+                if (declarantKey is { Length: > 0 } && !provokingFaction.Roles.Leads(declarantKey))
+                {
+                    world.Post(provokingFaction, _translator.Tr("Only your faction's leaders can declare war."));
+                    StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "no longer leader");
+                    return;
+                }
+
+                if (!TryProvokeInterClanWar(world, provokingFaction, provokedFaction))
+                {
+                    StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "war declaration failed");
+                    return;
+                }
+
+                ClearSiblingWarProvocations(world, provokingFaction, provokedFaction);
+            }
         }
 
         if (!assignment.IsWorking)
@@ -959,6 +1072,30 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         return distance <= reach;
     }
 
+    void ClearSiblingWarProvocations(World world, PlayerFaction provokingFaction, PlayerFaction provokedFaction)
+    {
+        foreach (var (otherFeederLastingId, other) in _assignments)
+        {
+            if (!other.PendingWarProvocation)
+                continue;
+
+            var otherFeederId = world.LastingIds.Find(otherFeederLastingId);
+            var otherTargetId = world.LastingIds.Find(other.TargetLastingId);
+            if (!otherFeederId.IsNone
+                && !otherTargetId.IsNone
+                && world.Characters.TryResolveNext(otherFeederId, out int otherFeederSlot)
+                && world.Characters.TryResolveNext(otherTargetId, out int otherTargetSlot)
+                && world.Characters.Cold(otherFeederSlot) is { } otherFeederCold
+                && world.Characters.Cold(otherTargetSlot) is { } otherTargetCold
+                && PlayerFactionHelper.ResolveHumanFaction(world, otherFeederCold) == provokingFaction
+                && PlayerFactionHelper.ResolveHumanFaction(world, otherTargetCold) == provokedFaction)
+            {
+                other.PendingWarProvocation = false;
+                other.WarDeclarantKey = null;
+            }
+        }
+    }
+
     static bool WalkToTarget(
         World world,
         int feederSlot,
@@ -969,6 +1106,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         FeedAssignment assignment,
         Vector3 approachPoint)
     {
+        if (!IsTargetAccessible(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, approachPoint, clearRunningForCheck: false))
+            return false;
+
         var characters = world.Characters;
         var currentTask = (CharacterTask)characters.Next[feederSlot].Task;
         bool isAlreadyWalking = currentTask == CharacterTask.GoTo
@@ -976,11 +1116,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (isAlreadyWalking)
             return true;
 
-        if (!IsTargetAccessible(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, approachPoint, clearRunningForCheck: false))
-            return false;
-
+        feederCold.WalkEnd = WalkEnd.None;
         var result = TaskStart.Walk(world, feederSlot, approachPoint, SpeedMode.Run, FogmenFeedTypes.FeedTaskType, TaskSource.Order);
-        if (result == StartResult.Inaccessible)
+        if (result != StartResult.Started)
             return false;
 
         assignment.HasWalkedToTarget = true;
@@ -1350,17 +1488,14 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         assignment.ActiveBar = null;
     }
 
-    static readonly Type? s_itemsGoneType =
-        typeof(World).Assembly.GetType("Meitou.Simulation.Trading.ItemsGone");
-
     static readonly Action<World, CharacterId>? s_itemsGoneNote = ResolveItemsGoneNote();
 
-    internal static bool HasItemsGoneType => s_itemsGoneType is not null;
     internal static bool IsItemsGoneNoteReady => s_itemsGoneNote is not null;
 
     static Action<World, CharacterId>? ResolveItemsGoneNote()
     {
-        var method = s_itemsGoneType?.GetMethod(
+        var type = typeof(World).Assembly.GetType("Meitou.Simulation.Trading.ItemsGone");
+        var method = type?.GetMethod(
             "Note",
             BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
             binder: null,

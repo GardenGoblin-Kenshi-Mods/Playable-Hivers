@@ -10,7 +10,7 @@ description: |-
     Its built-in compatibility layer programmatically patches behaviors and items to extend supported Hiver mods across vanilla and supported community Hiver races, without needing a pile of separate compatibility patches.
 
     With extensive options to customize each Hive's abilities and behavior, Playable Hivers gives you the freedom to build your own kind of Hive and play your way.
-game_version: '>=0.30.0'
+game_version: '>=0.35.0'
 has_wiki: true
 include_agents_md: true
 include_ci: true
@@ -34,6 +34,7 @@ readme_features: |-
     - **Customization:** Tune feeding, hunger, acid immunity, hostility, Western Hive trading, and faction recognition to shape how your Hivers behave. Hive Queens in vanilla Kenshi are robotic, but you can choose to play them as organic like the Hiver drones with the **Organic Queens** setting.
     - **Hive Buildings and Research:** Unlock Hive-specific construction (`Hive Commune Hut` and `Hive Queen Throne`) and integrate buildings from supported community mods. When the starter research option is enabled (On by default), any new game whose starting party includes at least one Hiver (including standard starts like Wanderer or Nobodies) starts with **Hive Buildings** research unlocked, or you can earn it from vendor blueprints.
     - **Community Mod Compatibility:** Includes compatibility for **27 Hiver Workshop mods and companion patches**, letting supported Hivers share armor, headgear, shirts, footwear, and Hive features without needing separate compatibility patches ([Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
+    - **Multiplayer:** Full SharedCoop and FreeClans support with server-authoritative Queen births, predatory feeding, clan leadership and war-declaration guards, and PvP-zone rules.
 readme_languages: |-
     - Chinese (Simplified)/简体中文 (AI)
     - French/Français (AI)

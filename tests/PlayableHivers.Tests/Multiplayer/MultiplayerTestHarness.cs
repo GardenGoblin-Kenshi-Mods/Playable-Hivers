@@ -39,6 +39,9 @@ internal sealed class SyntheticAppearanceSource(GameDatabase db) : IAppearanceSo
     public CharacterAppearance? Create(string recordId, string? factionId, int seed, string? templateId, string? raceId) =>
         _inner.Create(recordId, factionId, seed, templateId, raceId);
 
+    public CharacterAppearance? Create(string recordId, string? factionId, int seed, string? templateId, SpawnOptions? options) =>
+        _inner.Create(recordId, factionId, seed, templateId, options);
+
     public CharacterAppearance? Create(string recordId, Loadout loadout) =>
         Create(recordId, loadout, shaved: null);
 
@@ -201,9 +204,9 @@ internal static class MultiplayerPopulationFixtures
         AddRace(file, "18960-gamedata.base", "Hive Worker Drone", anatomyRefs, isHiver: true, weatherImmunity: 2, bloodColour: 8388608);
         AddRace(file, "18961-gamedata.base", "Hive Soldier Drone", anatomyRefs, isHiver: true, bloodColour: 8388608);
         AddRace(file, "5346-stick_people.mod", "Hive Prince", anatomyRefs, isHiver: true, bloodColour: 8388608);
-        AddRace(file, "57770-Newwworld.mod", "Southern Hive Worker", anatomyRefs, isHiver: true, bloodColour: 8388608);
+        AddRace(file, "57770-Newwworld.mod", "Southern Hive Prince", anatomyRefs, isHiver: true, bloodColour: 8388608);
         AddRace(file, "57771-Newwworld.mod", "Southern Hive Soldier", anatomyRefs, isHiver: true, bloodColour: 8388608);
-        AddRace(file, "57772-Newwworld.mod", "Southern Hive Prince", anatomyRefs, isHiver: true, bloodColour: 8388608);
+        AddRace(file, "57772-Newwworld.mod", "Southern Hive Worker", anatomyRefs, isHiver: true, bloodColour: 8388608);
         AddRace(file, "42027-rebirth.mod", "Fogman", anatomyRefs, isHiver: true, bloodColour: 14990386);
         AddRace(file, "42031-rebirth.mod", "Fog Heavy", anatomyRefs, isHiver: true, bloodColour: 14990386);
         AddRace(file, "18915-small_changes_otto.mod", "Fog Prince", anatomyRefs, isHiver: true, bloodColour: 14990386);

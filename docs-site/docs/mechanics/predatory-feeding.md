@@ -32,8 +32,8 @@ Target eligibility is split into three distinct cases controlled by two per-Hive
 ### 2. Unconscious characters (`Feed on incapacitated`)
 
 - **Setting:** `<Hive> → Feed on incapacitated` (default **On** for Deadhive, **Off** for Western/Southern).
-- **Eligibility:** Any living, **non-player-faction** organic character lying incapacitated/unconscious on the ground (`HeldState.None` and `Incapacitated`), not being carried.
-- **Friendly-fire protection:** Living **player-faction** squadmates are always excluded to prevent accidental cannibalism of your own downed characters.
+- **Eligibility:** Any living organic character lying incapacitated/unconscious on the ground (`HeldState.None` and `Incapacitated`), not being carried, belonging to NPCs or (in `FreeClans` multiplayer) a rival player clan.
+- **Friendly-fire & multiplayer protection:** Living own-faction (`SharedCoop` teammate) characters are always excluded to prevent accidental cannibalism of your own downed characters. In `FreeClans`, feeding on a rival clan's living character follows Meitou's unprovoked-attack guards (`MutualWar` + `PvpZone` rules and faction leadership requirements before declaring war upon reaching the target).
 - **KO preservation:** Unlike vanilla Fogman pole feeding (which wakes bound victims to scream), feeding on an unconscious target **preserves their existing KO timer** so biting them does not accidentally wake them up mid-meal.
 - **Death transition:** If a living victim dies while you are feeding on them:
   - If your feeder's Hive has **Consume corpses = On**, feeding continues seamlessly on the corpse until the feeder is full or the body is depleted.
@@ -42,7 +42,7 @@ Target eligibility is split into three distinct cases controlled by two per-Hive
 ### 3. Prisoners & restrained captives (`Feed on incapacitated`)
 
 - **Setting:** `<Hive> → Feed on incapacitated` (default **On** for Deadhive, **Off** for Western/Southern).
-- **Eligibility:** Any living, **non-player-faction** organic character held inside a cage, prisoner pole, or other restraint fixture (`IsImprisoned` with an active cage/pole fixture).
+- **Eligibility:** Any living organic character held inside a cage, prisoner pole, or other restraint fixture (`IsImprisoned` with an active cage/pole fixture), belonging to NPCs or (in `FreeClans` multiplayer) a rival player clan.
 - **Approach & reactions:** Feeders path cleanly to the cage/pole's floor marker (`AtCage`). Because restrained captives can be awake, conscious victims periodically fire vanilla torture screams (`ScreamingTorture`) and limb-loss cries when limbs are severed.
 
 ---

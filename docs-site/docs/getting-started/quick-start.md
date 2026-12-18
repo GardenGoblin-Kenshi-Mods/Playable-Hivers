@@ -21,7 +21,7 @@ Any new game whose starting party includes at least one Hiver unlocks **Hive Bui
 
 1. Feed your Queen until she has enough hunger to afford the caste you want (for example, `100` hunger for a Western/Southern Worker Drone, or `50` hunger for a Deadhive Worker).
 2. **Select** the Queen, then **hold right-click** directly on her and choose **Give birth**.
-3. The game pauses automatically and opens the **Give birth** picker showing the Queen's current hunger, cooldown status, and each caste card with its hunger cost and hunger remaining after birth.
+3. In single-player, the game pauses automatically while the **Give birth** picker is open (in multiplayer, birth and editor commands remain server-authoritative without forcing world pause); the modal shows the Queen's current hunger, cooldown status, and each caste card with its hunger cost and hunger remaining after birth.
 4. Click one caste card to select it, then click **Give birth** to confirm.
 5. The newborn spawns right next to the Queen and opens the **Character Editor** so you can customize their name and appearance. After you close the editor, newborn recovery unconsciousness applies (unless turned off in settings). **Birth → Queen unconscious after birth** defaults to **Off**, though a Queen can still pass out from malnutrition if birth drops her hunger too low.
 

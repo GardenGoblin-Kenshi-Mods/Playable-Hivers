@@ -275,18 +275,14 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("TradeSystem.Parties", typeof(FogmenTradePartiesPatch), FogmenTradePartiesPatch.TargetMethod()),
             ("PointerView.Hostile", typeof(FogmenPointerHostilePatch), FogmenPointerHostilePatch.TargetMethod()),
             ("PointerView.StandingHostile", typeof(FogmenPointerStandingHostilePatch), FogmenPointerStandingHostilePatch.TargetMethod()),
-            ("CharacterFeed/GameHost.Drawn", typeof(FogmenFeedBloodDrawnPatch), FogmenFeedBloodDrawnPatch.TargetMethod()),
-            ("CharacterFeed/GameHost.Drawn (editor pose)", typeof(BirthEditorDrawnPatch), BirthEditorDrawnPatch.TargetMethod()),
+            ("CharacterFeed.Drawn", typeof(FogmenFeedBloodDrawnPatch), FogmenFeedBloodDrawnPatch.TargetMethod()),
+            ("CharacterFeed.Drawn (editor pose)", typeof(BirthEditorDrawnPatch), BirthEditorDrawnPatch.TargetMethod()),
             ("CharacterRenderer.WriteMaterials", typeof(FogmenFeedBloodMaterialsPatch), FogmenFeedBloodMaterialsPatch.TargetMethod()),
             ("SavedCharacters.Read", typeof(SavedHiverRecoveryPatch), SavedHiverRecoveryPatch.TargetMethod()),
-            ("PopulationSystem.SpawnIntoPlayerSquad", typeof(FreeClansSpawnIntoPlayerSquadPatch), FreeClansSpawnIntoPlayerSquadPatch.TargetMethod()),
         ];
 
         foreach (var (name, patchType, method) in targets)
         {
-            if (patchType == typeof(FreeClansSpawnIntoPlayerSquadPatch) && !FreeClansSpawnIntoPlayerSquadPatch.IsPatchNeeded())
-                continue;
-
             var info = method is null ? null : Harmony.GetPatchInfo(method);
             bool attached = info is not null
                 && info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)
@@ -300,6 +296,9 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         if (!CharacterEditorCreationNamePatch.IsTargetReady)
             context.LogError("Reflection accessor missing: CharacterEditorPanel.BindEditor / EditorSession (creation-screen race name standardization degraded)");
+
+        if (!MeitouEditorCreationNameScope.IsReady)
+            context.LogError("Reflection accessor missing: MeitouCharacterEditor creation-name members (creation-screen race name standardization degraded)");
 
         if (!FogmenAggroRuntime.ScanAccessor.IsReady)
             context.LogError("Reflection accessor missing: AggroSystem.Scan fields (per-Hive aggro and recognition degraded)");
@@ -319,8 +318,8 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         if (!HiveTalkOrderTaker.IsOrderSeatAccessorReady)
             context.LogError("Reflection accessor missing: OrderEntry.<Seat>k__BackingField (multiplayer talk dialogue seat attribution degraded)");
 
-        if (FogmenFeedSystem.HasItemsGoneType && !FogmenFeedSystem.IsItemsGoneNoteReady)
-            context.LogError("Reflection accessor missing: Trading.ItemsGone.Note (MeitouLimit corpse-consumption cleanup degraded)");
+        if (!FogmenFeedSystem.IsItemsGoneNoteReady)
+            context.LogError("Reflection accessor missing: Trading.ItemsGone.Note (LootRecovery corpse-consumption cleanup degraded)");
 
         if (!HiverCompatNormalizationSystem.IsCreationSeatAccessorsReady)
             context.LogError("Reflection accessor missing: PlayerSeat creation-member accessors (MP SharedCoop/FreeClans starter research degraded)");

@@ -203,8 +203,15 @@ static class PlayableHiversNetCodecs
             return false;
 
         var cold = world.Characters.Cold(slot);
-        if (cold is not { IsPlayer: true, Medical.Dead: false, Race: { } race }
+        if (cold is not { IsPlayer: true, Departed: false, Medical.Dead: false, Race: { } race }
             || !PlayerFactionHelper.IsCommandFromOwner(world, cmd, cold))
+        {
+            return false;
+        }
+
+        var queenFaction = PlayerFactionHelper.ResolveHumanFaction(world, cold);
+        if (PlayerFactionHelper.IsHeldInCreation(world, cmd.Queen, queenFaction)
+            || PlayerFactionHelper.IsOfflineFrozen(world, queenFaction))
         {
             return false;
         }
@@ -221,8 +228,15 @@ static class PlayableHiversNetCodecs
             return false;
 
         var cold = world.Characters.Cold(slot);
-        if (cold is not { IsPlayer: true, Medical.Dead: false }
+        if (cold is not { IsPlayer: true, Departed: false, Medical.Dead: false }
             || !PlayerFactionHelper.IsCommandFromOwner(world, cmd, cold))
+        {
+            return false;
+        }
+
+        var faction = PlayerFactionHelper.ResolveHumanFaction(world, cold);
+        if (PlayerFactionHelper.IsHeldInCreation(world, cmd.Newborn, faction)
+            || PlayerFactionHelper.IsOfflineFrozen(world, faction))
         {
             return false;
         }
@@ -239,16 +253,37 @@ static class PlayableHiversNetCodecs
             return false;
 
         var feederCold = world.Characters.Cold(feederSlot);
-        if (feederCold is not { IsPlayer: true, Departed: false, Medical.Dead: false }
-            || PlayerFactionHelper.IsHeldInCreation(world, cmd.Feeder, PlayerFactionHelper.ResolveHumanFaction(world, feederCold))
+        var feederFaction = PlayerFactionHelper.ResolveHumanFaction(world, feederCold);
+        if (feederCold is not { IsPlayer: true, Departed: false, Medical.Dead: false, Race: { } feederRace }
+            || (feederRace.IsRobot && feederRace.HungerRate <= 0f)
+            || PlayerFactionHelper.IsHeldInCreation(world, cmd.Feeder, feederFaction)
+            || PlayerFactionHelper.IsOfflineFrozen(world, feederFaction)
             || !PlayerFactionHelper.IsCommandFromOwner(world, cmd, feederCold))
         {
             return false;
         }
 
-        return PlayerFactionHelper.TryResolveCurrent(world.Characters, cmd.Target, out int targetSlot)
-            && world.Characters.Cold(targetSlot) is { Departed: false } targetCold
-            && !PlayerFactionHelper.IsHeldInCreation(world, cmd.Target, PlayerFactionHelper.ResolveHumanFaction(world, targetCold));
+        var db = world.SystemOf<PopulationSystem>()?.Data.Db;
+        bool isPlayableHive = db is not null
+            ? HiveLineageRegistry.ForDatabase(db).TryGetPlayableHive(feederRace.StringId, out _)
+                || FogmenRaces.IsPlayableFogman(feederRace.StringId)
+            : HiveLineageRegistry.TryGetPlayableHive(feederRace.StringId, out _);
+        if (!isPlayableHive)
+            return false;
+
+        if (!PlayerFactionHelper.TryResolveCurrent(world.Characters, cmd.Target, out int targetSlot))
+            return false;
+
+        var targetCold = world.Characters.Cold(targetSlot);
+        var targetFaction = PlayerFactionHelper.ResolveHumanFaction(world, targetCold);
+        if (targetCold is not { Departed: false, Race: { IsRobot: false }, Medical: { } targetMedical }
+            || PlayerFactionHelper.IsHeldInCreation(world, cmd.Target, targetFaction)
+            || PlayerFactionHelper.IsOfflineFrozen(world, targetFaction))
+        {
+            return false;
+        }
+
+        return targetMedical.Dead || !PlayerFactionHelper.IsSamePlayerFaction(world, feederCold, targetCold);
     }
 
     static void EnsureEndOfStream(BinaryReader reader)

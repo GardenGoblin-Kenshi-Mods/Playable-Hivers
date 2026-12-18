@@ -319,12 +319,14 @@ public sealed class MultiplayerUiAndMeitouModeTests
         Assert.True((bool)tryBuild.Invoke(meitouEditor, argsOff)!);
         Assert.Contains(((System.Collections.IList)argsOff[4]!).Cast<object>(), it => Equals(nameProp.GetValue(it), "Hive South"));
 
-        // Non-Creation (EditKind.Recruit) returns false AND RewriteGridItems leaves populated items untouched.
+        // Non-Creation (EditKind.Recruit) returns false AND RewriteGridItems leaves raw non-creation items untouched.
         settings.StandardizeHiverRaceNames = true;
+        var recruitItems = (System.Collections.IList)argsOff[4]!;
         object?[] argsRecruit = [panel, recruitSession, draft, null, null, 0, false];
         Assert.False((bool)tryBuild.Invoke(meitouEditor, argsRecruit)!);
-        MeitouEditorCreationNameScope.RewriteGridItems(meitouEditor, panel, recruitSession, items);
-        Assert.Contains(items.Cast<object>(), it => Equals(nameProp.GetValue(it), "Southern Hive"));
+        MeitouEditorCreationNameScope.RewriteGridItems(meitouEditor, panel, recruitSession, recruitItems);
+        Assert.Contains(recruitItems.Cast<object>(), it => Equals(nameProp.GetValue(it), "Hive South"));
+        Assert.DoesNotContain(recruitItems.Cast<object>(), it => Equals(nameProp.GetValue(it), "Southern Hive"));
 
         // (c) Cycle-row helper coverage.
         MeitouEditorCreationNameScope.Begin(panel, creationSession, draft);
@@ -342,5 +344,46 @@ public sealed class MultiplayerUiAndMeitouModeTests
         {
             MeitouEditorCreationNameScope.End();
         }
+    }
+
+    [Fact]
+    public async Task HostThreadGuardBlocksBackgroundCreationReadWithoutCallingEditorDelegateAndWorldReadyClearsRemoteRules()
+    {
+        using var harmony = new Harness.HarmonyTestScope();
+        using var server = new MultiplayerTestServer(mode: PlayerMode.SharedCoop);
+
+        int editorDelegateCalls = 0;
+        HiveCreationAndStartsRuntime.BindEditorOpenCheck(() =>
+        {
+            Interlocked.Increment(ref editorDelegateCalls);
+            return true;
+        });
+
+        var rules = PlayableHiversServerRulesSnapshot.FromSettings(new SettingsBridge(new HiveSettings
+        {
+            PlayableQueens = false,
+            DeadhiveAttackedOnSight = false,
+            NpcDeadhiveRecognizePlayerDeadhive = true,
+        }));
+
+        var remoteSnap = new WorldSnapshot(server.World.Tick, [])
+        {
+            Viewer = new SeatView { SeatId = 1, Faction = 0, Mode = PlayerMode.SharedCoop },
+            Extras = [rules],
+        };
+
+        // Host thread captures s_hostThreadId via UpdateFromSnapshot.
+        HiveCreationAndStartsRuntime.UpdateFromSnapshot(remoteSnap);
+        Assert.NotNull(HiveCreationAndStartsRuntime.ResolveActiveRemoteRulesForCreation());
+        Assert.Equal(1, editorDelegateCalls);
+
+        // Background simulation thread must return null without touching host-thread ModInterface.IsOpen delegate.
+        var bgRules = await Task.Run(() => HiveCreationAndStartsRuntime.ResolveActiveRemoteRulesForCreation());
+        Assert.Null(bgRules);
+        Assert.Equal(1, editorDelegateCalls);
+
+        // Local BirthSystem.Ready clears stale remote client rules before frame 1.
+        server.Birth.Ready(server.World, fromSave: false);
+        Assert.Null(HiveCreationAndStartsRuntime.ResolveActiveRemoteRulesForCreation());
     }
 }

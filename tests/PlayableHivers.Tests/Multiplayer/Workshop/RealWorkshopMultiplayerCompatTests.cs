@@ -324,6 +324,13 @@ public sealed class RealWorkshopMultiplayerCompatTests
         Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new FogmenFeedCommand(deadhive2, corpse) { Tick = server.World.Tick }));
         Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(deadhive2, corpse) { Tick = server.World.Tick }));
 
+        int sq1MembersBefore = sq1.Members.Count;
+        float deadhiveHungerBefore = server.World.Characters.Cold(deadhive2.Slot)!.Medical!.Hunger;
+        server.World.RunTicks(3);
+        Assert.True(sq1.Members.Count > sq1MembersBefore, "QueenBirthCommand should spawn a new squad member after ticking.");
+        Assert.True(server.Feed.ActiveCount >= 1 || server.World.Characters.Cold(deadhive2.Slot)!.Medical!.Hunger > deadhiveHungerBefore,
+            "FogmenFeedCommand should start active feeding or increase hunger after ticking.");
+
         // 3. PlayableHiversServerRulesSnapshot wire round-trip.
         server.ReplicateAll();
         Assert.NotNull(server.ClientOf(seat1.Id).GetExtra<PlayableHiversServerRulesSnapshot>());
