@@ -22,6 +22,8 @@ public sealed class FeedBloodSnapshot
     internal FeedBloodSnapshot(IReadOnlyDictionary<CharacterId, ActiveFeedSpatter> byCharacter) =>
         _byCharacter = byCharacter;
 
+    internal IReadOnlyDictionary<CharacterId, ActiveFeedSpatter> Entries => _byCharacter;
+
     /// <summary>Looks up active feeding bloodspatter for <paramref name="characterId"/>.</summary>
     internal bool TryGet(CharacterId characterId, out ActiveFeedSpatter spatter) =>
         _byCharacter.TryGetValue(characterId, out spatter);
@@ -75,6 +77,7 @@ internal sealed class FogmenFeedBloodTracker
     readonly Dictionary<LastingId, SpatterEntry> _byFeeder = [];
     readonly Dictionary<CharacterId, ActiveFeedSpatter> _activeByCharacter = [];
     readonly List<LastingId> _removalBuffer = [];
+    FeedBloodSnapshot? _cachedSnapshot;
 
     /// <summary>Number of tracked Fogmen currently carrying feeding bloodspatter.</summary>
     internal int Count => _byFeeder.Count;
@@ -202,11 +205,16 @@ internal sealed class FogmenFeedBloodTracker
         _removalBuffer.Clear();
         _activeByCharacter.Clear();
 
+        bool canPruneDespawned = characters.Phase != TablePhase.Outside;
         foreach (var (feederLastingId, entry) in _byFeeder)
         {
             var feederId = world.LastingIds.Find(feederLastingId);
             if (feederId.IsNone)
+            {
+                if (canPruneDespawned && !PlayerFactionHelper.IsHeldInTable(characters, feederLastingId))
+                    _removalBuffer.Add(feederLastingId);
                 continue;
+            }
 
             bool hasFeederSlot = characters.TryResolveNext(feederId, out int feederSlot);
             CharacterCold? feederCold = hasFeederSlot ? characters.Cold(feederSlot) : null;
@@ -234,6 +242,17 @@ internal sealed class FogmenFeedBloodTracker
 
         foreach (var expiredId in _removalBuffer)
             _byFeeder.Remove(expiredId);
+
+        if (_activeByCharacter.Count == 0)
+            _cachedSnapshot = null;
+    }
+
+    internal void Remove(LastingId lastingId, CharacterId characterId)
+    {
+        bool removed = (!lastingId.IsNone && _byFeeder.Remove(lastingId))
+            | (!characterId.IsNone && _activeByCharacter.Remove(characterId));
+        if (removed)
+            _cachedSnapshot = null;
     }
 
     /// <summary>
@@ -243,16 +262,53 @@ internal sealed class FogmenFeedBloodTracker
         _activeByCharacter.TryGetValue(characterId, out spatter);
 
     /// <summary>Builds an immutable <see cref="FeedBloodSnapshot"/> for <see cref="ISnapshotSource.Publish"/>.</summary>
-    internal FeedBloodSnapshot? BuildSnapshot() =>
-        _activeByCharacter.Count == 0
-            ? null
-            : new FeedBloodSnapshot(new Dictionary<CharacterId, ActiveFeedSpatter>(_activeByCharacter));
+    internal FeedBloodSnapshot? BuildSnapshot()
+    {
+        if (_activeByCharacter.Count == 0)
+        {
+            _cachedSnapshot = null;
+            return null;
+        }
+
+        if (_cachedSnapshot is not null && MatchesSnapshot(_cachedSnapshot))
+            return _cachedSnapshot;
+
+        var quantized = new Dictionary<CharacterId, ActiveFeedSpatter>(_activeByCharacter.Count);
+        foreach (var (id, spatter) in _activeByCharacter)
+        {
+            float quantizedIntensity = QuantizeUnit(spatter.Intensity);
+            quantized[id] = spatter with { Intensity = quantizedIntensity };
+        }
+
+        _cachedSnapshot = new FeedBloodSnapshot(quantized);
+        return _cachedSnapshot;
+    }
+
+    bool MatchesSnapshot(FeedBloodSnapshot snapshot)
+    {
+        if (snapshot.Entries.Count != _activeByCharacter.Count)
+            return false;
+
+        foreach (var (id, spatter) in _activeByCharacter)
+        {
+            if (!snapshot.Entries.TryGetValue(id, out var existing)
+                || existing.BloodAmounts != spatter.BloodAmounts
+                || existing.Colour != spatter.Colour
+                || existing.Intensity != QuantizeUnit(spatter.Intensity))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>Clears all tracked and published bloodspatter state.</summary>
     internal void Clear()
     {
         _byFeeder.Clear();
         _activeByCharacter.Clear();
+        _cachedSnapshot = null;
     }
 
     /// <summary>Writes persisted display-only spatter state in deterministic <see cref="LastingId"/> order, capped at <see cref="MaxSavedSpatters"/>.</summary>
@@ -369,6 +425,8 @@ internal sealed class FogmenFeedBloodTracker
         MathF.Round(Math.Clamp(colour.X, 0f, 1f) * 255f) / 255f,
         MathF.Round(Math.Clamp(colour.Y, 0f, 1f) * 255f) / 255f,
         MathF.Round(Math.Clamp(colour.Z, 0f, 1f) * 255f) / 255f);
+
+    static float QuantizeUnit(float value) => MathF.Round(Math.Clamp(value, 0f, 1f) * 255f) / 255f;
 
     static float SanitizeUnit(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
 }

@@ -34,7 +34,6 @@ static class FogmenFeedBloodRuntime
         public FieldInfo? PartsField { get; }
         public FieldInfo? MaterialField { get; }
         public FieldInfo? BloodyField { get; }
-        public FieldInfo? BloodFullField { get; }
         public FieldInfo? GearBloodField { get; }
         public FieldInfo? WornField { get; }
         public FieldInfo? Colour1Field { get; }
@@ -47,7 +46,6 @@ static class FogmenFeedBloodRuntime
             && PartsField is not null
             && MaterialField is not null
             && BloodyField is not null
-            && BloodFullField is not null
             && GearBloodField is not null
             && WornField is not null
             && Colour1Field is not null
@@ -68,7 +66,6 @@ static class FogmenFeedBloodRuntime
             PartsField = assetType?.GetField("Parts", BindingFlags.Instance | BindingFlags.Public);
             MaterialField = assetPartType?.GetField("Material", BindingFlags.Instance | BindingFlags.Public);
             BloodyField = materialType?.GetField("Bloody", BindingFlags.Instance | BindingFlags.Public);
-            BloodFullField = materialType?.GetField("BloodFull", BindingFlags.Instance | BindingFlags.Public);
             GearBloodField = materialType?.GetField("GearBlood", BindingFlags.Instance | BindingFlags.Public);
             WornField = materialType?.GetField("Worn", BindingFlags.Instance | BindingFlags.Public);
             Colour1Field = materialType?.GetField("Colour1", BindingFlags.Instance | BindingFlags.Public);
@@ -79,7 +76,7 @@ static class FogmenFeedBloodRuntime
 
     static readonly RendererAccessor Accessor = new();
 
-    // Render-thread-only caches (GameHost.Drawn and CharacterRenderer.WriteMaterials both run on the render thread).
+    // Render-thread-only caches (CharacterFeed.Drawn and CharacterRenderer.WriteMaterials both run on the render thread).
     static readonly Dictionary<long, DrawColourRequest> ColourByDrawKey = [];
     static readonly Dictionary<CharacterAppearance, DrawColourRequest> DesiredByAppearance = new(ReferenceEqualityComparer.Instance);
     static readonly HashSet<CharacterAppearance> OverriddenAppearances = new(ReferenceEqualityComparer.Instance);
@@ -223,8 +220,7 @@ static class FogmenFeedBloodRuntime
             if (material is null)
                 continue;
 
-            bool isBodyBlood = Accessor.BloodyField?.GetValue(material) is true
-                && Accessor.BloodFullField?.GetValue(material) is false;
+            bool isBodyBlood = Accessor.BloodyField?.GetValue(material) is true;
             bool isWornGearBlood = Accessor.GearBloodField?.GetValue(material) is true
                 && Accessor.WornField?.GetValue(material) is true;
             if (!isBodyBlood && !isWornGearBlood)
@@ -290,7 +286,7 @@ static class FogmenFeedBloodRuntime
 }
 
 /// <summary>
-/// Postfix on <c>GameHost.Drawn</c> injecting per-part feeding bloodspatter amounts into rendered Fogmen
+/// Postfix on <c>CharacterFeed.Drawn</c> injecting per-part feeding bloodspatter amounts into rendered Fogmen
 /// instances without touching simulation <see cref="Meitou.Simulation.Bodies.MedicalState"/>.
 /// </summary>
 [HarmonyPatch]
@@ -313,11 +309,7 @@ static class FogmenFeedBloodDrawnPatch
         ];
 
         var feedType = gameAssembly.GetType("Meitou.Game.Host.WorldSync.CharacterFeed");
-        if (feedType is not null && AccessTools.DeclaredMethod(feedType, "Drawn", parameterTypes) is { } feedMethod)
-            return feedMethod;
-
-        var hostType = gameAssembly.GetType("Meitou.Game.GameHost");
-        return hostType is null ? null : AccessTools.DeclaredMethod(hostType, "Drawn", parameterTypes);
+        return feedType is null ? null : AccessTools.DeclaredMethod(feedType, "Drawn", parameterTypes);
     }
 
     internal static bool Prepare() => TargetMethod() is not null;

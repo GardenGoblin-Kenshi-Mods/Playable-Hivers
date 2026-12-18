@@ -54,7 +54,7 @@ public sealed class QueenBirthUi : IUiExtension
     readonly SettingsBridge _settings;
     readonly PlayableHiversTranslator _translator;
     readonly OffspringHub? _offspring;
-    readonly ModInterface? _modInterface;
+    readonly Func<IDisposable?>? _holdPause;
     readonly BirthCooldownTracker? _cooldowns;
     readonly Action<string> _log;
 
@@ -66,8 +66,10 @@ public sealed class QueenBirthUi : IUiExtension
     BirthKind? _selectedKind;
     Func<long>? _tickProvider;
     Action<SimCommand>? _enqueue;
-    ModPauseHold? _pauseHold;
+    IDisposable? _pauseHold;
     volatile bool _closeRequested;
+    int _lastWorldNumber = -1;
+    int _lastSeatId = -1;
 
     // Registered namespaced style/action keys populated in Register(...).
     string _backdropStyle = "";
@@ -104,14 +106,38 @@ public sealed class QueenBirthUi : IUiExtension
         ModInterface? modInterface = null,
         BirthCooldownTracker? cooldowns = null,
         Action<string>? log = null)
+        : this(
+            settings,
+            translator,
+            offspring,
+            holdPause: modInterface is null ? null : () => modInterface.HoldPause(),
+            cooldowns,
+            log)
+    {
+    }
+
+    QueenBirthUi(
+        SettingsBridge settings,
+        PlayableHiversTranslator? translator,
+        OffspringHub? offspring,
+        Func<IDisposable?>? holdPause,
+        BirthCooldownTracker? cooldowns,
+        Action<string>? log)
     {
         _settings = settings;
         _translator = translator ?? PlayableHiversTranslator.English;
         _offspring = offspring;
-        _modInterface = modInterface;
+        _holdPause = holdPause;
         _cooldowns = cooldowns;
         _log = log ?? (static _ => { });
     }
+
+    internal static QueenBirthUi CreateForTests(
+        SettingsBridge settings,
+        Func<IDisposable?>? holdPause,
+        PlayableHiversTranslator? translator = null,
+        OffspringHub? offspring = null) =>
+        new(settings, translator, offspring, holdPause, cooldowns: null, log: null);
 
     /// <summary>Implements <see cref="IUiExtension.Id"/>.</summary>
     public string Id => "playable-hivers";
@@ -224,17 +250,24 @@ public sealed class QueenBirthUi : IUiExtension
     public void UpdateFrame(ModFrame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
-        UpdateSnapshot(frame.Snapshot, frame.UiScale);
+        UpdateSnapshot(frame.Snapshot, frame.UiScale, frame.WorldNumber);
     }
 
-    /// <summary>Refreshes cached snapshot state on the host thread and auto-closes if the open Queen is no longer eligible.</summary>
-    internal void UpdateSnapshot(WorldSnapshot? snapshot, float uiScale)
+    /// <summary>Refreshes cached snapshot state on the host thread and auto-closes on world/seat change or ineligibility.</summary>
+    internal void UpdateSnapshot(WorldSnapshot? snapshot, float uiScale, int worldNumber = -1)
     {
         if (float.IsFinite(uiScale) && uiScale > 0f)
             _uiScale = uiScale;
 
+        bool worldChanged = _lastWorldNumber != -1 && worldNumber != -1 && worldNumber != _lastWorldNumber;
+        bool seatChanged = snapshot is not null && _lastSeatId != -1 && snapshot.Viewer.SeatId != _lastSeatId;
+        if (worldNumber != -1)
+            _lastWorldNumber = worldNumber;
+        if (snapshot is not null)
+            _lastSeatId = snapshot.Viewer.SeatId;
+
         _latestSnapshot = snapshot;
-        if (_closeRequested)
+        if (snapshot is null || _closeRequested || worldChanged || seatChanged)
         {
             Close();
             return;
@@ -243,7 +276,13 @@ public sealed class QueenBirthUi : IUiExtension
         if (_openQueenId.IsNone)
             return;
 
-        if (!_settings.LiveAllowQueenBirths() || ResolveOpenQueenSnapshot() is null)
+        if (_pauseHold is not null && !ShouldHoldPause())
+        {
+            _pauseHold.Dispose();
+            _pauseHold = null;
+        }
+
+        if (!LiveAllowQueenBirths() || ResolveOpenQueenSnapshot() is null)
         {
             _log("birth modal auto-closed: Queen unavailable or Queen births disabled");
             Close();
@@ -271,13 +310,14 @@ public sealed class QueenBirthUi : IUiExtension
     public bool Select(BirthKind kind)
     {
         DrainPendingClose();
-        if (ResolveOpenQueenSnapshot() is not { } queenSnapshot
+        if (!LiveAllowQueenBirths()
+            || ResolveOpenQueenSnapshot() is not { } queenSnapshot
             || QueenProfile.Of(queenSnapshot.Appearance?.Race?.StringId ?? "") is not { } queen)
         {
             return false;
         }
 
-        var availableKinds = queen.AvailableKinds(_settings);
+        var availableKinds = queen.AvailableKinds(_settings, ServerRules);
         if (!availableKinds.Contains(kind))
             return false;
 
@@ -293,6 +333,7 @@ public sealed class QueenBirthUi : IUiExtension
         if (_selectedKind is not { } selectedKind
             || _enqueue is null
             || _tickProvider is null
+            || !LiveAllowQueenBirths()
             || ResolveOpenQueenSnapshot() is not { } queenSnapshot
             || QueenProfile.Of(queenSnapshot.Appearance?.Race?.StringId ?? "") is not { } queen)
         {
@@ -327,8 +368,8 @@ public sealed class QueenBirthUi : IUiExtension
     /// <summary>Returns the single <c>Give birth</c> context-menu verb for an eligible conscious selected player Queen.</summary>
     internal IEnumerable<UiMenuVerb> Verbs(UiMenuContext context)
     {
-        if (!_settings.LiveAllowQueenBirths()
-            || !context.Target.IsPlayer
+        if (!LiveAllowQueenBirths()
+            || !PlayerFactionHelper.IsViewerControlled(_latestSnapshot, context.Target)
             || context.Target.Body?.Dead == true
             || IsQueenUnconscious(context.Target)
             || !context.Selected.Contains(context.Target.Id)
@@ -345,12 +386,13 @@ public sealed class QueenBirthUi : IUiExtension
     {
         float currentHunger = queenSnapshot.Body?.Hunger ?? 0f;
         int currentHungerDisplay = RoundHungerDisplay(currentHunger);
-        var availableKinds = queen.AvailableKinds(_settings);
+        var serverRules = ServerRules;
+        var availableKinds = queen.AvailableKinds(_settings, serverRules);
         var options = new List<BirthCardOption>(availableKinds.Count);
 
         foreach (var kind in availableKinds)
         {
-            float hungerCost = queen.HungerCost(kind, _settings);
+            float hungerCost = queen.HungerCost(kind, _settings, serverRules);
             int hungerCostDisplay = RoundHungerDisplay(hungerCost);
             bool isAffordable = currentHunger >= hungerCost;
             int afterBirthDisplay = Math.Max(0, currentHungerDisplay - hungerCostDisplay);
@@ -376,15 +418,24 @@ public sealed class QueenBirthUi : IUiExtension
     void OpenModal(UiMenuContext context)
     {
         DrainPendingClose();
-        if (context.Target.Body?.Dead == true || IsQueenUnconscious(context.Target))
+        if (!LiveAllowQueenBirths()
+            || !PlayerFactionHelper.IsViewerControlled(_latestSnapshot, context.Target)
+            || context.Target.Body?.Dead == true
+            || IsQueenUnconscious(context.Target)
+            || QueenProfile.Of(context.Target.Appearance?.Race?.StringId ?? "") is null)
+        {
             return;
+        }
+
+        if (!_openQueenId.IsNone)
+            Close();
 
         _openQueenId = context.Target.Id;
         _fallbackQueenSnapshot = context.Target;
         _selectedKind = null;
         _tickProvider = () => context.Tick;
         _enqueue = context.Enqueue;
-        _pauseHold ??= _modInterface?.HoldPause();
+        _pauseHold ??= ShouldHoldPause() ? _holdPause?.Invoke() : null;
         _log(FormattableString.Invariant($"birth modal opened: queen {_openQueenId}"));
     }
 
@@ -437,16 +488,26 @@ public sealed class QueenBirthUi : IUiExtension
             candidate = _fallbackQueenSnapshot;
         }
 
-        bool isValidLivingQueen = candidate is { IsPlayer: true }
+        bool isValidLivingQueen = candidate is not null
+            && PlayerFactionHelper.IsViewerControlled(_latestSnapshot, candidate)
             && candidate.Body?.Dead != true
             && QueenProfile.Of(candidate.Appearance?.Race?.StringId ?? "") is not null;
         return isValidLivingQueen ? candidate : null;
     }
 
+    PlayableHiversServerRulesSnapshot? ServerRules => _latestSnapshot?.Extra<PlayableHiversServerRulesSnapshot>();
+
+    bool LiveAllowQueenBirths() => ServerRules?.AllowQueenBirths ?? _settings.LiveAllowQueenBirths();
+
+    int LiveBirthCooldownHours() => ServerRules?.BirthCooldownHours ?? _settings.LiveBirthCooldownHours();
+
+    internal bool ShouldHoldPause() =>
+        _latestSnapshot is not { Viewer.SeatId: > 0 } && (_latestSnapshot?.Players.Count ?? 0) <= 1;
+
     bool IsQueenOnCooldown(CharacterId queenId, out double remainingHours)
     {
         remainingHours = 0d;
-        int cooldownHours = _settings.LiveBirthCooldownHours();
+        int cooldownHours = LiveBirthCooldownHours();
         if (cooldownHours <= 0)
             return false;
 
@@ -460,7 +521,7 @@ public sealed class QueenBirthUi : IUiExtension
     {
         DrainPendingClose();
         if (!IsOpen
-            || !_settings.LiveAllowQueenBirths()
+            || !LiveAllowQueenBirths()
             || ResolveOpenQueenSnapshot() is not { } queenSnapshot
             || QueenProfile.Of(queenSnapshot.Appearance?.Race?.StringId ?? "") is not { } queen)
         {

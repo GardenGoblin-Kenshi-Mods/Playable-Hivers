@@ -7,7 +7,7 @@ description: Frequently asked questions about Playable Hivers mechanics, setting
 
 ### Does Playable Hivers work on vanilla Kenshi (without Meitou Client)?
 
-No. Playable Hivers is a Meitou Client `apiVersion: 4` (`>=0.27.0`) C# code + data mod. It uses Meitou's native modding API instead of RE_Kenshi native DLL hooks.
+No. Playable Hivers is a Meitou Client `apiVersion: 9` (`>=0.35.0`) C# code + data mod. It uses Meitou's native modding API instead of RE_Kenshi DLL hooks and supports both single-player and multiplayer (Shared Co-op and Free Clans).
 
 ### Do I need `QueenRetexture.mod` (`Southern Hive Queen and Fog Queen`)?
 
@@ -21,7 +21,7 @@ No. Playable Hivers' compatibility layer runs in two passes (`EditData` and `Edi
 
 ### Why is my Queen hungry? Aren't vanilla Hive Queens robots?
 
-In vanilla Kenshi, the unplayable NPC Hive Queen (`57335-Newwworld.mod`) actually defines `is robot = true` **with** `hunger rate = 3.0`, though vanilla Kenshi hid the hunger bar on robotic races. Playable Hivers' native Queens (`33`/`37`/`41-PlayableHivers.mod`) keep **robotic physiology by default** (`is robot = true` — Skeleton Repair Kits, Skeleton Repair Beds, Oil) with that active `3.0` hunger rate rendered natively in Meitou Client `>=0.27.0`'s medical panel so they eat food to fuel births (and robotic Deadhive Queens can still use predatory feeding).
+In vanilla Kenshi, the unplayable NPC Hive Queen (`57335-Newwworld.mod`) actually defines `is robot = true` **with** `hunger rate = 3.0`, though vanilla Kenshi hid the hunger bar on robotic races. Playable Hivers' native Queens (`33`/`37`/`41-PlayableHivers.mod`) keep **robotic physiology by default** (`is robot = true` — Skeleton Repair Kits, Skeleton Repair Beds, Oil) with that active `3.0` hunger rate shown in the medical panel so they eat food to fuel births (and robotic Deadhive Queens can still use predatory feeding).
 
 Players who prefer organic Queens (First Aid Kits, normal beds, organic blood) can enable **Races → Organic Queens** (default **Off**, restart required), which converts all native and external playable Queens to `is robot = false`.
 
@@ -76,7 +76,7 @@ Most settings apply **live** mid-campaign without restarting. Settings marked **
 
 ### What happens if I remove a compatible Hive race mod mid-campaign?
 
-Playable Hivers automatically detects missing race IDs (including retired clone IDs from older Playable Hivers versions, external races, `Pearl Hive Executor`, and broken embedded stubs) and missing character templates during save load. Legacy clone saves migrate seamlessly onto direct base/external race IDs (posting a distinct one-time informational migration notice on load); removed or disabled mods recover affected characters onto their original source race or a matching surviving built-in Hiver caste while preserving 100% of stats, medical injuries, fitted prosthetics, and inventory. See [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md).
+Playable Hivers automatically detects missing race IDs (including retired clone IDs from older Playable Hivers versions, external races, `Pearl Hive Executor`, and broken embedded stubs) and missing character templates during save load. Legacy clone saves migrate automatically onto direct base/external race IDs (posting a distinct one-time informational migration notice on load); removed or disabled mods recover affected characters onto their original source race or a matching surviving built-in Hiver caste while preserving 100% of stats, medical injuries, fitted prosthetics, and inventory. See [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md).
 
 ### Can I remove Playable Hivers itself from an existing save?
 

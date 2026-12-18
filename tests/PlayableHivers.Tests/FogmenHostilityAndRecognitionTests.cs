@@ -91,6 +91,36 @@ public sealed class FogmenHostilityAndRecognitionTests
     }
 
     [Fact]
+    public void TargetScoreSparesAllyPatchStopsAlliedSparingOnlyForAttackedOnSightPlayerHivers()
+    {
+        var settings = new HiveSettings
+        {
+            DeadhiveAttackedOnSight = true,
+            NpcDeadhiveRecognizePlayerDeadhive = true,
+        };
+        var bridge = new SettingsBridge(settings);
+        using var env = new HostilityEnvironment(bridge);
+        using var patches = new AggroPatchScope(bridge, env.Data);
+
+        var playerFogman = env.SpawnPlayer("Foggy", FogmenRaces.PlayableWorkerId, new Vector3(0f, 0f, 20f));
+        var playerHuman = env.SpawnPlayer("Human", GreenlanderRaceId, new Vector3(2f, 0f, 20f));
+        var alliedGuard = env.SpawnNpc("AlliedGuard", env.AlliedFaction, GreenlanderRaceId, new Vector3(0f, 0f, 0f));
+
+        Assert.False(TargetScore.SparesAlly(env.Relations, alliedGuard.Cold, playerFogman.Cold));
+        Assert.True(TargetScore.SparesAlly(env.Relations, alliedGuard.Cold, playerHuman.Cold));
+
+        settings.DeadhiveAttackedOnSight = false;
+        Assert.True(TargetScore.SparesAlly(env.Relations, alliedGuard.Cold, playerFogman.Cold));
+
+        // Same-Hive exemption: recognized allied NPC Deadhive Fogman still spares player Fogman even when AttackedOnSight is on.
+        settings.DeadhiveAttackedOnSight = true;
+        var npcFogman = env.SpawnNpc("AlliedFogman", env.DeadhiveFaction, FogmenRaces.NpcWorkerId, new Vector3(4f, 0f, 0f));
+        env.Relations.Set(env.DeadhiveFaction, env.PlayerFaction, 75f);
+        env.Relations.Set(env.PlayerFaction, env.DeadhiveFaction, 75f);
+        Assert.True(TargetScore.SparesAlly(env.Relations, npcFogman.Cold, playerFogman.Cold));
+    }
+
+    [Fact]
     public void DeadhiveRecognitionSparesPlayerFogmanAcrossAggroCombatKidnapWithoutSparingHumanSquadmate()
     {
         var settings = new HiveSettings { NpcDeadhiveRecognizePlayerDeadhive = false };
@@ -446,6 +476,7 @@ public sealed class FogmenHostilityAndRecognitionTests
             _patches.Patch(FogmenCensusHasEnemyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenCensusHasEnemyPatch), "Postfix"));
             _patches.Patch(FogmenRegardsEnemyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenRegardsEnemyPatch), "Postfix"));
             _patches.Patch(FogmenTakenAsEnemyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenTakenAsEnemyPatch), "Postfix"));
+            _patches.Patch(FogmenTargetScoreSparesAllyPatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenTargetScoreSparesAllyPatch), "Postfix"));
             _patches.Patch(FogmenKidnapSparePatch.TargetMethod(), postfix: new HarmonyMethod(typeof(FogmenKidnapSparePatch), "Postfix"));
         }
 

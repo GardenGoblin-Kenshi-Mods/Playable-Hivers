@@ -58,7 +58,15 @@ if [[ -f "$mod_root/out/PlayableHivers.binlog" ]]; then
 fi
 
 printf '==> Inspecting embedded portable PDB, Source Link, and deterministic paths\n'
-python3 - "$dll_path" "$mod_root/src" <<'PYEOF'
+expected_commit=""
+if [[ "${CI:-}" == "true" ]]; then
+    expected_commit=$(git -C "$mod_root" rev-parse HEAD)
+elif git -C "$mod_root" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+    && git -C "$mod_root" diff-index --quiet HEAD --; then
+    expected_commit=$(git -C "$mod_root" rev-parse HEAD)
+fi
+
+python3 - "$dll_path" "$mod_root/src" "$expected_commit" <<'PYEOF'
 import struct
 import sys
 import zlib
@@ -66,6 +74,7 @@ from pathlib import Path
 
 dll_bytes = Path(sys.argv[1]).read_bytes()
 src_dir = Path(sys.argv[2])
+expected_commit = sys.argv[3]
 mpdb_idx = dll_bytes.find(b"MPDB")
 assert mpdb_idx != -1, "Embedded Portable PDB (MPDB) signature not found in DLL!"
 
@@ -77,6 +86,16 @@ assert len(pdb_bytes) == uncomp_size, (
 assert b"https://raw.githubusercontent.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/" in pdb_bytes, (
     "Source Link GitHub URL not found in decompressed embedded PDB!"
 )
+if expected_commit:
+    assert b"0000000000000000000000000000000000000000" not in pdb_bytes, (
+        "Source Link contains zeroed placeholder commit SHA!"
+    )
+    expected_url = (
+        f"https://raw.githubusercontent.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/{expected_commit}/"
+    ).encode("utf-8")
+    assert expected_url in pdb_bytes, (
+        f"Source Link URL missing exact HEAD commit {expected_commit} in decompressed embedded PDB!"
+    )
 assert b"/_/" in pdb_bytes, "Deterministic path map prefix '/_/' not found in decompressed embedded PDB!"
 cs_files = sorted(p.name for p in src_dir.glob("*.cs"))
 assert cs_files, f"No .cs source files found under {src_dir}"

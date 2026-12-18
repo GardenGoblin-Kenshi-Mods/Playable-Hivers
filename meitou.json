@@ -1,6 +1,6 @@
 {
   "id": "playable-hivers",
-  "apiVersion": 4,
+  "apiVersion": 9,
   "version": "0.2.1",
   "assemblies": [
     "PlayableHivers.dll"
@@ -9,5 +9,5 @@
   "incompatible": [
     "dxseba.queenbirthing"
   ],
-  "gameVersion": ">=0.27.0"
+  "gameVersion": ">=0.35.0"
 }

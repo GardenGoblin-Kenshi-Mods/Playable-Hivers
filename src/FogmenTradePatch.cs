@@ -102,11 +102,16 @@ static class FogmenTradeRuntime
 [HarmonyPatch]
 static class FogmenTradePartiesPatch
 {
-    internal static MethodInfo? TargetMethod() =>
-        AccessTools.DeclaredMethod(
-            typeof(TradeSystem),
-            "Parties",
-            [typeof(World), typeof(int).MakeByRefType(), typeof(int).MakeByRefType()]);
+    internal static MethodInfo? TargetMethod()
+    {
+        var tradeWindowType = typeof(TradeSystem).Assembly.GetType("Meitou.Simulation.Trading.TradeWindow");
+        return tradeWindowType is null
+            ? null
+            : AccessTools.DeclaredMethod(
+                typeof(TradeSystem),
+                "Parties",
+                [typeof(World), tradeWindowType, typeof(int).MakeByRefType(), typeof(int).MakeByRefType()]);
+    }
 
     internal static bool Prepare() => TargetMethod() is not null;
 
@@ -136,6 +141,7 @@ static class FogmenTradePartiesPatch
             && traderCold.Medical is not { Incapacitated: true }
             && !traderCold.InCombat
             && !traderCold.IsImprisoned
+            && !traderCold.FormerVendor
             && !CarrySystem.Asleep(characters, t);
         if (!canCustomerTrade || !canTraderTrade)
             return;

@@ -19,8 +19,13 @@ public sealed class SameHiveProvocationSnapshot
     internal SameHiveProvocationSnapshot(HashSet<(CharacterId Npc, CharacterId Player)> provokedPairs) =>
         _provokedPairs = provokedPairs;
 
+    internal IReadOnlyCollection<(CharacterId Npc, CharacterId Player)> Pairs => _provokedPairs;
+
     /// <summary>Returns whether <paramref name="npcId"/>'s squad is currently provoked against <paramref name="playerId"/>.</summary>
     public bool Contains(CharacterId npcId, CharacterId playerId) => _provokedPairs.Contains((npcId, playerId));
+
+    internal bool Matches(HashSet<(CharacterId Npc, CharacterId Player)> candidatePairs) =>
+        _provokedPairs.Count == candidatePairs.Count && _provokedPairs.SetEquals(candidatePairs);
 }
 
 /// <summary>
@@ -35,6 +40,11 @@ public sealed class FogmenRecognitionSystem(
     SettingsBridge settings,
     PopulationData? populationData = null) : ITickSystem, IWorldReady, ICombatEngageFilter, ISnapshotSource
 {
+    SameHiveProvocationSnapshot? _cachedSnapshot;
+
+    FactionRelations? EffectiveRelations(World world) =>
+        relations ?? populationData?.Relations ?? world.SystemOf<PopulationSystem>()?.Data.Relations;
+
     /// <summary>
     /// Implements <see cref="IWorldReady.Ready"/>: binds the static aggro, captive-sparing, trade, and
     /// pointer-hostility runtimes to the active world's <see cref="PopulationData"/> only after Meitou
@@ -42,12 +52,21 @@ public sealed class FogmenRecognitionSystem(
     /// </summary>
     public void Ready(World world, bool fromSave)
     {
+        _cachedSnapshot = null;
         var activeData = populationData ?? world.SystemOf<PopulationSystem>()?.Data;
         FogmenAggroRuntime.Bind(settings, activeData);
+        FogmenAggroRuntime.UpdatePlayerTownOwners(EffectiveRelations(world), world);
         FogmenCaptiveSpareRuntime.Bind(settings, activeData);
         FogmenTradeRuntime.Bind(settings, activeData);
         FogmenTalkRuntime.BindRelations(activeData?.Relations ?? relations);
     }
+
+    /// <summary>
+    /// Implements <see cref="ITickSystem.Schedule"/> — refreshes the immutable player-town owner map before
+    /// parallel <c>Aggro</c>/<c>Combat</c>/<c>Ai</c> phases read <c>TargetScore.SparesAlly</c>.
+    /// </summary>
+    public void Schedule(World world) =>
+        FogmenAggroRuntime.UpdatePlayerTownOwners(EffectiveRelations(world), world);
 
     /// <summary>Implements <see cref="ICombatEngageFilter.Allows"/>.</summary>
     public bool Allows(World world, in EngageAsk ask)
@@ -67,11 +86,12 @@ public sealed class FogmenRecognitionSystem(
         if (!hasAttackerSlot || !hasTargetSlot || attackerCold is null || targetCold is null)
             return true;
 
+        var effectiveRelations = EffectiveRelations(world);
         var memory = dialogue?.Memory;
-        if (FogmenAggroPolicy.ShouldNpcHiveSparePlayerHiver(world, relations, memory, attackerCold, ask.Target, targetCold, settings))
+        if (FogmenAggroPolicy.ShouldNpcHiveSparePlayerHiver(world, effectiveRelations, memory, attackerCold, ask.Target, targetCold, settings))
             return false;
 
-        if (FogmenAggroPolicy.ShouldPlayerHiverSpareNpcHive(world, relations, memory, ask.Attacker, attackerCold, targetCold, settings))
+        if (FogmenAggroPolicy.ShouldPlayerHiverSpareNpcHive(world, effectiveRelations, memory, ask.Attacker, attackerCold, targetCold, settings))
             return false;
 
         return true;
@@ -85,8 +105,12 @@ public sealed class FogmenRecognitionSystem(
     public object? Publish(World world)
     {
         if (!settings.LiveNpcDeadhiveRecognizePlayerDeadhive() || dialogue is null)
+        {
+            _cachedSnapshot = null;
             return null;
+        }
 
+        var effectiveRelations = EffectiveRelations(world);
         var memory = dialogue.Memory;
         var characters = world.Characters;
         int highWater = Math.Min(characters.HighWater, characters.Previous.Length);
@@ -107,12 +131,15 @@ public sealed class FogmenRecognitionSystem(
             if (!memory.AnyTempEnemy(npcCold.SquadId))
                 continue;
 
-            if (!FogmenAggroPolicy.TryGetNpcHive(relations, npcCold, out var npcHive))
+            if (!FogmenAggroPolicy.TryGetNpcHive(effectiveRelations, npcCold, out var npcHive))
                 continue;
 
             playerHivers ??= CollectLivingPlayerHivers(world, characters, highWater);
             if (playerHivers.Count == 0)
+            {
+                _cachedSnapshot = null;
                 return null;
+            }
 
             squadMemories ??= [];
             if (!squadMemories.TryGetValue(npcCold.SquadId, out var squadMemory))
@@ -140,7 +167,17 @@ public sealed class FogmenRecognitionSystem(
             }
         }
 
-        return provokedPairs is null ? null : new SameHiveProvocationSnapshot(provokedPairs);
+        if (provokedPairs is null)
+        {
+            _cachedSnapshot = null;
+            return null;
+        }
+
+        if (_cachedSnapshot is not null && _cachedSnapshot.Matches(provokedPairs))
+            return _cachedSnapshot;
+
+        _cachedSnapshot = new SameHiveProvocationSnapshot(provokedPairs);
+        return _cachedSnapshot;
     }
 
     static Dictionary<CharacterId, HiveId> CollectLivingPlayerHivers(

@@ -33,7 +33,7 @@ jobs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
         if: inputs.release_tag == ''
         id: release
         with:
@@ -83,7 +83,7 @@ jobs:
           ref: ${{ needs.resolve-release.outputs.tag_name }}
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
@@ -107,6 +107,37 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
           echo "dll=$dll" >> "$GITHUB_OUTPUT"
+
+      - name: Verify ZIP, Steam staging & SourceLink SHA
+        run: |
+          version="${{ steps.package.outputs.version }}"
+          dll="${{ steps.package.outputs.dll }}"
+          expected_commit="$(git rev-parse HEAD)"
+          python3 .github/scripts/release_artifact.py verify-zip \
+            --zip "out/PlayableHivers-${version}.zip" \
+            --zip-sha "out/PlayableHivers-${version}.zip.sha256" \
+            --expected-tag "${{ needs.resolve-release.outputs.tag_name }}" \
+            --github-output ""
+          zip_sha="$(awk '{print $1}' "out/PlayableHivers-${version}.zip.sha256")"
+          python3 .github/scripts/release_artifact.py stage-steam \
+            --zip "out/PlayableHivers-${version}.zip" \
+            --zip-sha256 "$zip_sha" \
+            --contents-sha "out/PlayableHivers-${version}.contents.sha256" \
+            --staging-dir "$RUNNER_TEMP/release-steam-stage"
+          python3 - "$dll" "$expected_commit" <<'PY'
+          import struct, sys, zlib
+          from pathlib import Path
+          dll_bytes = Path(sys.argv[1]).read_bytes()
+          expected_commit = sys.argv[2]
+          mpdb_idx = dll_bytes.find(b"MPDB")
+          assert mpdb_idx != -1, "Embedded Portable PDB (MPDB) signature not found in DLL!"
+          uncomp_size = struct.unpack_from("<I", dll_bytes, mpdb_idx + 4)[0]
+          pdb_bytes = zlib.decompress(dll_bytes[mpdb_idx + 8:], -15)
+          assert len(pdb_bytes) == uncomp_size
+          assert b"0000000000000000000000000000000000000000" not in pdb_bytes, "Zeroed SourceLink SHA in release DLL!"
+          expected_url = f"https://raw.githubusercontent.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/{expected_commit}/".encode("utf-8")
+          assert expected_url in pdb_bytes, f"SourceLink missing release commit {expected_commit}!"
+          PY
 
       # Public repositories support attestations on free plans; private
       # repositories require an eligible plan and explicit opt-in.
@@ -174,8 +205,14 @@ jobs:
     secrets: inherit
 
   publish-nexus:
-    needs: [resolve-release, package-release]
-    if: needs.package-release.result == 'success' && (inputs.release_tag == '' || inputs.publish_nexus == true)
+    needs: [resolve-release, package-release, virus-total]
+    if: >-
+      always()
+      && !cancelled()
+      && needs.resolve-release.result == 'success'
+      && needs.package-release.result == 'success'
+      && (needs.virus-total.result == 'success' || needs.virus-total.result == 'skipped')
+      && (inputs.release_tag == '' || inputs.publish_nexus == true)
     uses: ./.github/workflows/publish-nexus.yml
     with:
       release_tag: ${{ needs.resolve-release.outputs.tag_name }}
@@ -184,8 +221,14 @@ jobs:
     secrets: inherit
 
   publish-steam:
-    needs: [resolve-release, package-release]
-    if: needs.package-release.result == 'success' && (inputs.release_tag == '' || inputs.publish_steam == true)
+    needs: [resolve-release, package-release, virus-total]
+    if: >-
+      always()
+      && !cancelled()
+      && needs.resolve-release.result == 'success'
+      && needs.package-release.result == 'success'
+      && (needs.virus-total.result == 'success' || needs.virus-total.result == 'skipped')
+      && (inputs.release_tag == '' || inputs.publish_steam == true)
     uses: ./.github/workflows/publish-steam.yml
     with:
       release_tag: ${{ needs.resolve-release.outputs.tag_name }}

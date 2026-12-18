@@ -539,7 +539,7 @@ class ReleaseArtifactTests(unittest.TestCase):
                 feat_block = bb[bb.index(feat_marker) : bb.index(next_marker)]
                 self.assertEqual(feat_block.count("[list]"), 1, f"{label}: Main features list split across blocks")
                 self.assertEqual(feat_block.count("[/list]"), 1, f"{label}: Main features list split across blocks")
-                self.assertEqual(feat_block.count("[*] "), 8, f"{label}: Expected 8 Main features bullets")
+                self.assertEqual(feat_block.count("[*] "), 9, f"{label}: Expected 9 Main features bullets")
 
         self.assertLessEqual(
             len(steam_bb.encode("utf-8")),

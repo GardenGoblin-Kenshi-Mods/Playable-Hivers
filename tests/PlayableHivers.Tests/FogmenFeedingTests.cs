@@ -951,6 +951,51 @@ public sealed class FogmenFeedingTests
     }
 
     [Fact]
+    public void FeedMenuShowsCrossClanLivingPlayersAndPreservesOwnFactionAndNpcGuards()
+    {
+        var bridge = new SettingsBridge(new HiveSettings { DeadhiveFeedOnIncapacitated = true });
+        using var testWorld = new MeitouTestWorld(publishSnapshots: true);
+        var ownSquad = new Squad { Id = testWorld.World.Squads.NextId(), Faction = 0, TemplateId = "blank squad", Name = "Own" };
+        var rivalSquad = new Squad { Id = testWorld.World.Squads.NextId(), Faction = 10, TemplateId = "blank squad", Name = "Rival" };
+        testWorld.World.Squads.Add(ownSquad);
+        testWorld.World.Squads.Add(rivalSquad);
+        var feeder = SpawnEatingTestCharacter(testWorld.World, "Deadhive Queen", faction: 0, squadId: ownSquad.Id, isPlayer: true, FogWorkerRace(), Vector3.Zero, MultiPartOrganicMedical());
+        feeder.Cold.Appearance = new CharacterAppearance { Race = CreateRaceRecord(FogmenRaces.PlayableWorkerId, "Deadhive Worker") };
+        feeder.Cold.Medical!.Hunger = 1.5f;
+        var ownPlayerKo = SpawnEatingTestCharacter(testWorld.World, "Own Drone", faction: 0, squadId: ownSquad.Id, isPlayer: true, FogWorkerRace(), new Vector3(1f, 0f, 0f), MultiPartOrganicMedical(isUnconscious: true));
+        var ownNonPlayerAlly = SpawnEatingTestCharacter(testWorld.World, "Own NPC Ally", faction: 0, squadId: ownSquad.Id, isPlayer: false, HumanRace(), new Vector3(2f, 0f, 0f), MultiPartOrganicMedical(isUnconscious: true));
+        var rivalPlayerKo = SpawnEatingTestCharacter(testWorld.World, "Rival Drone", faction: 10, squadId: rivalSquad.Id, isPlayer: true, FogWorkerRace(), new Vector3(3f, 0f, 0f), MultiPartOrganicMedical(isUnconscious: true));
+        var factionlessNpcKo = testWorld.SpawnNpc("Factionless Drifter", new Vector3(4f, 0f, 0f));
+        factionlessNpcKo.Cold.Faction = -1;
+        factionlessNpcKo.Cold.Race = HumanRace();
+        factionlessNpcKo.Cold.Medical = MultiPartOrganicMedical(isUnconscious: true);
+
+        testWorld.RunTicks(1);
+        var snapshot = testWorld.World.Snapshot! with
+        {
+            Viewer = new SeatView { SeatId = 0, Faction = -1 },
+            Players = [new SeatListing(0, 0, false)],
+        };
+        var cache = new FogmenSnapshotCache();
+        cache.Update(snapshot);
+        var feedUi = new FogmenFeedUi(bridge, cache, _ => { });
+
+        UiMenuContext MakeContext(CharacterId targetId) => new(
+            target: snapshot.Characters.Single(c => c.Id == targetId),
+            selected: [feeder.Id],
+            cursor: Vector2.Zero,
+            shift: static () => false,
+            tick: () => testWorld.World.Tick,
+            enqueue: _ => { });
+
+        // Single-player SeatId=0 with Players.Count==1 falls back to Faction=0, blocking own clan & L-1 while allowing rival FreeClans & factionless NPCs.
+        Assert.Empty(feedUi.Verbs(MakeContext(ownPlayerKo.Id)));
+        Assert.Empty(feedUi.Verbs(MakeContext(ownNonPlayerAlly.Id)));
+        Assert.Single(feedUi.Verbs(MakeContext(rivalPlayerKo.Id)));
+        Assert.Single(feedUi.Verbs(MakeContext(factionlessNpcKo.Id)));
+    }
+
+    [Fact]
     public void FeedingTriggersModBlowDeathsReportAndCleanWitnessEscalationWithoutReentrancy()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"ph-feed-crime-aggro-{Guid.NewGuid():N}");
@@ -1110,6 +1155,7 @@ public sealed class FogmenFeedingTests
                 testWorld.World.Squads.Add(guardSquad1);
                 guardSquad1.Members.Add(guard1.Id);
                 guard1.Cold.SquadId = guardSquad1.Id;
+                guard1.Cold.StatusTown = CampaignTown.OfSite(7);
 
                 testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, livingVictim.Id) { Tick = testWorld.World.Tick });
                 testWorld.RunTicks(30);
@@ -1122,7 +1168,7 @@ public sealed class FogmenFeedingTests
                 // Higher-slot Swamper guard squad ALSO escalated despite lower-slot townless Drifter witnessing first (C-2, M-2).
                 Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad1.Id, feeder.Id, MemoryTag.TempEnemy));
                 Assert.True(dialogueSystem.Memory.HasShort(testWorld.World, guardSquad1.Id, feeder.Id, MemoryTag.Aggressor));
-                Assert.Contains(crimeSystem.Alarms, a => a.Town == 7 && a.Faction == swampersFaction);
+                Assert.Contains(crimeSystem.Alarms, a => a.Town.Site == 7 && a.Faction == swampersFaction);
                 Assert.True(CharacterFacts.RegardsEnemy(testWorld.World, dialogueSystem.Memory, relations, guard1.Slot, guard1.Cold, feeder.Slot, feeder.Cold));
 
                 // Second guard squad walks into view later while feeder is still feeding on a second body -> ALSO escalates (C-2).
@@ -1179,6 +1225,7 @@ public sealed class FogmenFeedingTests
                 testWorld.World.Squads.Add(guardSquad);
                 guardSquad.Members.Add(guard.Id);
                 guard.Cold.SquadId = guardSquad.Id;
+                guard.Cold.StatusTown = CampaignTown.OfSite(7);
 
                 testWorld.World.Commands.Enqueue(new FogmenFeedCommand(feeder.Id, corpse.Id) { Tick = testWorld.World.Tick });
                 testWorld.RunTicks(25);
@@ -1473,13 +1520,160 @@ public sealed class FogmenFeedingTests
         writerSystem.Write(full);
         byte[] fullBytes = full.ToArray();
 
-        // Truncate midway through the second v3 assignment entry (header 12B + entry1 39B + partial entry2 10B).
-        using var truncated = new MemoryStream(fullBytes, 0, 12 + 39 + 10);
+        // Truncate midway through the second v4 assignment entry (header 12B + entry1 41B + partial entry2 10B).
+        using var truncated = new MemoryStream(fullBytes, 0, 12 + 41 + 10);
         var readerSystem = new FogmenFeedSystem(data: null, bridge, _ => { });
         var exception = Record.Exception(() => readerSystem.Read(truncated));
 
         Assert.Null(exception);
         Assert.Equal(1, readerSystem.ActiveCount);
+    }
+
+    [Fact]
+    public void ReadLoadsLegacyV3AndV4PendingWarProvocationWithAlignedBloodTrackerAndBoundsChecks()
+    {
+        var bridge = new SettingsBridge(new HiveSettings { DeadhiveConsumeCorpses = true });
+
+        // 1. Hand-crafted PHF1 v3 payload (39B entry + trailing 1-entry blood tracker) loads cleanly.
+        using (var v3Stream = new MemoryStream())
+        {
+            using (var w = new BinaryWriter(v3Stream, System.Text.Encoding.UTF8, leaveOpen: true))
+            {
+                w.Write(0x50484631u); // 'PHF1'
+                w.Write(3);           // v3
+                w.Write(1);           // count
+                w.Write(101ul);       // feederId
+                w.Write(202ul);       // targetId
+                w.Write(100f);        // initialConsumableHp
+                w.Write(1.5f);        // initialHunger
+                w.Write(10f);         // consumedHp
+                w.Write(true);        // isWorking
+                w.Write(2.5f);        // elapsedSeconds
+                w.Write(3.0f);        // nextBarkSeconds
+                w.Write(true);        // hasReportedCrime
+                w.Write(true);        // resumeSneakAfterFeed
+                // Trailing 1-entry blood tracker (int count + 28B per entry)
+                w.Write(1);
+                w.Write(101ul);
+                w.Write(0.5f);
+                w.Write(0.25f);
+                w.Write(0.9f);
+                w.Write(0.1f);
+                w.Write(0.1f);
+            }
+
+            v3Stream.Position = 0;
+            var v3Reader = new FogmenFeedSystem(data: null, bridge, _ => { });
+            v3Reader.Read(v3Stream);
+            Assert.Equal(1, v3Reader.ActiveCount);
+            Assert.Equal(1, v3Reader.BloodTracker.Count);
+        }
+
+        // 2. Hand-crafted PHF1 v4 payload with a zero-ID skipped entry + valid PendingWarProvocation entry + trailing blood tracker
+        //    must keep stream alignment intact when skipping the zero-ID entry.
+        using (var v4Stream = new MemoryStream())
+        {
+            byte[] skippedKey = System.Text.Encoding.UTF8.GetBytes("skipped-leader");
+            byte[] keptKey = System.Text.Encoding.UTF8.GetBytes("kept-leader");
+            using (var w = new BinaryWriter(v4Stream, System.Text.Encoding.UTF8, leaveOpen: true))
+            {
+                w.Write(0x50484631u);
+                w.Write(4); // v4
+                w.Write(2);
+
+                // Entry 1: zero ID + PendingWarProvocation = true (must still consume key bytes!)
+                w.Write(0ul);
+                w.Write(0ul);
+                w.Write(0f);    // initialConsumableHp
+                w.Write(0f);    // initialHunger
+                w.Write(0f);    // consumedHp
+                w.Write(false); // isWorking
+                w.Write(0f);    // elapsedSeconds
+                w.Write(0f);    // nextBarkSeconds
+                w.Write(false); // hasReportedCrime
+                w.Write(false); // resumeSneakAfterFeed
+                w.Write(false); // hasWalkedToTarget
+                w.Write(true);  // pendingWarProvocation
+                w.Write((ushort)skippedKey.Length);
+                w.Write(skippedKey);
+
+                // Entry 2: valid ID + PendingWarProvocation = true
+                w.Write(303ul);
+                w.Write(404ul);
+                w.Write(0f);    // initialConsumableHp
+                w.Write(0f);    // initialHunger
+                w.Write(0f);    // consumedHp
+                w.Write(false); // isWorking
+                w.Write(0f);    // elapsedSeconds
+                w.Write(0f);    // nextBarkSeconds
+                w.Write(false); // hasReportedCrime
+                w.Write(false); // resumeSneakAfterFeed
+                w.Write(true);  // hasWalkedToTarget
+                w.Write(true);  // pendingWarProvocation
+                w.Write((ushort)keptKey.Length);
+                w.Write(keptKey);
+
+                // Trailing blood tracker: 1 entry (int count + 28B entry)
+                w.Write(1);
+                w.Write(303ul);
+                w.Write(0.75f);
+                w.Write(0.5f);
+                w.Write(0.8f);
+                w.Write(0.1f);
+                w.Write(0.1f);
+            }
+
+            v4Stream.Position = 0;
+            var v4Reader = new FogmenFeedSystem(data: null, bridge, _ => { });
+            v4Reader.Read(v4Stream);
+            Assert.Equal(1, v4Reader.ActiveCount);
+
+            using var roundTrip = new MemoryStream();
+            v4Reader.Write(roundTrip);
+            roundTrip.Position = 0;
+            using var r = new BinaryReader(roundTrip, System.Text.Encoding.UTF8, leaveOpen: true);
+            Assert.Equal(0x50484631u, r.ReadUInt32());
+            Assert.Equal(4, r.ReadInt32());
+            Assert.Equal(1, r.ReadInt32());
+            Assert.Equal(303ul, r.ReadUInt64());
+            Assert.Equal(404ul, r.ReadUInt64());
+            _ = r.ReadSingle(); _ = r.ReadSingle(); _ = r.ReadSingle(); // initialConsumableHp, initialHunger, consumedHp
+            _ = r.ReadBoolean(); // isWorking
+            _ = r.ReadSingle(); _ = r.ReadSingle(); // elapsedSeconds, nextBarkSeconds
+            _ = r.ReadBoolean(); _ = r.ReadBoolean(); // hasReportedCrime, resumeSneakAfterFeed
+            Assert.True(r.ReadBoolean()); // hasWalkedToTarget
+            Assert.True(r.ReadBoolean()); // pendingWarProvocation
+            ushort keyLen = r.ReadUInt16();
+            Assert.Equal("kept-leader", System.Text.Encoding.UTF8.GetString(r.ReadBytes(keyLen)));
+            Assert.Equal(1, r.ReadInt32()); // aligned blood tracker count
+            Assert.Equal(303ul, r.ReadUInt64());
+            Assert.Equal(0.75f, r.ReadSingle());
+        }
+
+        // 3. Oversized (> 256B) WarDeclarantKey stops cleanly without throwing.
+        using (var badStream = new MemoryStream())
+        {
+            using (var w = new BinaryWriter(badStream, System.Text.Encoding.UTF8, leaveOpen: true))
+            {
+                w.Write(0x50484631u);
+                w.Write(4);
+                w.Write(1);
+                w.Write(505ul);
+                w.Write(606ul);
+                w.Write(0f); w.Write(0f); w.Write(0f);
+                w.Write(false); // isWorking
+                w.Write(0f); w.Write(0f);
+                w.Write(false); w.Write(false);
+                w.Write(false);
+                w.Write(true);
+                w.Write((ushort)300);
+            }
+
+            badStream.Position = 0;
+            var badReader = new FogmenFeedSystem(data: null, bridge, _ => { });
+            Assert.Null(Record.Exception(() => badReader.Read(badStream)));
+            Assert.Equal(0, badReader.ActiveCount);
+        }
     }
 
     [Fact]

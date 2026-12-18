@@ -3,7 +3,7 @@ title: Troubleshooting
 description: General troubleshooting hub for installation, debug logging, birth/feeding issues, and compatibility diagnostics in Playable Hivers.
 ---
 
-This page is the central troubleshooting guide for Playable Hivers. For mod-specific compatibility edge cases or mid-campaign mod removal recovery, see [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md) and the relevant integration page under [Compatibility](../compatibility/overview.md).
+This page is the central troubleshooting guide for Playable Hivers. Before troubleshooting or reporting a bug, check [Known Issues & Limitations](./known-limitations.md#known-issues) for tracked issues (including current upstream Meitou Client issues). For mod-specific compatibility edge cases or mid-campaign mod removal recovery, see [Save Safety & Mid-Campaign Mod Removal](../compatibility/save-safety.md) and the relevant integration page under [Compatibility](../compatibility/overview.md).
 
 ## Enabling debug logging
 
@@ -43,9 +43,13 @@ ph-fcs [list | all | selected | <filter...> | <recordId>] [--diff] [--export [pa
 
 ### Mod does not load or fails version check
 
-- Verify you are running **Meitou Client `>=0.27.0`** (API v4).
+- Verify you are running **Meitou Client `>=0.35.0`** (API v9).
 - Confirm the extracted folder structure is `<Kenshi>/mods/PlayableHivers/PlayableHivers.mod` with `PlayableHivers.dll`, `meitou.json`, `editor/`, and `locale/` sitting directly beside `PlayableHivers.mod`.
 - Confirm `PlayableHivers.mod` is enabled in your launcher or `mods.cfg`.
+
+### Multiplayer mod-data rejection when joining a host
+
+- In Experimental Multiplayer, players must match the host's exact Playable Hivers mod settings (especially data-phase **Restart** settings such as **Organic Queens** and compatibility toggles) to avoid mod-data parity rejections, even after syncing to the host's mods and load order. See [Known Issues & Limitations](./known-limitations.md#known-issues) for details.
 
 ### Startup warning about `QueenBirth.mod`, `QueenBirthing.mod`, or `DarkHiveBirthing.mod`
 
@@ -59,7 +63,7 @@ If you see **`Load order warning: Animation - Collection Pack.mod is loaded afte
 
 - Ensure **Settings → Mods → Playable Hivers → Birth → Allow Queen births** is **On**.
 - Ensure the Queen is **alive**, **conscious**, belongs to the player faction, and is **selected** when you **hold right-click** directly on her.
-- If the birth modal confirms but posts an error, check that your squad/faction is not at the member limit, the Queen has enough hunger, and her cooldown has expired. Failed births never consume hunger or knock out the Queen.
+- In multiplayer (Free Clans or Shared Co-op), make sure you control the selected Queen and that the host has **Allow Queen births** enabled. If the birth modal confirms but posts an error, check that your squad/faction is not at the member limit, the Queen has enough hunger, and her cooldown has expired. Failed births never consume hunger or knock out the Queen.
 
 ### `Feed` does not appear or stops unexpectedly
 
@@ -81,7 +85,7 @@ If you see **`Load order warning: Animation - Collection Pack.mod is loaded afte
 
 ## Reporting a bug
 
-Open an issue on [GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues) (issues posted on Steam Workshop or Nexus Mods may be missed) and include:
+First check [Known Issues & Limitations](./known-limitations.md#known-issues) to see if the behavior is already tracked. Otherwise, open an issue on [GitHub Issues](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/issues) (issues posted on Steam Workshop or Nexus Mods may be missed) and include:
 
 1. Your **Meitou Client** version and **Playable Hivers** version.
 2. Your `mods.cfg` load order.

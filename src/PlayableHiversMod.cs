@@ -13,6 +13,7 @@ namespace PlayableHivers;
 
 public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 {
+    internal const string ModId = "playable-hivers";
     readonly OffspringHub _offspring = new();
     GameDatabase? _cachedBaseGameData;
 
@@ -170,10 +171,14 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         var feedUi = new FogmenFeedUi(bridge, snapshotCache, log);
         var textUi = new PlayableHiversTextUi(context.Data, translator);
 
+        PlayableHiversNetCodecs.Register(context);
+        HiveCreationAndStartsRuntime.BindEditorOpenCheck(() => modInterface.IsOpen(ModScreen.CharacterEditor));
+
         context.AddFrame(frame =>
         {
+            HiveCreationAndStartsRuntime.UpdateFromSnapshot(frame.Snapshot);
             snapshotCache.Update(frame.Snapshot);
-            FogmenTalkRuntime.UpdateFrame(frame.Snapshot, frame.Selected);
+            FogmenTalkRuntime.UpdateFrame(frame.Snapshot, frame.Selected, frame.WorldNumber);
             FogmenFeedBloodRuntime.UpdateFromSnapshot(frame.Snapshot);
             birthUi.UpdateFrame(frame);
             BirthEditorGate.OnFrame(frame, modInterface);
@@ -188,7 +193,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         context.AddSystem("birth",
             build => new BirthSystem(
                 build.Find<PopulationSystem>(),
-                QueenBirthUi.OpenCharacterEditor,
+                openCharacterEditor: null,
                 log,
                 _offspring,
                 bridge,
@@ -231,7 +236,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         if (DebugLog.IsEnabled)
         {
             log(FormattableString.Invariant(
-                $"initialized (API v4): language={context.Language}; translationsLoaded={hasTranslations}; SellBlueprints={settings.SellHiveBuildingBlueprints}; DeadhiveAttackedOnSight={settings.DeadhiveAttackedOnSight}; Recognition={settings.NpcDeadhiveRecognizePlayerDeadhive}; Recruitment={settings.AllowDeadhiveRecruitment}; AnyPraetorian={settings.AnyPraetorianAvailable}; HiveBuildingsMod={settings.HiveBuildingsAvailable}; JustAHiverMod={settings.JustAHiverModAvailable}"));
+                $"initialized (API v9): language={context.Language}; translationsLoaded={hasTranslations}; SellBlueprints={settings.SellHiveBuildingBlueprints}; DeadhiveAttackedOnSight={settings.DeadhiveAttackedOnSight}; Recognition={settings.NpcDeadhiveRecognizePlayerDeadhive}; Recruitment={settings.AllowDeadhiveRecruitment}; AnyPraetorian={settings.AnyPraetorianAvailable}; HiveBuildingsMod={settings.HiveBuildingsAvailable}; JustAHiverMod={settings.JustAHiverModAvailable}"));
         }
     }
 
@@ -250,7 +255,11 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("PlayableRaces.Of", typeof(PlayableQueensRaceFilterPatch), PlayableQueensRaceFilterPatch.TargetMethod()),
             ("NewGameStart.LoadAll", typeof(HiveStartsFilterPatch), HiveStartsFilterPatch.TargetMethod()),
             ("FrontendScreens.BindNewGame", typeof(FrontendScreensRefreshStartsPatch), FrontendScreensRefreshStartsPatch.TargetMethod()),
+            ("FrontendScreens.get_Starts", typeof(FrontendScreensStartsRefreshPatch), FrontendScreensStartsRefreshPatch.TargetMethod()),
             ("CharacterEditorPanel.BindEditor", typeof(CharacterEditorCreationNamePatch), CharacterEditorCreationNamePatch.TargetMethod()),
+            ("MeitouCharacterEditor.DrawRaceCard", typeof(MeitouEditorDrawRaceCardPatch), MeitouEditorDrawRaceCardPatch.TargetMethod()),
+            ("MeitouCharacterEditor.DrawCyclePickerRow", typeof(MeitouEditorDrawCyclePickerRowPatch), MeitouEditorDrawCyclePickerRowPatch.TargetMethod()),
+            ("MeitouCharacterEditor.TryBuildGridModel", typeof(MeitouEditorTryBuildGridModelPatch), MeitouEditorTryBuildGridModelPatch.TargetMethod()),
             ("LookCensus.Begin", typeof(FogmenCensusBeginPatch), FogmenCensusBeginPatch.TargetMethod()),
             ("LookCensus.Add", typeof(FogmenCensusAddPatch), FogmenCensusAddPatch.TargetMethod()),
             ("LookCensus.HasEnemy", typeof(FogmenCensusHasEnemyPatch), FogmenCensusHasEnemyPatch.TargetMethod()),
@@ -258,6 +267,7 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("AggroSystem.TakenAsEnemy", typeof(FogmenTakenAsEnemyPatch), FogmenTakenAsEnemyPatch.TargetMethod()),
             ("CharacterFacts.RegardsEnemy", typeof(FogmenCharacterFactsRegardsEnemyPatch), FogmenCharacterFactsRegardsEnemyPatch.TargetMethod()),
             ("SightSystem.SeeOther", typeof(FogmenSightSeeOtherPatch), FogmenSightSeeOtherPatch.TargetMethod()),
+            ("TargetScore.SparesAlly", typeof(FogmenTargetScoreSparesAllyPatch), FogmenTargetScoreSparesAllyPatch.TargetMethod()),
             ("KidnapSystem.IsVictim", typeof(FogmenKidnapSparePatch), FogmenKidnapSparePatch.TargetMethod()),
             ("CaptiveSystem.BodyToEat", typeof(FogmenBodyEatSparePatch), FogmenBodyEatSparePatch.TargetMethod()),
             ("DialogueSystem.Offer", typeof(FogmenOfferScreamMirrorPatch), FogmenOfferScreamMirrorPatch.TargetMethod()),
@@ -265,8 +275,8 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
             ("TradeSystem.Parties", typeof(FogmenTradePartiesPatch), FogmenTradePartiesPatch.TargetMethod()),
             ("PointerView.Hostile", typeof(FogmenPointerHostilePatch), FogmenPointerHostilePatch.TargetMethod()),
             ("PointerView.StandingHostile", typeof(FogmenPointerStandingHostilePatch), FogmenPointerStandingHostilePatch.TargetMethod()),
-            ("CharacterFeed/GameHost.Drawn", typeof(FogmenFeedBloodDrawnPatch), FogmenFeedBloodDrawnPatch.TargetMethod()),
-            ("CharacterFeed/GameHost.Drawn (editor pose)", typeof(BirthEditorDrawnPatch), BirthEditorDrawnPatch.TargetMethod()),
+            ("CharacterFeed.Drawn", typeof(FogmenFeedBloodDrawnPatch), FogmenFeedBloodDrawnPatch.TargetMethod()),
+            ("CharacterFeed.Drawn (editor pose)", typeof(BirthEditorDrawnPatch), BirthEditorDrawnPatch.TargetMethod()),
             ("CharacterRenderer.WriteMaterials", typeof(FogmenFeedBloodMaterialsPatch), FogmenFeedBloodMaterialsPatch.TargetMethod()),
             ("SavedCharacters.Read", typeof(SavedHiverRecoveryPatch), SavedHiverRecoveryPatch.TargetMethod()),
         ];
@@ -287,6 +297,9 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
         if (!CharacterEditorCreationNamePatch.IsTargetReady)
             context.LogError("Reflection accessor missing: CharacterEditorPanel.BindEditor / EditorSession (creation-screen race name standardization degraded)");
 
+        if (!MeitouEditorCreationNameScope.IsReady)
+            context.LogError("Reflection accessor missing: MeitouCharacterEditor creation-name members (creation-screen race name standardization degraded)");
+
         if (!FogmenAggroRuntime.ScanAccessor.IsReady)
             context.LogError("Reflection accessor missing: AggroSystem.Scan fields (per-Hive aggro and recognition degraded)");
 
@@ -301,5 +314,14 @@ public sealed class PlayableHiversMod : IMod, IModDataPhase, IModDependents
 
         if (!FogmenFeedBloodRuntime.IsMaterialAccessorReady)
             context.LogError("Reflection accessor missing: CharacterRenderer material fields (feeding bloodspatter colour override degraded)");
+
+        if (!HiveTalkOrderTaker.IsOrderSeatAccessorReady)
+            context.LogError("Reflection accessor missing: OrderEntry.<Seat>k__BackingField (multiplayer talk dialogue seat attribution degraded)");
+
+        if (!FogmenFeedSystem.IsItemsGoneNoteReady)
+            context.LogError("Reflection accessor missing: Trading.ItemsGone.Note (LootRecovery corpse-consumption cleanup degraded)");
+
+        if (!HiverCompatNormalizationSystem.IsCreationSeatAccessorsReady)
+            context.LogError("Reflection accessor missing: PlayerSeat creation-member accessors (MP SharedCoop/FreeClans starter research degraded)");
     }
 }

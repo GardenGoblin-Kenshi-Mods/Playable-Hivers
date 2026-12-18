@@ -15,7 +15,7 @@ namespace PlayableHivers;
 /// Shared constants and runtime state for pointer hostility override, exact vanilla <c>/WREE/!</c>
 /// scream mirroring, and recruitment sense-tag invalidation.
 /// (Wild same-Hive <see cref="TalkOrder"/> unblocking is handled natively by
-/// <see cref="HiveTalkOrderTaker"/> via API v4 <see cref="Meitou.Simulation.Player.IOrderTaker"/>;
+/// <see cref="HiveTalkOrderTaker"/> via API v9 <see cref="Meitou.Simulation.Player.IOrderTaker"/>;
 /// recruitment race-swapping is handled natively by <see cref="HiverCompatNormalizationSystem"/>.)
 /// </summary>
 static class FogmenTalkRuntime
@@ -34,6 +34,7 @@ static class FogmenTalkRuntime
     // Host-thread-only frame state populated from ModContext.AddFrame before PointerView runs.
     static WorldSnapshot? _latestSnapshot;
     static IReadOnlyList<CharacterId> _latestSelected = [];
+    static int _lastWorldNumber = -1;
 
     internal static SettingsBridge? Bridge => _bridge;
     internal static Action<string>? Log => _log;
@@ -58,11 +59,23 @@ static class FogmenTalkRuntime
         _relations = null;
         _latestSnapshot = null;
         _latestSelected = [];
+        _lastWorldNumber = -1;
     }
 
     /// <summary>Updates host-thread frame snapshot and selection cache from <see cref="Meitou.Modding.ModContext.AddFrame"/>.</summary>
-    internal static void UpdateFrame(WorldSnapshot? snapshot, IReadOnlyList<CharacterId> selected)
+    internal static void UpdateFrame(WorldSnapshot? snapshot, IReadOnlyList<CharacterId> selected, int worldNumber = -1)
     {
+        if (snapshot is null || (_lastWorldNumber != -1 && worldNumber != -1 && worldNumber != _lastWorldNumber))
+        {
+            _latestSnapshot = snapshot;
+            _latestSelected = snapshot is null ? [] : selected;
+            if (worldNumber != -1)
+                _lastWorldNumber = worldNumber;
+            return;
+        }
+
+        if (worldNumber != -1)
+            _lastWorldNumber = worldNumber;
         _latestSnapshot = snapshot;
         _latestSelected = selected;
     }
@@ -77,7 +90,9 @@ static class FogmenTalkRuntime
     internal static readonly FieldInfo? s_conversationChoicesField =
         s_conversationType is null ? null : AccessTools.Field(s_conversationType, "Choices");
 
-    internal static readonly Type? s_pointerViewType = AccessTools.TypeByName("Meitou.Game.Ui.PointerView");
+    internal static readonly Type? s_pointerViewType =
+        typeof(Meitou.Game.Ui.UiMenuContext).Assembly.GetType("Meitou.Game.Ui.PointerView")
+        ?? AccessTools.TypeByName("Meitou.Game.Ui.PointerView");
     static readonly FieldInfo? s_senseEntryListField = AccessTools.Field(typeof(SenseBlock), "EntryList");
     static readonly FieldInfo? s_senseEntryBaseField = AccessTools.Field(typeof(SenseEntry), "Base");
 
@@ -107,8 +122,12 @@ static class FogmenTalkRuntime
             for (int i = 0; i < characters.Count; i++)
             {
                 var candidate = characters[i];
-                if (!ContainsId(selected, candidate.Id))
+                if (!ContainsId(selected, candidate.Id)
+                    || candidate.Body is { Dead: true } or { Unconscious: true }
+                    || !PlayerFactionHelper.IsViewerControlled(snapshot, candidate))
+                {
                     continue;
+                }
 
                 float distanceSquared = Vector3.DistanceSquared(candidate.Position, target.Position);
                 if (distanceSquared < bestSelectedDistanceSquared)
@@ -128,8 +147,11 @@ static class FogmenTalkRuntime
         for (int i = 0; i < allCharacters.Count; i++)
         {
             var candidate = allCharacters[i];
-            if (!candidate.IsPlayer)
+            if (candidate.Body is { Dead: true } or { Unconscious: true }
+                || !PlayerFactionHelper.IsViewerControlled(snapshot, candidate))
+            {
                 continue;
+            }
 
             float distanceSquared = Vector3.DistanceSquared(candidate.Position, target.Position);
             if (distanceSquared < bestPlayerDistanceSquared)
@@ -165,11 +187,13 @@ static class FogmenTalkRuntime
         if (target.IsPlayer || target.InCombat || target.FightsPlayer)
             return false;
 
-        if (_bridge is null || !_bridge.LiveNpcDeadhiveRecognizePlayerDeadhive())
-            return false;
-
         var snapshot = _latestSnapshot;
         if (snapshot is null)
+            return false;
+
+        bool recognize = snapshot.Extra<PlayableHiversServerRulesSnapshot>()?.NpcDeadhiveRecognizePlayerDeadhive
+            ?? (_bridge?.LiveNpcDeadhiveRecognizePlayerDeadhive() ?? false);
+        if (!recognize)
             return false;
 
         string targetRaceId = target.Appearance?.Race?.StringId ?? "";

@@ -1258,6 +1258,12 @@ public static class HiveLineageRegistry
     public static bool TryGetNpcHive(FactionRelations? relations, int factionIndex, string? raceId, out HiveId hive)
     {
         var active = Active;
+        if (relations is not null && relations.IsClan(factionIndex))
+        {
+            hive = default;
+            return false;
+        }
+
         if (relations is not null && relations.Contains(factionIndex))
         {
             string factionId = relations.Factions[factionIndex].Id;

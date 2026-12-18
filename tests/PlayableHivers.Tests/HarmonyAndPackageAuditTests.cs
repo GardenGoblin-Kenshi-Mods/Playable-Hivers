@@ -22,7 +22,7 @@ namespace PlayableHivers.Tests;
 
 /// <summary>
 /// High-signal audit coverage for:
-/// (1) All 24 Harmony patch targets &amp; 7 reflection accessors verified in <see cref="PlayableHiversMod"/>,
+/// (1) All 28 Harmony patch targets &amp; 11 reflection accessors verified in <see cref="PlayableHiversMod"/>,
 /// (2) Offline deterministic <see cref="PlayableHiversModBuilder"/> static <c>PlayableHivers.mod</c> contract,
 /// (3) Western Hive live trade toggle &amp; mixed-squad <c>RaceFound</c> retargeting (B-10),
 /// (4) Non-Deadhive <c>AttackedOnSight</c>, mixed-Hive squad feeding, and <c>CaptiveSystem.BodyToEat</c> (B-12/13/14),
@@ -35,7 +35,7 @@ namespace PlayableHivers.Tests;
 public sealed class HarmonyAndPackageAuditTests
 {
     [Fact]
-    public void AllTwentyThreeHarmonyTargetsAndSevenReflectionAccessorsResolveCleanly()
+    public void AllTwentyEightHarmonyTargetsAndElevenReflectionAccessorsResolveCleanly()
     {
         (string Name, MethodInfo? Method)[] targets =
         [
@@ -43,7 +43,11 @@ public sealed class HarmonyAndPackageAuditTests
             ("PlayableRaces.Of", PlayableQueensRaceFilterPatch.TargetMethod()),
             ("NewGameStart.LoadAll", HiveStartsFilterPatch.TargetMethod()),
             ("FrontendScreens.BindNewGame", FrontendScreensRefreshStartsPatch.TargetMethod()),
+            ("FrontendScreens.get_Starts", FrontendScreensStartsRefreshPatch.TargetMethod()),
             ("CharacterEditorPanel.BindEditor", CharacterEditorCreationNamePatch.TargetMethod()),
+            ("MeitouCharacterEditor.DrawRaceCard", MeitouEditorDrawRaceCardPatch.TargetMethod()),
+            ("MeitouCharacterEditor.DrawCyclePickerRow", MeitouEditorDrawCyclePickerRowPatch.TargetMethod()),
+            ("MeitouCharacterEditor.TryBuildGridModel", MeitouEditorTryBuildGridModelPatch.TargetMethod()),
             ("LookCensus.Begin", FogmenCensusBeginPatch.TargetMethod()),
             ("LookCensus.Add", FogmenCensusAddPatch.TargetMethod()),
             ("LookCensus.HasEnemy", FogmenCensusHasEnemyPatch.TargetMethod()),
@@ -51,6 +55,7 @@ public sealed class HarmonyAndPackageAuditTests
             ("AggroSystem.TakenAsEnemy", FogmenTakenAsEnemyPatch.TargetMethod()),
             ("CharacterFacts.RegardsEnemy", FogmenCharacterFactsRegardsEnemyPatch.TargetMethod()),
             ("SightSystem.SeeOther", FogmenSightSeeOtherPatch.TargetMethod()),
+            ("TargetScore.SparesAlly", FogmenTargetScoreSparesAllyPatch.TargetMethod()),
             ("KidnapSystem.IsVictim", FogmenKidnapSparePatch.TargetMethod()),
             ("CaptiveSystem.BodyToEat", FogmenBodyEatSparePatch.TargetMethod()),
             ("DialogueSystem.Offer", FogmenOfferScreamMirrorPatch.TargetMethod()),
@@ -64,7 +69,7 @@ public sealed class HarmonyAndPackageAuditTests
             ("SavedCharacters.Read", SavedHiverRecoveryPatch.TargetMethod()),
         ];
 
-        Assert.Equal(23, targets.Length);
+        Assert.Equal(28, targets.Length);
         var declaredPatchTypes = typeof(PlayableHiversMod).Assembly
             .GetTypes()
             .Where(t => t.GetCustomAttributes(typeof(HarmonyLib.HarmonyPatch), inherit: false).Length > 0)
@@ -75,7 +80,7 @@ public sealed class HarmonyAndPackageAuditTests
         foreach (var (name, method) in targets)
             Assert.True(method is not null, $"Harmony target failed to resolve: {name}");
 
-        // Verify PatchAll actually attaches every declared Harmony patch (including both GameHost.Drawn postfixes).
+        // Verify PatchAll actually attaches every declared Harmony patch (including both CharacterFeed.Drawn postfixes).
         using (var scope = new HarmonyTestScope("ph-audit-patchall"))
         {
             scope.PatchAllPlayableHivers();
@@ -86,20 +91,37 @@ public sealed class HarmonyAndPackageAuditTests
                 var resolved = targetMethodInfo!.Invoke(null, null) as MethodInfo;
                 Assert.True(resolved is not null, $"Patch TargetMethod returned null: {patchType.Name}");
                 var info = HarmonyLib.Harmony.GetPatchInfo(resolved);
-                Assert.True(info is not null, $"Harmony.GetPatchInfo null for {patchType.Name}");
-                bool hasDeclaringType = info!.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)
-                    .Any(p => p.PatchMethod.DeclaringType == patchType);
-                Assert.True(hasDeclaringType, $"PatchAll did not attach patch from {patchType.Name}");
+                bool hasDeclaringType = info is not null
+                    && info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers)
+                        .Any(p => p.PatchMethod.DeclaringType == patchType);
+                Assert.True(hasDeclaringType, $"Harmony patch did not attach: {patchType.Name}");
             }
         }
 
         Assert.True(FrontendScreensRefreshStartsPatch.IsAccessorReady, "FrontendScreens._starts accessor failed");
         Assert.True(CharacterEditorCreationNamePatch.IsTargetReady, "CharacterEditorPanel.BindEditor accessor failed");
+        Assert.True(MeitouEditorCreationNameScope.IsReady, "MeitouCharacterEditor creation-name accessor failed");
         Assert.True(FogmenAggroRuntime.ScanAccessor.IsReady, "AggroSystem.Scan accessor failed");
         Assert.True(FogmenTalkRuntime.IsConversationAccessorReady, "DialogueSystem.Conversation accessor failed");
         Assert.True(FogmenTalkRuntime.IsSenseAccessorReady, "SenseBlock/SenseEntry accessor failed");
         Assert.True(FogmenFeedSystem.IsSightRayResolved, "SightRay.Sees accessor failed");
         Assert.True(FogmenFeedBloodRuntime.IsMaterialAccessorReady, "CharacterRenderer material accessor failed");
+        Assert.True(HiveTalkOrderTaker.IsOrderSeatAccessorReady, "OrderEntry.Seat accessor failed");
+        Assert.True(PlayerFactionHelper.IsCreationSeatAccessorsReady, "PlayerSeat creation-member accessors failed");
+        Assert.True(FogmenFeedSystem.IsItemsGoneNoteReady, "Trading.ItemsGone.Note accessor failed");
+        Assert.Equal(8, FogmenCharacterFactsRegardsEnemyPatch.TargetMethod()?.GetParameters().Length);
+    }
+
+    [Fact]
+    public void MeitouJsonMatchesVersionTxtAndPinnedApiFloor()
+    {
+        string modRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        string versionTxt = File.ReadAllText(Path.Combine(modRoot, "version.txt")).Trim();
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(modRoot, "meitou.json")));
+        var root = doc.RootElement;
+        Assert.Equal(versionTxt, root.GetProperty("version").GetString());
+        Assert.Equal(9, root.GetProperty("apiVersion").GetInt32());
+        Assert.Equal(">=0.35.0", root.GetProperty("gameVersion").GetString());
     }
 
     [Fact]
@@ -606,7 +628,8 @@ public sealed class HarmonyAndPackageAuditTests
             Assert.Equal(FogmenFeedSystem.MaxSavedAssignments, reloadedFeed.ActiveCount);
         }
 
-        // 4b. BirthSystem.Publish returns null with zero allocation when BirthCooldownHours == 0 even after a birth.
+        // 4b. BirthSystem.Publish emits a handoff-only BirthCooldownSnapshot on birth with BirthCooldownHours == 0,
+        // and returns null with zero allocation once the handoff is consumed.
         var zeroCooldownSettings = new HiveSettings { BirthCooldownHours = 0 };
         var zeroCooldownBridge = new SettingsBridge(zeroCooldownSettings);
         var publishBirthSystem = new BirthSystem(
@@ -632,6 +655,12 @@ public sealed class HarmonyAndPackageAuditTests
             world.World.Commands.Enqueue(new QueenBirthCommand(queen.Id, BirthKind.Worker) { Tick = world.World.Tick });
             world.RunTicks(1);
 
+            var handoffOnly = Assert.IsType<BirthCooldownSnapshot>(publishBirthSystem.Publish(world.World));
+            var handoff = Assert.Single(handoffOnly.EditorHandoffs);
+            Assert.False(handoffOnly.TryGetRemainingHours(queen.Id, 24, out _));
+
+            world.World.Commands.Enqueue(new NewbornKnockOutCommand(handoff.Newborn, 600f) { Tick = world.World.Tick });
+            world.RunTicks(1);
             Assert.Null(publishBirthSystem.Publish(world.World));
 
             zeroCooldownSettings.BirthCooldownHours = 24;

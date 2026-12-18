@@ -1,8 +1,10 @@
 using System.Numerics;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Items;
 using PlayableHivers.Compatibility;
 using PlayableHivers.Tests.Harness;
 using Xunit;
@@ -304,6 +306,169 @@ public sealed class RawFoodsDietTests
         Assert.DoesNotContain(group.Settings, s => s.Key == "PlayableHiversRawMeatDiet");
         Assert.DoesNotContain(group.Settings, s => s.Key == "UnlockedSubracesHumanTeethDiet");
         Assert.DoesNotContain(group.Settings, s => s.Key == "UseUweHiverFishDiet");
+    }
+
+    [Theory]
+    [InlineData("Western Hive Queen", HiverRaceRegistry.WesternQueenId, false, false)]
+    [InlineData("Southern Hive Queen", HiverRaceRegistry.SouthernQueenId, false, false)]
+    [InlineData("Deadhive Queen", HiverRaceRegistry.DeadhiveQueenId, false, false)]
+    [InlineData("Northern Hive Queen (Standalone)", "13-Northern Hive Race.mod", true, false)]
+    [InlineData("Northern Hive Queen (UWE)", "2759081-Hiver Expansion.mod", false, true)]
+    public void RoboticQueensWithPositiveHungerRateConsumeInventoryFoodViaFeedSystem(
+        string label,
+        string raceId,
+        bool includeStandaloneNorthern,
+        bool includeUweNorthern)
+    {
+        var (fed, hungerAfter, chargesBefore, chargesAfter, race) = RunFeedSimulation(
+            raceId,
+            organicQueens: false,
+            includeStandaloneNorthern,
+            includeUweNorthern);
+
+        Assert.True(race.IsRobot, $"{label} ({raceId}) expected IsRobot=true when OrganicQueens=false");
+        Assert.True(race.HungerRate > 0f, $"{label} ({raceId}) expected HungerRate > 0");
+        Assert.True(
+            fed > 0f && chargesAfter < chargesBefore,
+            $"{label} ({raceId}, IsRobot={race.IsRobot}, HungerRate={race.HungerRate}) failed to consume any food " +
+            $"(Fed={fed}, Hunger={hungerAfter:F4}, charges={chargesAfter}/{chargesBefore})");
+    }
+
+    [Fact]
+    public void OrganicHiverAndOrganicNorthernQueenConsumeInventoryFoodViaFeedSystem()
+    {
+        var (workerFed, workerHunger, workerBefore, workerAfter, workerRace) = RunFeedSimulation(
+            CompatTestHarness.VanillaHiveWorkerId,
+            organicQueens: false,
+            includeStandaloneNorthern: false,
+            includeUweNorthern: false);
+
+        Assert.False(workerRace.IsRobot);
+        Assert.True(workerFed > 0f, $"Organic Hive Worker failed to eat (Fed={workerFed}, Hunger={workerHunger:F4})");
+        Assert.True(workerAfter < workerBefore, $"Organic Hive Worker charges unchanged ({workerAfter}/{workerBefore})");
+
+        var (queenFed, queenHunger, queenBefore, queenAfter, queenRace) = RunFeedSimulation(
+            "13-Northern Hive Race.mod",
+            organicQueens: true,
+            includeStandaloneNorthern: true,
+            includeUweNorthern: false);
+
+        Assert.False(queenRace.IsRobot);
+        Assert.True(queenFed > 0f, $"Organic Northern Queen failed to eat (Fed={queenFed}, Hunger={queenHunger:F4})");
+        Assert.True(queenAfter < queenBefore, $"Organic Northern Queen charges unchanged ({queenAfter}/{queenBefore})");
+    }
+
+    static (float Fed, float HungerAfter, float ChargesBefore, float ChargesAfter, RaceData Race) RunFeedSimulation(
+        string raceId,
+        bool organicQueens,
+        bool includeStandaloneNorthern,
+        bool includeUweNorthern)
+    {
+        using var harness = new CompatTestHarness();
+        var baseMod = BuildBaseWithRawFoods();
+
+        var rawMeat = baseMod.Records.First(r => r.StringId == CompatTestHarness.RawMeatId);
+        rawMeat.Floats["charges"] = 15f;
+        rawMeat.Floats["weight kg"] = 0.2f;
+        rawMeat.Ints["inventory footprint width"] = 1;
+        rawMeat.Ints["inventory footprint height"] = 1;
+
+        const string cookedFoodId = "99003-CookedFood.mod";
+        var cookedFood = new FcsRecord { StringId = cookedFoodId, RecordType = FcsRecordType.Item, Name = "Dried Meat" };
+        cookedFood.Ints["item function"] = FeedSystem.FoodFunction;
+        cookedFood.Floats["charges"] = 15f;
+        cookedFood.Floats["weight kg"] = 0.2f;
+        cookedFood.Ints["inventory footprint width"] = 1;
+        cookedFood.Ints["inventory footprint height"] = 1;
+        baseMod.Records.Add(cookedFood);
+
+        var mods = new List<(string FileName, FcsFile Mod)>
+        {
+            ("gamedata.base", baseMod),
+            ("PlayableHivers.mod", CompatTestHarness.BuildPlayableHiversStub()),
+            (HivesExpanded.ModFileName, CompatTestHarness.BuildHivesExpandedMod()),
+        };
+
+        if (includeStandaloneNorthern)
+        {
+            var northMod = new FcsFile { Author = "Northern", Description = "Synthetic Northern Hive", NextId = 30 };
+            northMod.Records.Add(MakeRace("11-Northern Hive Race.mod", "Northern Worker"));
+            northMod.Records.Add(MakeRace("12-Northern Hive Race.mod", "Northern Soldier"));
+            northMod.Records.Add(MakeRace("14-Northern Hive Race.mod", "Northern Prince"));
+            var northQueen = MakeRace("13-Northern Hive Race.mod", "Northern Hive Queen");
+            northQueen.Bools["is robot"] = true;
+            northQueen.Floats["hunger rate"] = 3.0f;
+            northMod.Records.Add(northQueen);
+            var northGroup = new FcsRecord { StringId = "10-Northern Hive Race.mod", RecordType = FcsRecordType.RaceGroup, Name = "Northern Hive" };
+            northGroup.References["races"] =
+            [
+                new FcsReference("11-Northern Hive Race.mod", 0, 0, 0),
+                new FcsReference("12-Northern Hive Race.mod", 0, 0, 0),
+                new FcsReference("14-Northern Hive Race.mod", 0, 0, 0),
+                new FcsReference("13-Northern Hive Race.mod", 0, 0, 0),
+            ];
+            northMod.Records.Add(northGroup);
+            mods.Add(("Northern Hive Race.mod", northMod));
+        }
+
+        if (includeUweNorthern)
+        {
+            var uweMod = new FcsFile { Author = "UWE", Description = "Synthetic UWE Northern", NextId = 5070000 };
+            uweMod.Records.Add(new FcsRecord { StringId = UniversalWastelandExpansionCompat.FistsHiverWeaponId, RecordType = FcsRecordType.Weapon, Name = "FISTS- hiver" });
+            uweMod.Records.Add(MakeRace("1531909-Northern Hivers.mod", "Northern Hive Worker"));
+            uweMod.Records.Add(MakeRace("1531906-Northern Hivers.mod", "Northern Hive Soldier"));
+            uweMod.Records.Add(MakeRace("1531900-Northern Hivers.mod", "Northern Hive Prince"));
+            var uweQueen = MakeRace("2759081-Hiver Expansion.mod", "Northern Hive Queen");
+            uweQueen.Bools["is robot"] = true;
+            uweQueen.Floats["hunger rate"] = 3.0f;
+            uweMod.Records.Add(uweQueen);
+            var uweNorthGroup = new FcsRecord { StringId = "5007825-Universal Wasteland Expansion.mod", RecordType = FcsRecordType.RaceGroup, Name = "Northern Hive" };
+            uweNorthGroup.References["races"] =
+            [
+                new FcsReference("1531909-Northern Hivers.mod", 0, 0, 0),
+                new FcsReference("1531906-Northern Hivers.mod", 0, 0, 0),
+                new FcsReference("1531900-Northern Hivers.mod", 0, 0, 0),
+                new FcsReference("2759081-Hiver Expansion.mod", 0, 0, 0),
+            ];
+            uweMod.Records.Add(uweNorthGroup);
+            mods.Add((UniversalWastelandExpansionCompat.ModFileName, uweMod));
+        }
+
+        var db = harness.Load([.. mods]);
+        var settingsMap = new Dictionary<string, bool> { [nameof(HiveSettings.OrganicQueens)] = organicQueens };
+        var result = CompatTestHarness.RunDataPhase(db, userSettings: settingsMap);
+        Assert.Empty(result.Errors);
+
+        var race = RaceData.From(db.Find(raceId)!, db);
+        var items = new ItemFactory(db, GameConstants.Default);
+        var feed = new FeedSystem(items, new FeedSettings { CheckEveryTicks = 1 });
+        var body = new BodySystem(GameConstants.Default, BodyOptions.Default);
+        var hiveSettings = new HiveSettings { OrganicQueens = organicQueens };
+        var modifierSystem = new HiverModifierSystem(db, new SettingsBridge(hiveSettings));
+        using var testWorld = new MeitouTestWorld(modSystems: [modifierSystem, feed, body]);
+
+        var actor = testWorld.SpawnPlayer(raceId, Vector3.Zero, race: race);
+        actor.Cold.Stats = new CharacterStats();
+        actor.Cold.Medical!.Blood = 50f;
+        actor.Cold.Medical.Hunger = 1.0f;
+
+        var inv = new Inventory();
+        var cookedInstance = items.Create(cookedFoodId);
+        var rawInstance = items.Create(CompatTestHarness.RawMeatId);
+        Assert.NotNull(cookedInstance);
+        Assert.NotNull(rawInstance);
+        Assert.True(cookedInstance.Charges > 0f);
+        Assert.True(rawInstance.Charges > 0f);
+        inv.Add(cookedInstance);
+        inv.Add(rawInstance);
+        actor.Cold.Inventory = inv;
+
+        float chargesBefore = inv.Items.Sum(i => i.Charges);
+        modifierSystem.Ready(testWorld.World, fromSave: false);
+        testWorld.RunTicks(10);
+
+        float chargesAfter = inv.Items.Sum(i => i.Charges);
+        return (actor.Cold.Medical.Fed, actor.Cold.Medical.Hunger, chargesBefore, chargesAfter, race);
     }
 
     static FcsFile BuildBaseWithRawFoods()

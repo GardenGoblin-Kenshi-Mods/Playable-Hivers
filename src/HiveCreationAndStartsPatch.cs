@@ -40,6 +40,9 @@ static class HiveCreationAndStartsRuntime
 
     static SettingsBridge? _bridge;
     static PlayableHiversTranslator _translator = PlayableHiversTranslator.English;
+    static volatile PlayableHiversServerRulesSnapshot? s_remoteServerRules;
+    static volatile int s_hostThreadId;
+    static Func<bool>? s_isCharacterEditorOpen;
 
     internal static SettingsBridge? Bridge => _bridge;
     internal static PlayableHiversTranslator Translator => _translator;
@@ -50,10 +53,47 @@ static class HiveCreationAndStartsRuntime
         _translator = translator ?? PlayableHiversTranslator.English;
     }
 
+    internal static void BindEditorOpenCheck(Func<bool>? isCharacterEditorOpen) =>
+        s_isCharacterEditorOpen = isCharacterEditorOpen;
+
+    internal static void UpdateFromSnapshot(WorldSnapshot? snapshot)
+    {
+        s_hostThreadId = Environment.CurrentManagedThreadId;
+        if (snapshot is { Viewer.SeatId: > 0 })
+            s_remoteServerRules = snapshot.Extra<PlayableHiversServerRulesSnapshot>();
+        else
+            s_remoteServerRules = null;
+    }
+
+    internal static void ClearRemoteServerRules() => s_remoteServerRules = null;
+
+    internal static PlayableHiversServerRulesSnapshot? ResolveActiveRemoteRulesForCreation()
+    {
+        if (s_remoteServerRules is not { } remoteRules)
+            return null;
+
+        int hostThreadId = s_hostThreadId;
+        if (hostThreadId != 0 && Environment.CurrentManagedThreadId != hostThreadId)
+            return null;
+
+        return (s_isCharacterEditorOpen?.Invoke() ?? true) ? remoteRules : null;
+    }
+
     internal static void Reset()
     {
         _bridge = null;
         _translator = PlayableHiversTranslator.English;
+        s_remoteServerRules = null;
+        s_hostThreadId = 0;
+        s_isCharacterEditorOpen = null;
+    }
+
+    internal static bool EffectivePlayableQueens(bool isCreationPatch)
+    {
+        if (isCreationPatch && ResolveActiveRemoteRulesForCreation() is { } remoteRules)
+            return remoteRules.PlayableQueens;
+
+        return _bridge?.LivePlayableQueens() ?? true;
     }
 
     internal static bool ShouldHideStart(string startId)
@@ -73,7 +113,7 @@ static class HiveCreationAndStartsRuntime
         if (!bridge.LiveEnableCustomStarts() && s_customStartIds.Contains(startId))
             return true;
 
-        if (!bridge.LivePlayableQueens()
+        if (!EffectivePlayableQueens(isCreationPatch: false)
             && (s_queenStartIds.Contains(startId) || HiveLineageRegistry.Active.IsQueenLedStart(startId)))
         {
             return true;
@@ -102,10 +142,15 @@ static class HiveCreationAndStartsRuntime
     internal static IReadOnlyList<EditorRaceGroup> FilterCreationGroups(
         GameDatabase db,
         IReadOnlyList<EditorRaceGroup> groups,
-        SettingsBridge? bridge)
+        SettingsBridge? bridge,
+        PlayableHiversServerRulesSnapshot? remoteRulesOverride = null)
     {
-        bool hideQueens = bridge is not null && !bridge.LivePlayableQueens();
-        bool hidePraetorians = bridge is not null && !bridge.LivePlayableHivesExpandedPraetorians();
+        bool hideQueens = remoteRulesOverride is not null
+            ? !remoteRulesOverride.PlayableQueens
+            : bridge is not null && !bridge.LivePlayableQueens();
+        bool hidePraetorians = remoteRulesOverride is not null
+            ? !remoteRulesOverride.PlayableHivesExpandedPraetorians
+            : bridge is not null && !bridge.LivePlayableHivesExpandedPraetorians();
 
         var filtered = new List<EditorRaceGroup>(groups.Count);
         foreach (var group in groups)
@@ -196,7 +241,8 @@ static class PlayableQueensRaceFilterPatch
         __result = HiveCreationAndStartsRuntime.FilterCreationGroups(
             db,
             __result,
-            HiveCreationAndStartsRuntime.Bridge);
+            HiveCreationAndStartsRuntime.Bridge,
+            HiveCreationAndStartsRuntime.ResolveActiveRemoteRulesForCreation());
     }
 }
 
@@ -262,23 +308,26 @@ static class FrontendScreensRefreshStartsPatch
 
     internal static bool Prepare() => TargetMethod() is not null && IsAccessorReady;
 
-    internal static void Prefix(object __instance)
+    internal static void Prefix(object __instance) => RefreshIfKeyChanged(__instance);
+
+    internal static void RefreshIfKeyChanged(object frontendScreens)
     {
+        HiveCreationAndStartsRuntime.ClearRemoteServerRules();
         if (HiveCreationAndStartsRuntime.Bridge is null)
             return;
 
         int key = HiveCreationAndStartsRuntime.CurrentStartFilterKey();
-        var cached = s_lastKeys.GetOrCreateValue(__instance);
+        var cached = s_lastKeys.GetOrCreateValue(frontendScreens);
         if (cached.Value == key)
             return;
 
         cached.Value = key;
-        if (s_gameDataField?.GetValue(__instance) is not GameDatabase db)
+        if (s_gameDataField?.GetValue(frontendScreens) is not GameDatabase db)
             return;
 
         string? previousStartId = null;
-        if (s_startsField?.GetValue(__instance) is IReadOnlyList<NewGameStart> existing
-            && s_startIndexField?.GetValue(__instance) is int previousIndex
+        if (s_startsField?.GetValue(frontendScreens) is IReadOnlyList<NewGameStart> existing
+            && s_startIndexField?.GetValue(frontendScreens) is int previousIndex
             && previousIndex >= 0
             && previousIndex < existing.Count)
         {
@@ -292,9 +341,28 @@ static class FrontendScreensRefreshStartsPatch
         if (nextIndex < 0)
             nextIndex = Math.Max(0, refreshed.FindIndex(start => start.Name == NewGameStart.DefaultName));
 
-        s_startsField?.SetValue(__instance, refreshed);
-        s_startIndexField?.SetValue(__instance, nextIndex);
+        s_startsField?.SetValue(frontendScreens, refreshed);
+        s_startIndexField?.SetValue(frontendScreens, nextIndex);
     }
+}
+
+/// <summary>
+/// Ensures <see cref="FrontendScreensRefreshStartsPatch.RefreshIfKeyChanged"/> also runs when
+/// <c>UiMode.Meitou</c> (<c>MeitouNewGameDialog</c>) reads <c>FrontendScreens.Starts</c> directly
+/// without calling <c>BindNewGame</c>.
+/// </summary>
+[HarmonyPatch]
+static class FrontendScreensStartsRefreshPatch
+{
+    static readonly Type? s_frontendType = AccessTools.TypeByName("Meitou.Game.Title.FrontendScreens");
+    static readonly PropertyInfo? s_startsProp = s_frontendType is null ? null : AccessTools.Property(s_frontendType, "Starts");
+
+    internal static MethodInfo? TargetMethod() => s_startsProp?.GetMethod;
+
+    internal static bool Prepare() => TargetMethod() is not null && FrontendScreensRefreshStartsPatch.IsAccessorReady;
+
+    internal static void Prefix(object __instance) =>
+        FrontendScreensRefreshStartsPatch.RefreshIfKeyChanged(__instance);
 }
 
 /// <summary>
@@ -511,5 +579,181 @@ static class CharacterEditorCreationNamePatch
             draft.Race.StringId,
             bridge,
             HiveCreationAndStartsRuntime.Translator);
+    }
+}
+
+/// <summary>
+/// Host-thread display scope for <c>MeitouCharacterEditor</c> (<c>UiMode.Meitou</c>) race/subrace standardization.
+/// </summary>
+static class MeitouEditorCreationNameScope
+{
+    internal static readonly Type? EditorType =
+        typeof(UiHost).Assembly.GetType("Meitou.Game.Ui.Hud.MeitouCharacterEditor")
+        ?? AccessTools.TypeByName("Meitou.Game.Ui.Hud.MeitouCharacterEditor");
+    internal static readonly Type? PanelType =
+        typeof(UiHost).Assembly.GetType("Meitou.Game.Editor.CharacterEditorPanel")
+        ?? AccessTools.TypeByName("Meitou.Game.Editor.CharacterEditorPanel");
+    internal static readonly PropertyInfo? EditorDataProp = PanelType is null ? null : AccessTools.Property(PanelType, "EditorData");
+    internal static readonly Type? SessionType = PanelType?.GetNestedType("EditorSession", BindingFlags.Public | BindingFlags.NonPublic);
+    internal static readonly PropertyInfo? SessionKindProp = SessionType is null ? null : AccessTools.Property(SessionType, "Kind");
+    internal static readonly FieldInfo? GridKindField = EditorType is null ? null : AccessTools.Field(EditorType, "_gridPickerKind");
+    internal static readonly Type? GridItemType = EditorType?.GetNestedType("GridPickerItem", BindingFlags.Public | BindingFlags.NonPublic);
+    internal static readonly PropertyInfo? GridItemNameProp = GridItemType is null ? null : AccessTools.Property(GridItemType, "Name");
+    internal static readonly PropertyInfo? GridItemRaceProp = GridItemType is null ? null : AccessTools.Property(GridItemType, "Race");
+
+    internal static bool IsReady =>
+        EditorType is not null
+        && EditorDataProp is not null
+        && SessionKindProp is not null
+        && GridKindField is not null
+        && GridItemNameProp is not null
+        && GridItemNameProp.CanWrite
+        && GridItemRaceProp is not null;
+
+    static GameDatabase? s_activeDb;
+    static string? s_activeRaceId;
+
+    internal static void Begin(object panel, object session, object draft)
+    {
+        s_activeDb = null;
+        s_activeRaceId = null;
+
+        var bridge = HiveCreationAndStartsRuntime.Bridge;
+        if (bridge is null || !bridge.LiveStandardizeHiverRaceNames())
+            return;
+
+        if (SessionKindProp?.GetValue(session) is not EditKind kind || kind != EditKind.Creation)
+            return;
+
+        if (EditorDataProp?.GetValue(panel) is not ValueTuple<GameDatabase, string> editorData)
+            return;
+
+        if (draft is CharacterDraft { Race: { } race })
+        {
+            s_activeDb = editorData.Item1;
+            s_activeRaceId = race.StringId;
+        }
+    }
+
+    internal static void End()
+    {
+        s_activeDb = null;
+        s_activeRaceId = null;
+    }
+
+    internal static void RewriteCycleValue(uint idBase, ref string value)
+    {
+        if (s_activeDb is null || string.IsNullOrEmpty(s_activeRaceId))
+            return;
+
+        if (idBase is not (0x7E20u or 0x7E28u))
+            return;
+
+        if (!HiveCreationNameStandardizer.TryResolveDisplayNames(
+            s_activeDb,
+            s_activeRaceId,
+            HiveCreationAndStartsRuntime.Translator,
+            out string? groupName,
+            out string? raceName))
+        {
+            return;
+        }
+
+        if (idBase == 0x7E20u && groupName is not null)
+            value = groupName;
+        else if (idBase == 0x7E28u && raceName is not null)
+            value = raceName;
+    }
+
+    internal static void RewriteGridItems(object editorInstance, object panel, object session, System.Collections.IList items)
+    {
+        var bridge = HiveCreationAndStartsRuntime.Bridge;
+        if (bridge is null || !bridge.LiveStandardizeHiverRaceNames())
+            return;
+
+        if (SessionKindProp?.GetValue(session) is not EditKind kind || kind != EditKind.Creation)
+            return;
+
+        if (GridKindField?.GetValue(editorInstance) is not Enum gridKind)
+            return;
+
+        string gridKindName = gridKind.ToString();
+        bool isRace = string.Equals(gridKindName, "Race", StringComparison.Ordinal);
+        bool isSubrace = string.Equals(gridKindName, "Subrace", StringComparison.Ordinal);
+        if (!isRace && !isSubrace)
+            return;
+
+        if (EditorDataProp?.GetValue(panel) is not ValueTuple<GameDatabase, string> editorData)
+            return;
+
+        var db = editorData.Item1;
+        var translator = HiveCreationAndStartsRuntime.Translator;
+        for (int i = 0; i < items.Count; i++)
+        {
+            object? boxed = items[i];
+            if (boxed is null || GridItemRaceProp?.GetValue(boxed) is not GameRecord race)
+                continue;
+
+            if (!HiveCreationNameStandardizer.TryResolveDisplayNames(db, race.StringId, translator, out string? groupName, out string? raceName))
+                continue;
+
+            string? replacement = isRace ? groupName : raceName;
+            if (replacement is null)
+                continue;
+
+            GridItemNameProp?.SetValue(boxed, replacement);
+            items[i] = boxed;
+        }
+    }
+}
+
+/// <summary>Scopes race/subrace name standardization around <c>MeitouCharacterEditor.DrawRaceCard</c>.</summary>
+[HarmonyPatch]
+static class MeitouEditorDrawRaceCardPatch
+{
+    internal static MethodInfo? TargetMethod() =>
+        MeitouEditorCreationNameScope.EditorType is null
+            ? null
+            : AccessTools.DeclaredMethod(MeitouEditorCreationNameScope.EditorType, "DrawRaceCard");
+
+    internal static bool Prepare() => TargetMethod() is not null && MeitouEditorCreationNameScope.IsReady;
+
+    internal static void Prefix(object panel, object session, object draft) =>
+        MeitouEditorCreationNameScope.Begin(panel, session, draft);
+
+    internal static void Finalizer() =>
+        MeitouEditorCreationNameScope.End();
+}
+
+/// <summary>Rewrites race/subrace cycle picker labels in <c>UiMode.Meitou</c> (<c>DrawCyclePickerRow</c>).</summary>
+[HarmonyPatch]
+static class MeitouEditorDrawCyclePickerRowPatch
+{
+    internal static MethodInfo? TargetMethod() =>
+        MeitouEditorCreationNameScope.EditorType is null
+            ? null
+            : AccessTools.DeclaredMethod(MeitouEditorCreationNameScope.EditorType, "DrawCyclePickerRow");
+
+    internal static bool Prepare() => TargetMethod() is not null && MeitouEditorCreationNameScope.IsReady;
+
+    internal static void Prefix(uint idBase, ref string value) =>
+        MeitouEditorCreationNameScope.RewriteCycleValue(idBase, ref value);
+}
+
+/// <summary>Rewrites race/subrace grid picker items in <c>UiMode.Meitou</c> (<c>TryBuildGridModel</c>).</summary>
+[HarmonyPatch]
+static class MeitouEditorTryBuildGridModelPatch
+{
+    internal static MethodInfo? TargetMethod() =>
+        MeitouEditorCreationNameScope.EditorType is null
+            ? null
+            : AccessTools.DeclaredMethod(MeitouEditorCreationNameScope.EditorType, "TryBuildGridModel");
+
+    internal static bool Prepare() => TargetMethod() is not null && MeitouEditorCreationNameScope.IsReady;
+
+    internal static void Postfix(object __instance, object panel, object session, System.Collections.IList items, bool __result)
+    {
+        if (__result)
+            MeitouEditorCreationNameScope.RewriteGridItems(__instance, panel, session, items);
     }
 }

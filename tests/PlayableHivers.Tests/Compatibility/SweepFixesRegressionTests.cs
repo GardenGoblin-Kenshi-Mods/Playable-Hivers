@@ -19,7 +19,7 @@ namespace PlayableHivers.Tests.Compatibility;
 /// phantom-stub HasRace + PraetorianFix scope + newborn dialogue/personality + AI goal 96153 + stat sanitization (#15),
 /// and low-severity hardening (L-1..L-6).
 /// </summary>
-[Collection("HiveLineageRuntime")]
+[Collection("HarmonyTests")]
 public sealed class SweepFixesRegressionTests
 {
     static FcsRecord MakeRace(

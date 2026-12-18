@@ -493,6 +493,54 @@ public sealed class PlayableHiversLocalizationTests
             fallbackTextUi.ResolveShownText(new ShownTextContext(ShownTextKind.Record, "15-PlayableHivers.mod", "RPG", "", "style")));
     }
 
+    [Fact]
+    public void InterClanFeedingDiplomacyAndEatenAliveNoticesTranslateThroughMeitouAndCoreCatalogs()
+    {
+        var previousLanguage = Loc.Language;
+        string tempMessagesDir = Path.Combine(Path.GetTempPath(), $"ph-eaten-loc-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempMessagesDir);
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(tempMessagesDir, "main.po"),
+                "msgid \"\"\nmsgstr \"\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\n" +
+                "msgid \"{1} has been eaten alive.\"\nmsgstr \"{1} a été dévoré vivant.\"\n");
+
+            foreach (var entry in GameLanguage.SteamLanguages)
+            {
+                if (string.Equals(entry.Code, GameLanguage.DefaultCode, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                Loc.Use(new GameLanguage(
+                    Code: entry.Code,
+                    IsDefault: false,
+                    OverlayFolder: null,
+                    MessagesDirectory: tempMessagesDir,
+                    CoreTranslationFile: null,
+                    ModTranslationFile: null));
+
+                var catalog = new ModTranslations();
+                var translator = PlayableHiversTranslator.FromCatalog(catalog);
+
+                string notAtWar = translator.TrFormat("You are not at war with {1}.", "Southern Clan");
+                string leadersOnly = translator.Tr("Only your faction's leaders can declare war.");
+                string declaredWar = translator.TrFormat("{1} declared war on {2}.", "Deadhive", "Southern Clan");
+                string eatenAlive = translator.TrFormat("{1} has been eaten alive.", "Beeps");
+
+                Assert.NotEqual("You are not at war with Southern Clan.", notAtWar);
+                Assert.NotEqual("Only your faction's leaders can declare war.", leadersOnly);
+                Assert.NotEqual("Deadhive declared war on Southern Clan.", declaredWar);
+                Assert.Equal("Beeps a été dévoré vivant.", eatenAlive);
+            }
+        }
+        finally
+        {
+            Loc.Use(previousLanguage);
+            if (Directory.Exists(tempMessagesDir))
+                Directory.Delete(tempMessagesDir, recursive: true);
+        }
+    }
+
     static ulong RunBirthNoticeAndCooldownScenario(PlayableHiversTranslator translator, out List<string> notices)
     {
         notices = [];

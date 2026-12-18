@@ -22,10 +22,11 @@ With extensive options to customize each Hive's abilities and behavior, Playable
 - **Customization:** Tune feeding, hunger, acid immunity, hostility, Western Hive trading, and faction recognition to shape how your Hivers behave. Hive Queens in vanilla Kenshi are robotic, but you can choose to play them as organic like the Hiver drones with the **Organic Queens** setting.
 - **Hive Buildings and Research:** Unlock Hive-specific construction (`Hive Commune Hut` and `Hive Queen Throne`) and integrate buildings from supported community mods. When the starter research option is enabled (On by default), any new game whose starting party includes at least one Hiver (including standard starts like Wanderer or Nobodies) starts with **Hive Buildings** research unlocked, or you can earn it from vendor blueprints.
 - **Community Mod Compatibility:** Includes compatibility for **27 Hiver Workshop mods and companion patches**, letting supported Hivers share armor, headgear, shirts, footwear, and Hive features without needing separate compatibility patches ([Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
+- **Multiplayer:** Supports Shared Co-op and Free Clans multiplayer, syncing Queen births, predatory feeding, clan roles, war rules, and PvP zones across host and clients.
 
 ## Requirements
 
-- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.27.0`, API v4) — **required**. Playable Hivers uses the Meitou Client C# modding API and will not load in vanilla Kenshi or via RE_Kenshi.
+- **[Meitou Client](https://github.com/VlcekM/MeitouClient)** (`>=0.35.0`, API v9) — **required**. Playable Hivers uses the Meitou Client C# modding API and will not load in vanilla Kenshi or via RE_Kenshi.
 - **Older Meitou Client versions / versioned downloads:** Download earlier compatible releases from **[GitHub Releases](https://github.com/GardenGoblin-Kenshi-Mods/Playable-Hivers/releases)** or **[Nexus Mods](https://www.nexusmods.com/kenshi/mods/2318)** (**Files** tab → **Old Files** / archive files). Steam Workshop only serves the latest published build (check its change notes for version compatibility).
 - Recommended: **[Southern Hive Queen and Fog Queen](https://steamcommunity.com/sharedfiles/filedetails/?id=1737749536)** (`QueenRetexture.mod`, Workshop `1737749536`) — optional at runtime for Southern/Deadhive Queen visuals (load-order-independent; falls back to Western Queen visuals if absent).
 
@@ -84,9 +85,7 @@ See the **[Build Transparency & Verification guide](https://gardengoblin-kenshi-
 
 This mod is designed, architected, and reviewed by me, but much of the code is AI-generated. Documentation, supporting development tools, and initial language translations (provided to prioritize accessibility while welcoming community translations) also contain AI-generated content. <u>**This mod does not contain any AI-generated artwork, 3D models, in-game creative writing, or audio.**</u>
 
-I respect the strong feelings surrounding AI and deeply share the concerns about its impact on artists, workers, communities, and the environment. These are important issues that require meaningful action; I encourage those who feel strongly about these issues to push for protections and accountability through their communities, local, and national governments.
-
-For me AI is a tool that makes creative projects like this more accessible. I work a demanding job, and AI allows me to put my 14 years of software development experience and love for these games toward bringing ideas I'd like to see in the game to life. Without it, many of these ideas would likely remain just that. I'm glad to be able to share them, and I hope you enjoy them too.
+I respect the strong feelings surrounding AI and deeply share the concerns about its impact on artists, workers, communities, and the environment.
 
 ## Documentation
 

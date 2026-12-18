@@ -87,18 +87,19 @@ public sealed class PerHiveBehaviorAndGeneralRecruitmentTests
         guard.Cold.Ai = new AiMind { Squad = squad };
 
         // Bodyguard contract (Signal 12) -> resolves hirer's faction via public MissionEmployer.
-        var bodyguardPkg = new AiPackage { Id = "bodyguard-test", Name = "Bodyguard", Signal = 12, Roles = [] };
+        IReadOnlyList<AiGoal>[] emptyRoles = [[], [], [], [], []];
+        var bodyguardPkg = new AiPackage { Id = "bodyguard-test", Name = "Bodyguard", Signal = 12, Roles = emptyRoles };
         squad.Ai.StartContract(bodyguardPkg, testWorld.World.GameHours, hours: 24.0, target: hirer.Id);
         Assert.Equal(7, FogmenAggroRuntime.ResolveEmployerFaction(testWorld.World, guard.Cold));
 
         // Base-defence contract (Signal 15 / 31) -> resolves PlayerTown owner via public ContractTown.PlayerTown.
         var outpost = testWorld.World.Buildings.AddTown(new Vector3(10f, 0f, 10f), owner: 9, name: "Outpost");
-        var defendPkg = new AiPackage { Id = "defend-test", Name = "Defend Base", Signal = 15, Roles = [] };
+        var defendPkg = new AiPackage { Id = "defend-test", Name = "Defend Base", Signal = 15, Roles = emptyRoles };
         squad.Ai.StartContract(defendPkg, testWorld.World.GameHours, hours: 24.0);
         squad.Ai.ContractTown = new CampaignTown(-1, outpost.Number);
         Assert.Equal(9, FogmenAggroRuntime.ResolveEmployerFaction(testWorld.World, guard.Cold));
 
-        var campaignDefendPkg = new AiPackage { Id = "camp-defend-test", Name = "Campaign Defend", Signal = 31, Roles = [] };
+        var campaignDefendPkg = new AiPackage { Id = "camp-defend-test", Name = "Campaign Defend", Signal = 31, Roles = emptyRoles };
         squad.Ai.StartContract(campaignDefendPkg, testWorld.World.GameHours, hours: 24.0);
         squad.Ai.ContractTown = new CampaignTown(-1, outpost.Number);
         Assert.Equal(9, FogmenAggroRuntime.ResolveEmployerFaction(testWorld.World, guard.Cold));

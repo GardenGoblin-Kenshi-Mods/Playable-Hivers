@@ -18,7 +18,7 @@ namespace PlayableHivers;
 /// </summary>
 public sealed class HiverModifierSystem(
     GameDatabase? database,
-    SettingsBridge bridge) : IWorldReady, IRecruitObserver, ICharacterRemovedObserver
+    SettingsBridge bridge) : IWorldReady, IRecruitObserver, ICharacterRemovedObserver, ISnapshotSource
 {
     /// <summary>Scoped modifier key for Playable Hivers' live per-Hive Acid immunity toggle.</summary>
     public const string AcidModifierKey = "playable-hivers:acid";
@@ -40,6 +40,7 @@ public sealed class HiverModifierSystem(
         : CompatRaceMechanics.CollectRawFoodItemIds(database);
 
     readonly Dictionary<CharacterId, AppliedTraits> _applied = [];
+    PlayableHiversServerRulesSnapshot? _publishedRules;
 
     /// <summary>Implements <see cref="IWorldReady.Ready"/>: applies player-only traits immediately on load or New Game.</summary>
     public void Ready(World world, bool fromSave)
@@ -75,11 +76,23 @@ public sealed class HiverModifierSystem(
     public void Removed(World world, in CharacterRemoved removed) =>
         _applied.Remove(removed.Character);
 
+    /// <summary>
+    /// Implements <see cref="ISnapshotSource.Publish"/>: publishes server-authoritative UI and creation rules
+    /// into <see cref="WorldSnapshot.Extras"/>, returning the cached instance with zero allocation when unchanged.
+    /// </summary>
+    public object? Publish(World world)
+    {
+        if (_publishedRules is not null && _publishedRules.Matches(_bridge))
+            return _publishedRules;
+
+        _publishedRules = PlayableHiversServerRulesSnapshot.FromSettings(_bridge);
+        return _publishedRules;
+    }
+
     internal void SyncAllPlayerCharacters(World world)
     {
         var characters = world.Characters;
         int highWater = Math.Min(characters.HighWater, characters.Next.Length);
-        int playerFaction = world.Player.Faction;
 
         for (int slot = 0; slot < highWater; slot++)
         {
@@ -91,8 +104,7 @@ public sealed class HiverModifierSystem(
                 continue;
 
             var id = new CharacterId(slot, characters.Next[slot].Generation);
-            bool isPlayer = cold.IsPlayer || (playerFaction >= 0 && cold.Faction == playerFaction);
-            if (!isPlayer)
+            if (!PlayerFactionHelper.IsHumanPlayerCharacter(world, cold))
             {
                 if (_applied.ContainsKey(id))
                     ClearCharacter(world, id);
