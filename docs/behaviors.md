@@ -419,7 +419,7 @@ External mod Hives (`Pearl Hive`, `Primordial Hive`, `Northern Hive`, `Dark Hive
 | --- | --- |
 | `B-01`, `B-02` | **Playable Hivers and Queens** (`## Features`) & **Customization** (native robotic Queens with active hunger by default + optional **Organic Queens** toggle). |
 | `B-05`, `B-06`, `B-07` | **Queen Births** (`## Features`): hold right-click Queen births into squad with caste picker, configurable hunger costs, cooldowns, and recovery times. |
-| `B-03` | **Custom Starts** (`## Features`): Exiled Queen, Exiled Troupe, Deadhive Queen, Fog Prince, and expanded Hive Exile start. |
+| `B-03` | **Custom Starts** (`## Features`): Exiled Queen, Exiled Troupe, Deadhive Queen, and Fog Prince. |
 | `B-13`, `B-16` | **Predatory Feeding** (`## Features`): Deadhive (Fogmen) feed on fallen/incapacitated victims by default (with feeding bloodspatter); configurable per Hive. |
 | `B-01`, `B-02`, `B-10`, `B-11`, `B-12`, `B-13`, `B-14`, `B-28` | **Customization** (`## Features`): tune feeding, hunger, acid immunity, hostility, Western Hive trading, faction recognition, and **Organic Queens**. |
 | `B-04`, `B-25` | **Hive Buildings and Research** (`## Features`): `Hive Commune Hut` & `Hive Queen Throne`, building-mod integration, starter research on any new game starting with a Hiver (including standard starts when enabled), or vendor blueprints. |

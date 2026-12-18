@@ -26,14 +26,14 @@ readme_extra_docs: |-
     - `docs/implementation-notes.md`: Architecture, design decisions, and runtime invariants.
     - `docs/wiki/mod-compatibility.md`: Technical compatibility reference & settings map.
 readme_features: |-
-    - **Playable Hivers and Queens:** Play as Western Hive, Southern Hive, and Deadhive Hivers, including their Queens, with support for additional Hiver races and castes from supported community mods (including giant Praetorians when a Praetorian mod is loaded).
+    - **Playable Hivers and Queens:** Play as Western Hive, Southern Hive, and Deadhive Hivers, including their Queens, plus extra races and castes like Praetorians from supported Hiver mods.
     - **Queen Births:** Your Hive Queen can give birth directly into your squad, and you can choose which caste to produce, with configurable hunger costs, cooldowns, and recovery times.
-    - **Custom Starts:** Begin as an Exiled Queen, Exiled Troupe, Deadhive Queen, Fog Prince, or an expanded Hive Exile start.
     - **Predatory Feeding:** Deadhive Hivers (Fogmen) can feed on fallen or incapacitated victims by default, and predatory feeding can be enabled or disabled for any supported Hiver race.
-    - **Customization:** Tune feeding, hunger, acid immunity, hostility, Western Hive trading, and faction recognition to shape how your Hivers behave. Native Queens use Kenshi's robotic physiology with active hunger by default, with an optional **Organic Queens** setting if you prefer fully organic Queens.
+    - **Hive Recognition and Recruitment:** Wild NPC Hives recognize player Hivers of the same Hive lineage and support recruitment of Hiver NPCs by your Prince and Queen characters of the same Hive race.
+    - **Custom Starts:** Begin as an Exiled Queen, Exiled Troupe, Deadhive Queen, or Fog Prince.
+    - **Customization:** Tune feeding, hunger, acid immunity, hostility, Western Hive trading, and faction recognition to shape how your Hivers behave. Hive Queens in vanilla Kenshi are robotic, but you can choose to play them as organic like the Hiver drones with the **Organic Queens** setting.
     - **Hive Buildings and Research:** Unlock Hive-specific construction (`Hive Commune Hut` and `Hive Queen Throne`) and integrate buildings from supported community mods. When the starter research option is enabled (On by default), any new game whose starting party includes at least one Hiver (including standard starts like Wanderer or Nobodies) starts with **Hive Buildings** research unlocked, or you can earn it from vendor blueprints.
-    - **Hive Recognition and Recruitment:** Wild NPC Hives recognize player Hivers of the same Hive lineage and support guarded same-Hive recruitment into your squad — you found and grow your own player Hive rather than taking control of existing NPC Hive factions.
-    - **Community Mod Compatibility:** Built-in, load-order-independent compatibility for **27 supported Hiver Workshop mods & companion patches** programmatically extends equipment (armor, headgear, shirts, and footwear) and gameplay features across supported Hivers without needing separate compatibility patches, with automatic mid-campaign mod-removal recovery ([Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
+    - **Community Mod Compatibility:** Includes compatibility for **27 Hiver Workshop mods and companion patches**, letting supported Hivers share armor, headgear, shirts, footwear, and Hive features without needing separate compatibility patches ([Compatibility Matrix](https://gardengoblin-kenshi-mods.github.io/Playable-Hivers/compatibility/overview)).
 readme_languages: |-
     - Chinese (Simplified)/简体中文 (AI)
     - French/Français (AI)
