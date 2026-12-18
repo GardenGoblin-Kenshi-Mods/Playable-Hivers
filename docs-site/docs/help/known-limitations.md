@@ -1,9 +1,14 @@
 ---
-title: Known Limitations
-description: Verified limitations and unsupported workflows for Playable Hivers.
+title: Known Issues & Limitations
+description: Tracked known issues (including upstream Meitou Client issues) and current limitations for Playable Hivers.
 ---
 
-This page tracks known limitations of the current Playable Hivers implementation.
+This page tracks known issues and current limitations of Playable Hivers.
+
+## Known issues
+
+- **Queen birth picker portraits:** Drone/caste portraits in the Queen birth picker currently do not render properly due to an upstream Meitou Client issue *(observed on Meitou Client `v0.35.0`)*.
+- **Multiplayer mod detection requires matching Playable Hivers settings:** Experimental Multiplayer requires players to use the exact Playable Hivers mod settings as the host to avoid mod-data rejections even after syncing to the host's mods and load order *(upstream Meitou Client issue, observed on Meitou Client `v0.35.0`)*.
 
 ## Current limitations
 

@@ -5,7 +5,7 @@ description: Authoritative reference for every Playable Hivers setting — exact
 
 ![Playable Hivers in-game mod settings menu](../_assets/screenshots/ph_mod_settings.webp)
 
-All Playable Hivers options live in-game under **Settings → Mods → Playable Hivers**. This page is the single authoritative reference for every control name, default value, allowed range, visibility rule, and restart/save behavior.
+All Playable Hivers options live in-game under **Settings → Mods → Playable Hivers**. This page lists every control name, default value, allowed range, visibility rule, and restart/save behavior.
 
 :::info Scope legend
 - **Live:** Applies immediately in-game without restarting (for `Starts`, applies on the next **New Game**).
@@ -20,7 +20,7 @@ All Playable Hivers options live in-game under **Settings → Mods → Playable 
 | Setting Label | Type / Range | Default | Visibility | Scope & Gameplay Effect |
 | --- | --- | --- | --- | --- |
 | **Playable Queens** | Toggle (`On` / `Off`) | `On` | Always visible | **Live.** Shows or hides all playable Queens in character creation and hides Queen-led starts (**Exiled Queen**, **Deadhive Queen**, and any loaded external Queen-led starts) from New Game when Off. Does not affect existing Queens or births in active saves. |
-| **Organic Queens** | Toggle (`On` / `Off`) | `Off` | Always visible | **Restart.** When Off (default), native playable Queens keep robotic physiology (Skeleton Repair Kits/Beds, Oil) while retaining their `3.0` hunger rate for births (rendered and fed natively in MeitouClient `>=0.35.0`), and external Queens keep their mod-authored physiology. When On, converts all playable Queens (native and external) to organic physiology (First Aid Kits, normal beds, organic blood). |
+| **Organic Queens** | Toggle (`On` / `Off`) | `Off` | Always visible | **Restart.** When Off (default), native playable Queens keep robotic physiology (Skeleton Repair Kits/Beds, Oil) while keeping their `3.0` hunger rate so they eat food to fuel births, and external Queens keep their mod-authored physiology. When On, converts all playable Queens (native and external) to organic physiology (First Aid Kits, normal beds, organic blood). |
 | **Playable Praetorians** | Toggle (`On` / `Off`) | `On` | Visible when any loaded mod provides a Praetorian | **Live.** Shows or hides giant Praetorians in character creation and Hive starts. Does not affect existing Praetorians in active saves. |
 | **Standardize Hiver race names in character creation** | Toggle (`On` / `Off`) | `On` | Always visible | **Live.** Normalizes Hiver race and subrace labels in **New Game** character creation only (e.g., `Hive`, `Southern Hive`, `Deadhive`, `Hive Worker Drone`, `Southern Hive Soldier Drone`, `Deadhive Prince`) without altering plastic-surgeon screens, in-game HUD, dialogue, FCS records, or saves. Preserves native localized Kenshi names in non-English locales. |
 

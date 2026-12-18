@@ -32,18 +32,18 @@ Target eligibility is split into three distinct cases controlled by two per-Hive
 ### 2. Unconscious characters (`Feed on incapacitated`)
 
 - **Setting:** `<Hive> → Feed on incapacitated` (default **On** for Deadhive, **Off** for Western/Southern).
-- **Eligibility:** Any living organic character lying incapacitated/unconscious on the ground (`HeldState.None` and `Incapacitated`), not being carried, belonging to NPCs or (in `FreeClans` multiplayer) a rival player clan.
-- **Friendly-fire & multiplayer protection:** Living own-faction (`SharedCoop` teammate) characters are always excluded to prevent accidental cannibalism of your own downed characters. In `FreeClans`, feeding on a rival clan's living character follows Meitou's unprovoked-attack guards (`MutualWar` + `PvpZone` rules and faction leadership requirements before declaring war upon reaching the target).
+- **Eligibility:** Any living organic NPC — or, in Free Clans multiplayer, a rival player clan's character — lying unconscious on the ground and not being carried.
+- **Friendly-fire & multiplayer protection:** Living members of your own faction (including Shared Co-op teammates) are always excluded so you cannot accidentally eat your own downed characters. In Free Clans multiplayer, feeding on a living rival follows Meitou's standard assault and diplomacy rules: mutual-war settings, PvP zones, and clan leadership requirements apply before war is declared once your feeder reaches the target.
 - **KO preservation:** Unlike vanilla Fogman pole feeding (which wakes bound victims to scream), feeding on an unconscious target **preserves their existing KO timer** so biting them does not accidentally wake them up mid-meal.
 - **Death transition:** If a living victim dies while you are feeding on them:
-  - If your feeder's Hive has **Consume corpses = On**, feeding continues seamlessly on the corpse until the feeder is full or the body is depleted.
+  - If your feeder's Hive has **Consume corpses = On**, feeding continues on the corpse until the feeder is full or the body is depleted.
   - If **Consume corpses = Off**, feeding stops immediately once the victim dies.
 
 ### 3. Prisoners & restrained captives (`Feed on incapacitated`)
 
 - **Setting:** `<Hive> → Feed on incapacitated` (default **On** for Deadhive, **Off** for Western/Southern).
-- **Eligibility:** Any living organic character held inside a cage, prisoner pole, or other restraint fixture (`IsImprisoned` with an active cage/pole fixture), belonging to NPCs or (in `FreeClans` multiplayer) a rival player clan.
-- **Approach & reactions:** Feeders path cleanly to the cage/pole's floor marker (`AtCage`). Because restrained captives can be awake, conscious victims periodically fire vanilla torture screams (`ScreamingTorture`) and limb-loss cries when limbs are severed.
+- **Eligibility:** Any living organic NPC — or rival player clan character in Free Clans multiplayer — held inside a cage, prisoner pole, or other restraint.
+- **Approach & reactions:** Feeders path cleanly to the cage/pole's floor marker. Because restrained captives can be awake, conscious victims periodically fire vanilla torture screams and limb-loss cries when limbs are severed.
 
 ---
 
@@ -56,8 +56,8 @@ Target eligibility is split into three distinct cases controlled by two per-Hive
    - The feeder sheathes their drawn weapon, faces the target, breaks sneaking (see [Player controls](#player-controls)), and plays the humanoid eating animation (`cannibaleating`).
    - An overhead **Feeding** progress bar appears above the feeder, tracking progress toward whichever happens first: reaching `300 / 300` hunger or exhausting the target's edible tissue.
    - After a staggered initial delay (`0.25–3.0` game seconds) and at randomized intervals (`6–14` game seconds) thereafter, the feeder emits vanilla Fogman eating-sound emotes (`*crunch*`, `*munch*`, `*grind*`, `*crack*`, `*snap*`, `*gurgle*`, `*bite*`, `*squelch*`) unless unseen indoors.
-   - Body parts are consumed incrementally via Meitou's biological `BeingEaten` simulation. Original biological limbs can be severed (when Kenshi dismemberment is not set to *Never*); **replaced robotic prosthetics are skipped** and left untouched. Unconscious, comatose, and dead targets stay completely silent — only awake targets (such as conscious restrained captives) emit torture screams or limb-loss cries.
-4. **Bloodspatter buildup:** When feeding on a bleeding victim (`BleedRate > 0`), victim-coloured bloodspatter builds up on the feeder's **head (`100%`)**, **arms (`85%`)**, **chest (`55%`)**, and **stomach (`25%`)** (legs stay clean), reaching full coverage after **`80 HP`** of flesh consumed at `1.0×` buildup (~`5.7 s` against a 0-Toughness target).
+   - Body parts are consumed incrementally over time. Original biological limbs can be severed (when Kenshi dismemberment is not set to *Never*); **replaced robotic prosthetics are skipped** and left untouched. Unconscious, comatose, and dead targets stay completely silent — only awake targets (such as conscious restrained captives) emit torture screams or limb-loss cries.
+4. **Bloodspatter buildup:** When feeding on a bleeding victim, victim-coloured bloodspatter builds up on the feeder's **head (`100%`)**, **arms (`85%`)**, **chest (`55%`)**, and **stomach (`25%`)** (legs stay clean), reaching full coverage after **`80 HP`** of flesh consumed at `1.0×` buildup (~`5.7 s` against a 0-Toughness target).
    - Fresh wet spatter dries and darkens over **`180 s`** of game time, fades naturally over **`1,800 s`**, washes off in full rain or acid rain in **`120 s`** (indoors shelters you from rain), and washes off in **`12 s`** while wading or swimming in water (all scaled by **Feeding bloodspatter decay**).
    - Bloodspatter is **purely visual** — it never alters health or simulation hashes, and turning **Feeding bloodspatter** Off immediately restores native blood colour.
 5. **Completion & interruptions:** Feeding stops cleanly whenever:

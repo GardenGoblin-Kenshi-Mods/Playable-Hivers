@@ -22,7 +22,7 @@ Every release includes:
 - **Inspectable DLL:** Deterministic Release compilation with embedded debugging symbols, source files, and Source Link metadata for inspection with [ILSpy](https://github.com/icsharpcode/ILSpy).
 - **Checksums & build logs:** SHA-256 manifests for the release archive (`PlayableHivers-<version>.zip.sha256`) and its contents (`PlayableHivers-<version>.contents.sha256`), plus an MSBuild binary log (`PlayableHivers.binlog`).
 - **GitHub attestations:** Build provenance attestations for both the release ZIP and compiled DLL, linking the published binaries to their originating workflow.
-- **VirusTotal verification:** Automated post-release scanning of the exact published `PlayableHivers.dll` from the release ZIP, gating automatic Nexus Mods and Steam Workshop publishing and linking the VirusTotal report and DLL SHA-256 in the GitHub Release notes on clean scans.
+- **VirusTotal verification:** Automated scanning of the exact `PlayableHivers.dll` from the release ZIP; a clean scan is required before automatic publishing to Nexus Mods and Steam Workshop, and the report and DLL SHA-256 are linked in the GitHub Release notes.
 
 ## Verify a release
 
