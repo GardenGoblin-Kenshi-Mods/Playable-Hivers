@@ -36,7 +36,7 @@ jobs:
           from pathlib import Path
           ref = Path(".github/meitou-client.ref").read_text().strip()
           flake_nix = Path("flake.nix").read_text()
-          m = re.search(r'meitou-client\.url\s*=\s*"github:VlcekM/MeitouClient/([^"]+)"', flake_nix)
+          m = re.search(r'meitou-client(?:\.url|\s*=\s*\{[^}]*\burl)\s*=\s*"github:VlcekM/MeitouClient/([^"]+)"', flake_nix, re.S)
           assert m and m.group(1) == ref, f"flake.nix ref {m.group(1) if m else None!r} != {ref!r}"
           lock = json.loads(Path("flake.lock").read_text())
           orig = lock["nodes"]["meitou-client"]["original"]
