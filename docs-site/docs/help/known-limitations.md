@@ -1,6 +1,6 @@
 ---
 title: Known Issues & Limitations
-description: Tracked known issues (including upstream Meitou Client issues) and current limitations for Playable Hivers.
+description: Known issues and current limitations for Playable Hivers.
 ---
 
 This page tracks known issues and current limitations of Playable Hivers.
@@ -8,7 +8,7 @@ This page tracks known issues and current limitations of Playable Hivers.
 ## Known issues
 
 - **Queen birth picker portraits (multiplayer only):** In Experimental Multiplayer, portraits in the Queen birth picker may not appear or may not be correct due to an upstream Meitou Client issue *(observed on Meitou Client `v0.35.0`)*.
-- **Multiplayer mod detection requires matching Playable Hivers settings:** Experimental Multiplayer requires players to use the exact Playable Hivers mod settings as the host to avoid mod-data rejections even after syncing to the host's mods and load order *(upstream Meitou Client issue, observed on Meitou Client `v0.35.0`)*.
+- **Multiplayer mod detection requires matching Playable Hivers settings for connecting players:** Experimental Multiplayer requires players to use the exact Playable Hivers mod settings as the host to avoid mod-data rejections when attempting to connect. Even after syncing to the host's mods and load order players may be rejected if they have different local PH settings enabled  *(observed on Meitou Client `v0.35.0`)*.
 
 ## Current limitations
 

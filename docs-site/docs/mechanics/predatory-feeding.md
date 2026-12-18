@@ -32,7 +32,7 @@ Target eligibility is split into three distinct cases controlled by two per-Hive
 ### 2. Unconscious characters (`Feed on incapacitated`)
 
 - **Setting:** `<Hive> → Feed on incapacitated` (default **On** for Deadhive, **Off** for Western/Southern).
-- **Eligibility:** Any living organic NPC — or, in Free Clans multiplayer, a rival player clan's character — lying unconscious on the ground and not being carried.
+- **Eligibility:** Any living organic NPC or rival MP player clan character that is lying unconscious on the ground and not being carried.
 - **Friendly-fire & multiplayer protection:** Living members of your own faction (including Shared Co-op teammates) are always excluded so you cannot accidentally eat your own downed characters. In Free Clans multiplayer, feeding on a living rival follows Meitou's standard assault and diplomacy rules: mutual-war settings, PvP zones, and clan leadership requirements apply before war is declared once your feeder reaches the target.
 - **KO preservation:** Unlike vanilla Fogman pole feeding (which wakes bound victims to scream), feeding on an unconscious target **preserves their existing KO timer** so biting them does not accidentally wake them up mid-meal.
 - **Death transition:** If a living victim dies while you are feeding on them:
@@ -42,7 +42,7 @@ Target eligibility is split into three distinct cases controlled by two per-Hive
 ### 3. Prisoners & restrained captives (`Feed on incapacitated`)
 
 - **Setting:** `<Hive> → Feed on incapacitated` (default **On** for Deadhive, **Off** for Western/Southern).
-- **Eligibility:** Any living organic NPC — or rival player clan character in Free Clans multiplayer — held inside a cage, prisoner pole, or other restraint.
+- **Eligibility:** Any living organic NPC or rival MP player clan character that is held inside a cage, prisoner pole, or other restraint.
 - **Approach & reactions:** Feeders path cleanly to the cage/pole's floor marker. Because restrained captives can be awake, conscious victims periodically fire vanilla torture screams and limb-loss cries when limbs are severed.
 
 ---
