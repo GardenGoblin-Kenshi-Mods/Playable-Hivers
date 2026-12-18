@@ -1,4 +1,3 @@
-using System.Reflection;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Modding;
@@ -31,26 +30,16 @@ public sealed class HiverCompatNormalizationSystem(
     PlayableHiversTranslator? translator = null,
     SettingsBridge? settings = null) : IWorldReady, IPausedCommandHandler, IRecruitObserver, ICharacterRemovedObserver, IModSaveData
 {
-    static readonly PropertyInfo? s_creationMembersProp =
-        typeof(PlayerSeat).GetProperty("CreationMembers", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-    static readonly PropertyInfo? s_ownsFactionCreationProp =
-        typeof(PlayerSeat).GetProperty("OwnsFactionCreation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-    static readonly PropertyInfo? s_starterProp =
-        typeof(PlayerSeat).GetProperty("Starter", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-
-    internal static bool IsCreationSeatAccessorsReady =>
-        s_starterProp is not null
-        && s_creationMembersProp is not null
-        && s_ownsFactionCreationProp is not null;
+    internal static bool IsCreationSeatAccessorsReady => PlayerFactionHelper.IsCreationSeatAccessorsReady;
 
     static CharacterId[]? TryReadCreationMembers(PlayerSeat seat) =>
-        s_creationMembersProp?.GetValue(seat) as CharacterId[];
+        PlayerFactionHelper.TryReadCreationMembers(seat);
 
     static bool TryReadOwnsFactionCreation(PlayerSeat seat) =>
-        s_ownsFactionCreationProp?.GetValue(seat) is true;
+        PlayerFactionHelper.TryReadOwnsFactionCreation(seat);
 
     static CharacterId TryReadSeatStarter(PlayerSeat seat) =>
-        s_starterProp?.GetValue(seat) is CharacterId id ? id : CharacterId.None;
+        PlayerFactionHelper.TryReadSeatStarter(seat);
 
     readonly PopulationData? _data = data;
     readonly Action<string> _log = log;

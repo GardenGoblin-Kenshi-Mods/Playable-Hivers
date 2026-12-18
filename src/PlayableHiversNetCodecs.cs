@@ -239,13 +239,16 @@ static class PlayableHiversNetCodecs
             return false;
 
         var feederCold = world.Characters.Cold(feederSlot);
-        if (feederCold is not { IsPlayer: true, Medical.Dead: false }
+        if (feederCold is not { IsPlayer: true, Departed: false, Medical.Dead: false }
+            || PlayerFactionHelper.IsHeldInCreation(world, cmd.Feeder, PlayerFactionHelper.ResolveHumanFaction(world, feederCold))
             || !PlayerFactionHelper.IsCommandFromOwner(world, cmd, feederCold))
         {
             return false;
         }
 
-        return PlayerFactionHelper.TryResolveCurrent(world.Characters, cmd.Target, out _);
+        return PlayerFactionHelper.TryResolveCurrent(world.Characters, cmd.Target, out int targetSlot)
+            && world.Characters.Cold(targetSlot) is { Departed: false } targetCold
+            && !PlayerFactionHelper.IsHeldInCreation(world, cmd.Target, PlayerFactionHelper.ResolveHumanFaction(world, targetCold));
     }
 
     static void EnsureEndOfStream(BinaryReader reader)

@@ -6,12 +6,17 @@ using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Save;
 using Meitou.Data.World;
 using Meitou.Game.Rendering.Frame;
+using Meitou.Game.Ui;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Combat;
+using Meitou.Simulation.Construction;
 using Meitou.Simulation.Dialogue;
 using Meitou.Simulation.Editing;
 using Meitou.Simulation.Factions;
+using Meitou.Simulation.Movement;
+using Meitou.Simulation.Perception;
 using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Replication;
@@ -840,7 +845,8 @@ public sealed class FreeClansLifecycleAndIsolationTests
         server.World.RunTicks(1);
         Assert.Contains(server.World.TakeMessages(seat2.Faction), m => m.Contains("can't talk to people", StringComparison.OrdinalIgnoreCase));
 
-        // 3-clan mixed diplomacy: War between Clan 1 & Clan 3 -> Clan 3 Deadhive STILL cannot feed on living incapacitated Clan 1 member.
+        // 3-clan mixed diplomacy: War between Clan 1 & Clan 3 -> Clan 3 Deadhive CAN feed on living incapacitated Clan 1 member;
+        // Neutral under MutualWar = true -> blocked.
         string c1Id = server.PopulationData.FactionRecord(seat1.Faction.Index).Id;
         string c3Id = server.PopulationData.FactionRecord(seat3.Faction.Index).Id;
         server.SendHostCommand(new TreatyCommand(c1Id, c3Id, FactionTreaty.War) { Tick = server.World.Tick });
@@ -856,23 +862,41 @@ public sealed class FreeClansLifecycleAndIsolationTests
             server.PopulationData.Relations.IndexOf(MultiplayerPopulationFixtures.TownGuardsFactionId),
             CompatTestHarness.VanillaGreenlanderId,
             feedSpot + new Vector3(4f, 0f, 0f));
+        var (_, neutralGuardCorpse2) = server.SpawnNpc(
+            server.PopulationData.Relations.IndexOf(MultiplayerPopulationFixtures.TownGuardsFactionId),
+            CompatTestHarness.VanillaGreenlanderId,
+            feedSpot + new Vector3(5f, 0f, 0f));
 
         server.World.RunTicks(1);
         server.World.Characters.TryResolveNext(livingVictim1, out int lvSlot);
         var lvMed = server.World.Characters.Cold(lvSlot)!.Medical!;
-        lvMed.KoTimer = 600f;
+        lvMed.KnockOut(600f);
+        Assert.True(lvMed.Unconscious);
         server.World.Characters.TryResolveNext(deadVictim1, out int dvSlot);
         server.World.Characters.Cold(dvSlot)!.Medical!.Kill(null);
         server.World.Characters.TryResolveNext(neutralGuardCorpse, out int ngSlot);
         server.World.Characters.Cold(ngSlot)!.Medical!.Kill(null);
+        server.World.Characters.TryResolveNext(neutralGuardCorpse2, out int ng2Slot);
+        server.World.Characters.Cold(ng2Slot)!.Medical!.Kill(null);
 
         Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat3.Id, new FogmenFeedCommand(feeder3, livingVictim1) { Tick = server.World.Tick }));
         server.World.RunTicks(16);
-        var snaps1 = server.ReplicateAll();
-        Assert.Null(server.ClientOf(seat3.Id).GetExtra<FeedBloodSnapshot>());
+        server.ReplicateAll();
+        Assert.NotNull(server.ClientOf(seat3.Id).GetExtra<FeedBloodSnapshot>());
+        Assert.True(server.World.Characters.Cold(feeder3.Slot)!.Medical!.Hunger > 1.5f);
+
+        // Return to Neutral under MutualWar = true -> tick stops feeding & new feed command on living Clan 1 is refused.
+        server.SendHostCommand(new TreatyCommand(c1Id, c3Id, FactionTreaty.Neutral) { Tick = server.World.Tick });
+        server.World.ApplyPausedInterfaceCommands();
+        server.World.RunTicks(16);
+        Assert.Equal(0, server.Feed.ActiveCount);
+        server.World.TakeMessages(seat3.Faction);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat3.Id, new FogmenFeedCommand(feeder3, livingVictim1) { Tick = server.World.Tick }));
+        server.World.RunTicks(1);
+        Assert.Equal(0, server.Feed.ActiveCount);
+        Assert.Contains(server.World.TakeMessages(seat3.Faction), m => m.Contains("You are not at war with", StringComparison.Ordinal));
 
         // Non-booking Tech Hunters witness ("1233-gamedata.base", Books == false) allied ONLY to Clan 1.
-        server.SendHostCommand(new TreatyCommand(c1Id, c3Id, FactionTreaty.Neutral) { Tick = server.World.Tick });
         server.SendHostCommand(new MutualWarCommand(false) { Tick = server.World.Tick });
         server.World.ApplyPausedInterfaceCommands();
         int thIdx = server.PopulationData.Relations.IndexOf(MultiplayerPopulationFixtures.TechHuntersFactionId);
@@ -886,15 +910,464 @@ public sealed class FreeClansLifecycleAndIsolationTests
             yawRadians: MathF.PI);
         server.World.RunTicks(1);
 
-        // Clan 1 feeds on clean neutral Town Guards corpse -> Tech Hunters witness spares Clan 1.
+        // Clan 1 feeds on neutral Town Guards corpse -> Tech Hunters witness spares allied Clan 1.
         Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(feeder1, neutralGuardCorpse) { Tick = server.World.Tick }));
         server.World.RunTicks(20);
         Assert.False(server.Systems.Dialogue!.Memory.HasShort(server.World, thSq.Id, feeder1, (int)MemoryTag.TempEnemy));
 
-        // Clan 3 feeds on Clan 1 corpse -> allied Tech Hunters witness escalates TempEnemy against Clan 3!
-        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat3.Id, new FogmenFeedCommand(feeder3, deadVictim1) { Tick = server.World.Tick }));
-        server.World.RunTicks(25);
+        // Clan 3 (neutral to Tech Hunters) feeds on second Town Guards corpse -> Tech Hunters witness flags TempEnemy on dynamic clan!
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat3.Id, new FogmenFeedCommand(feeder3, neutralGuardCorpse2) { Tick = server.World.Tick }));
+        server.World.RunTicks(20);
         Assert.True(server.Systems.Dialogue.Memory.HasShort(server.World, thSq.Id, feeder3, (int)MemoryTag.TempEnemy));
+
+        // Clan 3 feeds on Clan 1's dead corpse under MutualWar = false -> succeeds without declaring war or booking PendingCrime.
+        var feeder3Corpse = server.SpawnPlayerMember(seat3.Faction, sq3, FogmenRaces.PlayableWorkerId, feedSpot + new Vector3(3.5f, 0f, 0f), hunger: 1.5f);
+        server.World.RunTicks(1);
+        Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat3.Id, new FogmenFeedCommand(feeder3Corpse, deadVictim1) { Tick = server.World.Tick }));
+        server.World.RunTicks(16);
+        Assert.True(server.World.Characters.Cold(feeder3Corpse.Slot)!.Medical!.Hunger > 1.5f);
+        Assert.Equal(FactionTreaty.Neutral, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat3.Faction.Index));
+        Assert.Null(server.World.Characters.Cold(feeder3Corpse.Slot)!.Pending);
+    }
+
+    [Fact]
+    public void FreeClansCrossClanFeedingOnUnconsciousNewbornFollowsUnprovokedAttackAndAssaultGuards()
+    {
+        using var harmony = new Harness.HarmonyTestScope();
+        harmony.PatchAllPlayableHivers();
+
+        var pvpSpot = new Vector3(4605f, 0f, 100f);
+        var pvpExitSpot = new Vector3(4610f, 0f, 100f);
+        var outsideSpot = new Vector3(-50000f, 0f, -50000f);
+        var housePos = new Vector3(-52000f, 0f, -52000f);
+
+        var db = MultiplayerPopulationFixtures.BuildSyntheticDatabase(configureBase: baseFile =>
+        {
+            var door = new FcsRecord
+            {
+                StringId = "test-locked-door",
+                RecordType = FcsRecordType.BuildingPart,
+                Name = "Test Locked Door",
+            };
+            door.Ints["lock level bonus"] = 50;
+            baseFile.Records.Add(door);
+
+            var house = new FcsRecord
+            {
+                StringId = "test-locked-house",
+                RecordType = FcsRecordType.Building,
+                Name = "Test Locked House",
+            };
+            house.References["doors"] = [new FcsReference("test-locked-door", 0, 0, 0)];
+            baseFile.Records.Add(house);
+        });
+
+        var deaths = new List<CharacterDeath>();
+        Action<World>? onInputs = null;
+        using (var server = new MultiplayerTestServer(
+            db: db,
+            placements: MultiplayerPopulationFixtures.DefaultPlacements,
+            mode: PlayerMode.FreeClans,
+            biomes: MultiplayerTestServer.BuildSyntheticPvpBiomeMap(pvpSpot),
+            settings: new HiveSettings
+            {
+                DeadhiveFeedOnIncapacitated = true,
+                DeadhiveConsumeCorpses = true,
+                DeadhiveFeedingEfficiency = 0.25f,
+                DeadhiveFeedingSpeed = 3.0f,
+                NewbornUnconsciousAfterBirth = true,
+            },
+            configureExtensions: ext => ext.Systems.Add(new SystemFactory(
+                PlayableHiversMod.ModId,
+                "spy-death",
+                SystemAnchor.AfterPart(StandardParts.Player),
+                _ => new SpyDeathObserver(deaths, w => onInputs?.Invoke(w))))))
+        {
+            Assert.NotNull(server.World.PvpZone);
+            Assert.True(server.World.PvpZone!.Holds(pvpSpot));
+            Assert.False(server.World.PvpZone.Holds(pvpExitSpot));
+            Assert.False(server.World.PvpZone.Holds(outsideSpot));
+
+            var seat1 = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, clanName: "Deadhive Clan", playerId: "pvp-1");
+            var seat2 = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, clanName: "Rival Clan", playerId: "pvp-2");
+            var seat3 = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, clanName: "Observer Clan", playerId: "pvp-3");
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat3.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+            server.World.RunTicks(1); // Leadership.Step assigns Roles.Owner.
+
+            var sq1 = SquadManagement.PlayerSquads(server.World, seat1.Faction)[0];
+            var sq2 = SquadManagement.PlayerSquads(server.World, seat2.Faction)[0];
+            var sq3 = SquadManagement.PlayerSquads(server.World, seat3.Faction)[0];
+
+            var queen1 = server.SpawnPlayerMember(seat1.Faction, sq1, QueenProfile.DeadhiveQueenRaceId, outsideSpot, hunger: 1.5f);
+            var helper1 = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayableWorkerId, outsideSpot + new Vector3(1f, 0f, 0f), hunger: 1.5f);
+            var ownNewborn = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayableWorkerId, outsideSpot + new Vector3(2f, 0f, 0f), hunger: 1.5f);
+            var queen2 = server.SpawnPlayerMember(seat2.Faction, sq2, QueenProfile.DeadhiveQueenRaceId, outsideSpot + new Vector3(3f, 0f, 0f), hunger: MedicalState.MaxHunger);
+            server.World.RunTicks(1);
+
+            // Clan 2 Queen births an organic Worker newborn and knocks it out via NewbornKnockOutCommand.
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new QueenBirthCommand(queen2, BirthKind.Worker) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            var birthExtra = server.ReplicateAll()[seat2.Id].Extra<BirthCooldownSnapshot>()!;
+            var rivalNewborn = Assert.Single(birthExtra.EditorHandoffs, h => h.TargetSeatId == seat2.Id).Newborn;
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new NewbornKnockOutCommand(rivalNewborn, 600f) { Tick = server.World.Tick }));
+            server.World.Characters.Cold(ownNewborn.Slot)!.Medical!.KnockOut(600f);
+            server.World.RunTicks(1);
+
+            // 1. UI parity: Feed shown on Clan 2's knocked-out newborn (available when hungry, Unavailable when full), hidden on own & spectator.
+            var snaps = server.ReplicateAll();
+            var cache = new FogmenSnapshotCache();
+            cache.Update(snaps[seat1.Id]);
+            var feedUi = new FogmenFeedUi(server.Bridge, cache, _ => { });
+            UiMenuContext MakeUiContext(WorldSnapshot snap, CharacterId targetId, params CharacterId[] selected) => new(
+                target: snap.Characters.Single(c => c.Id == targetId),
+                selected: selected,
+                cursor: Vector2.Zero,
+                shift: static () => false,
+                tick: () => server.World.Tick,
+                enqueue: _ => { });
+
+            var rivalVerbs = feedUi.Verbs(MakeUiContext(snaps[seat1.Id], rivalNewborn, queen1)).ToList();
+            Assert.Single(rivalVerbs);
+            Assert.False(rivalVerbs[0].Unavailable);
+            Assert.Empty(feedUi.Verbs(MakeUiContext(snaps[seat1.Id], ownNewborn, queen1)));
+
+            // Full feeder shows Unavailable = true on Clan 2's newborn.
+            server.World.Characters.Cold(queen1.Slot)!.Medical!.Hunger = MedicalState.MaxHunger;
+            server.World.RunTicks(1);
+            snaps = server.ReplicateAll();
+            cache.Update(snaps[seat1.Id]);
+            var fullVerbs = feedUi.Verbs(MakeUiContext(snaps[seat1.Id], rivalNewborn, queen1)).ToList();
+            Assert.Single(fullVerbs);
+            Assert.True(fullVerbs[0].Unavailable);
+
+            // Spectator hides Feed verb.
+            var spectatorSnap = snaps[seat1.Id] with { Viewer = new SeatView { SeatId = 99, Faction = -1, Mode = PlayerMode.FreeClans } };
+            cache.Update(spectatorSnap);
+            Assert.Empty(feedUi.Verbs(MakeUiContext(spectatorSnap, rivalNewborn, queen1)));
+
+            // Direct command on own knocked-out newborn is rejected.
+            server.World.Characters.Cold(queen1.Slot)!.Medical!.Hunger = 1.5f;
+            server.World.RunTicks(1);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(queen1, ownNewborn) { Tick = server.World.Tick }));
+            server.World.RunTicks(2);
+            Assert.Equal(0, server.Feed.ActiveCount);
+
+            // 2. Allied Clan 1 + Clan 2 (MutualWar = false):
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new OfferAllianceCommand(seat2.Faction.Index) { Tick = server.World.Tick }));
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new OfferAllianceCommand(seat1.Faction.Index) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+
+            // Invite a non-leader member into Clan 1.
+            var seat1Member = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "pvp-1-member");
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1Member.Id, new FinishCreation { Tick = server.World.Tick }, paused: true));
+            server.World.RunTicks(1);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new ClanInviteCommand(seat1Member.Id) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1Member.Id, new ClanAcceptCommand(seat1.Id, []) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(seat1.Faction, seat1Member.Faction);
+            var memberHiver = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayableWorkerId, outsideSpot + new Vector3(1.5f, 0f, 0f), hunger: 1.5f);
+            server.World.RunTicks(1);
+
+            // Non-leader member sends 2 FogmenFeedCommands in one batch -> refused, 1 deduplicated notice, alliance intact.
+            server.World.TakeMessages(seat1.Faction);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1Member.Id, new FogmenFeedCommand(queen1, rivalNewborn) { Tick = server.World.Tick }));
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1Member.Id, new FogmenFeedCommand(helper1, rivalNewborn) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(0, server.Feed.ActiveCount);
+            Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+            var nonLeaderMsgs = server.World.TakeMessages(seat1.Faction);
+            Assert.Single(nonLeaderMsgs, m => m.Contains("Only your faction's leaders can declare war.", StringComparison.Ordinal));
+
+            // Full leader -> refused with "Already full." and alliance intact.
+            server.World.Characters.Cold(queen1.Slot)!.Medical!.Hunger = MedicalState.MaxHunger;
+            server.World.RunTicks(1);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(queen1, rivalNewborn) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(0, server.Feed.ActiveCount);
+            Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+            Assert.Contains(server.World.TakeMessages(seat1.Faction), m => m.Contains("Already full.", StringComparison.Ordinal));
+
+            // Locked-door rival house owned by Clan 2: feeder >15u and <15u outside wall (even with stale aggressive task) refused without declaring war.
+            var lockedSite = new BuildSite
+            {
+                Id = "locked-house-1",
+                Record = "test-locked-house",
+                Position = housePos,
+                Owner = seat2.Faction.Index,
+                Complete = true,
+                Materials = [],
+            };
+            server.World.Buildings.Add(lockedSite);
+            server.World.Fixtures.RegisterPlayerBuilding(server.World, server.PopulationData, lockedSite);
+            server.World.Fixtures.ApplyInitialDoorState(lockedSite.Id, 2);
+            var houseVol = new InteriorVolume(
+                lockedSite.Id,
+                [
+                    new Vector2(housePos.X - 5f, housePos.Z - 5f),
+                    new Vector2(housePos.X + 5f, housePos.Z - 5f),
+                    new Vector2(housePos.X + 5f, housePos.Z + 5f),
+                    new Vector2(housePos.X - 5f, housePos.Z + 5f),
+                ],
+                -5f,
+                10f);
+            server.World.Sight.Add(new FixedRoomSightSource(houseVol), new TownBuilding(lockedSite.Id, "test-locked-house", "Locked House", housePos, 0f, false, false, []) { RuntimeKey = lockedSite.Id });
+            var lockedVictim2 = server.SpawnPlayerMember(seat2.Faction, sq2, CompatTestHarness.VanillaGreenlanderId, housePos);
+            var wallFeeder = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayableWorkerId, housePos + new Vector3(20f, 0f, 0f), hunger: 1.5f);
+            server.World.RunTicks(2);
+            server.World.Characters.Cold(lockedVictim2.Slot)!.Medical!.KnockOut(600f);
+            Assert.False(server.World.Characters.Cold(wallFeeder.Slot)!.Medical!.Incapacitated);
+            Assert.True(DestinationAccess.WalkRefused(server.World, wallFeeder.Slot, TaskType.MoveOnFreeWillFast, housePos));
+
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(wallFeeder, lockedVictim2) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(0, server.Feed.ActiveCount);
+            Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+
+            // Within 15u outside locked wall with stale StealthKnockout Running task -> still refused!
+            var wallFeederNear = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayableWorkerId, housePos + new Vector3(10f, 0f, 0f), hunger: 1.5f);
+            server.World.RunTicks(2);
+            Assert.False(server.World.Characters.Cold(wallFeederNear.Slot)!.Medical!.Incapacitated);
+            server.World.Characters.Cold(wallFeederNear.Slot)!.Running = new RunningTask(CharacterTask.Attack, TaskType.StealthKnockout, TaskSource.Order, -1, lockedVictim2, null, server.World.Tick);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(wallFeederNear, lockedVictim2) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(0, server.Feed.ActiveCount);
+            Assert.Equal(FactionTreaty.Allied, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+
+            // Hungry leader (2 selected Hivers) feeds on Clan 2's knocked-out Worker newborn -> breaks alliance to War, announces ONCE to all clans,
+            // damages & kills newborn, triggers ModBlow, blocks sneak-resume while awake Passive Clan 2 watcher looks, posts eaten alive, fires DeathSite.Eaten!
+            var watcher2 = server.SpawnPlayerMember(seat2.Faction, sq2, CompatTestHarness.VanillaGreenlanderId, outsideSpot + new Vector3(3f, 0f, 8f));
+            server.World.RunTicks(1);
+            server.World.Characters.Cold(watcher2.Slot)!.Orders |= CharacterOrders.Passive;
+            server.World.Characters.Cold(queen2.Slot)!.Orders |= CharacterOrders.Passive;
+            server.World.Characters.Cold(queen1.Slot)!.Orders |= CharacterOrders.Passive;
+            server.World.Characters.Cold(helper1.Slot)!.Orders |= CharacterOrders.Passive;
+            server.World.Characters.Cold(memberHiver.Slot)!.Orders |= CharacterOrders.Passive;
+            server.World.Characters.Cold(queen1.Slot)!.Medical!.Hunger = 1.5f;
+            server.World.Characters.Cold(queen1.Slot)!.Orders |= CharacterOrders.Sneak;
+            onInputs = w =>
+            {
+                w.Characters.Next[watcher2.Slot].Yaw = MathF.PI;
+                w.Characters.Next[queen1.Slot].Position = outsideSpot + new Vector3(2.5f, 0f, 0f);
+                w.Characters.Next[rivalNewborn.Slot].Position = outsideSpot + new Vector3(3.0f, 0f, 0f);
+            };
+            server.World.RunTicks(2);
+            onInputs = null;
+            Assert.False(server.World.Characters.Cold(queen1.Slot)!.Medical!.Incapacitated);
+
+            server.World.TakeMessages(seat1.Faction);
+            server.World.TakeMessages(seat2.Faction);
+            server.World.TakeMessages(seat3.Faction);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(queen1, rivalNewborn) { Tick = server.World.Tick }));
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(helper1, rivalNewborn) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+
+            Assert.Equal(FactionTreaty.War, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+            Assert.Single(server.World.TakeMessages(seat1.Faction), m => m.Contains("declared war on", StringComparison.Ordinal));
+            Assert.Single(server.World.TakeMessages(seat2.Faction), m => m.Contains("declared war on", StringComparison.Ordinal));
+            Assert.Single(server.World.TakeMessages(seat3.Faction), m => m.Contains("declared war on", StringComparison.Ordinal));
+
+            for (int t = 0; t < 2000; t++)
+            {
+                server.World.RunTicks(1);
+                if (server.World.Characters.Cold(rivalNewborn.Slot)?.Medical?.Dead == true)
+                    break;
+            }
+            Assert.True(server.World.Characters.Cold(rivalNewborn.Slot)!.Medical!.Dead);
+            Assert.True(server.World.Characters.Cold(queen1.Slot)!.Medical!.Hunger > 1.5f);
+            Assert.True(server.Systems.Dialogue!.Memory.HasShort(server.World, sq2.Id, queen1, (int)MemoryTag.TempEnemy));
+            Assert.False(server.World.Characters.Cold(queen1.Slot)!.Orders.HasFlag(CharacterOrders.Sneak));
+            Assert.Contains(server.World.TakeMessages(seat2.Faction), m => m.Contains("has been eaten alive.", StringComparison.Ordinal));
+            Assert.Contains(deaths, d => d.Victim == rivalNewborn && (d.Killer == queen1 || d.Killer == helper1) && d.Site == DeathSite.Eaten);
+
+            // Finish queen1/helper1 feeding cleanly and confirm awake Passive watcher still blocks sneak-resume on StopFeed.
+            server.World.Characters.Cold(queen1.Slot)!.Medical!.Hunger = MedicalState.MaxHunger;
+            server.World.Characters.Cold(helper1.Slot)!.Medical!.Hunger = MedicalState.MaxHunger;
+            server.World.RunTicks(16);
+            Assert.Equal(0, server.Feed.ActiveCount);
+            Assert.False(server.World.Characters.Cold(queen1.Slot)!.Orders.HasFlag(CharacterOrders.Sneak));
+
+            // Already at War -> non-leader member CAN feed on another Clan 2 knocked-out member, then mid-feed MakePeace stops it!
+            var victim2b = server.SpawnPlayerMember(seat2.Faction, sq2, CompatTestHarness.VanillaGreenlanderId, outsideSpot + new Vector3(4f, 0f, 0f));
+            server.World.RunTicks(1);
+            server.World.Characters.Cold(victim2b.Slot)!.Medical!.KnockOut(600f);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1Member.Id, new FogmenFeedCommand(memberHiver, victim2b) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(1, server.Feed.ActiveCount);
+
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new OfferPeaceCommand(seat2.Faction.Index) { Tick = server.World.Tick }));
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat2.Id, new OfferPeaceCommand(seat1.Faction.Index) { Tick = server.World.Tick }));
+            server.World.RunTicks(16);
+            Assert.Equal(FactionTreaty.Neutral, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat2.Faction.Index));
+            Assert.Equal(0, server.Feed.ActiveCount);
+
+            // 3. MutualWar = true + PvpZone:
+            server.SendHostCommand(new MutualWarCommand(true) { Tick = server.World.Tick });
+            server.World.ApplyPausedInterfaceCommands();
+            var c3KoOutside = server.SpawnPlayerMember(seat3.Faction, sq3, CompatTestHarness.VanillaGreenlanderId, outsideSpot + new Vector3(5f, 0f, 0f));
+            var c3DeadOutside = server.SpawnPlayerMember(seat3.Faction, sq3, CompatTestHarness.VanillaGreenlanderId, outsideSpot + new Vector3(6f, 0f, 0f));
+            server.World.RunTicks(1);
+            server.World.Characters.Cold(c3KoOutside.Slot)!.Medical!.KnockOut(600f);
+            server.World.Characters.Cold(c3DeadOutside.Slot)!.Medical!.Kill(null);
+
+            server.World.Characters.Cold(queen1.Slot)!.Medical!.Hunger = 1.5f;
+            server.World.RunTicks(1);
+            server.World.TakeMessages(seat1.Faction);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(queen1, c3KoOutside) { Tick = server.World.Tick }));
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(queen1, c3DeadOutside) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(0, server.Feed.ActiveCount);
+            Assert.Contains(server.World.TakeMessages(seat1.Faction), m => m.Contains("You are not at war with", StringComparison.Ordinal));
+
+            // Inside PvpZone: Clan 1 feeds on Neutral Clan 3 AND Host Factions[0] without declaring war or booking PendingCrime.
+            var pvpFeeder = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayableWorkerId, pvpSpot, hunger: 1.5f);
+            var pvpVictim3 = server.SpawnPlayerMember(seat3.Faction, sq3, CompatTestHarness.VanillaGreenlanderId, pvpSpot + new Vector3(1f, 0f, 0f));
+            var hostFaction = server.World.Players.Factions[0];
+            var hostSq = SquadManagement.PlayerSquads(server.World, hostFaction)[0];
+            var pvpHostVictim = server.SpawnPlayerMember(hostFaction, hostSq, CompatTestHarness.VanillaGreenlanderId, pvpSpot + new Vector3(2f, 0f, 0f));
+            server.World.RunTicks(2);
+            server.World.Characters.Cold(pvpVictim3.Slot)!.Medical!.KnockOut(600f);
+            server.World.Characters.Cold(pvpHostVictim.Slot)!.Medical!.KnockOut(600f);
+
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(pvpFeeder, pvpVictim3) { Tick = server.World.Tick }));
+            server.World.RunTicks(16);
+            Assert.Equal(1, server.Feed.ActiveCount);
+            Assert.Null(server.World.Characters.Cold(pvpFeeder.Slot)!.Pending);
+            Assert.Equal(FactionTreaty.Neutral, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat3.Faction.Index));
+
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(pvpFeeder, pvpHostVictim) { Tick = server.World.Tick }));
+            server.World.RunTicks(16);
+            Assert.Equal(1, server.Feed.ActiveCount);
+            Assert.Null(server.World.Characters.Cold(pvpFeeder.Slot)!.Pending);
+            Assert.Equal(FactionTreaty.Neutral, server.PopulationData.Relations.Treaty(seat1.Faction.Index, hostFaction.Index));
+
+            // Move feeder 5u across PvpZone cell edge (still within GroundReach = 15f) -> TickFeed stops active feeding!
+            onInputs = w => w.Characters.Next[pvpFeeder.Slot].Position = pvpExitSpot;
+            server.World.RunTicks(2);
+            onInputs = null;
+            server.World.RunTicks(16);
+            Assert.Equal(0, server.Feed.ActiveCount);
+
+            // Under MutualWar = false, neutral Clan 3 dead corpse outside PvpZone succeeds without declaring war, then MutualWar = true stops it!
+            server.SendHostCommand(new MutualWarCommand(false) { Tick = server.World.Tick });
+            server.World.ApplyPausedInterfaceCommands();
+            var corpseFeeder = server.SpawnPlayerMember(seat1.Faction, sq1, FogmenRaces.PlayableWorkerId, outsideSpot + new Vector3(6.5f, 0f, 0f), hunger: 1.5f);
+            server.World.RunTicks(2);
+            Assert.Equal(CommandVerdict.Accepted, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(corpseFeeder, c3DeadOutside) { Tick = server.World.Tick }));
+            server.World.RunTicks(1);
+            Assert.Equal(1, server.Feed.ActiveCount);
+            Assert.Equal(FactionTreaty.Neutral, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat3.Faction.Index));
+            server.SendHostCommand(new MutualWarCommand(true) { Tick = server.World.Tick });
+            server.World.ApplyPausedInterfaceCommands();
+            server.World.RunTicks(16);
+            Assert.Equal(0, server.Feed.ActiveCount);
+
+            // 4. Paused ApplyPausedInterfaceCommands guards: Departed & Held creation clans.
+            server.SendHostCommand(new MutualWarCommand(false) { Tick = server.World.Tick });
+            server.World.ApplyPausedInterfaceCommands();
+            var departedTarget = server.SpawnPlayerMember(seat3.Faction, sq3, CompatTestHarness.VanillaGreenlanderId, MultiplayerPopulationFixtures.Town1Position);
+            server.World.RunTicks(1);
+            server.World.Characters.Cold(departedTarget.Slot)!.Medical!.KnockOut(600f);
+            seat3.Away = true;
+            server.World.RunTicks(20);
+            Assert.True(server.World.Characters.Cold(departedTarget.Slot)!.Departed);
+
+            Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(queen1, departedTarget) { Tick = server.World.Tick }, paused: true));
+            server.World.Commands.Enqueue(new FogmenFeedCommand(queen1, departedTarget) { Seat = seat1.Id, Tick = server.World.Tick });
+            server.World.ApplyPausedInterfaceCommands();
+            Assert.Equal(0, server.Feed.ActiveCount);
+            Assert.Equal(FactionTreaty.Neutral, server.PopulationData.Relations.Treaty(seat1.Faction.Index, seat3.Faction.Index));
+
+            var heldSeat = server.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, clanName: "Held Clan", playerId: "pvp-held");
+            var heldMember = MultiplayerTestServer.GetCreationMembers(heldSeat)![0];
+            server.World.Characters.Cold(heldMember.Slot)!.Medical!.KnockOut(600f);
+            Assert.Equal(CommandVerdict.NotAllowed, server.SendFromSeat(seat1.Id, new FogmenFeedCommand(queen1, heldMember) { Tick = server.World.Tick }, paused: true));
+            server.World.Commands.Enqueue(new FogmenFeedCommand(queen1, heldMember) { Seat = seat1.Id, Tick = server.World.Tick });
+            server.World.ApplyPausedInterfaceCommands();
+            Assert.Equal(0, server.Feed.ActiveCount);
+            Assert.Equal(FactionTreaty.Neutral, server.PopulationData.Relations.Treaty(seat1.Faction.Index, heldSeat.Faction.Index));
+        }
+
+        // 5. FreezeOffline = true paused guard (separate server so Host Factions[0] isn't suspended in main test).
+        using (var freezeServer = new MultiplayerTestServer(
+            mode: PlayerMode.FreeClans,
+            serverScaling: new ServerScaling { FreezeOffline = true },
+            settings: new HiveSettings { DeadhiveFeedOnIncapacitated = true }))
+        {
+            var fs1 = freezeServer.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "frz-1");
+            var fs2 = freezeServer.JoinFreeClan(HiveCreationAndStartsRuntime.DeadhiveQueenStartId, playerId: "frz-2");
+            Assert.Equal(CommandVerdict.Accepted, freezeServer.SendFromSeat(fs1.Id, new FinishCreation { Tick = freezeServer.World.Tick }, paused: true));
+            Assert.Equal(CommandVerdict.Accepted, freezeServer.SendFromSeat(fs2.Id, new FinishCreation { Tick = freezeServer.World.Tick }, paused: true));
+            freezeServer.World.RunTicks(1);
+
+            var fsq1 = SquadManagement.PlayerSquads(freezeServer.World, fs1.Faction)[0];
+            var fsq2 = SquadManagement.PlayerSquads(freezeServer.World, fs2.Faction)[0];
+            var fQueen = freezeServer.SpawnPlayerMember(fs1.Faction, fsq1, QueenProfile.DeadhiveQueenRaceId, Vector3.Zero, hunger: 1.5f);
+            var fTarget = freezeServer.SpawnPlayerMember(fs2.Faction, fsq2, CompatTestHarness.VanillaGreenlanderId, new Vector3(1f, 0f, 0f));
+            freezeServer.World.RunTicks(1);
+            freezeServer.World.Characters.Cold(fTarget.Slot)!.Medical!.KnockOut(600f);
+            fs2.Away = true;
+
+            freezeServer.World.Commands.Enqueue(new FogmenFeedCommand(fQueen, fTarget) { Seat = fs1.Id, Tick = freezeServer.World.Tick });
+            freezeServer.World.ApplyPausedInterfaceCommands();
+            Assert.Equal(0, freezeServer.Feed.ActiveCount);
+            Assert.Equal(FactionTreaty.Neutral, freezeServer.PopulationData.Relations.Treaty(fs1.Faction.Index, fs2.Faction.Index));
+        }
+
+        // 6. SharedCoop: teammate knocked out -> hidden in UI & blocked in sim; joining Seat 2 in creation must NOT lock Seat 1 out of feeding on NPC corpse!
+        using (var coopServer = new MultiplayerTestServer(
+            mode: PlayerMode.SharedCoop,
+            startId: HiveCreationAndStartsRuntime.DeadhiveQueenStartId,
+            settings: new HiveSettings { DeadhiveFeedOnIncapacitated = true, DeadhiveConsumeCorpses = true }))
+        {
+            var cs1 = coopServer.JoinCoopSeat("coop-feed-1");
+            Assert.Equal(CommandVerdict.Accepted, coopServer.SendFromSeat(cs1.Id, new FinishCreation { Tick = coopServer.World.Tick }, paused: true));
+            coopServer.World.RunTicks(1);
+
+            var csq = SquadManagement.PlayerSquads(coopServer.World, cs1.Faction)[0];
+            var cQueen = coopServer.SpawnPlayerMember(cs1.Faction, csq, QueenProfile.DeadhiveQueenRaceId, Vector3.Zero, hunger: 1.5f);
+            var cMate = coopServer.SpawnPlayerMember(cs1.Faction, csq, FogmenRaces.PlayableWorkerId, new Vector3(1f, 0f, 0f));
+            var (_, npcCorpse) = coopServer.SpawnNpc(
+                coopServer.PopulationData.Relations.IndexOf(MultiplayerPopulationFixtures.TownGuardsFactionId),
+                CompatTestHarness.VanillaGreenlanderId,
+                new Vector3(2f, 0f, 0f));
+            coopServer.World.RunTicks(1);
+            coopServer.World.Characters.Cold(cMate.Slot)!.Medical!.KnockOut(600f);
+            coopServer.World.Characters.Cold(npcCorpse.Slot)!.Medical!.Kill(null);
+
+            var cs2 = coopServer.JoinCoopSeat("coop-feed-2"); // Seat 2 sits in creation!
+            coopServer.World.RunTicks(1);
+
+            var coopSnap = coopServer.ReplicateAll()[cs1.Id];
+            var coopCache = new FogmenSnapshotCache();
+            coopCache.Update(coopSnap);
+            var coopUi = new FogmenFeedUi(coopServer.Bridge, coopCache, _ => { });
+            Assert.Empty(coopUi.Verbs(new UiMenuContext(coopSnap.Characters.Single(c => c.Id == cMate), [cQueen], Vector2.Zero, static () => false, () => coopServer.World.Tick, _ => { })));
+
+            Assert.Equal(CommandVerdict.Accepted, coopServer.SendFromSeat(cs1.Id, new FogmenFeedCommand(cQueen, cMate) { Tick = coopServer.World.Tick }));
+            coopServer.World.RunTicks(2);
+            Assert.Equal(0, coopServer.Feed.ActiveCount);
+
+            // Existing SharedCoop Seat 1 can STILL feed on NPC corpse while Seat 2 is in creation!
+            Assert.Equal(CommandVerdict.Accepted, coopServer.SendFromSeat(cs1.Id, new FogmenFeedCommand(cQueen, npcCorpse) { Tick = coopServer.World.Tick }));
+            coopServer.World.RunTicks(1);
+            Assert.Equal(1, coopServer.Feed.ActiveCount);
+        }
+    }
+
+    sealed class SpyDeathObserver(List<CharacterDeath> deaths, Action<World> onInputs) : ITickSystem, ICharacterDeathObserver
+    {
+        public void Inputs(World world, IReadOnlyList<SimCommand> commands) => onInputs(world);
+        public void Died(World world, in CharacterDeath death) => deaths.Add(death);
+    }
+
+    sealed class FixedRoomSightSource(InteriorVolume volume) : ISightSource
+    {
+        public InteriorVolume? Room(TownBuilding building) => volume;
+        public IReadOnlyList<WorldLight> Lights(TownBuilding building) => [];
     }
 
     static FcsRecord BuildRaceOnlyAppearance(string raceId)

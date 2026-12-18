@@ -4,8 +4,10 @@ using System.Reflection;
 using System.Text;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Data.Gameplay.Dialogue;
+using Meitou.Localisation;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Aggro;
@@ -137,8 +139,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
     /// <summary>Implements <see cref="ITickSystem.Inputs"/>.</summary>
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
+        HashSet<(int Faction, int TargetFaction, int Reason)>? postedRefusals = null;
         foreach (var command in commands.OfType<FogmenFeedCommand>())
-            StartFeed(world, command);
+            StartFeed(world, command, ref postedRefusals);
     }
 
     /// <summary>Implements <see cref="ITickSystem.SlowWorld"/>.</summary>
@@ -284,13 +287,23 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             _bloodTracker.Read(reader);
     }
 
-    void StartFeed(World world, FogmenFeedCommand command)
+    const int RefusalReasonMutualWar = 1;
+    const int RefusalReasonLeadership = 2;
+
+    void StartFeed(
+        World world,
+        FogmenFeedCommand command,
+        ref HashSet<(int Faction, int TargetFaction, int Reason)>? postedRefusals)
     {
         var characters = world.Characters;
         bool hasFeederSlot = characters.TryResolveNext(command.Feeder, out int feederSlot);
         CharacterCold? feederCold = hasFeederSlot ? characters.Cold(feederSlot) : null;
+        var feederHumanFaction = PlayerFactionHelper.ResolveHumanFaction(world, feederCold);
         if (!hasFeederSlot
             || feederCold is null
+            || feederCold.Departed
+            || PlayerFactionHelper.IsHeldInCreation(world, command.Feeder, feederHumanFaction)
+            || PlayerFactionHelper.IsOfflineFrozen(world, feederHumanFaction)
             || !PlayerFactionHelper.IsCommandFromOwner(world, command, feederCold)
             || !TryGetEligibleFeeder(feederCold, out var feederHive, out var feederMedical))
         {
@@ -300,16 +313,20 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (command.Feeder == command.Target)
             return;
 
+        bool hasTargetSlot = characters.TryResolveNext(command.Target, out int targetSlot);
+        CharacterCold? targetCold = hasTargetSlot ? characters.Cold(targetSlot) : null;
+        if (!hasTargetSlot
+            || targetCold is null
+            || !TryGetEligibleTarget(world, feederCold, feederHive, command.Target, targetCold, out var targetMedical, out _))
+        {
+            return;
+        }
+
         if (FogmenFeedTypes.IsAlreadyFullToStart(feederMedical.Hunger, feederMedical.Fed))
         {
             world.Post(command, _translator.Tr("Already full."));
             return;
         }
-
-        bool hasTargetSlot = characters.TryResolveNext(command.Target, out int targetSlot);
-        CharacterCold? targetCold = hasTargetSlot ? characters.Cold(targetSlot) : null;
-        if (!hasTargetSlot || targetCold is null || !TryGetEligibleTarget(world, feederHive, targetCold, out var targetMedical, out _))
-            return;
 
         float consumableHp = FogmenFeedTypes.ComputeConsumableHp(targetMedical);
         if (consumableHp <= FogmenFeedTypes.ExhaustedEpsilon)
@@ -317,6 +334,49 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             world.Post(command, _translator.Tr("Nothing edible remains on this body."));
             return;
         }
+
+        if (IsMutualWarShielded(world, feederSlot, feederCold, targetSlot, targetCold, out var shieldedTargetFaction))
+        {
+            int ffIndex = feederHumanFaction?.Index ?? feederCold.Faction;
+            int tfIndex = shieldedTargetFaction?.Index ?? targetCold.Faction;
+            postedRefusals ??= [];
+            if (postedRefusals.Add((ffIndex, tfIndex, RefusalReasonMutualWar)))
+            {
+                string targetLabel = GetClanLabel(world, ResolveRelations(world), shieldedTargetFaction!);
+                world.Post(command, _translator.TrFormat("You are not at war with {1}.", targetLabel));
+            }
+
+            return;
+        }
+
+        bool wouldProvoke = WouldProvokeInterClanWar(
+            world,
+            feederSlot,
+            feederCold,
+            targetSlot,
+            targetCold,
+            targetMedical.Dead,
+            out var provokingFaction,
+            out var provokedFaction);
+        if (wouldProvoke
+            && world.Players.SeatOf(command) is { } seat
+            && seat.Id != 0
+            && !seat.Faction.Roles.Leads(seat.MemberKey))
+        {
+            postedRefusals ??= [];
+            if (postedRefusals.Add((provokingFaction!.Index, provokedFaction!.Index, RefusalReasonLeadership)))
+                world.Post(command, _translator.Tr("Only your faction's leaders can declare war."));
+
+            return;
+        }
+
+        var feederPosition = characters.Next[feederSlot].Position;
+        IsInReach(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, allowSettledSlack: false, out var approachPoint);
+        if (!IsTargetAccessible(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, approachPoint, clearRunningForCheck: true))
+            return;
+
+        if (wouldProvoke && !TryProvokeInterClanWar(world, provokingFaction!, provokedFaction!))
+            return;
 
         var feederLastingId = world.LastingIds.GetOrGive(command.Feeder);
         var targetLastingId = world.LastingIds.GetOrGive(command.Target);
@@ -413,9 +473,23 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
         bool hasTargetSlot = characters.TryResolveNext(targetId, out int targetSlot);
         CharacterCold? targetCold = hasTargetSlot ? characters.Cold(targetSlot) : null;
-        if (!hasTargetSlot || targetCold is null || !TryGetEligibleTarget(world, feederHive, targetCold, out var targetMedical, out var targetRace))
+        if (!hasTargetSlot
+            || targetCold is null
+            || !TryGetEligibleTarget(world, feederCold, feederHive, targetId, targetCold, out var targetMedical, out var targetRace))
         {
             StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "target no longer eligible");
+            return;
+        }
+
+        if (IsMutualWarShielded(world, feederSlot, feederCold, targetSlot, targetCold, out _))
+        {
+            StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "mutual war shield");
+            return;
+        }
+
+        if (WouldProvokeInterClanWar(world, feederSlot, feederCold, targetSlot, targetCold, targetMedical.Dead, out _, out _))
+        {
+            StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "no longer at war or left pvp zone");
             return;
         }
 
@@ -432,7 +506,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         var feederPosition = feederHot.Position;
         bool hasSettledWalk = assignment.HasWalkedToTarget
             && (CharacterTask)feederHot.Task != CharacterTask.GoTo;
-        if (!IsInReach(world, feederPosition, targetSlot, targetCold, hasSettledWalk, out var approachPoint))
+        if (!IsInReach(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, hasSettledWalk, out var approachPoint))
         {
             if (assignment.IsWorking)
             {
@@ -440,8 +514,14 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
                 assignment.IsWorking = false;
             }
 
-            if (!WalkToTarget(world, feederSlot, feederCold, assignment, approachPoint))
+            if (!WalkToTarget(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, assignment, approachPoint))
                 StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "target inaccessible");
+            return;
+        }
+
+        if (!IsTargetAccessible(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, approachPoint, clearRunningForCheck: false))
+        {
+            StopFeed(world, feederLastingId, feederSlot, feederCold, assignment, "target inaccessible");
             return;
         }
 
@@ -552,6 +632,21 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
             }
         }
 
+        if (justDied
+            && PlayerFactionHelper.ResolveHumanFaction(world, targetCold) is { Exists: true, Dissolved: false } victimFaction
+            && victimFaction != PlayerFactionHelper.ResolveHumanFaction(world, feederCold))
+        {
+            var db = (_data ?? world.SystemOf<PopulationSystem>()?.Data)?.Db;
+            string rawName = targetCold.Name;
+            string shownName = !ShownText.Any
+                ? rawName
+                : db is not null
+                    ? db.ShownName("character", targetCold.RecordId, rawName, targetCold.LastingId.Value, ShownPlace.Notice)
+                    : ShownText.Name("character", targetCold.RecordId, "", rawName, targetCold.LastingId.Value, ShownPlace.Notice);
+            if (!string.IsNullOrWhiteSpace(shownName))
+                world.Post(victimFaction, _translator.TrFormat("{1} has been eaten alive.", shownName));
+        }
+
         float progress = ComputeProgress(assignment, feederMedical, afterHp);
         var taskBar = new TaskBar(_translator.Tr(FogmenFeedTypes.TaskBarCaption), progress);
         feederCold.ModTaskBar = taskBar;
@@ -613,14 +708,16 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
     bool TryGetEligibleTarget(
         World world,
+        CharacterCold feederCold,
         HiveId feederHive,
+        CharacterId targetId,
         CharacterCold targetCold,
         [NotNullWhen(true)] out MedicalState? medical,
         [NotNullWhen(true)] out RaceData? race)
     {
         medical = null;
         race = null;
-        if (targetCold.Medical is not { } foundMedical)
+        if (targetCold.Departed || targetCold.Medical is not { } foundMedical)
             return false;
 
         if (!targetCold.CarriedBy.IsNone)
@@ -628,6 +725,13 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
 
         if (targetCold.Race is not { IsRobot: false } foundRace)
             return false;
+
+        var targetFaction = PlayerFactionHelper.ResolveHumanFaction(world, targetCold);
+        if (PlayerFactionHelper.IsHeldInCreation(world, targetId, targetFaction)
+            || PlayerFactionHelper.IsOfflineFrozen(world, targetFaction))
+        {
+            return false;
+        }
 
         if (foundMedical.Dead)
         {
@@ -642,7 +746,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (!_settings.LiveFeedOnIncapacitated(feederHive))
             return false;
 
-        if (PlayerFactionHelper.IsHumanPlayerCharacter(world, targetCold))
+        if (PlayerFactionHelper.IsSamePlayerFaction(world, feederCold, targetCold))
             return false;
 
         bool isRestrained = targetCold.IsImprisoned && targetCold.InWhat is not null;
@@ -655,23 +759,199 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         return true;
     }
 
+    FactionRelations? ResolveRelations(World world) =>
+        _data?.Relations
+        ?? world.SystemOf<PopulationSystem>()?.Data.Relations
+        ?? world.SystemOf<AggroSystem>()?.Relations
+        ?? world.SystemOf<CrimeSystem>()?.Relations;
+
+    string GetClanLabel(World world, FactionRelations? relations, PlayerFaction faction)
+    {
+        if (faction.FactionName is { Length: > 0 } customName)
+            return customName;
+
+        var popData = _data ?? world.SystemOf<PopulationSystem>()?.Data;
+        if (popData is not null && popData.Relations.Knows(faction.Index))
+            return popData.ShownFactionName(faction.Index);
+
+        return relations?.FactionOf(faction.Index)?.Name ?? string.Empty;
+    }
+
+    static bool AreBothInPvpZone(World world, int feederSlot, int targetSlot) =>
+        world.PvpZone is { } zone
+        && zone.Holds(world.Characters.Next[feederSlot].Position)
+        && zone.Holds(world.Characters.Next[targetSlot].Position);
+
+    bool IsMutualWarShielded(
+        World world,
+        int feederSlot,
+        CharacterCold feederCold,
+        int targetSlot,
+        CharacterCold targetCold,
+        [NotNullWhen(true)] out PlayerFaction? targetFaction)
+    {
+        targetFaction = null;
+        if (!world.Players.MutualWar)
+            return false;
+
+        var feederFaction = PlayerFactionHelper.ResolveHumanFaction(world, feederCold);
+        var resolvedTarget = PlayerFactionHelper.ResolveHumanFaction(world, targetCold);
+        if (feederFaction is not { Exists: true, Dissolved: false }
+            || resolvedTarget is not { Exists: true, Dissolved: false }
+            || feederFaction == resolvedTarget)
+        {
+            return false;
+        }
+
+        if (ResolveRelations(world) is not { } relations
+            || relations.Treaty(feederFaction.Index, resolvedTarget.Index) == FactionTreaty.War
+            || AreBothInPvpZone(world, feederSlot, targetSlot))
+        {
+            return false;
+        }
+
+        targetFaction = resolvedTarget;
+        return true;
+    }
+
+    bool WouldProvokeInterClanWar(
+        World world,
+        int feederSlot,
+        CharacterCold feederCold,
+        int targetSlot,
+        CharacterCold targetCold,
+        bool isTargetDead,
+        [NotNullWhen(true)] out PlayerFaction? feederFaction,
+        [NotNullWhen(true)] out PlayerFaction? targetFaction)
+    {
+        feederFaction = null;
+        targetFaction = null;
+        if (isTargetDead
+            || world.Players.Mode != PlayerMode.FreeClans
+            || world.Players.MutualWar
+            || !feederCold.IsPlayer
+            || !targetCold.IsPlayer)
+        {
+            return false;
+        }
+
+        var ff = PlayerFactionHelper.ResolveHumanFaction(world, feederCold);
+        var tf = PlayerFactionHelper.ResolveHumanFaction(world, targetCold);
+        if (ff is not { Exists: true, Dissolved: false }
+            || tf is not { Exists: true, Dissolved: false }
+            || ff == tf)
+        {
+            return false;
+        }
+
+        if (ResolveRelations(world) is not { } relations
+            || !relations.IsHuman(ff.Index)
+            || !relations.IsHuman(tf.Index)
+            || relations.Treaty(ff.Index, tf.Index) == FactionTreaty.War
+            || AreBothInPvpZone(world, feederSlot, targetSlot))
+        {
+            return false;
+        }
+
+        feederFaction = ff;
+        targetFaction = tf;
+        return true;
+    }
+
+    bool TryProvokeInterClanWar(World world, PlayerFaction feederFaction, PlayerFaction targetFaction)
+    {
+        if (ResolveRelations(world) is not { } relations
+            || !relations.IsHuman(feederFaction.Index)
+            || !relations.IsHuman(targetFaction.Index))
+        {
+            return false;
+        }
+
+        relations.SetTreaty(feederFaction.Index, targetFaction.Index, FactionTreaty.War);
+        if (relations.Treaty(feederFaction.Index, targetFaction.Index) != FactionTreaty.War)
+            return false;
+
+        world.Announce(_translator.TrFormat(
+            "{1} declared war on {2}.",
+            GetClanLabel(world, relations, feederFaction),
+            GetClanLabel(world, relations, targetFaction)));
+        return true;
+    }
+
+    static string? ResolveCharacterBuilding(World world, int slot, Vector3 position, CharacterCold? cold = null)
+    {
+        if (cold is { IsImprisoned: true, InWhat: { } cageId }
+            && world.Fixtures.Find(cageId) is { Building.Length: > 0 } cage
+            && (world.Sight.HasRoom(cage.Building) || world.Fixtures.IsShut(cage.Building)))
+        {
+            return cage.Building;
+        }
+
+        return world.Sight.LocationBuildingOf(slot) ?? DestinationAccess.BuildingAt(world, position);
+    }
+
+    static bool IsTargetAccessible(
+        World world,
+        int feederSlot,
+        Vector3 feederPosition,
+        CharacterCold feederCold,
+        int targetSlot,
+        CharacterCold targetCold,
+        Vector3 approachPoint,
+        bool clearRunningForCheck)
+    {
+        string? feederBuilding = ResolveCharacterBuilding(world, feederSlot, feederPosition);
+        string? targetBuilding = ResolveCharacterBuilding(world, targetSlot, approachPoint, targetCold);
+        if (string.Equals(feederBuilding, targetBuilding, StringComparison.Ordinal))
+            return true;
+
+        var savedRunning = feederCold.Running;
+        if (clearRunningForCheck)
+            feederCold.Running = null;
+        try
+        {
+            if (DestinationAccess.WalkRefused(world, feederSlot, TaskType.MoveOnFreeWillFast, approachPoint))
+                return false;
+
+            return targetBuilding is null
+                || DestinationAccess.Accessible(world, feederSlot, targetBuilding, animalDefault: false, restricted: false);
+        }
+        finally
+        {
+            if (clearRunningForCheck)
+                feederCold.Running = savedRunning;
+        }
+    }
+
     static bool IsInReach(
         World world,
+        int feederSlot,
         Vector3 feederPosition,
+        CharacterCold feederCold,
         int targetSlot,
         CharacterCold targetCold,
         bool allowSettledSlack,
         out Vector3 approachPoint)
     {
+        string? feederBuilding = ResolveCharacterBuilding(world, feederSlot, feederPosition, feederCold);
         if (targetCold is { IsImprisoned: true, InWhat: { } cageId }
             && world.Fixtures.Find(cageId) is { } cage)
         {
             approachPoint = world.Fixtures.FloorMarker(cage.Id, feederPosition, world.Walkability) ?? cage.Position;
-            return world.Fixtures.AtCage(cage, feederPosition, moving: false, world.Walkability);
+            string? cageBuilding = ResolveCharacterBuilding(world, targetSlot, approachPoint, targetCold);
+            return string.Equals(feederBuilding, cageBuilding, StringComparison.Ordinal)
+                && world.Fixtures.AtCage(cage, feederPosition, moving: false, world.Walkability);
         }
 
         var targetPosition = world.Characters.Next[targetSlot].Position;
         approachPoint = targetPosition;
+        string? targetBuilding = ResolveCharacterBuilding(world, targetSlot, targetPosition, targetCold);
+        if (!string.Equals(feederBuilding, targetBuilding, StringComparison.Ordinal))
+            return false;
+
+        if (MathF.Abs(feederPosition.Y - targetPosition.Y) >= FixtureRegistry.WorkHeight)
+            return false;
+
         float distance = Vector2.Distance(
             new Vector2(feederPosition.X, feederPosition.Z),
             new Vector2(targetPosition.X, targetPosition.Z));
@@ -679,7 +959,15 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         return distance <= reach;
     }
 
-    static bool WalkToTarget(World world, int feederSlot, CharacterCold feederCold, FeedAssignment assignment, Vector3 approachPoint)
+    static bool WalkToTarget(
+        World world,
+        int feederSlot,
+        Vector3 feederPosition,
+        CharacterCold feederCold,
+        int targetSlot,
+        CharacterCold targetCold,
+        FeedAssignment assignment,
+        Vector3 approachPoint)
     {
         var characters = world.Characters;
         var currentTask = (CharacterTask)characters.Next[feederSlot].Task;
@@ -688,11 +976,10 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         if (isAlreadyWalking)
             return true;
 
-        if (DestinationAccess.WalkRefused(world, feederSlot, FogmenFeedTypes.FeedTaskType, approachPoint))
+        if (!IsTargetAccessible(world, feederSlot, feederPosition, feederCold, targetSlot, targetCold, approachPoint, clearRunningForCheck: false))
             return false;
 
-        var goal = new Vector2(approachPoint.X, approachPoint.Z);
-        var result = TaskStart.Walk(world, feederSlot, goal, SpeedMode.Run, FogmenFeedTypes.FeedTaskType, TaskSource.Order);
+        var result = TaskStart.Walk(world, feederSlot, approachPoint, SpeedMode.Run, FogmenFeedTypes.FeedTaskType, TaskSource.Order);
         if (result == StartResult.Inaccessible)
             return false;
 
@@ -759,6 +1046,9 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         CharacterId targetId,
         CharacterCold targetCold)
     {
+        if (feederCold.IsPlayer && targetCold.IsPlayer)
+            return;
+
         var crimeSystem = world.SystemOf<CrimeSystem>();
         if (crimeSystem is null)
             return;
@@ -966,7 +1256,7 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
         var characters = world.Characters;
         var next = characters.Next;
         var feederPosition = next[feederSlot].Position;
-        var relations = (_data ?? world.SystemOf<PopulationSystem>()?.Data)?.Relations;
+        var relations = ResolveRelations(world);
         float baseSight = world.SystemOf<AggroSystem>()?.Settings.SightRange ?? AggroSystem.OutdoorSight;
 
         int highWater = Math.Min(characters.HighWater, next.Length);
@@ -976,17 +1266,22 @@ public sealed class FogmenFeedSystem : ITickSystem, IWorldReady, IStateHashed, I
                 continue;
 
             var observerCold = characters.Cold(observerSlot);
-            if (observerCold is not { IsPlayer: false, IsImprisoned: false, Medical.Incapacitated: false })
+            if (observerCold is not { IsImprisoned: false, Medical.Incapacitated: false })
                 continue;
 
             if (!observerCold.CarriedBy.IsNone)
                 continue;
 
-            if (observerCold.Faction == feederCold.Faction)
+            if (PlayerFactionHelper.IsSamePlayerFaction(world, feederCold, observerCold))
                 continue;
 
-            if (relations is not null && relations.IsAlly(observerCold.Faction, feederCold.Faction))
+            if (relations is not null
+                && relations.Knows(observerCold.Faction)
+                && relations.Knows(feederCold.Faction)
+                && relations.IsAlly(observerCold.Faction, feederCold.Faction))
+            {
                 continue;
+            }
 
             if (Orders.Alertness(observerCold) <= 0f)
                 continue;

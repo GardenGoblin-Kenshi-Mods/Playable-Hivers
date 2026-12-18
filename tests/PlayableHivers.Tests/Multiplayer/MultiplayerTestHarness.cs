@@ -572,7 +572,8 @@ internal sealed class MultiplayerTestServer : IDisposable
         bool skipStartAndReady = false,
         bool resetSharedStateOnDispose = true,
         bool publishSnapshots = true,
-        Action<SimulationExtensions>? configureExtensions = null)
+        Action<SimulationExtensions>? configureExtensions = null,
+        BiomeMap? biomes = null)
     {
         _resetSharedStateOnDispose = resetSharedStateOnDispose;
         Db = db ?? MultiplayerPopulationFixtures.BuildSyntheticDatabase();
@@ -581,6 +582,7 @@ internal sealed class MultiplayerTestServer : IDisposable
             Db,
             effectivePlacements,
             appearances: new SyntheticAppearanceSource(Db),
+            biomes: biomes,
             bodyOptions: bodyOptions);
 
         Settings = settings ?? new HiveSettings();
@@ -733,6 +735,16 @@ internal sealed class MultiplayerTestServer : IDisposable
                 World.ApplyPausedInterfaceCommands();
         }
         return verdict;
+    }
+
+    internal static BiomeMap BuildSyntheticPvpBiomeMap(Vector3 pvpPoint)
+    {
+        var bast = new BiomeGroupData { Id = "bast", Name = "Bast" };
+        int[] cells = new int[WeatherAreas.Cells * WeatherAreas.Cells];
+        Array.Fill(cells, -1);
+        var (cx, cz) = WeatherAreas.CellOf(pvpPoint.X, pvpPoint.Z);
+        cells[cz * WeatherAreas.Cells + cx] = 0;
+        return new BiomeMap([bast], cells);
     }
 
     internal static CharacterId[]? GetCreationMembers(PlayerSeat seat) =>

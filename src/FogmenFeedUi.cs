@@ -1,5 +1,6 @@
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using Meitou.Simulation.Player;
 using PlayableHivers.Compatibility;
 
 namespace PlayableHivers;
@@ -32,9 +33,13 @@ sealed class FogmenSnapshotCache
         if (snapshot.Viewer.Faction >= 0)
             _playerFaction = snapshot.Viewer.Faction;
 
+        bool allowSeatZeroFallback = snapshot.Viewer.SeatId == 0
+            && snapshot.Viewer.Mode != PlayerMode.FreeClans
+            && snapshot.Players.Count <= 1;
+
         foreach (var character in snapshot.Characters)
         {
-            if (_playerFaction < 0 && character.IsPlayer && character.Faction >= 0)
+            if (allowSeatZeroFallback && _playerFaction < 0 && character.IsPlayer && character.Faction >= 0)
                 _playerFaction = character.Faction;
 
             if (!PlayerFactionHelper.IsViewerControlled(snapshot, character))
@@ -264,9 +269,11 @@ public sealed class FogmenFeedUi : IUiExtension
             return true;
         }
 
-        // Exclude living player-faction members from accidental feeding (mirrors FogmenFeedSystem).
-        bool isPlayerMember = target.IsPlayer || (playerFaction >= 0 && target.Faction == playerFaction);
-        if (isPlayerMember)
+        // Exclude living own-faction members (including SharedCoop teammates), while allowing other FreeClans factions.
+        bool isOwnFactionMember = playerFaction >= 0
+            ? target.Faction == playerFaction || (target.IsPlayer && target.Faction < 0)
+            : target.IsPlayer;
+        if (isOwnFactionMember)
             return false;
 
         bool isUnconsciousOnGround = !target.InBed && target.Body is { Dead: false, Unconscious: true };

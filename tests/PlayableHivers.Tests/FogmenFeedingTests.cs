@@ -951,6 +951,51 @@ public sealed class FogmenFeedingTests
     }
 
     [Fact]
+    public void FeedMenuShowsCrossClanLivingPlayersAndPreservesOwnFactionAndNpcGuards()
+    {
+        var bridge = new SettingsBridge(new HiveSettings { DeadhiveFeedOnIncapacitated = true });
+        using var testWorld = new MeitouTestWorld(publishSnapshots: true);
+        var ownSquad = new Squad { Id = testWorld.World.Squads.NextId(), Faction = 0, TemplateId = "blank squad", Name = "Own" };
+        var rivalSquad = new Squad { Id = testWorld.World.Squads.NextId(), Faction = 10, TemplateId = "blank squad", Name = "Rival" };
+        testWorld.World.Squads.Add(ownSquad);
+        testWorld.World.Squads.Add(rivalSquad);
+        var feeder = SpawnEatingTestCharacter(testWorld.World, "Deadhive Queen", faction: 0, squadId: ownSquad.Id, isPlayer: true, FogWorkerRace(), Vector3.Zero, MultiPartOrganicMedical());
+        feeder.Cold.Appearance = new CharacterAppearance { Race = CreateRaceRecord(FogmenRaces.PlayableWorkerId, "Deadhive Worker") };
+        feeder.Cold.Medical!.Hunger = 1.5f;
+        var ownPlayerKo = SpawnEatingTestCharacter(testWorld.World, "Own Drone", faction: 0, squadId: ownSquad.Id, isPlayer: true, FogWorkerRace(), new Vector3(1f, 0f, 0f), MultiPartOrganicMedical(isUnconscious: true));
+        var ownNonPlayerAlly = SpawnEatingTestCharacter(testWorld.World, "Own NPC Ally", faction: 0, squadId: ownSquad.Id, isPlayer: false, HumanRace(), new Vector3(2f, 0f, 0f), MultiPartOrganicMedical(isUnconscious: true));
+        var rivalPlayerKo = SpawnEatingTestCharacter(testWorld.World, "Rival Drone", faction: 10, squadId: rivalSquad.Id, isPlayer: true, FogWorkerRace(), new Vector3(3f, 0f, 0f), MultiPartOrganicMedical(isUnconscious: true));
+        var factionlessNpcKo = testWorld.SpawnNpc("Factionless Drifter", new Vector3(4f, 0f, 0f));
+        factionlessNpcKo.Cold.Faction = -1;
+        factionlessNpcKo.Cold.Race = HumanRace();
+        factionlessNpcKo.Cold.Medical = MultiPartOrganicMedical(isUnconscious: true);
+
+        testWorld.RunTicks(1);
+        var snapshot = testWorld.World.Snapshot! with
+        {
+            Viewer = new SeatView { SeatId = 0, Faction = -1 },
+            Players = [new SeatListing(0, 0, false)],
+        };
+        var cache = new FogmenSnapshotCache();
+        cache.Update(snapshot);
+        var feedUi = new FogmenFeedUi(bridge, cache, _ => { });
+
+        UiMenuContext MakeContext(CharacterId targetId) => new(
+            target: snapshot.Characters.Single(c => c.Id == targetId),
+            selected: [feeder.Id],
+            cursor: Vector2.Zero,
+            shift: static () => false,
+            tick: () => testWorld.World.Tick,
+            enqueue: _ => { });
+
+        // Single-player SeatId=0 with Players.Count==1 falls back to Faction=0, blocking own clan & L-1 while allowing rival FreeClans & factionless NPCs.
+        Assert.Empty(feedUi.Verbs(MakeContext(ownPlayerKo.Id)));
+        Assert.Empty(feedUi.Verbs(MakeContext(ownNonPlayerAlly.Id)));
+        Assert.Single(feedUi.Verbs(MakeContext(rivalPlayerKo.Id)));
+        Assert.Single(feedUi.Verbs(MakeContext(factionlessNpcKo.Id)));
+    }
+
+    [Fact]
     public void FeedingTriggersModBlowDeathsReportAndCleanWitnessEscalationWithoutReentrancy()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"ph-feed-crime-aggro-{Guid.NewGuid():N}");

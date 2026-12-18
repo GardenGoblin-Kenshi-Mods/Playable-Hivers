@@ -1,3 +1,4 @@
+using System.Reflection;
 using Meitou.Simulation;
 using Meitou.Simulation.Player;
 
@@ -66,6 +67,103 @@ static class PlayerFactionHelper
         }
 
         return false;
+    }
+
+    static readonly PropertyInfo? s_creationMembersProp =
+        typeof(PlayerSeat).GetProperty("CreationMembers", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+    static readonly PropertyInfo? s_ownsFactionCreationProp =
+        typeof(PlayerSeat).GetProperty("OwnsFactionCreation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+    static readonly PropertyInfo? s_starterProp =
+        typeof(PlayerSeat).GetProperty("Starter", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+    internal static bool IsCreationSeatAccessorsReady =>
+        s_starterProp is not null
+        && s_creationMembersProp is not null
+        && s_ownsFactionCreationProp is not null;
+
+    internal static CharacterId[]? TryReadCreationMembers(PlayerSeat seat) =>
+        s_creationMembersProp?.GetValue(seat) as CharacterId[];
+
+    internal static bool TryReadOwnsFactionCreation(PlayerSeat seat) =>
+        s_ownsFactionCreationProp?.GetValue(seat) is true;
+
+    internal static CharacterId TryReadSeatStarter(PlayerSeat seat) =>
+        s_starterProp?.GetValue(seat) is CharacterId id ? id : CharacterId.None;
+
+    /// <summary>
+    /// Resolves the <see cref="PlayerFaction"/> owning <paramref name="cold"/> (mirroring
+    /// <c>PlayerRoster.OfCharacter</c>: active faction index first, else <c>Factions[0]</c> when <c>IsPlayer</c>).
+    /// </summary>
+    internal static PlayerFaction? ResolveHumanFaction(World world, CharacterCold? cold)
+    {
+        if (cold is null)
+            return null;
+
+        return world.Players.Of(cold.Faction)
+            ?? (cold.IsPlayer && world.Players.Factions.Count > 0 ? world.Players.Factions[0] : null);
+    }
+
+    /// <summary>
+    /// Returns whether <paramref name="feederCold"/> and <paramref name="targetCold"/> belong to the same
+    /// human player faction (never matching rival <c>FreeClans</c> clans or factionless NPCs).
+    /// </summary>
+    internal static bool IsSamePlayerFaction(World world, CharacterCold feederCold, CharacterCold targetCold)
+    {
+        var feederFaction = ResolveHumanFaction(world, feederCold);
+        if (feederFaction is { Exists: true })
+            return feederFaction == ResolveHumanFaction(world, targetCold);
+
+        return (feederCold.IsPlayer && targetCold.IsPlayer)
+            || (feederCold.Faction >= 0 && feederCold.Faction == targetCold.Faction);
+    }
+
+    /// <summary>
+    /// Returns whether <paramref name="id"/> (or its <paramref name="faction"/>) is currently held in character
+    /// creation (mirroring <c>OfflineProtection.FindHeld</c> including <c>ApplyPausedInterfaceCommands</c>).
+    /// </summary>
+    internal static bool IsHeldInCreation(World world, CharacterId id, PlayerFaction? faction)
+    {
+        if (world.Settings.Server is not null
+            && world.Players.Factions.Count > 0
+            && faction is not null
+            && faction == world.Players.Factions[0]
+            && faction.InCreation)
+        {
+            return true;
+        }
+
+        foreach (var seat in world.Players.Seats)
+        {
+            if (!TryReadOwnsFactionCreation(seat) && TryReadCreationMembers(seat) is { Length: > 0 } members)
+            {
+                if (!id.IsNone && Array.IndexOf(members, id) >= 0)
+                    return true;
+            }
+            else if (seat.Id > 0 && faction is not null && seat.Faction == faction && !TryReadSeatStarter(seat).IsNone)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Returns whether <paramref name="faction"/> is suspended by server <c>FreezeOffline</c> because no remote
+    /// non-away seat currently plays it (mirroring <c>OfflineProtection.FindOffline</c>).
+    /// </summary>
+    internal static bool IsOfflineFrozen(World world, PlayerFaction? faction)
+    {
+        if (world.Settings.Server?.FreezeOffline != true || faction is not { Exists: true, Dissolved: false })
+            return false;
+
+        foreach (var seat in world.Players.Seats)
+        {
+            if (seat.Faction == faction && seat.Id > 0 && !seat.Away)
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>Returns whether <paramref name="cold"/> belongs to any active (non-dissolved) human player faction.</summary>
